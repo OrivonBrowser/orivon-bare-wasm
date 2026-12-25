@@ -2,9 +2,10 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import * as site from '@SHIM@/src/shim/child-process/tests/support/program-site.js'
 import { sidecarFor } from '@RUNTIME@sidecar.js'
 
-vi.mock('@SHIM@/src/shim/worker/launch-wasix.js', async (original) => ({
+vi.mock('@SHIM@/src/shim/worker/launch.js', async (original) => ({
   ...await original<object>(),
-  createWasixWorker: (await import('@SHIM@/src/shim/child-process/tests/support/program-site.js')).newKernel
+  loadChildRuntime: () => undefined,
+  createChildWorker: (await import('@SHIM@/src/shim/child-process/tests/support/program-site.js')).newKernel
 }))
 beforeAll(site.setUpSite, 60_000)
 afterAll(site.removeSite)
