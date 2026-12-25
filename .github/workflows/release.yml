@@ -2,16 +2,11 @@ name: Release
 
 # A GitHub release published for a tag v<version> publishes that tag's package to npm, with provenance. The publish job proves to npm which repository
 # and workflow it is, with an OIDC token (npm's trusted publishing), so no npm token is stored anywhere: the package's settings on npm name this
-# repository and this file. Started by hand, it checks a tag and publishes nothing. packaging/RELEASE.md has the routine.
+# repository and this file. Started by hand on a tag, it checks that tag and publishes nothing. packaging/RELEASE.md has the routine.
 on:
   release:
     types: [published]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: The release tag to check, such as v0.1.0; it must exist and name the version of the package
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -21,22 +16,24 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  TAG: ${{ github.ref_name }}
 
 jobs:
   tag:
     name: the tag is v + the version, on main
     # A release that only carries a built program (tag program-...) publishes nothing.
-    if: ${{ startsWith(github.event.release.tag_name || inputs.tag, 'v') }}
+    if: ${{ startsWith(github.ref_name, 'v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
           fetch-depth: 0
 
-      # The tag is read as data, never spliced into a script.
+      # Both ways to start it run on the tag itself, so every job checks out that commit and no other. The tag is read as data, never spliced into a script.
+      - name: The run is on a tag
+        run: test "$GITHUB_REF_TYPE" = tag || { echo "::error::$GITHUB_REF is no tag, and a release runs on its tag"; exit 1; }
+
       - name: The tag names the version of the package
         run: |
           version="$(node -p "require('./packaging/package.template.json').version")"
@@ -50,7 +47,6 @@ jobs:
     needs: tag
     uses: ./.github/workflows/ci.yml
     with:
-      ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
       release: true
 
   # The one job that may ask GitHub for the token npm trusts. It runs nothing of this repository or its dependencies: it sends the tarball the job

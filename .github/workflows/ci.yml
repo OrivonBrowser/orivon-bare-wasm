@@ -9,10 +9,6 @@ on:
   # A release runs the same job on its tag, and publishes the tarball it leaves.
   workflow_call:
     inputs:
-      ref:
-        description: The ref to check out; empty takes the one that started the run
-        type: string
-        default: ''
       release:
         description: Stop where the program's sources are not the ones it was built from
         type: boolean
@@ -31,7 +27,6 @@ jobs:
       # The whole history: packaging/program.mjs compares the sources with the commit the program was built from.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.ref }}
           fetch-depth: 0
 
       # orivon-shim v0.12.0, the host the program runs on.

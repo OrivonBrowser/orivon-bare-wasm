@@ -2,7 +2,7 @@
 
 A GitHub release publishes the package. Set the version in `package.template.json`, merge that to `main`, and publish a GitHub release for the tag
 `v<version>` on it: [`release.yml`](../.github/workflows/release.yml) checks that the tag names the version and is on `main`, runs CI on it, and publishes the
-tarball CI made and tested, with provenance. Started by hand with a tag it does all but publish.
+tarball CI made and tested, with provenance. Started by hand on a tag it does all but publish.
 
 GitHub does not build the program: that takes well over an hour, and the program of a release is the one that was tested. [`program.json`](program.json) pins it, and
 `packaging/program.mjs` fetches it, checks its hashes and lays it out for `pack.mjs`. A release that changes the plugin alone keeps the pinned program.
