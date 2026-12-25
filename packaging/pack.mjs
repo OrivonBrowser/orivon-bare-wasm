@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// pack.mjs [--dist <folder>] [--src <folder>] [--out <folder>] [--version <x.y.z>]: makes the npm package of the program in dist/ and the plugin in plugin/, as a tarball in build/package/.
-// src/ is the source tree the program was built from: the licences are read there. SHIM, a checkout of orivon-shim, lets the program itself say what is linked
+// pack.mjs [--dist <folder>] [--src <folder> | --notices <file>] [--out <folder>] [--version <x.y.z>]: makes the npm package of the program in dist/ and the plugin in plugin/, as a tarball in build/package/.
+// src/ is the source tree the program was built from: the licences are read there. --notices names the notices gathered from it when the program was built, for a program that
+// packaging/program.mjs laid out. SHIM, a checkout of orivon-shim, lets the program itself say what is linked
 // into it; it is needed where dist/ has no linked.json yet. Nothing is published.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -11,7 +12,7 @@ import { parseArgs } from 'node:util'
 import { gatherNotices } from './notices.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const { values } = parseArgs({ options: { dist: { type: 'string' }, src: { type: 'string' }, out: { type: 'string' }, version: { type: 'string' } } })
+const { values } = parseArgs({ options: { dist: { type: 'string' }, src: { type: 'string' }, notices: { type: 'string' }, out: { type: 'string' }, version: { type: 'string' } } })
 const dist = resolve(values.dist ?? join(root, 'dist'))
 const src = resolve(values.src ?? join(root, 'src'))
 const out = resolve(values.out ?? join(root, 'build/package'))
@@ -43,7 +44,9 @@ const folders = existsSync(packages) ? readdirSync(packages) : []
 const held = folders.map((folder) => `${folder}@${JSON.parse(readFileSync(join(packages, folder, 'package.json'), 'utf8')).version}`)
 if ([...held].sort().join() !== [...linked.linked].sort().join()) fail(`${packages} is not what is linked in (node scripts/packages.mjs writes it)`)
 
-const { text, counts } = gatherNotices({ root, src, wasm, linked: linked.linked })
+const { text, counts } = values.notices === undefined ? gatherNotices({ root, src, wasm, linked: linked.linked }) : { text: readFileSync(resolve(values.notices), 'utf8') }
+const unnoticed = linked.linked.filter((one) => !text.includes(`## add-on ${one}\n`))
+if (unnoticed.length > 0) fail(`the notices have no section for ${unnoticed.join(', ')}`)
 
 const manifest = JSON.parse(readFileSync(join(root, 'packaging/package.template.json'), 'utf8'))
 if (values.version !== undefined) manifest.version = values.version
@@ -69,6 +72,6 @@ const lost = walk(staged).filter((path) => !inside.has(path))
 if (lost.length > 0) fail(`npm left out of the package: ${lost.join(', ')}`)
 
 const tarball = join(out, packed.filename)
-console.log(`notices: ${counts.libraries} libraries, ${counts.addons} add-ons, ${counts.packages} bundled packages, ${counts.toolchain} toolchain parts, ${counts.texts} distinct licence texts`)
+if (counts !== undefined) console.log(`notices: ${counts.libraries} libraries, ${counts.addons} add-ons, ${counts.packages} bundled packages, ${counts.toolchain} toolchain parts, ${counts.texts} distinct licence texts`)
 console.log(`bare.wasm  ${sha256(wasm)}  ${wasm.length} bytes`)
 console.log(`${tarball}  ${sha256(readFileSync(tarball))}  ${statSync(tarball).size} bytes`)
