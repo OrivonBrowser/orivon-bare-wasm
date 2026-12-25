@@ -1,0 +1,95 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 14/18] Read and write extended attributes
+
+The twelve calls of sys/xattr.h, over orivon_32v1.syscall.
+---
+ Makefile                         |  2 +-
+ Makefile-eh                      |  2 +-
+ libc-bottom-half/sources/xattr.c | 50 ++++++++++++++++++++++++++++++++
+ 3 files changed, 52 insertions(+), 2 deletions(-)
+ create mode 100644 libc-bottom-half/sources/xattr.c
+
+diff --git a/Makefile b/Makefile
+index e97ad97..4ee55dd 100644
+--- a/Makefile
++++ b/Makefile
+@@ -522,7 +522,7 @@ MUSL_OMIT_HEADERS += \
+     "resolv.h" \
+     "pty.h" \
+     "ulimit.h" \
+-    "sys/xattr.h" \
++ \
+     "wordexp.h" \
+     "sys/membarrier.h" \
+     "sys/signalfd.h" \
+diff --git a/Makefile-eh b/Makefile-eh
+index 0ef2d5d..20606e7 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -545,7 +545,7 @@ MUSL_OMIT_HEADERS += \
+     "resolv.h" \
+     "pty.h" \
+     "ulimit.h" \
+-    "sys/xattr.h" \
++ \
+     "wordexp.h" \
+     "sys/membarrier.h" \
+     "sys/signalfd.h" \
+diff --git a/libc-bottom-half/sources/xattr.c b/libc-bottom-half/sources/xattr.c
+new file mode 100644
+index 0000000..dbe5150
+--- /dev/null
++++ b/libc-bottom-half/sources/xattr.c
+@@ -0,0 +1,50 @@
++#include <sys/xattr.h>
++#include <orivon_syscall.h>
++
++int setxattr(const char *path, const char *name, const void *value, size_t size, int flags) {
++  return __orivon_call(5, ORIVON_ADDRESS(path), ORIVON_ADDRESS(name), ORIVON_ADDRESS(value), size, flags, 0);
++}
++
++int lsetxattr(const char *path, const char *name, const void *value, size_t size, int flags) {
++  return __orivon_call(6, ORIVON_ADDRESS(path), ORIVON_ADDRESS(name), ORIVON_ADDRESS(value), size, flags, 0);
++}
++
++int fsetxattr(int fd, const char *name, const void *value, size_t size, int flags) {
++  return __orivon_call(7, fd, ORIVON_ADDRESS(name), ORIVON_ADDRESS(value), size, flags, 0);
++}
++
++ssize_t getxattr(const char *path, const char *name, void *value, size_t size) {
++  return __orivon_call(8, ORIVON_ADDRESS(path), ORIVON_ADDRESS(name), ORIVON_ADDRESS(value), size, 0, 0);
++}
++
++ssize_t lgetxattr(const char *path, const char *name, void *value, size_t size) {
++  return __orivon_call(9, ORIVON_ADDRESS(path), ORIVON_ADDRESS(name), ORIVON_ADDRESS(value), size, 0, 0);
++}
++
++ssize_t fgetxattr(int fd, const char *name, void *value, size_t size) {
++  return __orivon_call(10, fd, ORIVON_ADDRESS(name), ORIVON_ADDRESS(value), size, 0, 0);
++}
++
++ssize_t listxattr(const char *path, char *list, size_t size) {
++  return __orivon_call(11, ORIVON_ADDRESS(path), ORIVON_ADDRESS(list), size, 0, 0, 0);
++}
++
++ssize_t llistxattr(const char *path, char *list, size_t size) {
++  return __orivon_call(12, ORIVON_ADDRESS(path), ORIVON_ADDRESS(list), size, 0, 0, 0);
++}
++
++ssize_t flistxattr(int fd, char *list, size_t size) {
++  return __orivon_call(13, fd, ORIVON_ADDRESS(list), size, 0, 0, 0);
++}
++
++int removexattr(const char *path, const char *name) {
++  return __orivon_call(14, ORIVON_ADDRESS(path), ORIVON_ADDRESS(name), 0, 0, 0, 0);
++}
++
++int lremovexattr(const char *path, const char *name) {
++  return __orivon_call(15, ORIVON_ADDRESS(path), ORIVON_ADDRESS(name), 0, 0, 0, 0);
++}
++
++int fremovexattr(int fd, const char *name) {
++  return __orivon_call(16, fd, ORIVON_ADDRESS(name), 0, 0, 0, 0);
++}

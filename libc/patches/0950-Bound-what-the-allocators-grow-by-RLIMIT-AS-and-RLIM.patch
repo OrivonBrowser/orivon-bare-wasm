@@ -1,0 +1,106 @@
+Subject: [PATCH] Bound what the allocators grow by RLIMIT_AS and RLIMIT_DATA
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 1c7bcbf..bdfd361 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -13,7 +13,9 @@
+ // Pages of its own, apart from the program break (sbrk): the end of the memory, grown.
+ // Nothing is given back, so what would be a negative increment is past the most and refused.
+ #define MORECORE_MOST ((size_t)0xc0000000u)
++int __orivon_may_grow(size_t bytes);
+ static void *morecore(size_t increment) {
++    if (increment && !__orivon_may_grow(increment)) return (void *)-1;
+     size_t old = increment ? (increment > MORECORE_MOST ? (size_t)-1 : __builtin_wasm_memory_grow(0, increment / 65536)) : __builtin_wasm_memory_size(0);
+     return old == (size_t)-1 ? (void *)-1 : (void *)(old * 65536);
+ }
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 280cc94..66dbd51 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -203,7 +203,10 @@ static uintptr_t memory_size(void) {
+     return (uintptr_t)__builtin_wasm_memory_size(0) * PAGE;
+ }
+ 
++int __orivon_may_grow(size_t bytes);
++
+ static void *grow(size_t len) {
++    if (!__orivon_may_grow(len)) return NULL;
+     size_t old = __builtin_wasm_memory_grow(0, len / PAGE);
+     return old == SIZE_MAX ? NULL : (void *)(old * PAGE);
+ }
+diff --git a/libc-bottom-half/sources/sbrk.c b/libc-bottom-half/sources/sbrk.c
+index cd8e1af..8de7609 100644
+--- a/libc-bottom-half/sources/sbrk.c
++++ b/libc-bottom-half/sources/sbrk.c
+@@ -5,6 +5,7 @@
+ #include <stdint.h>
+ #include <string.h>
+ #include <unistd.h>
++#include <sys/resource.h>
+ #include <__macro_PAGESIZE.h>
+ 
+ #define FIRST_PAGES 256
+@@ -12,9 +13,33 @@
+ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+ static uintptr_t low, mark, high;
+ 
++// RLIMIT_AS and RLIMIT_DATA bound what the three allocators (this one, malloc's and mmap's) may grow the memory to. The
++// limit is asked for once and again after a setrlimit; one set on this program by another is not seen.
++static _Atomic unsigned long long limit;
++static _Atomic int known;
++
++void __orivon_limits_changed(void) { known = 0; }
++
++int __orivon_may_grow(size_t bytes) {
++  if (!known) {
++    int was = errno;
++    unsigned long long least = RLIM_INFINITY;
++    struct rlimit r;
++    if (!getrlimit(RLIMIT_AS, &r) && r.rlim_cur < least) least = r.rlim_cur;
++    if (!getrlimit(RLIMIT_DATA, &r) && r.rlim_cur < least) least = r.rlim_cur;
++    errno = was;
++    limit = least;
++    known = 1;
++  }
++  unsigned long long now = (unsigned long long)__builtin_wasm_memory_size(0) * PAGESIZE;
++  return limit == RLIM_INFINITY || (now <= limit && bytes <= limit - now);
++}
++
+ // `pages` more pages, at least `least`: where they start, or SIZE_MAX.
+ static size_t grow(size_t least, size_t *pages) {
+   if (*pages < least) *pages = least;
++  if (!__orivon_may_grow(*pages * PAGESIZE)) *pages = least;
++  if (!__orivon_may_grow(*pages * PAGESIZE)) return SIZE_MAX;
+   size_t old = __builtin_wasm_memory_grow(0, *pages);
+   if (old == SIZE_MAX && *pages > least) old = __builtin_wasm_memory_grow(0, *pages = least);
+   return old;
+@@ -41,7 +66,7 @@ static int move(intptr_t increment) {
+     if (old * PAGESIZE != high) {
+       // Another allocator grew the memory in between: the break goes on in a new stretch, which has to hold it all.
+       size_t least = ((uintptr_t)increment + PAGESIZE - 1) / PAGESIZE, more = least > pages ? least - pages : 0;
+-      if (more && __builtin_wasm_memory_grow(0, more) != old + pages) return -1;
++      if (more && (!__orivon_may_grow(more * PAGESIZE) || __builtin_wasm_memory_grow(0, more) != old + pages)) return -1;
+       low = mark = old * PAGESIZE;
+       high = low + (pages + more) * PAGESIZE;
+     } else {
+diff --git a/libc-top-half/musl/src/misc/setrlimit.c b/libc-top-half/musl/src/misc/setrlimit.c
+index 444eb21..08bb7bb 100644
+--- a/libc-top-half/musl/src/misc/setrlimit.c
++++ b/libc-top-half/musl/src/misc/setrlimit.c
+@@ -3,9 +3,13 @@
+ #include "libc.h"
+ 
+ /* The host keeps the limits of the process, so there is nothing to tell the other threads. */
++void __orivon_limits_changed(void);
++
+ int setrlimit(int resource, const struct rlimit *rlim)
+ {
+-	return syscall(SYS_prlimit64, 0, resource, rlim, 0);
++	int r = syscall(SYS_prlimit64, 0, resource, rlim, 0);
++	__orivon_limits_changed();
++	return r;
+ }
+ 
+ weak_alias(setrlimit, setrlimit64);

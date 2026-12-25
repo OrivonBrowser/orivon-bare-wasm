@@ -1,0 +1,52 @@
+The engine that runs the program has a stack of its own, which ends long before the 8 MB in the program's memory. The limit is what was measured for V8: 400 KB
+where the program has a stack of 984 KB to itself, which it has when it may switch stacks, and 192 KB on the thread of a browser's worker.
+
+diff --git a/src/js.c b/src/js.c
+index d015b5b..baf7b8c 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -9,7 +9,9 @@
+ #include <limits.h>
+ #include <math.h>
+ #if defined(__wasi__)
++#include <errno.h>
+ #include <pthread.h>
++#include <wasix/context.h>
+ #endif
+ #include <quickjs.h>
+ #include <stdarg.h>
+@@ -1320,6 +1322,17 @@ js_destroy_rebind_handlers(js_rebind_handlers_t *handlers) {
+ // Where other systems stop a program that runs off its stack, WebAssembly lets
+ // it write over whatever lies below, so the engine has to stop in time. The
+ // last eighth is left to the native functions that scripts call.
++//
++// The program has a second stack, that of the engine which runs the
++// WebAssembly. It cannot be seen from here and ends the program when it is used
++// up, long before the first is. V8 gives a program that may switch between
++// stacks one of 984 KB, and one that may not whatever the thread it runs on has:
++// 500 KB in a worker of a browser. QuickJS uses at most twice as much of it as
++// of the first (`JS_STACK_PAD`), measured with both compilers of V8 for each way
++// a script can recurse, and these limits leave a fifth of it unused.
++#define JS_STACK_LIMIT_OWN    (400 * 1024)
++#define JS_STACK_LIMIT_THREAD (192 * 1024)
++
+ static size_t
+ js__max_stack_size(void) {
+   pthread_attr_t attr;
+@@ -1331,7 +1344,15 @@ js__max_stack_size(void) {
+ 
+   size = (uintptr_t) __builtin_frame_address(0) - (uintptr_t) low;
+ 
+-  return size - size / 8;
++  size -= size / 8;
++
++  // The main context cannot be destroyed, and the answer says whether there is
++  // stack switching at all.
++  bool own = wasix_context_destroy(wasix_context_main) == 0 || errno != ENOTSUP;
++
++  size_t limit = own ? JS_STACK_LIMIT_OWN : JS_STACK_LIMIT_THREAD;
++
++  return size < limit ? size : limit;
+ }
+ #endif
+ 

@@ -1,0 +1,17 @@
+Subject: [PATCH] Tell the host that a vfork parent will say when it is back
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index d72087b..077d54c 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -278,7 +278,8 @@ void __orivon_tell_signals(void)
+ 		if (handler == SIG_IGN) ignored |= 1u << (sig-1);
+ 		else if (handler != SIG_DFL) handled |= 1u << (sig-1);
+ 	}
+-	if (__eintr_handler_callbacks[SIGCHLD].flags & SA_NOCLDSTOP) flags = 1;
++	/* 2: this library tells the host again once a vfork's parent has its own back, so it may hold what is sent meanwhile. */
++	flags = 2 | !!(__eintr_handler_callbacks[SIGCHLD].flags & SA_NOCLDSTOP);
+ 	UNLOCK(__eintr_handler_lock);
+ 	unsigned blocked = __pthread_self()->sigmask.__bits[0];
+ 	unsigned long long now = (unsigned long long)ignored << 32 | handled;

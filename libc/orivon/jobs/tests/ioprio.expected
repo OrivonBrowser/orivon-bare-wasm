@@ -1,0 +1,21 @@
+at start: class 0 data 0
+of the group: class 2 data 4
+best effort 3: ok
+then: class 2 data 3
+idle: ok
+then: class 3 data 0
+real time: EPERM
+then: class 3 data 0
+none, with data: EINVAL
+none: ok
+then: class 0 data 0
+a class there is not: EINVAL
+which there is not: EINVAL
+which there is not: EINVAL
+nobody: ESRCH
+best effort 6: ok
+child: class 2 data 6
+child's own: ok
+child by number: class 2 data 1
+parent still: class 2 data 6
+exit 0

@@ -1,0 +1,14 @@
+sync_file_range of a device: -1 ESPIPE
+readahead of a device: -1 EINVAL
+tee of a pipe to itself: -1 EINVAL
+splice of a folder: -1 EINVAL
+wait4 of the lowest number: -1 ESRCH
+settimeofday of no time: -1 EINVAL
+settimeofday: -1 EPERM
+mq_notify of no kind: -1 EINVAL
+no such policy: -1 EINVAL
+timer_create: 0 -
+timer_gettime with nowhere to write: -1 EFAULT
+securebits: 0 -
+set securebits: -1 EPERM
+exit 0

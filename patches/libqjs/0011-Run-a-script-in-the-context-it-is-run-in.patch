@@ -1,0 +1,37 @@
+The functions of a script belonged to the context it was compiled in, so that [] instanceof Array was false in one that an add-on made. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index 07a5532..390899d 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -2216,9 +2216,28 @@ js_run_prepared_script(js_env_t *env, js_script_t *script, js_value_t **result)
+   env->depth++;
+ 
+   // `JS_EvalFunction()` consumes the bytecode, so duplicate it to keep the
+-  // script runnable more than once.
++  // script runnable more than once. Its functions belong to the context it was
++  // compiled in, so to run in another it is made again there.
+ 
+-  JSValue value = JS_EvalFunction(env->context, JS_DupValue(env->context, script->bytecode));
++  JSValue bytecode;
++
++  if (script->context == env->context) {
++    bytecode = JS_DupValue(env->context, script->bytecode);
++  } else {
++    size_t len;
++    uint8_t *data = JS_WriteObject(env->context, &len, script->bytecode, JS_WRITE_OBJ_BYTECODE);
++
++    if (data == NULL) bytecode = JS_EXCEPTION;
++    else {
++      bytecode = JS_ReadObject(env->context, data, len, JS_READ_OBJ_BYTECODE);
++
++      js_free(env->context, data);
++
++      JS_SetHostUnit(env->context, bytecode, script->id);
++    }
++  }
++
++  JSValue value = JS_IsException(bytecode) ? JS_EXCEPTION : JS_EvalFunction(env->context, bytecode);
+ 
+   if (js__finish_call(env, JS_IsException(value))) return js__error(env);
+ 

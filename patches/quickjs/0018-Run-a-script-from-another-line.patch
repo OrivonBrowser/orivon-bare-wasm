@@ -1,0 +1,73 @@
+V8 takes the line of a file that a script starts at, and its own code has no name in a stack: at file:line:column. Here it was <eval>, on lines from 1. This is not specific
+to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 3362710..cb55eb8 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -419,6 +419,7 @@ struct JSRuntime {
+     int shape_hash_count; /* number of hashed shapes */
+     JSShape **shape_hash;
+     void *user_opaque;
++    int script_first_line; /* of the one that JS_RunScript() is given */
+     uint32_t last_realm; /* JSContext.realm of the last context made */
+     uint64_t buffers_size; /* bytes that the ArrayBuffers hold */
+ #ifndef NDEBUG
+@@ -39290,6 +39291,8 @@ static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
+     js_parse_init(ctx, s, input, input_len, filename);
+     if (flags & JS_EVAL_FLAG_EXTRA_FIRST_LINE)
+         s->first_line = s->get_line_col_cache.line_num = -1;
++    if (flags & JS_EVAL_FLAG_SCRIPT)
++        s->first_line = s->get_line_col_cache.line_num = ctx->rt->script_first_line;
+     skip_shebang(&s->buf_ptr, s->buf_end);
+ 
+     eval_type = flags & JS_EVAL_TYPE_MASK;
+@@ -39340,7 +39343,8 @@ static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
+         fd->arguments_allowed = TRUE;
+     }
+     fd->js_mode = js_mode;
+-    fd->func_name = JS_DupAtom(ctx, JS_ATOM__eval_);
++    fd->func_name = JS_DupAtom(ctx, flags & JS_EVAL_FLAG_SCRIPT ?
++                               JS_ATOM_empty_string : JS_ATOM__eval_);
+     if (b) {
+         if (add_closure_variables(ctx, fd, b, scope_idx))
+             goto fail;
+@@ -39456,6 +39460,14 @@ JSValue JS_Eval(JSContext *ctx, const char *input, size_t input_len,
+                        eval_flags);
+ }
+ 
++JSValue JS_RunScript(JSContext *ctx, const char *input, size_t input_len,
++                     const char *filename, int first_line)
++{
++    ctx->rt->script_first_line = first_line;
++    return JS_Eval(ctx, input, input_len, filename,
++                   JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_SCRIPT);
++}
++
+ int JS_ResolveModule(JSContext *ctx, JSValueConst obj)
+ {
+     if (JS_VALUE_GET_TAG(obj) == JS_TAG_MODULE) {
+diff --git a/quickjs.h b/quickjs.h
+index d92bf76..35dcbd6 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -357,6 +357,8 @@ static inline JSValue __JS_NewShortBigInt(JSContext *ctx, int64_t d)
+ #define JS_EVAL_FLAG_ASYNC (1 << 7)
+ /* the caller put a line before the source: lines are counted from the second */
+ #define JS_EVAL_FLAG_EXTRA_FIRST_LINE (1 << 8)
++/* internal use: see JS_RunScript() */
++#define JS_EVAL_FLAG_SCRIPT (1 << 9)
+ 
+ typedef JSValue JSCFunction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+ typedef JSValue JSCFunctionMagic(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic);
+@@ -892,6 +894,10 @@ JS_BOOL JS_DetectModule(const char *input, size_t input_len);
+ JSValue JS_Eval(JSContext *ctx, const char *input, size_t input_len,
+                 const char *filename, int eval_flags);
+ /* same as JS_Eval() but with an explicit 'this_obj' parameter */
++/* Runs a script that starts at 'first_line' (zero based) of 'filename'. Its own
++   code has no name in a stack. */
++JSValue JS_RunScript(JSContext *ctx, const char *input, size_t input_len,
++                     const char *filename, int first_line);
+ JSValue JS_EvalThis(JSContext *ctx, JSValueConst this_obj,
+                     const char *input, size_t input_len,
+                     const char *filename, int eval_flags);

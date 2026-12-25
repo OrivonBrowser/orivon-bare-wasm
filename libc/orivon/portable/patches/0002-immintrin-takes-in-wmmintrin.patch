@@ -1,0 +1,15 @@
+AES and carry-less multiply come with <immintrin.h>, as with a compiler's own.
+
+--- a/system/include/compat/immintrin.h
++++ b/system/include/compat/immintrin.h
+@@ -31,6 +31,10 @@
+ #include <nmmintrin.h>
+ #endif
+ 
++#if defined(__AES__) || defined(__PCLMUL__)
++#include <wmmintrin.h>
++#endif
++
+ #ifdef __AVX__
+ #include <avxintrin.h>
+ #endif

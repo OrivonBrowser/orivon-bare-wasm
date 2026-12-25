@@ -1,0 +1,11 @@
+past 2^31: EINVAL
+2^31 - 1: EPERM
+past the limit: EPERM
+still: 65536
+zero: 4096
+filled it: 1
+full: 1 event, readable only 1
+one byte read: 1 events
+one page read: 2 events
+one byte more: 2 events
+exit 0

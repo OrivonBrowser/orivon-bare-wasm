@@ -1,0 +1,3 @@
+__linux__ __linux __unix__ __unix: yes
+linux unix: yes
+exit 0

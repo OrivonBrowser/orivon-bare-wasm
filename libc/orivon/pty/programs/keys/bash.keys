@@ -1,0 +1,25 @@
+# program: bash-{kind}/bash --norc --noprofile -i
+< 5.3# 
+> PS1='> '\r
+< > 
+> echo one two\r
+< one two
+< > 
+> \x1b[A\r
+< one two
+< > 
+> x=5; echo $((x*x))\r
+< 25
+< > 
+> cd /nowhere_at_all 2>/dev/null || echo no\r
+< no
+< > 
+> (echo sub; echo shell) | while read a; do echo "[$a]"; done\r
+< [shell]
+< > 
+> read -s pw; echo " got $pw"\r
+> hush\r
+< got hush
+< > 
+> exit 3\r
+$

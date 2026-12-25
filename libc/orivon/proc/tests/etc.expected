@@ -1,0 +1,31 @@
+stat("/etc", &st) == 0 && S_ISDIR(st.st_mode): yes
+stat("/etc/passwd", &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0 && st.st_size == slurp("/etc/passwd"): yes
+pw && pw->pw_dir[0] == '/': yes
+getpwnam("root") && getpwnam("root")->pw_uid == 0: yes
+gr != 0: yes
+open("/etc/shadow", O_RDONLY) == -1 && errno == EACCES: yes
+open("/etc/passwd", O_WRONLY) == -1 && errno == EACCES: yes
+slurp("/etc/hosts") > 0 && strstr(buf, "127.0.0.1") && strstr(buf, "localhost"): yes
+slurp("/etc/resolv.conf") > 0 && strstr(buf, "nameserver "): yes
+slurp("/etc/nsswitch.conf") > 0 && strstr(buf, "hosts:"): yes
+s && ntohs(s->s_port) == 443: yes
+s && !strcmp(s->s_name, "ssh"): yes
+p && p->p_proto == 17: yes
+slurp("/etc/hostname") > 0 && slurp("/etc/os-release") > 0 && strstr(buf, "ID="): yes
+slurp("/etc/machine-id") == 33 && strspn(buf, "0123456789abcdef") == 32: yes
+slurp("/etc/machine-id") == 33 && !strcmp(id, buf): yes
+slurp("/etc/shells") > 0 && strstr(buf, "/bin/sh"): yes
+slurp("/etc/mtab") > 0 && strstr(buf, " / "): yes
+slurp("/etc/ssl/certs/ca-certificates.crt") > 10000 && strstr(buf, "BEGIN CERTIFICATE"): yes
+slurp("/etc/ssl/openssl.cnf") >= 0: yes
+slurp("/usr/share/zoneinfo/Europe/Rome") > 100 && !memcmp(buf, "TZif", 4): yes
+slurp("/usr/share/zoneinfo/America/Argentina/Buenos_Aires") > 100 && !memcmp(buf, "TZif", 4): yes
+slurp("/usr/share/zoneinfo/No/Zone") == -1 && errno == ENOENT: yes
+slurp("/usr/share/zoneinfo/zone1970.tab") > 1000 && strstr(buf, "Europe/Rome"): yes
+stat("/usr/share/zoneinfo/Asia", &st) == 0 && S_ISDIR(st.st_mode): yes
+access("/usr/share/terminfo/x/xterm-256color", R_OK) == 0 || access("/lib/terminfo/x/xterm-256color", R_OK) == 0: yes
+stat("/var/log", &st) == 0 && S_ISDIR(st.st_mode) && stat("/var/tmp", &st) == 0 && S_ISDIR(st.st_mode): yes
+stat("/run", &st) == 0 && S_ISDIR(st.st_mode) && stat("/usr/share", &st) == 0: yes
+fd >= 0 && write(fd, "x", 1) == 1: yes
+slurp("/var/tmp/orivon-proc-test") == 1: yes
+exit 0

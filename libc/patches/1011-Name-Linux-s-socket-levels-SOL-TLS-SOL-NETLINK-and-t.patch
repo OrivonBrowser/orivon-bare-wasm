@@ -1,0 +1,21 @@
+Subject: [PATCH] Name Linux's socket levels SOL_TLS, SOL_NETLINK and their neighbours
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_sys_socket.h b/libc-bottom-half/headers/public/__header_sys_socket.h
+index f4d488a..17e52d1 100644
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -57,6 +57,13 @@
+ #define SOCK_DCCP 6
+ #define SOCK_PACKET 10
+ #define SOL_PACKET 263
++// Linux's other levels above IP's protocol numbers. No socket here has one of them: setsockopt answers ENOPROTOOPT.
++#define SOL_RAW 255
++#define SOL_NETLINK 270
++#define SOL_ALG 279
++#define SOL_KCM 281
++#define SOL_TLS 282
++#define SOL_XDP 283
+ #define SOCK_SEQPACKET __WASI_SOCK_TYPE_SOCKET_SEQPACKET
+ 
+ #ifdef __ORIVON_WIRE

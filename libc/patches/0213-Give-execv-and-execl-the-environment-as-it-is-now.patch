@@ -1,0 +1,45 @@
+Subject: [PATCH] Give execv and execl the environment as it is now
+
+---
+diff --git a/libc-top-half/musl/src/process/execv.c b/libc-top-half/musl/src/process/execv.c
+index ae13015..0a1e993 100644
+--- a/libc-top-half/musl/src/process/execv.c
++++ b/libc-top-half/musl/src/process/execv.c
+@@ -7,6 +7,8 @@ extern char **__environ;
+ #include <stdlib.h>
+ #include <errno.h>
+ #include <wasi/api.h>
++extern char **__wasilibc_environ;
++extern void __wasilibc_ensure_environ(void);
+ #endif
+ 
+ size_t __wasilibc_count_strings(char *const strings[]);
+@@ -16,25 +18,8 @@ int execv(const char *path, char *const argv[])
+ #ifdef __wasilibc_unmodified_upstream
+ 	return execve(path, argv, __environ);
+ #else
+-	size_t argc = __wasilibc_count_strings(argv);
+-
+-	int e = __wasi_proc_exec4(
+-		path,
+-		(const uint8_t **)argv,
+-		argc,
+-		NULL,
+-		0,
+-		__WASI_BOOL_FALSE,
+-		"");
+-#ifdef __wasm_exception_handling__
+-	extern _Noreturn void __vfork_restore();
+-	if (e == 0) {
+-		__vfork_restore();
+-	}
+-#endif
+-
+-	// A return from proc_exec automatically means it failed
+-	errno = e;
+-	return -1;
++	// The program's environment as it is now, as on Linux: the host's own default is the one it was started with.
++	__wasilibc_ensure_environ();
++	return execve(path, argv, __wasilibc_environ);
+ #endif
+ }

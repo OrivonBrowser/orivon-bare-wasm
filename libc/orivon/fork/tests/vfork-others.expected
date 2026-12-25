@@ -1,0 +1,21 @@
+child keeps the folder, thread keeps the folder
+  SIGTERM: the thread's, SIGWINCH: ignored, SIGINT: the main one's, SIGHUP: the main one's
+  folder: the first
+  a signal during the vfork: the handler ran
+  both handlers ran
+child changes the folder, thread keeps the folder
+  SIGTERM: the thread's, SIGWINCH: ignored, SIGINT: the main one's, SIGHUP: the main one's
+  folder: the first
+  a signal during the vfork: the handler ran
+  both handlers ran
+child keeps the folder, thread changes the folder
+  SIGTERM: the thread's, SIGWINCH: ignored, SIGINT: the main one's, SIGHUP: the main one's
+  folder: there
+  a signal during the vfork: the handler ran
+  both handlers ran
+child changes the folder, thread changes the folder
+  SIGTERM: the thread's, SIGWINCH: ignored, SIGINT: the main one's, SIGHUP: the main one's
+  folder: there
+  a signal during the vfork: the handler ran
+  both handlers ran
+exit 0

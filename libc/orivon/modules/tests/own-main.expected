@@ -1,0 +1,7 @@
+opened: 1
+main found: 1, the same function: 1
+another name: 0
+local: 1, seen by the program's handle: 0
+global: 1, seen: 1, value: 7
+the program's handle closes: 0
+exit 0

@@ -1,0 +1,4 @@
+read by name: 1, the loopback's number: 1
+an interface there is not: 1
+printed: 0 ff02::1%lo
+exit 0

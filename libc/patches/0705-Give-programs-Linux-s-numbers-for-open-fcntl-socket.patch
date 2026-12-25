@@ -1,0 +1,543 @@
+Subject: [PATCH] Give programs Linux's numbers for open, fcntl, socket and shutdown flags
+
+---
+diff --git a/Makefile b/Makefile
+index 1f0567e..ae5da27 100644
+--- a/Makefile
++++ b/Makefile
+@@ -386,6 +386,8 @@ LIBC_TOP_HALF_ALL_SOURCES = \
+ 
+ # Add any extra flags
+ CFLAGS = $(EXTRA_CFLAGS)
++# The library speaks the wire numbers its plain symbols take; see __orivon_names.h.
++CFLAGS += -D__ORIVON_WIRE
+ # Set the target.
+ CFLAGS += --target=$(TARGET_TRIPLE)
+ ASMFLAGS += --target=$(TARGET_TRIPLE)
+diff --git a/Makefile-eh b/Makefile-eh
+index 8391d03..3f591dd 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -400,6 +400,8 @@ LIBC_TOP_HALF_ALL_SOURCES = \
+ 
+ # Add any extra flags
+ CFLAGS = $(EXTRA_CFLAGS)
++# The library speaks the wire numbers its plain symbols take; see __orivon_names.h.
++CFLAGS += -D__ORIVON_WIRE
+ # Set the target.
+ CFLAGS += --target=$(TARGET_TRIPLE)
+ ASMFLAGS += --target=$(TARGET_TRIPLE)
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index 3decba3..b61275a 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -5,6 +5,9 @@
+ #include <__seek.h>
+ #include <__mode_t.h>
+ 
++#include <__orivon_names.h>
++
++#ifdef __ORIVON_WIRE
+ #define O_APPEND __WASI_FDFLAGS_APPEND
+ #define O_DSYNC __WASI_FDFLAGS_DSYNC
+ /* Beside the fdflags, in a bit preview1 does not use: SIGIO when the file becomes ready. */
+@@ -46,6 +49,37 @@
+ #define O_RDWR (O_RDONLY | O_WRONLY)
+ #define O_ACCMODE (O_EXEC | O_RDWR | O_SEARCH)
+ 
++#else
++/* Linux's asm-generic numbers: programs test them as numbers and bits (`flags & 3`, `open(path, 2)`). */
++#define O_RDONLY    00
++#define O_WRONLY    01
++#define O_RDWR      02
++#define O_CREAT     0100
++#define O_EXCL      0200
++#define O_NOCTTY    0400
++#define O_TRUNC     01000
++#define O_APPEND    02000
++#define O_NONBLOCK  04000
++#define O_DSYNC     010000
++#define O_ASYNC     020000
++#define O_DIRECT    040000
++#define O_LARGEFILE 0100000
++#define O_DIRECTORY 0200000
++#define O_NOFOLLOW  0400000
++#define O_NOATIME   01000000
++#define O_CLOEXEC   02000000
++#define O_SYNC      04010000
++#define O_RSYNC     O_SYNC
++#define O_PATH      010000000
++#define __O_TMPFILE 020000000
++#define O_TMPFILE   (__O_TMPFILE | O_DIRECTORY)
++#define O_NDELAY    O_NONBLOCK
++#define O_SEARCH    O_PATH
++#define O_EXEC      O_PATH
++#define O_TTY_INIT  0
++#define O_ACCMODE   (03 | O_PATH)
++#endif
++
+ #define POSIX_FADV_DONTNEED __WASI_ADVICE_DONTNEED
+ #define POSIX_FADV_NOREUSE __WASI_ADVICE_NOREUSE
+ #define POSIX_FADV_NORMAL __WASI_ADVICE_NORMAL
+@@ -53,6 +87,7 @@
+ #define POSIX_FADV_SEQUENTIAL __WASI_ADVICE_SEQUENTIAL
+ #define POSIX_FADV_WILLNEED __WASI_ADVICE_WILLNEED
+ 
++#ifdef __ORIVON_WIRE
+ #define F_GETFD (1)
+ #define F_SETFD (2)
+ #define F_GETFL (3)
+@@ -68,6 +103,20 @@
+ #define F_OFD_GETLK (36)
+ #define F_OFD_SETLK (37)
+ #define F_OFD_SETLKW (38)
++#else
++#define F_DUPFD (0)
++#define F_GETFD (1)
++#define F_SETFD (2)
++#define F_GETFL (3)
++#define F_SETFL (4)
++#define F_GETLK (5)
++#define F_SETLK (6)
++#define F_SETLKW (7)
++#define F_DUPFD_CLOEXEC (1030)
++#define F_OFD_GETLK (36)
++#define F_OFD_SETLK (37)
++#define F_OFD_SETLKW (38)
++#endif
+ #define F_RDLCK (0)
+ #define F_WRLCK (1)
+ #define F_UNLCK (2)
+diff --git a/libc-bottom-half/headers/public/__header_sys_socket.h b/libc-bottom-half/headers/public/__header_sys_socket.h
+index 7bc9587..f4d488a 100644
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -7,10 +7,17 @@
+ #include <__struct_sockaddr_storage.h>
+ 
+ #include <wasi/api.h>
++#include <__orivon_names.h>
+ 
++#ifdef __ORIVON_WIRE
+ #define SHUT_RD __WASI_SDFLAGS_RD
+ #define SHUT_WR __WASI_SDFLAGS_WR
+ #define SHUT_RDWR (SHUT_RD | SHUT_WR)
++#else
++#define SHUT_RD 0
++#define SHUT_WR 1
++#define SHUT_RDWR 2
++#endif
+ 
+ #ifndef IF_NAMESIZE
+ #define IF_NAMESIZE 16
+@@ -52,8 +59,13 @@
+ #define SOL_PACKET 263
+ #define SOCK_SEQPACKET __WASI_SOCK_TYPE_SOCKET_SEQPACKET
+ 
++#ifdef __ORIVON_WIRE
+ #define SOCK_NONBLOCK (0x00004000)
+ #define SOCK_CLOEXEC (0x00002000)
++#else
++#define SOCK_NONBLOCK 04000
++#define SOCK_CLOEXEC 02000000
++#endif
+ 
+ #define SOL_SOCKET 0x7fffffff
+ #define SOL_IP __WASI_SOCK_PROTO_IP
+diff --git a/libc-bottom-half/headers/public/__header_unistd.h b/libc-bottom-half/headers/public/__header_unistd.h
+index 39e3c52..d2ccfe0 100644
+--- a/libc-bottom-half/headers/public/__header_unistd.h
++++ b/libc-bottom-half/headers/public/__header_unistd.h
+@@ -18,7 +18,7 @@ int close(int fd);
+ int faccessat(int, const char *, int, int);
+ int fstatat(int, const char *__restrict, struct stat *__restrict, int);
+ int renameat(int, const char *, int, const char *);
+-int openat(int, const char *, int, ...);
++int openat(int, const char *, int, ...) __ORIVON_LINUX("openat");
+ void *sbrk(intptr_t increment);
+ int brk(void *addr);
+ 
+diff --git a/libc-bottom-half/headers/public/__orivon_names.h b/libc-bottom-half/headers/public/__orivon_names.h
+new file mode 100644
+index 0000000..185a14f
+--- /dev/null
++++ b/libc-bottom-half/headers/public/__orivon_names.h
+@@ -0,0 +1,13 @@
++#ifndef __wasilibc___orivon_names_h
++#define __wasilibc___orivon_names_h
++
++/* The headers give programs Linux's numbers and send their calls to names of their own, which translate. The plain symbols keep the
++   numbers below (the "wire" numbers), for objects built elsewhere, such as Rust's libc crate and the prebuilt C++ library; the library
++   itself is built with __ORIVON_WIRE and so speaks them throughout. */
++#ifdef __ORIVON_WIRE
++#define __ORIVON_LINUX(name)
++#else
++#define __ORIVON_LINUX(name) __asm__("__orivon_" name)
++#endif
++
++#endif
+diff --git a/libc-top-half/musl/include/aio.h b/libc-top-half/musl/include/aio.h
+index 453c41b..140992a 100644
+--- a/libc-top-half/musl/include/aio.h
++++ b/libc-top-half/musl/include/aio.h
+@@ -1,6 +1,8 @@
+ #ifndef _AIO_H
+ #define _AIO_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -45,7 +47,7 @@ int aio_error(const struct aiocb *);
+ ssize_t aio_return(struct aiocb *);
+ int aio_cancel(int, struct aiocb *);
+ int aio_suspend(const struct aiocb *const [], int, const struct timespec *);
+-int aio_fsync(int, struct aiocb *);
++int aio_fsync(int, struct aiocb *) __ORIVON_LINUX("aio_fsync");
+ 
+ int lio_listio(int, struct aiocb *__restrict const *__restrict, int, struct sigevent *__restrict);
+ 
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index b6485ac..bd02772 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -1,6 +1,8 @@
+ #ifndef	_FCNTL_H
+ #define	_FCNTL_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
+ #else
+ #include <__header_fcntl.h>
+@@ -34,9 +36,9 @@ struct flock {
+ };
+ 
+ int creat(const char *, mode_t);
+-int fcntl(int, int, ...);
+-int open(const char *, int, ...);
+-int openat(int, const char *, int, ...);
++int fcntl(int, int, ...) __ORIVON_LINUX("fcntl");
++int open(const char *, int, ...) __ORIVON_LINUX("open");
++int openat(int, const char *, int, ...) __ORIVON_LINUX("openat");
+ int posix_fadvise(int, off_t, off_t, int);
+ int posix_fallocate(int, off_t, off_t);
+ 
+diff --git a/libc-top-half/musl/include/mqueue.h b/libc-top-half/musl/include/mqueue.h
+index 0c807ea..60245b2 100644
+--- a/libc-top-half/musl/include/mqueue.h
++++ b/libc-top-half/musl/include/mqueue.h
+@@ -1,5 +1,7 @@
+ #ifndef _MQUEUE_H
+ #define _MQUEUE_H
++
++#include <__orivon_names.h>
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -20,12 +22,12 @@ struct mq_attr {
+ struct sigevent;
+ 
+ int mq_close(mqd_t);
+-int mq_getattr(mqd_t, struct mq_attr *);
++int mq_getattr(mqd_t, struct mq_attr *) __ORIVON_LINUX("mq_getattr");
+ int mq_notify(mqd_t, const struct sigevent *);
+-mqd_t mq_open(const char *, int, ...);
++mqd_t mq_open(const char *, int, ...) __ORIVON_LINUX("mq_open");
+ ssize_t mq_receive(mqd_t, char *, size_t, unsigned *);
+ int mq_send(mqd_t, const char *, size_t, unsigned);
+-int mq_setattr(mqd_t, const struct mq_attr *__restrict, struct mq_attr *__restrict);
++int mq_setattr(mqd_t, const struct mq_attr *__restrict, struct mq_attr *__restrict) __ORIVON_LINUX("mq_setattr");
+ ssize_t mq_timedreceive(mqd_t, char *__restrict, size_t, unsigned *__restrict, const struct timespec *__restrict);
+ int mq_timedsend(mqd_t, const char *, size_t, unsigned, const struct timespec *);
+ int mq_unlink(const char *);
+diff --git a/libc-top-half/musl/include/semaphore.h b/libc-top-half/musl/include/semaphore.h
+index 3690f49..c08d51c 100644
+--- a/libc-top-half/musl/include/semaphore.h
++++ b/libc-top-half/musl/include/semaphore.h
+@@ -1,5 +1,7 @@
+ #ifndef _SEMAPHORE_H
+ #define _SEMAPHORE_H
++
++#include <__orivon_names.h>
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -22,7 +24,7 @@ int    sem_close(sem_t *);
+ int    sem_destroy(sem_t *);
+ int    sem_getvalue(sem_t *__restrict, int *__restrict);
+ int    sem_init(sem_t *, int, unsigned);
+-sem_t *sem_open(const char *, int, ...);
++sem_t *sem_open(const char *, int, ...) __ORIVON_LINUX("sem_open");
+ int    sem_post(sem_t *);
+ int    sem_timedwait(sem_t *__restrict, const struct timespec *__restrict);
+ int    sem_trywait(sem_t *);
+diff --git a/libc-top-half/musl/include/spawn.h b/libc-top-half/musl/include/spawn.h
+index 8eb73e0..15d121b 100644
+--- a/libc-top-half/musl/include/spawn.h
++++ b/libc-top-half/musl/include/spawn.h
+@@ -1,6 +1,8 @@
+ #ifndef _SPAWN_H
+ #define _SPAWN_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -67,7 +69,7 @@ int posix_spawnattr_getschedpolicy(const posix_spawnattr_t *__restrict, int *__r
+ int posix_spawn_file_actions_init(posix_spawn_file_actions_t *);
+ int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t *);
+ 
+-int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *__restrict, int, const char *__restrict, int, mode_t);
++int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *__restrict, int, const char *__restrict, int, mode_t) __ORIVON_LINUX("posix_spawn_file_actions_addopen");
+ int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int);
+ int posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *, int, int);
+ 
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index 605e9f9..232d9b3 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -1,6 +1,8 @@
+ #ifndef _STDLIB_H
+ #define _STDLIB_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
+ #else
+ #include <__functions_malloc.h>
+@@ -119,7 +121,7 @@ int posix_memalign (void **, size_t, size_t);
+ int setenv (const char *, const char *, int);
+ int unsetenv (const char *);
+ int mkstemp (char *);
+-int mkostemp (char *, int);
++int mkostemp (char *, int) __ORIVON_LINUX("mkostemp");
+ char *mkdtemp (char *);
+ int getsubopt (char **, char *const *, char **);
+ int rand_r (unsigned *);
+@@ -135,7 +137,7 @@ void srandom (unsigned int);
+ char *initstate (unsigned int, char *, size_t);
+ char *setstate (char *);
+ int putenv (char *);
+-int posix_openpt (int);
++int posix_openpt (int) __ORIVON_LINUX("posix_openpt");
+ int grantpt (int);
+ char *l64a (long);
+ long a64l (const char *);
+@@ -155,7 +157,7 @@ void lcong48 (unsigned short [7]);
+ #include <alloca.h>
+ char *mktemp (char *);
+ int mkstemps (char *, int);
+-int mkostemps (char *, int, int);
++int mkostemps (char *, int, int) __ORIVON_LINUX("mkostemps");
+ int getloadavg(double *, int);
+ char *canonicalize_file_name(const char *);
+ int rpmatch(const char *);
+diff --git a/libc-top-half/musl/include/sys/epoll.h b/libc-top-half/musl/include/sys/epoll.h
+index c844d91..9bfbe26 100644
+--- a/libc-top-half/musl/include/sys/epoll.h
++++ b/libc-top-half/musl/include/sys/epoll.h
+@@ -1,6 +1,8 @@
+ #ifndef	_SYS_EPOLL_H
+ #define	_SYS_EPOLL_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -58,7 +60,7 @@ __attribute__ ((__packed__))
+ 
+ 
+ int epoll_create(int);
+-int epoll_create1(int);
++int epoll_create1(int) __ORIVON_LINUX("epoll_create1");
+ int epoll_ctl(int, int, int, struct epoll_event *);
+ int epoll_wait(int, struct epoll_event *, int, int);
+ int epoll_pwait(int, struct epoll_event *, int, int, const sigset_t *);
+diff --git a/libc-top-half/musl/include/sys/eventfd.h b/libc-top-half/musl/include/sys/eventfd.h
+index dc5c88f..8ce2410 100644
+--- a/libc-top-half/musl/include/sys/eventfd.h
++++ b/libc-top-half/musl/include/sys/eventfd.h
+@@ -1,6 +1,8 @@
+ #ifndef _SYS_EVENTFD_H
+ #define _SYS_EVENTFD_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -14,7 +16,7 @@ typedef uint64_t eventfd_t;
+ #define EFD_CLOEXEC O_CLOEXEC
+ #define EFD_NONBLOCK O_NONBLOCK
+ 
+-int eventfd(unsigned int, int);
++int eventfd(unsigned int, int) __ORIVON_LINUX("eventfd");
+ int eventfd_read(int, eventfd_t *);
+ int eventfd_write(int, eventfd_t);
+ 
+diff --git a/libc-top-half/musl/include/sys/inotify.h b/libc-top-half/musl/include/sys/inotify.h
+index 69b5863..1828279 100644
+--- a/libc-top-half/musl/include/sys/inotify.h
++++ b/libc-top-half/musl/include/sys/inotify.h
+@@ -1,6 +1,8 @@
+ #ifndef _SYS_INOTIFY_H
+ #define _SYS_INOTIFY_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -47,7 +49,7 @@ struct inotify_event {
+ #define IN_ONESHOT       0x80000000
+ 
+ int inotify_init(void);
+-int inotify_init1(int);
++int inotify_init1(int) __ORIVON_LINUX("inotify_init1");
+ int inotify_add_watch(int, const char *, uint32_t);
+ int inotify_rm_watch(int, int);
+ 
+diff --git a/libc-top-half/musl/include/sys/mman.h b/libc-top-half/musl/include/sys/mman.h
+index 80615c5..fe35e4b 100644
+--- a/libc-top-half/musl/include/sys/mman.h
++++ b/libc-top-half/musl/include/sys/mman.h
+@@ -4,6 +4,8 @@ compile with -D_WASI_EMULATED_MMAN and link with -lwasi-emulated-mman"
+ #else
+ #ifndef	_SYS_MMAN_H
+ #define	_SYS_MMAN_H
++
++#include <__orivon_names.h>
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -141,7 +143,7 @@ int madvise (void *, size_t, int);
+ int mincore (void *, size_t, unsigned char *);
+ #endif
+ 
+-int shm_open (const char *, int, mode_t);
++int shm_open (const char *, int, mode_t) __ORIVON_LINUX("shm_open");
+ int shm_unlink (const char *);
+ 
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+diff --git a/libc-top-half/musl/include/sys/signalfd.h b/libc-top-half/musl/include/sys/signalfd.h
+index e881e2c..71b3171 100644
+--- a/libc-top-half/musl/include/sys/signalfd.h
++++ b/libc-top-half/musl/include/sys/signalfd.h
+@@ -1,6 +1,8 @@
+ #ifndef _SYS_SIGNALFD_H
+ #define _SYS_SIGNALFD_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -15,7 +17,7 @@ extern "C" {
+ #define SFD_CLOEXEC O_CLOEXEC
+ #define SFD_NONBLOCK O_NONBLOCK
+ 
+-int signalfd(int, const sigset_t *, int);
++int signalfd(int, const sigset_t *, int) __ORIVON_LINUX("signalfd");
+ 
+ struct signalfd_siginfo {
+ 	uint32_t  ssi_signo;
+diff --git a/libc-top-half/musl/include/sys/socket.h b/libc-top-half/musl/include/sys/socket.h
+index a4611d2..0f705f1 100644
+--- a/libc-top-half/musl/include/sys/socket.h
++++ b/libc-top-half/musl/include/sys/socket.h
+@@ -1,5 +1,7 @@
+ #ifndef	_SYS_SOCKET_H
+ #define	_SYS_SOCKET_H
++
++#include <__orivon_names.h>
+ #ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
+ #else
+ #include <__header_sys_socket.h>
+@@ -395,17 +397,17 @@ struct sockaddr_storage {
+ #include <__struct_sockaddr_storage.h>
+ #endif
+ 
+-int socket (int, int, int);
+-int socketpair (int, int, int, int [2]);
++int socket (int, int, int) __ORIVON_LINUX("socket");
++int socketpair (int, int, int, int [2]) __ORIVON_LINUX("socketpair");
+ 
+-int shutdown (int, int);
++int shutdown (int, int) __ORIVON_LINUX("shutdown");
+ 
+ int bind (int, const struct sockaddr *, socklen_t);
+ int connect (int, const struct sockaddr *, socklen_t);
+ int listen (int, int);
+ 
+ int accept (int, struct sockaddr *__restrict, socklen_t *__restrict);
+-int accept4(int, struct sockaddr *__restrict, socklen_t *__restrict, int);
++int accept4(int, struct sockaddr *__restrict, socklen_t *__restrict, int) __ORIVON_LINUX("accept4");
+ 
+ int getsockname (int, struct sockaddr *__restrict, socklen_t *__restrict);
+ int getpeername (int, struct sockaddr *__restrict, socklen_t *__restrict);
+diff --git a/libc-top-half/musl/include/sys/timerfd.h b/libc-top-half/musl/include/sys/timerfd.h
+index 1b832cd..e88c1ab 100644
+--- a/libc-top-half/musl/include/sys/timerfd.h
++++ b/libc-top-half/musl/include/sys/timerfd.h
+@@ -1,6 +1,8 @@
+ #ifndef _SYS_TIMERFD_H
+ #define _SYS_TIMERFD_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -16,7 +18,7 @@ extern "C" {
+ 
+ struct itimerspec;
+ 
+-int timerfd_create(int, int);
++int timerfd_create(int, int) __ORIVON_LINUX("timerfd_create");
+ int timerfd_settime(int, int, const struct itimerspec *, struct itimerspec *);
+ int timerfd_gettime(int, struct itimerspec *);
+ 
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index a245657..d54b8a4 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -1,6 +1,8 @@
+ #ifndef	_UNISTD_H
+ #define	_UNISTD_H
+ 
++#include <__orivon_names.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -42,7 +44,7 @@ extern "C" {
+ #include <bits/alltypes.h>
+ 
+ int pipe(int [2]);
+-int pipe2(int [2], int);
++int pipe2(int [2], int) __ORIVON_LINUX("pipe2");
+ int close(int);
+ int posix_close(int, int);
+ 
+@@ -50,7 +52,7 @@ int posix_close(int, int);
+ 
+ int dup(int);
+ int dup2(int, int);
+-int dup3(int, int, int);
++int dup3(int, int, int) __ORIVON_LINUX("dup3");
+ 
+ off_t lseek(int, off_t, int);
+ #ifdef __wasilibc_unmodified_upstream /* Optimize the readonly case of lseek */
+@@ -254,7 +256,7 @@ int setdomainname(const char *, size_t);
+ int setgroups(size_t, const gid_t *);
+ #endif
+ char *getpass(const char *);
+-long syscall(long, ...);
++long syscall(long, ...) __ORIVON_LINUX("syscall_fn");
+ #ifndef __wasilibc_unmodified_upstream
+ int daemon(int, int);
+ int close_range(unsigned, unsigned, int);

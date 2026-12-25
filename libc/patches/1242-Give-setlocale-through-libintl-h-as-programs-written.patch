@@ -1,0 +1,17 @@
+Subject: [PATCH] Give setlocale() through libintl.h, as programs written for glibc take it
+
+---
+diff --git a/libc-top-half/musl/include/libintl.h b/libc-top-half/musl/include/libintl.h
+index 6a707bf..e926ac0 100644
+--- a/libc-top-half/musl/include/libintl.h
++++ b/libc-top-half/musl/include/libintl.h
+@@ -5,6 +5,9 @@
+ extern "C" {
+ #endif
+ 
++/* As glibc's does: programs call setlocale() with only this included. */
++#include <locale.h>
++
+ #define __USE_GNU_GETTEXT 1
+ #define __GNU_GETTEXT_SUPPORTED_REVISION(major) ((major) == 0 ? 1 : -1)
+ 

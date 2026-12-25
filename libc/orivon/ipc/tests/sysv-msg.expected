@@ -1,0 +1,39 @@
+get absent: ENOENT
+create: 1
+stat: 0
+num 4 bytes 24 limit 16384 lspid 1 times 1 1
+except 3: 4 type 1 one
+lowest to 2: 10 type 1 one again
+type 3 short: E2BIG
+type 3 cut: 2 type 3 th
+no type 7: ENOMSG
+copy 0: 4 type 2 two
+copy past: ENOMSG
+first: 4 type 2 two
+next: ENOMSG
+empty: ENOMSG
+type zero: EINVAL
+too long: EINVAL
+empty message: 0
+empty taken: 0 type 1 
+bad id: EINVAL
+raise limit: EPERM
+lower limit: 0
+fits: 0
+full: EAGAIN
+child sends once there is room: 0
+drained 8 type 1
+from child: 2 type 2 x
+send: EAGAIN
+child got 5 type 9 that
+left: ENOMSG
+interrupted: EINTR
+waiter: EIDRM
+rmid: 0
+gone: EINVAL
+write only: 0
+write only receive: EACCES
+write only stat: EACCES
+info: 1
+max 8192 mnb 16384
+exit 0

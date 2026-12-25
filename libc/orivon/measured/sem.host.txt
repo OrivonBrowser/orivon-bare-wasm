@@ -1,0 +1,96 @@
+file: mode from open is kept | ok
+file: chmod is kept | ok
+file: chmod 000 blocks access | ok
+file: access X_OK false for non-executable | ok
+file: umask applies | ok
+file: owner uid matches getuid | ok
+file: inode numbers differ | ok
+file: st_blocks reports space | ok
+file: hard link | ok
+file: symlink | ok
+file: unlinked file stays usable | ok
+file: rename over an open file | ok
+file: SEEK_HOLE | ok
+file: statvfs free space | ok
+file: mtime set and read back | ok
+file: names are case sensitive | ok
+file: lockf | ok
+path: /dev/null | ok
+path: /dev/zero | ok
+path: /dev/urandom | ok
+path: /dev/tty | ok
+path: /dev/stdin | ok
+path: /dev/fd/0 | ok
+path: /dev/shm/ | ok
+path: /dev/ptmx | ok
+path: /proc/self/exe | ok
+path: /proc/self/maps | ok
+path: /proc/self/status | ok
+path: /proc/self/fd/0 | ok
+path: /proc/self/cmdline | ok
+path: /proc/cpuinfo | ok
+path: /proc/meminfo | ok
+path: /proc/stat | ok
+path: /proc/mounts | ok
+path: /proc/net/route | ok
+path: /sys/class/net | ok
+path: /etc/passwd | ok
+path: /etc/hosts | ok
+path: /etc/resolv.conf | ok
+path: /etc/services | ok
+path: /etc/localtime | ok
+path: /etc/os-release | ok
+path: /etc/ssl/certs/ca-certificates.crt | ok
+path: /etc/machine-id | ok
+path: /usr/share/zoneinfo/Europe/Rome | ok
+path: /usr/share/fonts | NO No such file or directory
+path: /bin/sh | NO No such file or directory
+path: /usr/bin/env | NO No such file or directory
+path: /tmp | ok
+user: getpwuid(getuid()) | ok
+user: getpwnam(root) | ok
+user: getgrgid | ok
+system: gethostname | ok
+system: uname | ok
+system: cpu count > 1 | ok
+system: total memory known | ok
+limits: getrlimit NOFILE | ok
+limits: setrlimit CORE | ok
+limits: getrusage reports memory | ok
+network: resolve localhost | ok
+network: getservbyname(http) | ok
+network: getnameinfo reverse | ok
+network: unix socket by path | ok
+network: pass a descriptor over a socket | ok
+network: UDP 60 KB datagram | ok
+network: UDP connect filters senders | ok
+thread: create and join | ok
+thread: 64 MB stack | ok
+thread: cancel | ok
+thread: setname | ok
+thread: robust mutex | ok
+thread: priority-inherit mutex | ok
+thread: process-shared mutex | ok
+thread: named semaphore | ok
+memory: shm_open | ok
+signal: SIGSEGV handler on bad pointer | NO
+memory: null pointer read faults | NO
+signal: setitimer REAL | ok
+signal: alarm() | ok
+signal: interrupts sleep | ok
+signal: sigaltstack | ok
+signal: sigprocmask and sigpending | ok
+signal: SIGPIPE on closed pipe | ok
+process: kill(getpid(),0) | ok
+process: setsid/getsid | ok
+process: getpgrp | ok
+process: system(NULL) has a shell | ok
+terminal: tcgetattr on a pipe is ENOTTY | ok
+text: setlocale it_IT or C.UTF-8 | ok
+text: iconv latin1 | ok
+time: local time zone known | ok
+memory: allocate 3 GB | ok
+memory: pointers are 64-bit | NO
+memory: long is 64-bit | NO
+memory: time_t is 64-bit | ok
+memory: off_t is 64-bit | ok

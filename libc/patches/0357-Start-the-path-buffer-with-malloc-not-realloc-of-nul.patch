@@ -1,0 +1,17 @@
+Subject: [PATCH] Start the path buffer with malloc, not realloc of null
+
+---
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 8416d12..63cde8c 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -185,7 +185,8 @@ static int copy_relpath(const char *abspath, const char **abs_prefix,
+             errno = ERANGE;
+             return -1;
+         }
+-        char *tmp = realloc(*relative_buf, rel_len + 1);
++        // Not realloc(NULL, n): a program's own allocator may not take it, and on Linux nothing asks it to.
++        char *tmp = *relative_buf == NULL ? malloc(rel_len + 1) : realloc(*relative_buf, rel_len + 1);
+         if (tmp == NULL) {
+             errno = ENOMEM;
+             return -1;

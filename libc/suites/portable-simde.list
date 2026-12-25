@@ -1,0 +1,54 @@
+# SIMDe 2a00b791016f71a2f49e2a51553e53987ad28a58: its tests of the x86 families, on its own functions and on this library's headers, and a sample of its NEON tests.
+url https://codeload.github.com/simd-everywhere/simde/tar.gz/2a00b791016f71a2f49e2a51553e53987ad28a58
+sum b1ad4831296ecf34eeabe213008cb31411a2f934b561ce9bb28c9b36644dda47
+root .
+prepare libc/orivon/portable/suites/simde.sh
+kind eh
+test/x86/sse.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/sse2.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/sse3.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/ssse3.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/sse4.1.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/sse4.2.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/aes.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/clmul.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/avx.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/avx2.c -I. -DSIMDE_TEST_BARE -O1
+test/x86/fma.c -I. -DSIMDE_TEST_BARE -O1
+orivon/with-*.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/x86.cfg w=-include w=orivon/map.h
+test/arm/neon/add.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/addv.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/and.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/bsl.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/ceq.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/cgt.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/combine.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/cvt.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/dup_n.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/ext.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/get_high.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/ld1.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/ld2.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/max.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/min.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/mla.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/mlal.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/movl.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/movn.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/mul.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/mull.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/padd.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/qadd.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/qmovun.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/reinterpret.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/rev64.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/rshrn_n.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/shl_n.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/shr_n.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/st1.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/st2.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/sub.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/tbl.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/trn.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/uzp.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg
+test/arm/neon/zip.c -I. -DSIMDE_TEST_BARE -O1 w=--config=%/neon.cfg

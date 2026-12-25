@@ -1,0 +1,140 @@
+init 1, cloexec 1
+-- create and write
+d a CREATE
+d a OPEN
+d a MODIFY
+d a CLOSE_WRITE
+-- rewrite
+d a OPEN
+d a MODIFY
+d a CLOSE_WRITE
+-- read
+d a OPEN
+d a ACCESS
+d a CLOSE_NOWRITE
+-- times
+d a ATTRIB
+d/a ATTRIB
+-- open for writing
+d a OPEN
+d/a OPEN
+-- truncate
+d a MODIFY
+d/a MODIFY
+-- close
+d a CLOSE_WRITE
+d/a CLOSE_WRITE
+-- rename
+d a MOVED_FROM cookie
+d b MOVED_TO same-cookie
+d/a MOVE_SELF
+-- mkdir
+d sub CREATE ISDIR
+-- move out of the folder
+d b MOVED_FROM cookie
+d/a MOVE_SELF
+-- unlink the watched file
+d/a ATTRIB
+d/a DELETE_SELF
+d/a IGNORED
+-- rmdir
+d sub DELETE ISDIR
+-- another file
+d c CREATE
+d c OPEN
+d c MODIFY
+d c CLOSE_WRITE
+-- unlink while open
+d c OPEN
+d/c ATTRIB
+d c DELETE
+-- then close
+d c CLOSE_NOWRITE
+d/c CLOSE_NOWRITE
+d/c DELETE_SELF
+d/c IGNORED
+-- two files
+d one CREATE
+d one OPEN
+d one MODIFY
+d one CLOSE_WRITE
+d two CREATE
+d two OPEN
+d two MODIFY
+d two CLOSE_WRITE
+-- rename over a watched file
+d one MOVED_FROM cookie
+d two MOVED_TO same-cookie
+d/two ATTRIB
+d/two DELETE_SELF
+d/two IGNORED
+-- child
+d child CREATE
+d child OPEN
+d child MODIFY
+d child CLOSE_WRITE
+d child DELETE
+bad fd Bad file descriptor
+not inotify Invalid argument
+missing No such file or directory
+no events Invalid argument
+onlydir Not a directory
+create mask on a watched File exists
+same watch 1
+-- replaced mask
+d e CREATE
+-- added mask
+d e DELETE
+d e CREATE
+-- removed watch
+d IGNORED
+remove again Invalid argument
+-- oneshot
+d f CREATE
+d IGNORED
+oneshot gone 1
+-- write after unlink
+d h CREATE
+d h OPEN
+d h DELETE
+d h MODIFY
+d h CLOSE_WRITE
+-- excl unlink
+d h CREATE
+d h OPEN
+d h DELETE
+waiting 128
+poll 1 1
+small Invalid argument
+-- drain
+d i CREATE
+d i OPEN
+d i MODIFY
+d i CLOSE_WRITE
+empty poll 0
+waiting 0
+woken 1
+-- setup
+d late CREATE
+d late OPEN
+d late MODIFY
+d late CLOSE_WRITE
+-- move between watched folders
+d i MOVED_FROM cookie
+e i MOVED_TO same-cookie
+d/i MOVE_SELF
+-- watched folder renamed
+e MOVE_SELF
+e j CREATE
+e j OPEN
+e j MODIFY
+e j CLOSE_WRITE
+-- watched folder removed
+d/i ATTRIB
+d/i DELETE_SELF
+d/i IGNORED
+e i DELETE
+e j DELETE
+e DELETE_SELF
+e IGNORED
+exit 0

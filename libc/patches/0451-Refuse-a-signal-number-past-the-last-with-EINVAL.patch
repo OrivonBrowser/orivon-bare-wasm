@@ -1,0 +1,40 @@
+Subject: [PATCH] Refuse a signal number past the last with EINVAL
+
+---
+diff --git a/libc-top-half/musl/src/signal/kill.c b/libc-top-half/musl/src/signal/kill.c
+index ed5c17e..0885bd3 100644
+--- a/libc-top-half/musl/src/signal/kill.c
++++ b/libc-top-half/musl/src/signal/kill.c
+@@ -14,6 +14,8 @@ int kill(pid_t pid, int sig)
+ #ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_kill, pid, sig);
+ #else
++	// The host call takes a byte, so a number past the signals would reach it as another one.
++	if ((unsigned)sig >= _NSIG) { errno = EINVAL; return -1; }
+ 	if (pid == getpid() && sig-1U < 64) __sig_own |= 1ULL << (sig-1);
+ 	int r = __wasi_proc_signal(pid, (__wasi_signal_t)sig);
+ 	if (r != 0) {
+diff --git a/libc-top-half/musl/src/signal/raise.c b/libc-top-half/musl/src/signal/raise.c
+index 5416cd7..f768fd7 100644
+--- a/libc-top-half/musl/src/signal/raise.c
++++ b/libc-top-half/musl/src/signal/raise.c
+@@ -21,6 +21,7 @@ int raise(int sig)
+ #ifdef __wasilibc_unmodified_upstream
+ 	int ret = syscall(SYS_tkill, __pthread_self()->tid, sig);
+ #else
++	if ((unsigned)sig >= _NSIG) { errno = EINVAL; return -1; }
+ 	if (sig-1U < 64) __sig_own |= 1ULL << (sig-1);
+ 	int ret = __wasi_thread_signal(__pthread_self()->tid, (__wasi_signal_t)sig);
+ #endif
+diff --git a/libc-top-half/musl/src/thread/pthread_kill.c b/libc-top-half/musl/src/thread/pthread_kill.c
+index 312d860..3c9ee3c 100644
+--- a/libc-top-half/musl/src/thread/pthread_kill.c
++++ b/libc-top-half/musl/src/thread/pthread_kill.c
+@@ -25,6 +25,7 @@ int pthread_kill(pthread_t t, int sig)
+ #else
+ int pthread_kill(pthread_t t, int sig)
+ {
++	if ((unsigned)sig >= _NSIG) return EINVAL;
+ 	sigset_t set;
+ 	__block_all_sigs(&set);
+ 	int r = __wasi_thread_signal(t->tid, (__wasi_signal_t)sig);

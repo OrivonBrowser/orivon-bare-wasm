@@ -1,0 +1,119 @@
+Subject: [PATCH] Count glibc's allocator statistics from dlmalloc
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 91c915a..e5055c9 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -2,6 +2,7 @@
+ // It sets configuration flags and controls which symbols are exported.
+ 
+ #include <stddef.h>
++#include <stdio.h>
+ #include <malloc.h>
+ 
+ // Define configuration macros for dlmalloc.
+@@ -31,7 +32,10 @@ static void *morecore(ptrdiff_t increment) {
+ #define LACKS_TIME_H 1
+ 
+ // Disable malloc statistics generation to reduce code size.
+-#define NO_MALLINFO 1
++#define NO_MALLINFO 0
++// dlmalloc's statistics are glibc's mallinfo2, field for field.
++#define STRUCT_MALLINFO_DECLARED 1
++#define mallinfo mallinfo2
+ #define NO_MALLOC_STATS 1
+ 
+ // Align malloc regions to 16, to avoid unaligned SIMD accesses.
+@@ -68,6 +72,7 @@ static size_t dlmalloc_usable_size(void*);
+ 
+ // Include the upstream dlmalloc's malloc.c.
+ #include "malloc.c"
++#undef mallinfo
+ 
+ // Export the public names.
+ 
+@@ -101,5 +106,44 @@ size_t malloc_usable_size(void *ptr) {
+ 
+ // Define these to satisfy musl references.
+ void *__libc_malloc(size_t) __attribute__((alias("malloc")));
++
++struct mallinfo2 mallinfo2(void) {
++    return dlmallinfo();
++}
++
++struct mallinfo mallinfo(void) {
++    struct mallinfo2 m = dlmallinfo();
++    return (struct mallinfo){ .arena = m.arena, .ordblks = m.ordblks, .smblks = m.smblks, .usmblks = m.usmblks,
++        .fsmblks = m.fsmblks, .uordblks = m.uordblks, .fordblks = m.fordblks, .keepcost = m.keepcost };
++}
++
++// Every setting is taken and none changes this allocator.
++int mallopt(int parameter, int value) {
++    return 1;
++}
++
++// Nothing can be given back: the memory of a program does not shrink.
++int malloc_trim(size_t pad) {
++    return 0;
++}
++
++void malloc_stats(void) {
++    struct mallinfo2 m = dlmallinfo();
++    fprintf(stderr, "Arena 0:\nsystem bytes     = %10zu\nin use bytes     = %10zu\n"
++        "Total (incl. mmap):\nsystem bytes     = %10zu\nin use bytes     = %10zu\n"
++        "max mmap regions = %10u\nmax mmap bytes   = %10u\n", m.arena, m.uordblks, m.arena, m.uordblks, 0, 0);
++}
++
++int malloc_info(int options, FILE *stream) {
++    if (options) {
++        errno = EINVAL;
++        return -1;
++    }
++    struct mallinfo2 m = dlmallinfo();
++    fprintf(stream, "<malloc version=\"1\">\n<heap nr=\"0\">\n<sizes>\n</sizes>\n<total type=\"rest\" count=\"%zu\" size=\"%zu\"/>\n"
++        "<system type=\"current\" size=\"%zu\"/>\n</heap>\n<system type=\"current\" size=\"%zu\"/>\n</malloc>\n",
++        m.ordblks, m.fordblks, m.arena, m.arena);
++    return 0;
++}
+ void __libc_free(void *) __attribute__((alias("free")));
+ void *__libc_calloc(size_t nmemb, size_t size) __attribute__((alias("calloc")));
+diff --git a/libc-top-half/musl/include/malloc.h b/libc-top-half/musl/include/malloc.h
+index e2e6924..dfa350a 100644
+--- a/libc-top-half/musl/include/malloc.h
++++ b/libc-top-half/musl/include/malloc.h
+@@ -32,6 +32,34 @@ void *memalign(size_t, size_t);
+ void *pvalloc(size_t);
+ #endif
+ 
++#define __NEED_FILE
++#include <bits/alltypes.h>
++
++// glibc's, counted from this allocator: nothing is mapped apart, so hblks and hblkhd are 0.
++struct mallinfo {
++  int arena, ordblks, smblks, hblks, hblkhd, usmblks, fsmblks, uordblks, fordblks, keepcost;
++};
++struct mallinfo2 {
++  size_t arena, ordblks, smblks, hblks, hblkhd, usmblks, fsmblks, uordblks, fordblks, keepcost;
++};
++
++#define M_MXFAST          1
++#define M_TRIM_THRESHOLD  (-1)
++#define M_TOP_PAD         (-2)
++#define M_MMAP_THRESHOLD  (-3)
++#define M_MMAP_MAX        (-4)
++#define M_CHECK_ACTION    (-5)
++#define M_PERTURB         (-6)
++#define M_ARENA_TEST      (-7)
++#define M_ARENA_MAX       (-8)
++
++struct mallinfo mallinfo(void);
++struct mallinfo2 mallinfo2(void);
++int mallopt(int, int);
++int malloc_trim(size_t);
++void malloc_stats(void);
++int malloc_info(int, FILE *);
++
+ #ifdef __cplusplus
+ }
+ #endif

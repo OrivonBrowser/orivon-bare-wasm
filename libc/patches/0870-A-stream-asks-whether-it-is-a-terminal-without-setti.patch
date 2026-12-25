@@ -1,0 +1,53 @@
+Subject: [PATCH] A stream asks whether it is a terminal without setting errno
+
+---
+diff --git a/libc-top-half/musl/src/stdio/__fdopen.c b/libc-top-half/musl/src/stdio/__fdopen.c
+index 5c8df49..83160f7 100644
+--- a/libc-top-half/musl/src/stdio/__fdopen.c
++++ b/libc-top-half/musl/src/stdio/__fdopen.c
+@@ -61,12 +61,19 @@ FILE *__fdopen(int fd, const char *mode)
+ 
+ 	/* Activate line buffered mode for terminals */
+ 	f->lbf = EOF;
++#ifndef __wasilibc_unmodified_upstream
++	/* Asking leaves errno alone, as musl's own ioctl does: a pipe is no error. */
++	int before = errno;
++#endif
+ #ifdef __wasilibc_unmodified_upstream // WASI has no syscall
+ 	if (!(f->flags & F_NOWR) && !__syscall(SYS_ioctl, fd, TIOCGWINSZ, &wsz))
+ #else
+ 	if (!(f->flags & F_NOWR) && __isatty(fd))
+ #endif
+ 		f->lbf = '\n';
++#ifndef __wasilibc_unmodified_upstream
++	errno = before;
++#endif
+ 
+ 	/* Initialize op ptrs. No problem if some are unneeded. */
+ 	f->read = __stdio_read;
+diff --git a/libc-top-half/musl/src/stdio/__stdout_write.c b/libc-top-half/musl/src/stdio/__stdout_write.c
+index 8190ec5..21144ab 100644
+--- a/libc-top-half/musl/src/stdio/__stdout_write.c
++++ b/libc-top-half/musl/src/stdio/__stdout_write.c
+@@ -3,6 +3,7 @@
+ #ifdef __wasilibc_unmodified_upstream // use isatty rather than manual ioctl
+ #else
+ #include <__function___isatty.h>
++#include <errno.h>
+ #endif
+ 
+ size_t __stdout_write(FILE *f, const unsigned char *buf, size_t len)
+@@ -14,8 +15,13 @@ size_t __stdout_write(FILE *f, const unsigned char *buf, size_t len)
+ #ifdef __wasilibc_unmodified_upstream // use isatty rather than manual ioctl
+ 	if (!(f->flags & F_SVB) && __syscall(SYS_ioctl, f->fd, TIOCGWINSZ, &wsz))
+ #else
++	/* Asking leaves errno alone, as musl's own ioctl here does: a pipe is no error. */
++	int before = errno;
+ 	if (!(f->flags & F_SVB) && !__isatty(f->fd))
+ #endif
+ 		f->lbf = -1;
++#ifndef __wasilibc_unmodified_upstream
++	errno = before;
++#endif
+ 	return __stdio_write(f, buf, len);
+ }

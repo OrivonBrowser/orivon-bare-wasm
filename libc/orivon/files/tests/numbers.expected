@@ -1,0 +1,46 @@
+before any open
+3: closed 1
+4: closed 1
+5: closed 1
+6: closed 1
+close 3: -1 1
+dup of 3: -1 1
+parent: opens at 3
+listed: 0 1 2
+after closing 3 to 1023: opens at 3
+after closefrom: opens at 3
+paths: 0 0
+under a limit of 8: 5 more, EMFILE 1
+own file on 3
+at 3, path 0
+dup2 onto 5, path 0
+3: closed 1
+4: closed 1
+5: closed 1
+6: closed 1
+pair at 3 4
+fork
+3: socket
+4: closed 1
+5: closed 1
+6: closed 1
+read hello
+child: opens at 4
+child ended 0
+exec
+3: socket
+4: closed 1
+5: closed 1
+6: closed 1
+read hello
+child: opens at 4
+child ended 0
+spawn
+3: socket
+4: closed 1
+5: closed 1
+6: closed 1
+read hello
+child: opens at 4
+child ended 0
+exit 0

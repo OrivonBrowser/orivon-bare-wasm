@@ -1,0 +1,31 @@
+read ok write ok exec EACCES
+read-only read ok
+read-only write EACCES
+read-only truncate EACCES
+read-only creat EACCES
+read-only excl EEXIST
+access ok EACCES
+size kept 1
+none read EACCES
+none exists ok read EACCES
+eaccess EACCES euidaccess ok
+faccessat EACCES
+runs ok
+bad mode EINVAL
+made read-only ok write 3
+then EACCES
+unlink of read-only ok
+new name in a read-only folder EACCES
+mkdir EACCES
+unlink EACCES
+rename out EACCES
+symlink EACCES
+write inside ok
+search refused EACCES
+stat EACCES
+chdir EACCES
+list with no search ok
+list with no read EACCES
+search alone ok
+unlink ok rmdir ok
+exit 0

@@ -1,0 +1,7 @@
+same 1 1 1 1 1 1
+room: 1 in 0 out 1 pri 0 err 0 hup 0 rdhup 0
+quiet: 0 in 0 out 0 pri 0 err 0 hup 0 rdhup 0
+input: 1 in 1 out 0 pri 0 err 0 hup 0 rdhup 0
+peer done writing: 1 in 1 out 0 pri 0 err 0 hup 0 rdhup 1
+broken pipe: 1 in 0 out 1 pri 0 err 1 hup 0 rdhup 0
+exit 0

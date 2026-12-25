@@ -1,0 +1,14 @@
+cpumap 1
+cpu lists 1 1 1
+block size 1
+/sys/devices/system/memory/memory0/state: online 1
+sys dev block 1 1
+/proc/vmstat: nr_free_pages 1
+/proc/diskstats:  1
+slabinfo 1
+/proc/self/smaps: Private_Dirty: 1
+lock 0
+posix listed 1
+after unlock 0
+flock listed 1
+exit 0

@@ -1,0 +1,57 @@
+An async generator function is an async function and a generator function to V8, and its object is a generator. QuickJS has classes of their own for both, which
+these predicates did not count, so inspecting one printed a plain function.
+
+diff --git a/src/js.c b/src/js.c
+index 94bbe43..ead56e5 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -5385,11 +5385,30 @@ js_is_function(js_env_t *env, js_value_t *value, bool *result) {
+   return 0;
+ }
+ 
++// V8 counts an async generator function as an async function and as a generator function, and its objects as generators. QuickJS gives them classes
++// of their own, which it does not name, so the class is that of one made here.
++static bool
++js__is_class_of(js_env_t *env, JSValue value, const char *sample) {
++  JSValue made = JS_Eval(env->context, sample, strlen(sample), "", JS_EVAL_TYPE_GLOBAL);
++
++  if (JS_IsException(made)) {
++    JS_FreeValue(env->context, JS_GetException(env->context));
++
++    return false;
++  }
++
++  bool result = JS_GetClassID(value) == JS_GetClassID(made);
++
++  JS_FreeValue(env->context, made);
++
++  return result;
++}
++
+ int
+ js_is_async_function(js_env_t *env, js_value_t *value, bool *result) {
+   // Allow continuing even with a pending exception
+ 
+-  *result = JS_IsAsyncFunction(value->value);
++  *result = JS_IsAsyncFunction(value->value) || (JS_IsFunction(env->context, value->value) && js__is_class_of(env, value->value, "(async function * () {})"));
+ 
+   return 0;
+ }
+@@ -5398,7 +5417,7 @@ int
+ js_is_generator_function(js_env_t *env, js_value_t *value, bool *result) {
+   // Allow continuing even with a pending exception
+ 
+-  *result = JS_IsGeneratorFunction(value->value);
++  *result = JS_IsGeneratorFunction(value->value) || (JS_IsFunction(env->context, value->value) && js__is_class_of(env, value->value, "(async function * () {})"));
+ 
+   return 0;
+ }
+@@ -5407,7 +5426,7 @@ int
+ js_is_generator(js_env_t *env, js_value_t *value, bool *result) {
+   // Allow continuing even with a pending exception
+ 
+-  *result = JS_IsGenerator(value->value);
++  *result = JS_IsGenerator(value->value) || (JS_IsObject(value->value) && js__is_class_of(env, value->value, "(async function * () {})()"));
+ 
+   return 0;
+ }

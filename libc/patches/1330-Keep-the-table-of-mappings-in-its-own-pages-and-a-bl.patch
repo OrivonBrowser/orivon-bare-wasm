@@ -1,0 +1,176 @@
+Subject: [PATCH] Keep the table of mappings in its own pages and a block mapped over in the pool
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index e6c199a..866d5d1 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -126,6 +126,13 @@ size_t malloc_usable_size(void *ptr) {
+     return dlmalloc_usable_size(ptr);
+ }
+ 
++// Every name above is weak, so a program's own malloc takes its place: the alias stays this file's.
++static void *library_malloc(size_t) __attribute__((alias("malloc")));
++int __orivon_library_malloc(void) {
++    void *(*volatile used)(size_t) = malloc;
++    return used == library_malloc;
++}
++
+ // Define these to satisfy musl references.
+ void *__libc_malloc(size_t) __attribute__((alias("malloc")));
+ 
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index d5eda5e..7d3ed84 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -79,9 +79,16 @@ struct region {
+ static pthread_mutex_t mman_lock = PTHREAD_MUTEX_INITIALIZER;
+ // A writeback writes to the file with the lock held, and that write comes back here to show itself in the views.
+ static __thread bool writing_back;
+-static struct region *regs;
++// dlmalloc.c: whether malloc is the library's own, so that asking it for pages cannot come back here.
++int __orivon_library_malloc(void);
++
++// The table is this file's own memory, never malloc's: a program's allocator may be one built on mmap, which asked for the
++// table from here would ask again without end.
++static struct region first_regs[64];
++static struct region *regs = first_regs;
+ static size_t nregs;
+-static size_t capregs;
++static size_t capregs = sizeof first_regs / sizeof *first_regs;
++static void *regs_block; // of malloc's, when the memory could not grow
+ 
+ static size_t page_ceil(size_t n) {
+     return (n + PAGE - 1) & ~(PAGE - 1);
+@@ -103,17 +110,27 @@ static size_t first_overlap(uintptr_t addr) {
+ 
+ // Make room for `extra` more regions. Called before any mutation so
+ // that the mutation itself cannot fail.
++static void *grow(size_t len);
++
+ static int reserve(size_t extra) {
+     if (nregs + extra <= capregs)
+         return 0;
+-    size_t newcap = capregs ? capregs * 2 : 16;
++    size_t newcap = capregs * 2;
+     while (newcap < nregs + extra)
+         newcap *= 2;
+-    struct region *newregs = realloc(regs, newcap * sizeof *regs);
+-    if (!newregs)
+-        return -1;
++    size_t bytes = page_ceil(newcap * sizeof *regs);
++    // The pages a table leaves behind are not used again: all of them together are less than the table in use.
++    struct region *newregs = grow(bytes);
++    void *block = NULL;
++    if (!newregs) {
++        if (!__orivon_library_malloc() || !(newregs = block = malloc(bytes)))
++            return -1;
++    }
++    memcpy(newregs, regs, nregs * sizeof *regs);
++    free(regs_block);
+     regs = newregs;
+-    capregs = newcap;
++    regs_block = block;
++    capregs = bytes / sizeof *regs;
+     return 0;
+ }
+ 
+@@ -332,7 +349,7 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+     // No free run fits; grow linear memory. The new pages are zero by the wasm spec.
+     void *grown = grow(len), *block = NULL;
+     if (!grown) {
+-        grown = block = aligned_alloc(PAGE, len);
++        grown = block = __orivon_library_malloc() ? aligned_alloc(PAGE, len) : NULL;
+         if (!grown) {
+             errno = ENOMEM;
+             return -1;
+@@ -362,8 +379,8 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+ // pool pages; gaps and already-free pages in the range are skipped,
+ // matching POSIX/Linux munmap semantics. Shared-writable file pages are
+ // written back best-effort before being freed. Caller holds the lock
+-// and has reserved 2 slots.
+-static void unmap_range(uintptr_t start, uintptr_t end) {
++// and has reserved 2 slots. With `keep` a block of malloc's stays in the pool, for a mapping about to take its place.
++static void unmap_range(uintptr_t start, uintptr_t end, bool keep) {
+     size_t i = first_overlap(start);
+     while (i < nregs && regs[i].base < end) {
+         struct region *r = &regs[i];
+@@ -397,7 +414,7 @@ static void unmap_range(uintptr_t start, uintptr_t end) {
+             r->dirty = true;
+             r->fref = NULL;
+             // A block of malloc's unmapped as it was mapped is malloc's again, so that either can have it next.
+-            if (rbase == r->block && r->len == r->block_len) {
++            if (!keep && rbase == r->block && r->len == r->block_len) {
+                 void *block = (void *)r->block;
+                 remove_at(i);
+                 free(block);
+@@ -490,7 +507,7 @@ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags
+         struct region fresh = { .base = (uintptr_t)grown, .len = end - (uintptr_t)grown, .kind = R_FREE };
+         insert_at(first_overlap(fresh.base), fresh);
+     }
+-    unmap_range(start, end);
++    unmap_range(start, end, true);
+     size_t i = first_overlap(start);
+     if (i >= nregs || regs[i].kind != R_FREE || regs[i].base > start || regs[i].base + regs[i].len < end) { errno = ENOMEM; return -1; }
+     bool dirty = regs[i].dirty;
+@@ -675,7 +692,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+     else if (!failed && (!addr || ((uintptr_t)addr & (PAGE - 1)) || acquire_at((uintptr_t)addr, len, kind, prot, flags, true, &idx) != 0))
+         failed = acquire_pages(len, kind, prot, flags, &idx) ? errno : 0;
+     if (!failed && (flags & MAP_32BIT) && regs[idx].base + len > 0x80000000u) {
+-        unmap_range(regs[idx].base, regs[idx].base + len);
++        unmap_range(regs[idx].base, regs[idx].base + len, false);
+         failed = ENOMEM;
+     }
+     if (failed) {
+@@ -700,7 +717,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+                 if (errno == EINTR)
+                     continue;
+                 int saved = errno;
+-                unmap_range(base, base + len);
++                unmap_range(base, base + len, false);
+                 pthread_mutex_unlock(&mman_lock);
+                 errno = saved;
+                 return MAP_FAILED;
+@@ -719,12 +736,13 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+             struct file_ref *fref = file_held(fd, (prot & PROT_WRITE) != 0);
+             if (!fref) {
+                 int saved = errno;
+-                unmap_range(base, base + len);
++                unmap_range(base, base + len, false);
+                 pthread_mutex_unlock(&mman_lock);
+                 errno = saved;
+                 return MAP_FAILED;
+             }
+-            regs[idx].fref = fref;
++            // The allocator that gave it may have mapped memory of its own, which moves the table.
++            regs[first_overlap(base)].fref = fref;
+             __orivon_written = view_written;
+         }
+     }
+@@ -754,7 +772,7 @@ int munmap(void *addr, size_t length) {
+         errno = ENOMEM;
+         return -1;
+     }
+-    unmap_range(start, start + len);
++    unmap_range(start, start + len, false);
+     pthread_mutex_unlock(&mman_lock);
+     return 0;
+ }
+@@ -1096,7 +1114,7 @@ static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
+         regs[idx].off = off;
+         regs[idx].data_len = data;
+     }
+-    unmap_range(start, start + old);
++    unmap_range(start, start + old, false);
+     return (void *)base;
+ }
+ 
+@@ -1131,7 +1149,7 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
+     } else if (to) {
+         result = move(start, old, len, to);
+     } else if (len < old) {
+-        unmap_range(start + len, start + old);
++        unmap_range(start + len, start + old, false);
+     } else if (len > old && !grow_in_place(start, old, len)) {
+         if (flags & MREMAP_MAYMOVE) {
+             result = move(start, old, len, 0);

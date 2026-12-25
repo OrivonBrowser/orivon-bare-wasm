@@ -1,0 +1,6 @@
+execv: set gone
+execl: set gone
+execvp: set gone
+execve: set gone
+posix_spawn: set gone
+exit 0

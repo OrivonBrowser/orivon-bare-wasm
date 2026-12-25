@@ -1,0 +1,41 @@
+#!/bin/bash
+# orivon-configure [path/to/configure] [arguments]: runs a configure script (./configure without a path) for this target, with
+# the kit's tools, in the build ORIVON_BUILD names. An autoconf script gets --host, --build and the answers a cross build
+# cannot measure (share/config.site); any other gets the tools in its environment.
+. "$(dirname "$0")/../libexec/env.sh"
+need_toolchain
+configure=./configure
+case ${1:-} in *configure|*Configure) configure=$1; shift ;; esac
+[ -f "$configure" ] || die "no $configure here"
+build=${ORIVON_BUILD:-eh}
+# By name, so that a kit in a path with a blank works: make finds them on PATH, which must hold this folder then too.
+export PATH="$KIT/bin:$PATH"
+flag=; [ "$build" = eh ] || flag=" --orivon-build=$build"
+export CC="${CC:-orivon-cc$flag}" CXX="${CXX:-orivon-c++$flag}" AR="${AR:-orivon-ar}" RANLIB="${RANLIB:-orivon-ranlib}"
+export NM="${NM:-orivon-nm}" OBJDUMP="${OBJDUMP:-orivon-objdump}" PKG_CONFIG="${PKG_CONFIG:-orivon-pkg-config}" STRIP="${STRIP:-true}" CFLAGS="${CFLAGS:--O2}" CXXFLAGS="${CXXFLAGS:--O2}"
+# Old scripts, such as ncurses' from 2.52, say it another way.
+if ! grep -qE '^# Generated (automatically )?(by|using) (GNU )?[Aa]utoconf' "$configure"; then
+  case $configure in */*) exec "$configure" "$@" ;; *) exec "./$configure" "$@" ;; esac
+fi
+export CONFIG_SITE="${CONFIG_SITE:-$KIT/share/config.site}"
+host=wasm32-unknown-linux-musl
+here=$(uname -m)-pc-linux-gnu; [ "$(uname -s)" != Darwin ] || here=$(uname -m)-apple-darwin
+# A config.sub older than the target refuses its name: it is taught that one name and left as it is for every other.
+# ORIVON_CHECKS=run: what configure compiles to run is run on the host, so the script is told it is not crossing at all and
+# measures everything itself. For a script that refuses to be crossed.
+if [ "${ORIVON_CHECKS:-}" = run ]; then
+  command -v "${ORIVON_WASIX_RUN:-wasix-run}" > /dev/null || die "ORIVON_CHECKS=run needs wasix-run (npm install --global orivon-shim)"
+  export ORIVON_CHECKS
+  here=$host
+fi
+dir=$(dirname "$configure")
+find "$dir" -name config.sub -type f | while read -r sub; do
+  [ "$(sh "$sub" $host 2> /dev/null)" = $host ] && continue
+  echo "orivon-configure: $sub does not know $host: it is taught the name (the old file is config.sub.orig)"
+  mv "$sub" "$sub.orig"
+  printf '#!/bin/sh\ncase $1 in wasm32-*) echo %s ;; *) exec sh "$(dirname "$0")/config.sub.orig" "$@" ;; esac\n' $host > "$sub"
+  chmod 755 "$sub"
+done
+shared=(); [ "$build" = pic ] || [ "$build" = forkpic ] || shared=(--disable-shared)
+case $configure in */*) ;; *) configure=./$configure ;; esac
+exec "$configure" --host=$host --build="$here" ${shared[@]+"${shared[@]}"} "$@"

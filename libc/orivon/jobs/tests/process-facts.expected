@@ -1,0 +1,12 @@
+raise the ceiling: -1 EPERM
+raise the ceiling to infinity: -1 EPERM
+soft over the ceiling: -1 EINVAL
+lower the soft: 0 
+raise the soft again: 0 
+lower the CPU ceiling: 0 
+and raise it again: -1 EPERM
+the parent's group is found: 1
+a child sees its parent's group as its own: 1
+1
+PWD
+exit 0

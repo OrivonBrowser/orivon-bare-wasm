@@ -1,0 +1,15 @@
+F_SETLK: ok
+F_SETLKW: ok
+F_SETLK of bytes another holds: EAGAIN
+F_GETLK reports the holder 1
+F_OFD_SETLKW: ok
+F_OFD_SETLK of bytes another description reads: EAGAIN
+F_OFD_GETLK: ok
+it is a read lock 1
+CLOCK_REALTIME_ALARM: ok
+CLOCK_BOOTTIME_ALARM: ok
+CLOCK_REALTIME_ALARM resolution: ok
+SA_ONESHOT ran once and reset 1
+SOCK_SEQPACKET pair: ok
+SOCK_SEQPACKET keeps messages apart 1
+exit 0

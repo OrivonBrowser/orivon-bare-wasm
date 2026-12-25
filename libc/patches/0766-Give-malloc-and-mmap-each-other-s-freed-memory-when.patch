@@ -1,0 +1,128 @@
+Subject: [PATCH] Give malloc and mmap each other's freed memory when the memory cannot grow
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 1c7bcbf..e850b71 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -18,6 +18,13 @@ static void *morecore(size_t increment) {
+     return old == (size_t)-1 ? (void *)-1 : (void *)(old * 65536);
+ }
+ #define MORECORE morecore
++// mman.c's, in a program that maps memory: weak, so that one that does not takes none of it in.
++void *__orivon_mman_spare(size_t length) __attribute__((weak));
++static void *spare_pages(size_t length) {
++    void *found = __orivon_mman_spare ? __orivon_mman_spare(length) : 0;
++    return found ? found : (void *)-1;
++}
++#define MORECORE_SPARE spare_pages
+ 
+ // WebAssembly doesn't support shrinking linear memory.
+ #define MORECORE_CANNOT_TRIM 1
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 9c1bf5a..5d3d927 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -4194,6 +4194,17 @@ static void* sys_alloc(mstate m, size_t nb) {
+     }
+   }
+ 
++#ifdef MORECORE_SPARE
++  /* The memory cannot grow: whole pages that mappings have given back are a segment as good as new ones. */
++  if (tbase == CMFAIL && asize < MORECORE_MOST) {
++    char* spare = (char*)(MORECORE_SPARE(asize));
++    if (spare != CMFAIL) {
++      tbase = spare;
++      tsize = asize;
++    }
++  }
++#endif
++
+   if (tbase != CMFAIL) {
+ 
+     if ((m->footprint += tsize) > m->max_footprint)
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 280cc94..d9b8556 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -71,6 +71,8 @@ struct region {
+     off_t off;             // R_FILE: file offset corresponding to base
+     size_t data_len;       // R_FILE: bytes actually backed by the file
+     unsigned views;        // further mmaps of the same shared range, which got this address too
++    uintptr_t block;       // of malloc's, when the memory could not grow: where it starts, and how long it is
++    size_t block_len;
+ };
+ 
+ static pthread_mutex_t mman_lock = PTHREAD_MUTEX_INITIALIZER;
+@@ -208,8 +210,29 @@ static void *grow(size_t len) {
+     return old == SIZE_MAX ? NULL : (void *)(old * PAGE);
+ }
+ 
++// For malloc when the memory cannot grow: free pool pages, which are its from then on. NULL where there are none, or where
++// the pool is in use: this file calls malloc with its lock held, so malloc must not wait for it.
++void *__orivon_mman_spare(size_t len) {
++    if (pthread_mutex_trylock(&mman_lock) != 0)
++        return NULL;
++    void *found = NULL;
++    for (size_t i = 0; i < nregs && !found; i++) {
++        if (regs[i].kind != R_FREE || regs[i].len < len)
++            continue;
++        found = (void *)regs[i].base;
++        if (regs[i].len == len) {
++            remove_at(i);
++        } else {
++            regs[i].base += len;
++            regs[i].len -= len;
++        }
++    }
++    pthread_mutex_unlock(&mman_lock);
++    return found;
++}
++
+ // Take `len` bytes (page multiple) of pool pages: first-fit over free
+-// regions, falling back to growing linear memory. On success the new
++// regions, falling back to growing linear memory, and past that to memory malloc holds free. On success the new
+ // region is in the table at *idx_out with kind/prot/flags set to the
+ // given values and its contents zero-filled (either fresh pages, or
+ // recycled pages that get memset here). Returns -1 with errno set on
+@@ -243,10 +266,14 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+     }
+ 
+     // No free run fits; grow linear memory. The new pages are zero by the wasm spec.
+-    void *grown = grow(len);
++    void *grown = grow(len), *block = NULL;
+     if (!grown) {
+-        errno = ENOMEM;
+-        return -1;
++        grown = block = aligned_alloc(PAGE, len);
++        if (!grown) {
++            errno = ENOMEM;
++            return -1;
++        }
++        memset(grown, 0, len);
+     }
+     struct region fresh = {
+         .base = (uintptr_t)grown,
+@@ -258,6 +285,8 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+         .fref = NULL,
+         .off = 0,
+         .data_len = 0,
++        .block = (uintptr_t)block,
++        .block_len = block ? len : 0,
+     };
+     size_t i = first_overlap(fresh.base);
+     insert_at(i, fresh);
+@@ -303,6 +332,13 @@ static void unmap_range(uintptr_t start, uintptr_t end) {
+             r->kind = R_FREE;
+             r->dirty = true;
+             r->fref = NULL;
++            // A block of malloc's unmapped as it was mapped is malloc's again, so that either can have it next.
++            if (rbase == r->block && r->len == r->block_len) {
++                void *block = (void *)r->block;
++                remove_at(i);
++                free(block);
++                continue;
++            }
+             i++;
+         } else if (ostart == rbase) {
+             // Head unmapped; tail survives.

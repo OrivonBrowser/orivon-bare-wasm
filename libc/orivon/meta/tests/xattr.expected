@@ -1,0 +1,32 @@
+list 0: 0 one=0 two=0
+get user.one: ENODATA
+set ok ok
+get user.one: first
+get user.two: 
+list 18: 2 one=1 two=1
+size 5 list 18
+short ERANGE ERANGE
+create EEXIST replace ENODATA
+flags EINVAL
+replace ok
+get user.one: second
+too big E2BIG ENOSPC
+names ERANGE EINVAL EOPNOTSUPP
+trusted EPERM get trusted.a: ENODATA
+security EPERM get security.other: ENODATA
+get user.one: second
+fget 6
+fset ok
+fremove ok ENODATA
+flist 18
+read-only file EACCES get user.one: second
+write-only file get user.one: EACCES
+remove ok ENODATA
+missing ENOENT
+on a link EPERM 0
+lget ENODATA
+folder ok get user.one: dir
+list 0: 0 one=0 two=0
+shm ok get user.one: mem
+null EPERM
+exit 0

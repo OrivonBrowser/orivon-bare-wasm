@@ -1,0 +1,6 @@
+[[=d=]] on d: yes
+[[.-.]a] on -: yes
+[^[=d=]x] on d: no
+[[.a.]-c]+ on b: yes
+[[=ab=]] on a: refused
+exit 0

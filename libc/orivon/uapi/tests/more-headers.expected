@@ -1,0 +1,8 @@
+prctl 15 38 4
+can 16 8
+fuse 40 7
+netfilter 1 0
+nl80211 nl80211 1
+virtio 1 32 1
+others 1 1 1
+exit 0

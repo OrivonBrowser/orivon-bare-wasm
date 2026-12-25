@@ -1,0 +1,82 @@
+Subject: [PATCH] Leave a handler's own signal deliverable after it set the mask, and keep a vfork child's pending signals apart
+
+---
+diff --git a/libc-top-half/musl/src/internal/orivon_signals.h b/libc-top-half/musl/src/internal/orivon_signals.h
+index d5baf78..9d877e3 100644
+--- a/libc-top-half/musl/src/internal/orivon_signals.h
++++ b/libc-top-half/musl/src/internal/orivon_signals.h
+@@ -12,6 +12,8 @@ hidden int __sig_on_altstack(void);
+ 
+ /* What the host is told of this thread's mask and of SIGCHLD's disposition. */
+ hidden void __sig_tell_mask(const sigset_t *);
++/* How often this thread has told the host its mask: a handler that changed it shows by this. */
++extern __thread unsigned __sig_tells;
+ hidden void __sig_tell_child(int ignored, unsigned long flags);
+ hidden void __sig_start_mask(void);
+ /* Takes what the host queued with `sig`: how many more are queued, or -1 with none. */
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 4ec6fce..b699b66 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -241,7 +241,7 @@ static unsigned long long told[3] = { ~0ULL, 0, 0 };
+ static __thread struct {
+ 	struct k_sigaction actions[_NSIG];
+ 	unsigned long handler_set[_NSIG/(8*sizeof(long))];
+-	sigset_t mask;
++	sigset_t mask, pending;
+ 	int tid, robust_off;
+ 	void *robust_pending;
+ } vfork_parent;
+@@ -262,6 +262,9 @@ void __orivon_vfork_save(void)
+ 	UNLOCK(__eintr_handler_lock);
+ 	memcpy(vfork_parent.handler_set, handler_set, sizeof handler_set);
+ 	vfork_parent.mask = self->sigmask;
++	/* The child starts with nothing pending, as under Linux, and the parent's stays its own. */
++	vfork_parent.pending = self->sigpending;
++	memset(&self->sigpending, 0, sizeof self->sigpending);
+ 	vfork_parent.tid = self->tid;
+ 	vfork_parent.robust_off = self->robust_list.off;
+ 	vfork_parent.robust_pending = (void *)self->robust_list.pending;
+@@ -280,6 +283,7 @@ void __orivon_vfork_restore(void)
+ 	UNLOCK(__eintr_handler_lock);
+ 	memcpy(handler_set, vfork_parent.handler_set, sizeof handler_set);
+ 	self->sigmask = vfork_parent.mask;
++	self->sigpending = vfork_parent.pending;
+ 	/* The host was told what the child did with this thread's mask. */
+ 	told[0] = ~0ULL;
+ 	__orivon_tell_signals();
+@@ -336,6 +340,8 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 	pthread_t self = __pthread_self();
+ 	sigset_t saved = self->sigmask;
+ 
++	unsigned tells = __sig_tells;
++
+ 	/* The host holds what is blocked only when told. It must be where the handler's own mask holds
+ 	 * back a signal nothing here handles, or the host would take that one's default action at once. */
+ 	int told = 0;
+@@ -356,6 +362,7 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 			__sigset_add(&self->sigmask, sig);
+ 		}
+ 		if (told) __sig_tell_mask(&self->sigmask);
++		tells = __sig_tells;
+ 		if (ksa.handler != SIG_IGN) {
+ 			/* A handler installed through `sa_sigaction` takes three
+ 			 * arguments. On wasm the argument count is part of the
+@@ -383,8 +390,15 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		__sig_defaulting = defaulting;
+ 	}
+ 
+-	self->sigmask = saved;
+-	if (told) __sig_tell_mask(&saved);
++	if (told || tells != __sig_tells) {
++		/* Told while the handler's mask still stands here, so that what the host hands over at once
++		 * waits, to run after this delivery and not inside it. */
++		__sig_tell_mask(&saved);
++		self->sigmask = saved;
++		__orivon_tell_signals();
++	} else {
++		self->sigmask = saved;
++	}
+ }
+ 
+ /* Signals the host queued are taken one by one with what it knows of each: a real-time signal

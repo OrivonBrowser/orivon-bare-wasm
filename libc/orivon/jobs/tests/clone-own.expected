@@ -1,0 +1,17 @@
+child: hello, pid differs 1, parent's 1
+clone 1
+waited 1, exited 1 with 7, signalled 0
+parent's value 1
+child: no exit signal, pid differs 1, parent's 1
+clone 1
+waited 1, exited 1 with 7, signalled 0
+vfork order cp
+clone 1
+waited 1, exited 1 with 3, signalled 0
+child: tid, pid differs 1, parent's 1
+clone 1
+waited 1, exited 1 with 7, signalled 0
+parent tid 1
+no function: EINVAL
+no stack: EINVAL
+exit 0

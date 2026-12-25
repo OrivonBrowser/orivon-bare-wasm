@@ -1,0 +1,32 @@
+{
+  "notLinked": {
+    "libuv-wasix": "a fork of libuv that was read for reference and never compiled"
+  },
+  "headersNotInProgram": {
+    "uapi/include": "Linux's headers, for other programs built against this C library; nothing compiled into the program includes one (tests/package.sh)"
+  },
+  "toolchain": [
+    { "name": "libc++", "what": "the C++ standard library, from LLVM of the pinned toolchain", "text": "llvm-libcxx.txt" },
+    { "name": "libc++abi", "what": "the C++ runtime, from LLVM of the pinned toolchain", "text": "llvm-libcxxabi.txt" },
+    { "name": "libunwind", "what": "the unwinder of C++ exceptions, from LLVM of the pinned toolchain", "text": "llvm-libunwind.txt" },
+    { "name": "compiler-rt", "what": "the compiler's runtime, from LLVM of the pinned toolchain", "text": "llvm-compiler-rt.txt" },
+    { "name": "Unicode data", "what": "tables generated from the Unicode Character Database, in QuickJS, libidna and libnormalize", "text": "unicode.txt" }
+  ],
+  "leftOut": {
+    "boringssl": { "folders": ["third_party/googletest", "third_party/benchmark", "third_party/wycheproof_testvectors"], "why": "tests and benchmarks, not compiled" },
+    "c-ares": { "folders": ["LICENSES"], "why": "texts for build and test files; LICENSE.md covers the library, and a source under another licence says so itself" },
+    "libuv": { "files": ["LICENSE-docs"], "why": "the documentation" },
+    "sqlite3": { "files": ["shell.c"], "why": "the command line of SQLite, not compiled" },
+    "zlib": { "folders": ["contrib"], "why": "not compiled" },
+    "wasix-libc": { "folders": ["tools"], "why": "generators of headers, not compiled" },
+    "rocksdb": {
+      "folders": ["third-party", "java"],
+      "files": ["COPYING", "utilities/transactions/lock/range/range_tree/lib/COPYING.GPLv2", "utilities/transactions/lock/range/range_tree/lib/COPYING.AGPLv3"],
+      "why": "tests and the Java binding are not compiled; the GPL and AGPL texts are the other choice of a source offered also under Apache-2.0, which is the one taken"
+    }
+  },
+  "takenUnderApache": ["rocksdb"],
+  "publicDomain": {
+    "sqlite3": { "file": "sqlite3.h", "says": "The author disclaims copyright to this source code." }
+  }
+}

@@ -1,0 +1,20 @@
+Subject: [PATCH] Let a program bring its own allocator
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 0f7a2a6..485496a 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -105,7 +105,11 @@ int posix_memalign(void **memptr, size_t alignment, size_t size) {
+ 
+ __attribute__((weak))
+ void* aligned_alloc(size_t alignment, size_t bytes) {
+-    return dlmemalign(alignment, bytes);
++    // Through posix_memalign, so that what it gives is the program's own allocator's when it has one.
++    void *given = NULL;
++    int failed = posix_memalign(&given, alignment < sizeof(void *) ? sizeof(void *) : alignment, bytes);
++    if (failed) errno = failed;
++    return given;
+ }
+ 
+ __attribute__((weak))

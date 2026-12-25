@@ -1,0 +1,296 @@
+Subject: [PATCH] Pass over and spell out in iconv what //IGNORE and //TRANSLIT ask, as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/locale/iconv.c b/libc-top-half/musl/src/locale/iconv.c
+index 00cb972..8df5355 100644
+--- a/libc-top-half/musl/src/locale/iconv.c
++++ b/libc-top-half/musl/src/locale/iconv.c
+@@ -1,8 +1,10 @@
++#define _GNU_SOURCE
+ #include <iconv.h>
+ #include <errno.h>
+ #include <wchar.h>
+ #include <string.h>
+ #include <stdlib.h>
++#include "translit.h"
+ #include <limits.h>
+ #include <stdint.h>
+ #include "locale_impl.h"
+@@ -123,6 +125,21 @@ struct stateful_cd {
+ 	unsigned state;
+ };
+ 
++/* The suffixes of the target's name, kept in the descriptor's two highest bits. */
++#define SKIP_BAD ((size_t)1 << (8 * sizeof(size_t) - 1))
++#define SPELL ((size_t)1 << (8 * sizeof(size_t) - 2))
++
++static const char *spelled(unsigned c)
++{
++	size_t low = 0, high = sizeof translit / sizeof *translit;
++	while (low < high) {
++		size_t mid = (low + high) / 2;
++		if (translit[mid].code < c) low = mid + 1;
++		else high = mid;
++	}
++	return low < sizeof translit / sizeof *translit && translit[low].code == c ? translit[low].to : "?";
++}
++
+ static iconv_t combine_to_from(size_t t, size_t f)
+ {
+ 	return (void *)(f<<16 | t<<1 | 1);
+@@ -130,7 +147,7 @@ static iconv_t combine_to_from(size_t t, size_t f)
+ 
+ static size_t extract_from(iconv_t cd)
+ {
+-	return (size_t)cd >> 16;
++	return (size_t)cd >> 16 & 0x3fff;
+ }
+ 
+ static size_t extract_to(iconv_t cd)
+@@ -150,6 +167,8 @@ iconv_t iconv_open(const char *to, const char *from)
+ 		return (iconv_t)-1;
+ 	}
+ 	iconv_t cd = combine_to_from(t, f);
++	if (strcasestr(to, "//IGNORE")) cd = (iconv_t)((size_t)cd | SKIP_BAD);
++	if (strcasestr(to, "//TRANSLIT")) cd = (iconv_t)((size_t)cd | SPELL);
+ 
+ 	switch (charmaps[f]) {
+ 	case UTF_16:
+@@ -233,6 +252,7 @@ size_t iconv(iconv_t cd, char **restrict in, size_t *restrict inb, char **restri
+ 		scd = (void *)cd;
+ 		cd = scd->base_cd;
+ 	}
++	size_t how = (size_t)cd & (SKIP_BAD | SPELL), skipped = 0;
+ 	unsigned to = extract_to(cd);
+ 	unsigned from = extract_from(cd);
+ 	const unsigned char *map = charmaps+from+1;
+@@ -250,6 +270,7 @@ size_t iconv(iconv_t cd, char **restrict in, size_t *restrict inb, char **restri
+ 
+ 	*ploc = UTF8_LOCALE;
+ 
++again:
+ 	for (; *inb; *in+=l, *inb-=l) {
+ 		c = *(unsigned char *)*in;
+ 		l = 1;
+@@ -525,6 +546,8 @@ size_t iconv(iconv_t cd, char **restrict in, size_t *restrict inb, char **restri
+ 			if (!c) goto ilseq;
+ 		}
+ 
++		/* The character as read: the search for it in the target below changes c. */
++		unsigned was = c;
+ 		switch (totype) {
+ 		case WCHAR_T:
+ 			if (*outb < sizeof(wchar_t)) goto toobig;
+@@ -543,7 +566,21 @@ size_t iconv(iconv_t cd, char **restrict in, size_t *restrict inb, char **restri
+ 			*outb -= k;
+ 			break;
+ 		case US_ASCII:
+-			if (c > 0x7f) subst: x++, c='*';
++			if (c > 0x7f) {
++			subst:
++				if (how & SPELL) {
++					const char *as = spelled(was);
++					size_t n = strlen(as);
++					if (*outb < n) goto toobig;
++					memcpy(*out, as, n);
++					*out += n;
++					*outb -= n;
++					x++;
++					break;
++				}
++				if (how & SKIP_BAD) { skipped++; break; }
++				x++, c='*';
++			}
+ 		default:
+ 			if (*outb < 1) goto toobig;
+ 			if (c<256 && c==legacy_map(tomap, c)) {
+@@ -667,8 +704,24 @@ size_t iconv(iconv_t cd, char **restrict in, size_t *restrict inb, char **restri
+ 		}
+ 	}
+ 	*ploc = loc;
++	/* As glibc: all that could be is converted, and then what was passed over is said, unless it was to be spelled out. */
++	if (skipped && !(how & SPELL)) {
++		errno = EILSEQ;
++		return -1;
++	}
+ 	return x;
+ ilseq:
++	if (how & SKIP_BAD) {
++		/* One unit of what is no character is passed over, and the conversion goes on from the next. */
++		skipped++;
++		l = type == UTF_32 || type == UTF_32BE || type == UTF_32LE || type == WCHAR_T ? 4 :
++			type == UTF_16 || type == UTF_16BE || type == UTF_16LE || type == UCS2 || type == UCS2BE || type == UCS2LE ? 2 : 1;
++		if (l > *inb) l = *inb;
++		memset(&st, 0, sizeof st);
++		*in += l;
++		*inb -= l;
++		goto again;
++	}
+ 	err = EILSEQ;
+ 	x = -1;
+ 	goto end;
+diff --git a/libc-top-half/musl/src/locale/translit.h b/libc-top-half/musl/src/locale/translit.h
+new file mode 100644
+index 0000000..ab222ab
+--- /dev/null
++++ b/libc-top-half/musl/src/locale/translit.h
+@@ -0,0 +1,159 @@
++// What //TRANSLIT writes for a character the target lacks: Unicode's compatibility decompositions without their marks,
++// and the usual ASCII for signs and letters that have none. Sorted by code.
++static const struct { unsigned short code; char to[7]; } translit[] = {
++	{0xa0," "}, {0xa1,"!"}, {0xa2,"c"}, {0xa3,"GBP"}, {0xa5,"JPY"},
++	{0xa6,"|"}, {0xa9,"(C)"}, {0xaa,"a"}, {0xab,"<<"}, {0xac,"!"},
++	{0xad,"-"}, {0xae,"(R)"}, {0xb1,"+-"}, {0xb2,"2"}, {0xb3,"3"},
++	{0xb4,"'"}, {0xb5,"u"}, {0xb7,"."}, {0xb8,","}, {0xb9,"1"},
++	{0xba,"o"}, {0xbb,">>"}, {0xbc," 1/4 "}, {0xbd," 1/2 "}, {0xbe," 3/4 "},
++	{0xc0,"A"}, {0xc1,"A"}, {0xc2,"A"}, {0xc3,"A"}, {0xc4,"A"},
++	{0xc5,"A"}, {0xc6,"AE"}, {0xc7,"C"}, {0xc8,"E"}, {0xc9,"E"},
++	{0xca,"E"}, {0xcb,"E"}, {0xcc,"I"}, {0xcd,"I"}, {0xce,"I"},
++	{0xcf,"I"}, {0xd0,"D"}, {0xd1,"N"}, {0xd2,"O"}, {0xd3,"O"},
++	{0xd4,"O"}, {0xd5,"O"}, {0xd6,"O"}, {0xd7,"x"}, {0xd8,"O"},
++	{0xd9,"U"}, {0xda,"U"}, {0xdb,"U"}, {0xdc,"U"}, {0xdd,"Y"},
++	{0xde,"TH"}, {0xdf,"ss"}, {0xe0,"a"}, {0xe1,"a"}, {0xe2,"a"},
++	{0xe3,"a"}, {0xe4,"a"}, {0xe5,"a"}, {0xe6,"ae"}, {0xe7,"c"},
++	{0xe8,"e"}, {0xe9,"e"}, {0xea,"e"}, {0xeb,"e"}, {0xec,"i"},
++	{0xed,"i"}, {0xee,"i"}, {0xef,"i"}, {0xf0,"d"}, {0xf1,"n"},
++	{0xf2,"o"}, {0xf3,"o"}, {0xf4,"o"}, {0xf5,"o"}, {0xf6,"o"},
++	{0xf7,"/"}, {0xf8,"o"}, {0xf9,"u"}, {0xfa,"u"}, {0xfb,"u"},
++	{0xfc,"u"}, {0xfd,"y"}, {0xfe,"th"}, {0xff,"y"}, {0x100,"A"},
++	{0x101,"a"}, {0x102,"A"}, {0x103,"a"}, {0x104,"A"}, {0x105,"a"},
++	{0x106,"C"}, {0x107,"c"}, {0x108,"C"}, {0x109,"c"}, {0x10a,"C"},
++	{0x10b,"c"}, {0x10c,"C"}, {0x10d,"c"}, {0x10e,"D"}, {0x10f,"d"},
++	{0x110,"D"}, {0x111,"d"}, {0x112,"E"}, {0x113,"e"}, {0x114,"E"},
++	{0x115,"e"}, {0x116,"E"}, {0x117,"e"}, {0x118,"E"}, {0x119,"e"},
++	{0x11a,"E"}, {0x11b,"e"}, {0x11c,"G"}, {0x11d,"g"}, {0x11e,"G"},
++	{0x11f,"g"}, {0x120,"G"}, {0x121,"g"}, {0x122,"G"}, {0x123,"g"},
++	{0x124,"H"}, {0x125,"h"}, {0x126,"H"}, {0x127,"h"}, {0x128,"I"},
++	{0x129,"i"}, {0x12a,"I"}, {0x12b,"i"}, {0x12c,"I"}, {0x12d,"i"},
++	{0x12e,"I"}, {0x12f,"i"}, {0x130,"I"}, {0x131,"i"}, {0x132,"IJ"},
++	{0x133,"ij"}, {0x134,"J"}, {0x135,"j"}, {0x136,"K"}, {0x137,"k"},
++	{0x138,"q"}, {0x139,"L"}, {0x13a,"l"}, {0x13b,"L"}, {0x13c,"l"},
++	{0x13d,"L"}, {0x13e,"l"}, {0x13f,"L"}, {0x140,"l"}, {0x141,"L"},
++	{0x142,"l"}, {0x143,"N"}, {0x144,"n"}, {0x145,"N"}, {0x146,"n"},
++	{0x147,"N"}, {0x148,"n"}, {0x149,"'n"}, {0x14a,"N"}, {0x14b,"n"},
++	{0x14c,"O"}, {0x14d,"o"}, {0x14e,"O"}, {0x14f,"o"}, {0x150,"O"},
++	{0x151,"o"}, {0x152,"OE"}, {0x153,"oe"}, {0x154,"R"}, {0x155,"r"},
++	{0x156,"R"}, {0x157,"r"}, {0x158,"R"}, {0x159,"r"}, {0x15a,"S"},
++	{0x15b,"s"}, {0x15c,"S"}, {0x15d,"s"}, {0x15e,"S"}, {0x15f,"s"},
++	{0x160,"S"}, {0x161,"s"}, {0x162,"T"}, {0x163,"t"}, {0x164,"T"},
++	{0x165,"t"}, {0x166,"T"}, {0x167,"t"}, {0x168,"U"}, {0x169,"u"},
++	{0x16a,"U"}, {0x16b,"u"}, {0x16c,"U"}, {0x16d,"u"}, {0x16e,"U"},
++	{0x16f,"u"}, {0x170,"U"}, {0x171,"u"}, {0x172,"U"}, {0x173,"u"},
++	{0x174,"W"}, {0x175,"w"}, {0x176,"Y"}, {0x177,"y"}, {0x178,"Y"},
++	{0x179,"Z"}, {0x17a,"z"}, {0x17b,"Z"}, {0x17c,"z"}, {0x17d,"Z"},
++	{0x17e,"z"}, {0x17f,"s"}, {0x1a0,"O"}, {0x1a1,"o"}, {0x1af,"U"},
++	{0x1b0,"u"}, {0x1c7,"LJ"}, {0x1c8,"Lj"}, {0x1c9,"lj"}, {0x1ca,"NJ"},
++	{0x1cb,"Nj"}, {0x1cc,"nj"}, {0x1cd,"A"}, {0x1ce,"a"}, {0x1cf,"I"},
++	{0x1d0,"i"}, {0x1d1,"O"}, {0x1d2,"o"}, {0x1d3,"U"}, {0x1d4,"u"},
++	{0x1d5,"U"}, {0x1d6,"u"}, {0x1d7,"U"}, {0x1d8,"u"}, {0x1d9,"U"},
++	{0x1da,"u"}, {0x1db,"U"}, {0x1dc,"u"}, {0x1de,"A"}, {0x1df,"a"},
++	{0x1e0,"A"}, {0x1e1,"a"}, {0x1e6,"G"}, {0x1e7,"g"}, {0x1e8,"K"},
++	{0x1e9,"k"}, {0x1ea,"O"}, {0x1eb,"o"}, {0x1ec,"O"}, {0x1ed,"o"},
++	{0x1f0,"j"}, {0x1f1,"DZ"}, {0x1f2,"Dz"}, {0x1f3,"dz"}, {0x1f4,"G"},
++	{0x1f5,"g"}, {0x1f8,"N"}, {0x1f9,"n"}, {0x1fa,"A"}, {0x1fb,"a"},
++	{0x200,"A"}, {0x201,"a"}, {0x202,"A"}, {0x203,"a"}, {0x204,"E"},
++	{0x205,"e"}, {0x206,"E"}, {0x207,"e"}, {0x208,"I"}, {0x209,"i"},
++	{0x20a,"I"}, {0x20b,"i"}, {0x20c,"O"}, {0x20d,"o"}, {0x20e,"O"},
++	{0x20f,"o"}, {0x210,"R"}, {0x211,"r"}, {0x212,"R"}, {0x213,"r"},
++	{0x214,"U"}, {0x215,"u"}, {0x216,"U"}, {0x217,"u"}, {0x218,"S"},
++	{0x219,"s"}, {0x21a,"T"}, {0x21b,"t"}, {0x21e,"H"}, {0x21f,"h"},
++	{0x226,"A"}, {0x227,"a"}, {0x228,"E"}, {0x229,"e"}, {0x22a,"O"},
++	{0x22b,"o"}, {0x22c,"O"}, {0x22d,"o"}, {0x22e,"O"}, {0x22f,"o"},
++	{0x230,"O"}, {0x231,"o"}, {0x232,"Y"}, {0x233,"y"}, {0x2b0,"h"},
++	{0x2b2,"j"}, {0x2b3,"r"}, {0x2b7,"w"}, {0x2b8,"y"}, {0x2e1,"l"},
++	{0x2e2,"s"}, {0x2e3,"x"}, {0x37e,";"}, {0x1d2c,"A"}, {0x1d2e,"B"},
++	{0x1d30,"D"}, {0x1d31,"E"}, {0x1d33,"G"}, {0x1d34,"H"}, {0x1d35,"I"},
++	{0x1d36,"J"}, {0x1d37,"K"}, {0x1d38,"L"}, {0x1d39,"M"}, {0x1d3a,"N"},
++	{0x1d3c,"O"}, {0x1d3e,"P"}, {0x1d3f,"R"}, {0x1d40,"T"}, {0x1d41,"U"},
++	{0x1d42,"W"}, {0x1d43,"a"}, {0x1d47,"b"}, {0x1d48,"d"}, {0x1d49,"e"},
++	{0x1d4d,"g"}, {0x1d4f,"k"}, {0x1d50,"m"}, {0x1d52,"o"}, {0x1d56,"p"},
++	{0x1d57,"t"}, {0x1d58,"u"}, {0x1d5b,"v"}, {0x1d62,"i"}, {0x1d63,"r"},
++	{0x1d64,"u"}, {0x1d65,"v"}, {0x1d9c,"c"}, {0x1da0,"f"}, {0x1dbb,"z"},
++	{0x1e00,"A"}, {0x1e01,"a"}, {0x1e02,"B"}, {0x1e03,"b"}, {0x1e04,"B"},
++	{0x1e05,"b"}, {0x1e06,"B"}, {0x1e07,"b"}, {0x1e08,"C"}, {0x1e09,"c"},
++	{0x1e0a,"D"}, {0x1e0b,"d"}, {0x1e0c,"D"}, {0x1e0d,"d"}, {0x1e0e,"D"},
++	{0x1e0f,"d"}, {0x1e10,"D"}, {0x1e11,"d"}, {0x1e12,"D"}, {0x1e13,"d"},
++	{0x1e14,"E"}, {0x1e15,"e"}, {0x1e16,"E"}, {0x1e17,"e"}, {0x1e18,"E"},
++	{0x1e19,"e"}, {0x1e1a,"E"}, {0x1e1b,"e"}, {0x1e1c,"E"}, {0x1e1d,"e"},
++	{0x1e1e,"F"}, {0x1e1f,"f"}, {0x1e20,"G"}, {0x1e21,"g"}, {0x1e22,"H"},
++	{0x1e23,"h"}, {0x1e24,"H"}, {0x1e25,"h"}, {0x1e26,"H"}, {0x1e27,"h"},
++	{0x1e28,"H"}, {0x1e29,"h"}, {0x1e2a,"H"}, {0x1e2b,"h"}, {0x1e2c,"I"},
++	{0x1e2d,"i"}, {0x1e2e,"I"}, {0x1e2f,"i"}, {0x1e30,"K"}, {0x1e31,"k"},
++	{0x1e32,"K"}, {0x1e33,"k"}, {0x1e34,"K"}, {0x1e35,"k"}, {0x1e36,"L"},
++	{0x1e37,"l"}, {0x1e38,"L"}, {0x1e39,"l"}, {0x1e3a,"L"}, {0x1e3b,"l"},
++	{0x1e3c,"L"}, {0x1e3d,"l"}, {0x1e3e,"M"}, {0x1e3f,"m"}, {0x1e40,"M"},
++	{0x1e41,"m"}, {0x1e42,"M"}, {0x1e43,"m"}, {0x1e44,"N"}, {0x1e45,"n"},
++	{0x1e46,"N"}, {0x1e47,"n"}, {0x1e48,"N"}, {0x1e49,"n"}, {0x1e4a,"N"},
++	{0x1e4b,"n"}, {0x1e4c,"O"}, {0x1e4d,"o"}, {0x1e4e,"O"}, {0x1e4f,"o"},
++	{0x1e50,"O"}, {0x1e51,"o"}, {0x1e52,"O"}, {0x1e53,"o"}, {0x1e54,"P"},
++	{0x1e55,"p"}, {0x1e56,"P"}, {0x1e57,"p"}, {0x1e58,"R"}, {0x1e59,"r"},
++	{0x1e5a,"R"}, {0x1e5b,"r"}, {0x1e5c,"R"}, {0x1e5d,"r"}, {0x1e5e,"R"},
++	{0x1e5f,"r"}, {0x1e60,"S"}, {0x1e61,"s"}, {0x1e62,"S"}, {0x1e63,"s"},
++	{0x1e64,"S"}, {0x1e65,"s"}, {0x1e66,"S"}, {0x1e67,"s"}, {0x1e68,"S"},
++	{0x1e69,"s"}, {0x1e6a,"T"}, {0x1e6b,"t"}, {0x1e6c,"T"}, {0x1e6d,"t"},
++	{0x1e6e,"T"}, {0x1e6f,"t"}, {0x1e70,"T"}, {0x1e71,"t"}, {0x1e72,"U"},
++	{0x1e73,"u"}, {0x1e74,"U"}, {0x1e75,"u"}, {0x1e76,"U"}, {0x1e77,"u"},
++	{0x1e78,"U"}, {0x1e79,"u"}, {0x1e7a,"U"}, {0x1e7b,"u"}, {0x1e7c,"V"},
++	{0x1e7d,"v"}, {0x1e7e,"V"}, {0x1e7f,"v"}, {0x1e80,"W"}, {0x1e81,"w"},
++	{0x1e82,"W"}, {0x1e83,"w"}, {0x1e84,"W"}, {0x1e85,"w"}, {0x1e86,"W"},
++	{0x1e87,"w"}, {0x1e88,"W"}, {0x1e89,"w"}, {0x1e8a,"X"}, {0x1e8b,"x"},
++	{0x1e8c,"X"}, {0x1e8d,"x"}, {0x1e8e,"Y"}, {0x1e8f,"y"}, {0x1e90,"Z"},
++	{0x1e91,"z"}, {0x1e92,"Z"}, {0x1e93,"z"}, {0x1e94,"Z"}, {0x1e95,"z"},
++	{0x1e96,"h"}, {0x1e97,"t"}, {0x1e98,"w"}, {0x1e99,"y"}, {0x1ea0,"A"},
++	{0x1ea1,"a"}, {0x1ea2,"A"}, {0x1ea3,"a"}, {0x1ea4,"A"}, {0x1ea5,"a"},
++	{0x1ea6,"A"}, {0x1ea7,"a"}, {0x1ea8,"A"}, {0x1ea9,"a"}, {0x1eaa,"A"},
++	{0x1eab,"a"}, {0x1eac,"A"}, {0x1ead,"a"}, {0x1eae,"A"}, {0x1eaf,"a"},
++	{0x1eb0,"A"}, {0x1eb1,"a"}, {0x1eb2,"A"}, {0x1eb3,"a"}, {0x1eb4,"A"},
++	{0x1eb5,"a"}, {0x1eb6,"A"}, {0x1eb7,"a"}, {0x1eb8,"E"}, {0x1eb9,"e"},
++	{0x1eba,"E"}, {0x1ebb,"e"}, {0x1ebc,"E"}, {0x1ebd,"e"}, {0x1ebe,"E"},
++	{0x1ebf,"e"}, {0x1ec0,"E"}, {0x1ec1,"e"}, {0x1ec2,"E"}, {0x1ec3,"e"},
++	{0x1ec4,"E"}, {0x1ec5,"e"}, {0x1ec6,"E"}, {0x1ec7,"e"}, {0x1ec8,"I"},
++	{0x1ec9,"i"}, {0x1eca,"I"}, {0x1ecb,"i"}, {0x1ecc,"O"}, {0x1ecd,"o"},
++	{0x1ece,"O"}, {0x1ecf,"o"}, {0x1ed0,"O"}, {0x1ed1,"o"}, {0x1ed2,"O"},
++	{0x1ed3,"o"}, {0x1ed4,"O"}, {0x1ed5,"o"}, {0x1ed6,"O"}, {0x1ed7,"o"},
++	{0x1ed8,"O"}, {0x1ed9,"o"}, {0x1eda,"O"}, {0x1edb,"o"}, {0x1edc,"O"},
++	{0x1edd,"o"}, {0x1ede,"O"}, {0x1edf,"o"}, {0x1ee0,"O"}, {0x1ee1,"o"},
++	{0x1ee2,"O"}, {0x1ee3,"o"}, {0x1ee4,"U"}, {0x1ee5,"u"}, {0x1ee6,"U"},
++	{0x1ee7,"u"}, {0x1ee8,"U"}, {0x1ee9,"u"}, {0x1eea,"U"}, {0x1eeb,"u"},
++	{0x1eec,"U"}, {0x1eed,"u"}, {0x1eee,"U"}, {0x1eef,"u"}, {0x1ef0,"U"},
++	{0x1ef1,"u"}, {0x1ef2,"Y"}, {0x1ef3,"y"}, {0x1ef4,"Y"}, {0x1ef5,"y"},
++	{0x1ef6,"Y"}, {0x1ef7,"y"}, {0x1ef8,"Y"}, {0x1ef9,"y"}, {0x1fef,"`"},
++	{0x2000," "}, {0x2001," "}, {0x2002," "}, {0x2003," "}, {0x2004," "},
++	{0x2005," "}, {0x2006," "}, {0x2008," "}, {0x2009," "}, {0x200a," "},
++	{0x2010,"-"}, {0x2011,"-"}, {0x2012,"-"}, {0x2013,"-"}, {0x2014,"--"},
++	{0x2015,"-"}, {0x2018,"'"}, {0x2019,"'"}, {0x201a,","}, {0x201b,"'"},
++	{0x201c,"\""}, {0x201d,"\""}, {0x201e,",,"}, {0x201f,"\""}, {0x2022,"o"},
++	{0x2024,"."}, {0x2025,".."}, {0x2026,"..."}, {0x202f," "}, {0x2039,"<"},
++	{0x203a,">"}, {0x203c,"!!"}, {0x2044,"/"}, {0x2047,"??"}, {0x2048,"?!"},
++	{0x2049,"!?"}, {0x205f," "}, {0x2070,"0"}, {0x2071,"i"}, {0x2074,"4"},
++	{0x2075,"5"}, {0x2076,"6"}, {0x2077,"7"}, {0x2078,"8"}, {0x2079,"9"},
++	{0x207a,"+"}, {0x207c,"="}, {0x207d,"("}, {0x207e,")"}, {0x207f,"n"},
++	{0x2080,"0"}, {0x2081,"1"}, {0x2082,"2"}, {0x2083,"3"}, {0x2084,"4"},
++	{0x2085,"5"}, {0x2086,"6"}, {0x2087,"7"}, {0x2088,"8"}, {0x2089,"9"},
++	{0x208a,"+"}, {0x208c,"="}, {0x208d,"("}, {0x208e,")"}, {0x2090,"a"},
++	{0x2091,"e"}, {0x2092,"o"}, {0x2093,"x"}, {0x2095,"h"}, {0x2096,"k"},
++	{0x2097,"l"}, {0x2098,"m"}, {0x2099,"n"}, {0x209a,"p"}, {0x209b,"s"},
++	{0x209c,"t"}, {0x20a8,"Rs"}, {0x20ac,"EUR"}, {0x2100,"a/c"}, {0x2101,"a/s"},
++	{0x2102,"C"}, {0x2105,"c/o"}, {0x2106,"c/u"}, {0x210a,"g"}, {0x210b,"H"},
++	{0x210c,"H"}, {0x210d,"H"}, {0x210e,"h"}, {0x2110,"I"}, {0x2111,"I"},
++	{0x2112,"L"}, {0x2113,"l"}, {0x2115,"N"}, {0x2116,"No"}, {0x2119,"P"},
++	{0x211a,"Q"}, {0x211b,"R"}, {0x211c,"R"}, {0x211d,"R"}, {0x2120,"SM"},
++	{0x2121,"TEL"}, {0x2122,"(TM)"}, {0x2124,"Z"}, {0x2128,"Z"}, {0x212a,"K"},
++	{0x212b,"A"}, {0x212c,"B"}, {0x212d,"C"}, {0x212f,"e"}, {0x2130,"E"},
++	{0x2131,"F"}, {0x2133,"M"}, {0x2134,"o"}, {0x2139,"i"}, {0x213b,"FAX"},
++	{0x2145,"D"}, {0x2146,"d"}, {0x2147,"e"}, {0x2148,"i"}, {0x2149,"j"},
++	{0x2150," 1/7 "}, {0x2151," 1/9 "}, {0x2152," 1/10 "}, {0x2153," 1/3 "}, {0x2154," 2/3 "},
++	{0x2155," 1/5 "}, {0x2156," 2/5 "}, {0x2157," 3/5 "}, {0x2158," 4/5 "}, {0x2159," 1/6 "},
++	{0x215a," 5/6 "}, {0x215b," 1/8 "}, {0x215c," 3/8 "}, {0x215d," 5/8 "}, {0x215e," 7/8 "},
++	{0x215f," 1/ "}, {0x2160,"I"}, {0x2161,"II"}, {0x2162,"III"}, {0x2163,"IV"},
++	{0x2164,"V"}, {0x2165,"VI"}, {0x2166,"VII"}, {0x2167,"VIII"}, {0x2168,"IX"},
++	{0x2169,"X"}, {0x216a,"XI"}, {0x216b,"XII"}, {0x216c,"L"}, {0x216d,"C"},
++	{0x216e,"D"}, {0x216f,"M"}, {0x2170,"i"}, {0x2171,"ii"}, {0x2172,"iii"},
++	{0x2173,"iv"}, {0x2174,"v"}, {0x2175,"vi"}, {0x2176,"vii"}, {0x2177,"viii"},
++	{0x2178,"ix"}, {0x2179,"x"}, {0x217a,"xi"}, {0x217b,"xii"}, {0x217c,"l"},
++	{0x217d,"c"}, {0x217e,"d"}, {0x217f,"m"}, {0x2190,"<-"}, {0x2192,"->"},
++	{0x2212,"-"}, {0x2264,"<="}, {0x2265,">="},
++};

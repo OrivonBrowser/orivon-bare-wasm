@@ -1,0 +1,7 @@
+no parameter 0 7
+no parameter, exits 0 8
+with parameter 0 5
+tidies 0 0
+cleaned 2 destroyed 1
+handled 3, on the alternate stack 1
+exit 0

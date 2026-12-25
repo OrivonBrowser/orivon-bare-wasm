@@ -1,0 +1,10 @@
+the library's destructor
+main caught from the library
+library caught 7
+child in the library 3
+the library's destructor
+thread caught
+the library's destructor
+child caught
+end
+exit 0

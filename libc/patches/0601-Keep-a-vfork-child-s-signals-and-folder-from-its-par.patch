@@ -1,0 +1,30 @@
+Subject: [PATCH] Keep a vfork child's signals and folder from its parent in the build with fork
+
+---
+diff --git a/libc-top-half/musl/src/process/vfork.c b/libc-top-half/musl/src/process/vfork.c
+index d91054f..6e7d512 100644
+--- a/libc-top-half/musl/src/process/vfork.c
++++ b/libc-top-half/musl/src/process/vfork.c
+@@ -26,9 +26,12 @@ pid_t vfork(void) {
+   /* The child borrows the parent's memory: nothing here may change what the
+    * parent goes on with. So, as on Linux, no handler of pthread_atfork runs
+    * and no lock of the library is taken or made anew. */
++  /* What the child changes of the library's own memory and Linux keeps in the kernel is put aside and taken back. */
++  void __orivon_vfork_save(void);
++  void __orivon_vfork_restore(void);
+   pthread_t self = __pthread_self();
+-  int tid = self->tid;
+   __wasi_pid_t pid = -1;
++  __orivon_vfork_save();
+   int err = __wasi_proc_fork(0, &pid);
+   if (err != 0) {
+     errno = err;
+@@ -39,7 +42,7 @@ pid_t vfork(void) {
+     __sig_register_callback();
+     return 0;
+   }
+-  self->tid = tid;
++  __orivon_vfork_restore();
+   return pid;
+ #endif
+ }

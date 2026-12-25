@@ -1,0 +1,5 @@
+signals lost: 0
+signals lost with a thread: 0
+handlers that had not run when it ended: 0
+block-in-flight: every round came back
+exit 0

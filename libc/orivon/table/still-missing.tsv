@@ -1,0 +1,135 @@
+# name	files that import it	why it is not in libc.a
+# from the 8397 ELF files under /usr/bin and /usr/lib of one Ubuntu computer; names used by fewer than 3 files are left out
+__libc_start_main	2221	a name glibc's own headers or compiler emit, not one a program writes
+dlsym	590	in the build with shared libraries
+dlopen	509	in the build with shared libraries
+fork	495	there under another name or in the build with fork
+_dl_mcount_wrapper_check	494	a name glibc's own headers or compiler emit, not one a program writes
+__gconv_transliterate	480	a name glibc's own headers or compiler emit, not one a program writes
+dlclose	433	in the build with shared libraries
+dlerror	343	in the build with shared libraries
+__libc_single_threaded	341	a name glibc's own headers or compiler emit, not one a program writes
+__fdelt_chk	289	a name glibc's own headers or compiler emit, not one a program writes
+__longjmp_chk	262	setjmp.h gives them under its own names
+__syslog_chk	259	a name glibc's own headers or compiler emit, not one a program writes
+_setjmp	250	setjmp.h gives them under its own names
+__environ	203	environ
+__explicit_bzero_chk	187	a name glibc's own headers or compiler emit, not one a program writes
+__vsyslog_chk	123	a name glibc's own headers or compiler emit, not one a program writes
+__open_2	96	a name glibc's own headers or compiler emit, not one a program writes
+__open64_2	94	a name glibc's own headers or compiler emit, not one a program writes
+__sigsetjmp	84	setjmp.h gives them under its own names
+__xstat	69	a name glibc's own headers or compiler emit, not one a program writes
+__fxstat	55	a name glibc's own headers or compiler emit, not one a program writes
+__pthread_unwind_next	53	a name glibc's own headers or compiler emit, not one a program writes
+__pthread_register_cancel	53	a name glibc's own headers or compiler emit, not one a program writes
+__strlcpy_chk	52	a name glibc's own headers or compiler emit, not one a program writes
+__pthread_unregister_cancel	45	a name glibc's own headers or compiler emit, not one a program writes
+__sched_cpufree	42	a name glibc's own headers or compiler emit, not one a program writes
+__sched_cpualloc	40	a name glibc's own headers or compiler emit, not one a program writes
+__wmemcpy_chk	38	a name glibc's own headers or compiler emit, not one a program writes
+__xstat64	37	a name glibc's own headers or compiler emit, not one a program writes
+gnu_get_libc_version	34	left out on purpose: programs then take the musl way
+__getgroups_chk	34	a name glibc's own headers or compiler emit, not one a program writes
+longjmp	29	setjmp.h gives them under its own names
+__strtof_l	29	a name glibc's own headers or compiler emit, not one a program writes
+__strtod_l	29	a name glibc's own headers or compiler emit, not one a program writes
+vfork	28	there under another name or in the build with fork
+__openat64_2	28	a name glibc's own headers or compiler emit, not one a program writes
+__lxstat	28	a name glibc's own headers or compiler emit, not one a program writes
+__mbstowcs_chk	27	a name glibc's own headers or compiler emit, not one a program writes
+__xmknod	26	a name glibc's own headers or compiler emit, not one a program writes
+__openat_2	25	a name glibc's own headers or compiler emit, not one a program writes
+__fxstat64	25	a name glibc's own headers or compiler emit, not one a program writes
+__cxa_thread_atexit_impl	24	a name glibc's own headers or compiler emit, not one a program writes
+__readlinkat_chk	23	a name glibc's own headers or compiler emit, not one a program writes
+__wmemset_chk	18	a name glibc's own headers or compiler emit, not one a program writes
+__res_init	18	a name glibc's own headers or compiler emit, not one a program writes
+__pread64_chk	18	a name glibc's own headers or compiler emit, not one a program writes
+__mbsrtowcs_chk	18	a name glibc's own headers or compiler emit, not one a program writes
+__sysconf	17	a name glibc's own headers or compiler emit, not one a program writes
+__res_ninit	17	a name glibc's own headers or compiler emit, not one a program writes
+__strdup	16	a name glibc's own headers or compiler emit, not one a program writes
+__res_nclose	16	a name glibc's own headers or compiler emit, not one a program writes
+__fread_unlocked_chk	16	a name glibc's own headers or compiler emit, not one a program writes
+obstack_free	15	obstack.h gives it as a macro
+__mbrlen	15	a name glibc's own headers or compiler emit, not one a program writes
+_dl_find_object	14	a name glibc's own headers or compiler emit, not one a program writes
+re_compile_pattern	12	GNU regex interface, not built: POSIX regcomp is there
+__wctomb_chk	12	a name glibc's own headers or compiler emit, not one a program writes
+__mbsnrtowcs_chk	12	a name glibc's own headers or compiler emit, not one a program writes
+__dcgettext	12	a name glibc's own headers or compiler emit, not one a program writes
+__strcasecmp	10	a name glibc's own headers or compiler emit, not one a program writes
+re_search	8	GNU regex interface, not built: POSIX regcomp is there
+pthread_rwlockattr_setkind_np	8	not built
+__lxstat64	8	a name glibc's own headers or compiler emit, not one a program writes
+random_r	7	not built
+initstate_r	7	not built
+__wcsncpy_chk	7	a name glibc's own headers or compiler emit, not one a program writes
+xdr_int	6	Sun RPC, a separate library (libtirpc)
+strtoull_l	6	not built
+strtoll_l	6	not built
+re_match	6	GNU regex interface, not built: POSIX regcomp is there
+dlmopen	6	not built
+__mempcpy	6	a name glibc's own headers or compiler emit, not one a program writes
+__lll_lock_wake_private	6	a name glibc's own headers or compiler emit, not one a program writes
+__lll_lock_wait_private	6	a name glibc's own headers or compiler emit, not one a program writes
+xdr_u_int	5	Sun RPC, a separate library (libtirpc)
+sigdescr_np	5	not built
+re_set_syntax	5	GNU regex interface, not built: POSIX regcomp is there
+pidfd_spawnp	5	not built
+pidfd_getpid	5	not built
+gnu_dev_minor	5	not built
+gnu_dev_major	5	not built
+getnetbyname_r	5	not built
+clnt_create	5	Sun RPC, a separate library (libtirpc)
+__wcscpy_chk	5	a name glibc's own headers or compiler emit, not one a program writes
+__wcrtomb_chk	5	a name glibc's own headers or compiler emit, not one a program writes
+__strtok_r	5	a name glibc's own headers or compiler emit, not one a program writes
+__strlcat_chk	5	a name glibc's own headers or compiler emit, not one a program writes
+__rawmemchr	5	a name glibc's own headers or compiler emit, not one a program writes
+__obstack_printf_chk	5	a name glibc's own headers or compiler emit, not one a program writes
+__isnan	5	a name glibc's own headers or compiler emit, not one a program writes
+__getpagesize	5	a name glibc's own headers or compiler emit, not one a program writes
+xdrmem_create	4	Sun RPC, a separate library (libtirpc)
+xdr_void	4	Sun RPC, a separate library (libtirpc)
+xdr_string	4	Sun RPC, a separate library (libtirpc)
+xdr_enum	4	Sun RPC, a separate library (libtirpc)
+xdr_bytes	4	Sun RPC, a separate library (libtirpc)
+strfromf128	4	not built
+open_tree	4	not built
+move_mount	4	not built
+mount_setattr	4	not built
+_nss_files_parse_pwent	4	not built
+_nss_files_parse_grent	4	not built
+_nl_msg_cat_cntr	4	not built
+_libc_intl_domainname	4	not built
+__recvfrom_chk	4	a name glibc's own headers or compiler emit, not one a program writes
+__libc_realloc	4	a name glibc's own headers or compiler emit, not one a program writes
+__libc_fatal	4	a name glibc's own headers or compiler emit, not one a program writes
+__fxstatat64	4	a name glibc's own headers or compiler emit, not one a program writes
+__fxstatat	4	a name glibc's own headers or compiler emit, not one a program writes
+xdr_u_long	3	Sun RPC, a separate library (libtirpc)
+xdr_opaque	3	Sun RPC, a separate library (libtirpc)
+xdr_free	3	Sun RPC, a separate library (libtirpc)
+xdr_bool	3	Sun RPC, a separate library (libtirpc)
+xdr_array	3	Sun RPC, a separate library (libtirpc)
+strtof128	3	not built
+sgetspent	3	not built
+re_syntax_options	3	GNU regex interface, not built: POSIX regcomp is there
+gnu_dev_makedev	3	not built
+getservent_r	3	not built
+getpwent_r	3	not built
+getprotoent_r	3	not built
+getnetent_r	3	not built
+getnetbyaddr_r	3	not built
+gethostent_r	3	not built
+getgrent_r	3	not built
+fts64_set	3	not built
+fts64_open	3	not built
+fts64_close	3	not built
+authunix_create_default	3	Sun RPC, a separate library (libtirpc)
+argz_create_sep	3	not built
+__vswprintf_chk	3	a name glibc's own headers or compiler emit, not one a program writes
+__libc_scratch_buffer_grow	3	a name glibc's own headers or compiler emit, not one a program writes
+__libc_memalign	3	a name glibc's own headers or compiler emit, not one a program writes

@@ -1,0 +1,2 @@
+// Constants that an engine could keep in another way where a number has another size.
+module.exports = [0.1, 1e21, -1e-7, 5e-324, 1.7976931348623157e308, 0xffffffffffffffffffffn, -170141183460469231731687303715884105728n, 18446744073709551616n, 4294967296, -2147483649, /(?<=a)\p{L}{2,300}[^\u{1f600}-\u{1f64f}]/u, /[\p{Emoji}--\q{a|bc}]/v, 'x\u0000y\ud800', async function * () { yield * [1n << 64n, 2n ** 128n] }]

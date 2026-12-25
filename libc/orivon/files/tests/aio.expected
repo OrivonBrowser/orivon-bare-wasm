@@ -1,0 +1,11 @@
+write 0 0 16
+read 0 0 16
+read back 0123456789abcde
+closed descriptor 0 -9 -1
+sync a closed descriptor -1 1
+negative priority -1 1
+unknown operation -1 1 1
+unknown mode -1 1
+list 0
+requests told 4, before the list 4
+exit 0

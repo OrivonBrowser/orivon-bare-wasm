@@ -1,0 +1,9 @@
+p != (char *)-1 1
+lib != NULL 1
+p != (char *)-1 1
+lib != NULL 1
+spawned 0
+status 0
+atomic_load((atomic_int *)p) 2
+written by a library
+exit 0

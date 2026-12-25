@@ -1,0 +1,105 @@
+Subject: [PATCH] Give file types Linux's numbers and IPv6 addresses their parts
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+index 4fd1ae9..9106264 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+@@ -124,6 +124,8 @@ struct dirent *readdir(DIR *dirp) {
+       dirent->d_off = entry.d_next;
+       dirent->d_reclen = sizeof *dirent;
+     }
++    // What the host gives no type is a named pipe, as stat() reads it.
++    if (d_type == DT_UNKNOWN) d_type = DT_FIFO;
+     dirent->d_type = d_type;
+ 
+     dirp->cookie = entry.d_next;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+index fd69ce2..4b35ba3 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+@@ -119,7 +119,7 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+       d_type = __wasilibc_iftodt(statbuf.st_mode & S_IFMT);
+     }
+     dirent->d_ino = d_ino;
+-    dirent->d_type = d_type;
++    dirent->d_type = d_type == DT_UNKNOWN ? DT_FIFO : d_type;
+ 
+     cookie = entry.d_next;
+ 
+diff --git a/libc-bottom-half/headers/public/__header_netinet_in.h b/libc-bottom-half/headers/public/__header_netinet_in.h
+index 7b62bbd..1783584 100644
+--- a/libc-bottom-half/headers/public/__header_netinet_in.h
++++ b/libc-bottom-half/headers/public/__header_netinet_in.h
+@@ -171,18 +171,18 @@
+ #define TCP_LISTEN       10
+ #define TCP_CLOSING      11
+ 
+-#define IN6ADDR_ANY_INIT { { \
++#define IN6ADDR_ANY_INIT { { { \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x00  \
+-} }
++} } }
+ 
+-#define IN6ADDR_LOOPBACK_INIT { { \
++#define IN6ADDR_LOOPBACK_INIT { { { \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x01  \
+-} }
++} } }
+ 
+ #endif
+diff --git a/libc-bottom-half/headers/public/__mode_t.h b/libc-bottom-half/headers/public/__mode_t.h
+index 5d69a34..5481407 100644
+--- a/libc-bottom-half/headers/public/__mode_t.h
++++ b/libc-bottom-half/headers/public/__mode_t.h
+@@ -1,15 +1,15 @@
+ #ifndef __wasilibc___mode_t_h
+ #define __wasilibc___mode_t_h
+ 
+-#define S_IFMT \
+-    (S_IFBLK | S_IFCHR | S_IFDIR | S_IFIFO | S_IFLNK | S_IFREG | S_IFSOCK)
+-#define S_IFBLK (0x6000)
+-#define S_IFCHR (0x2000)
+-#define S_IFDIR (0x4000)
+-#define S_IFLNK (0xa000)
+-#define S_IFREG (0x8000)
+-#define S_IFSOCK (0xe000)
+-#define S_IFIFO (0xc000)
++/* Linux's values: programs compare them with numbers of their own, and send them to other computers. */
++#define S_IFMT (0170000)
++#define S_IFBLK (060000)
++#define S_IFCHR (020000)
++#define S_IFDIR (040000)
++#define S_IFLNK (0120000)
++#define S_IFREG (0100000)
++#define S_IFSOCK (0140000)
++#define S_IFIFO (010000)
+ 
+ #define S_ISBLK(m) (((m)&S_IFMT) == S_IFBLK)
+ #define S_ISCHR(m) (((m)&S_IFMT) == S_IFCHR)
+diff --git a/libc-bottom-half/headers/public/__struct_in6_addr.h b/libc-bottom-half/headers/public/__struct_in6_addr.h
+index cf2fafe..2bffffc 100644
+--- a/libc-bottom-half/headers/public/__struct_in6_addr.h
++++ b/libc-bottom-half/headers/public/__struct_in6_addr.h
+@@ -2,7 +2,14 @@
+ #define __wasilibc___struct_in6_addr_h
+ 
+ struct in6_addr {
+-    _Alignas(int32_t) unsigned char s6_addr[16];
++    _Alignas(int32_t) union {
++        unsigned char __s6_addr[16];
++        unsigned short __s6_addr16[8];
++        unsigned __s6_addr32[4];
++    } __in6_union;
+ };
++#define s6_addr __in6_union.__s6_addr
++#define s6_addr16 __in6_union.__s6_addr16
++#define s6_addr32 __in6_union.__s6_addr32
+ 
+ #endif

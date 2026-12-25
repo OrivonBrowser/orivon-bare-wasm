@@ -1,0 +1,154 @@
+Subject: [PATCH] Give every error number errno.h names a message
+
+---
+diff --git a/libc-top-half/musl/src/errno/__strerror.h b/libc-top-half/musl/src/errno/__strerror.h
+index 24d6b3d..6b464fc 100644
+--- a/libc-top-half/musl/src/errno/__strerror.h
++++ b/libc-top-half/musl/src/errno/__strerror.h
+@@ -3,11 +3,7 @@
+  * with these messages, and then to define a lookup table translating
+  * error codes to offsets of corresponding fields in the structure. */
+ 
+-#ifdef __wasilibc_unmodified_upstream // Print "Success" for ESUCCESS.
+ E(0,            "No error information")
+-#else
+-E(0,            "Success")
+-#endif
+ 
+ E(EILSEQ,       "Illegal byte sequence")
+ E(EDOM,         "Domain error")
+@@ -36,7 +32,7 @@ E(ENOTEMPTY,    "Directory not empty")
+ E(ECONNRESET,   "Connection reset by peer")
+ E(ETIMEDOUT,    "Operation timed out")
+ E(ECONNREFUSED, "Connection refused")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef EHOSTDOWN // not in WASI; defined by errno.h here
+ E(EHOSTDOWN,    "Host is down")
+ #endif
+ E(EHOSTUNREACH, "Host is unreachable")
+@@ -45,7 +41,7 @@ E(EADDRINUSE,   "Address in use")
+ E(EPIPE,        "Broken pipe")
+ E(EIO,          "I/O error")
+ E(ENXIO,        "No such device or address")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef ENOTBLK // not in WASI; defined by errno.h here
+ E(ENOTBLK,      "Block device required")
+ #endif
+ E(ENODEV,       "No such device")
+@@ -75,7 +71,7 @@ E(ECANCELED,    "Operation canceled")
+ E(ENOSYS,       "Function not implemented")
+ E(ENOMSG,       "No message of desired type")
+ E(EIDRM,        "Identifier removed")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef ENOSTR // not in WASI; defined by errno.h here
+ E(ENOSTR,       "Device not a stream")
+ E(ENODATA,      "No data available")
+ E(ETIME,        "Device timeout")
+@@ -84,7 +80,7 @@ E(ENOSR,        "Out of streams resources")
+ E(ENOLINK,      "Link has been severed")
+ E(EPROTO,       "Protocol error")
+ E(EBADMSG,      "Bad message")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef EBADFD // not in WASI; defined by errno.h here
+ E(EBADFD,       "File descriptor in bad state")
+ #endif
+ E(ENOTSOCK,     "Not a socket")
+@@ -93,11 +89,11 @@ E(EMSGSIZE,     "Message too large")
+ E(EPROTOTYPE,   "Protocol wrong type for socket")
+ E(ENOPROTOOPT,  "Protocol not available")
+ E(EPROTONOSUPPORT,"Protocol not supported")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef ESOCKTNOSUPPORT // not in WASI; defined by errno.h here
+ E(ESOCKTNOSUPPORT,"Socket type not supported")
+ #endif
+ E(ENOTSUP,      "Not supported")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef EPFNOSUPPORT // not in WASI; defined by errno.h here
+ E(EPFNOSUPPORT, "Protocol family not supported")
+ #endif
+ E(EAFNOSUPPORT, "Address family not supported by protocol")
+@@ -109,22 +105,22 @@ E(ECONNABORTED, "Connection aborted")
+ E(ENOBUFS,      "No buffer space available")
+ E(EISCONN,      "Socket is connected")
+ E(ENOTCONN,     "Socket not connected")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef ESHUTDOWN // not in WASI; defined by errno.h here
+ E(ESHUTDOWN,    "Cannot send after socket shutdown")
+ #endif
+ E(EALREADY,     "Operation already in progress")
+ E(EINPROGRESS,  "Operation in progress")
+ E(ESTALE,       "Stale file handle")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef EREMOTEIO // not in WASI; defined by errno.h here
+ E(EREMOTEIO,    "Remote I/O error")
+ #endif
+ E(EDQUOT,       "Quota exceeded")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef ENOMEDIUM // not in WASI; defined by errno.h here
+ E(ENOMEDIUM,    "No medium found")
+ E(EMEDIUMTYPE,  "Wrong medium type")
+ #endif
+ E(EMULTIHOP,    "Multihop attempted")
+-#ifdef __wasilibc_unmodified_upstream // errno value not in WASI
++#ifdef ENOKEY // not in WASI; defined by errno.h here
+ E(ENOKEY,       "Required key not available")
+ E(EKEYEXPIRED,  "Key has expired")
+ E(EKEYREVOKED,  "Key has been revoked")
+@@ -138,3 +134,44 @@ E(ENOTCAPABLE,  "Capabilities insufficient")
+ E(EMEMVIOLATION,  "Memory access violation")
+ E(EUNKNOWN,  "Unknown")
+ #endif
++
++// Numbers errno.h names that musl leaves without a message.
++#ifdef EREMCHG
++E(EREMCHG,      "Remote address changed")
++#endif
++#ifdef ELIBACC
++E(ELIBACC,      "Can not access a needed shared library")
++#endif
++#ifdef ELIBBAD
++E(ELIBBAD,      "Accessing a corrupted shared library")
++#endif
++#ifdef ELIBSCN
++E(ELIBSCN,      ".lib section in a.out corrupted")
++#endif
++#ifdef ELIBMAX
++E(ELIBMAX,      "Attempting to link in too many shared libraries")
++#endif
++#ifdef ELIBEXEC
++E(ELIBEXEC,     "Cannot exec a shared library directly")
++#endif
++#ifdef ESTRPIPE
++E(ESTRPIPE,     "Streams pipe error")
++#endif
++#ifdef ETOOMANYREFS
++E(ETOOMANYREFS, "Too many references: cannot splice")
++#endif
++#ifdef EUCLEAN
++E(EUCLEAN,      "Structure needs cleaning")
++#endif
++#ifdef ENOTNAM
++E(ENOTNAM,      "Not a XENIX named type file")
++#endif
++#ifdef ENAVAIL
++E(ENAVAIL,      "No XENIX semaphores available")
++#endif
++#ifdef EISNAM
++E(EISNAM,       "Is a named type file")
++#endif
++#ifdef ENONET
++E(ENONET,       "Machine is not on the network")
++#endif
+diff --git a/libc-top-half/musl/src/errno/strerror.c b/libc-top-half/musl/src/errno/strerror.c
+index 20c3ba3..442d065 100644
+--- a/libc-top-half/musl/src/errno/strerror.c
++++ b/libc-top-half/musl/src/errno/strerror.c
+@@ -35,6 +35,8 @@ char *__strerror_l(int e, locale_t loc)
+ 	if (e==EDQUOT) e=0;
+ 	else if (e==EDQUOT_ORIG) e=EDQUOT;
+ #endif
++	// The first entry also answers a number that has no message.
++	if (!e) return (char *)"Success";
+ 	if (e < 0) e = -e;
+ 	if (e >= sizeof errmsgidx / sizeof *errmsgidx) e = 0;
+ 	s = (char *)&errmsgstr + errmsgidx[e];

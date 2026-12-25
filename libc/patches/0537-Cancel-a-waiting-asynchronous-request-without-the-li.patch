@@ -1,0 +1,73 @@
+Subject: [PATCH] Cancel a waiting asynchronous request without the list's lock held
+
+---
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index 9b91391..f3ee783 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -156,6 +156,18 @@ static void __aio_unref_queue(struct aio_queue *q)
+ 	}
+ }
+ 
++static void unlock(void *m)
++{
++	pthread_mutex_unlock(m);
++}
++
++static int listed(struct aio_queue *q, struct aio_thread *at)
++{
++	struct aio_thread *p;
++	for (p = q->head; p && p != at; p = p->next);
++	return !!p;
++}
++
+ static void cleanup(void *ctx)
+ {
+ 	struct aio_thread *at = ctx;
+@@ -250,11 +262,14 @@ static void *io_thread_func(void *ctx)
+ 
+ 	/* Wait for sequenced operations. */
+ 	if (op!=LIO_READ && (op!=LIO_WRITE || q->append)) {
++		/* Cancelled here, the lock is held again, and cleanup takes it itself. */
++		pthread_cleanup_push(unlock, &q->lock);
+ 		for (;;) {
+ 			for (p=at.next; p && p->op!=LIO_WRITE; p=p->next);
+ 			if (!p) break;
+ 			pthread_cond_wait(&q->cond, &q->lock);
+ 		}
++		pthread_cleanup_pop(0);
+ 	}
+ 
+ 	pthread_mutex_unlock(&q->lock);
+@@ -419,17 +434,24 @@ int aio_cancel(int fd, struct aiocb *cb)
+ 		goto done;
+ 	}
+ 
++	/* The wait lets go of the lock, which a cancelled request takes on its way out. */
++	int cs;
++	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
++	q->ref++;
++again:
+ 	for (p = q->head; p; p = p->next) {
+ 		if (cb && cb != p->cb) continue;
+-		/* Transition target from running to running-with-waiters */
+-		if (a_cas(&p->running, 1, -1)) {
+-			pthread_cancel(p->td);
+-			__wait(&p->running, 0, -1, 1);
+-			if (p->err == ECANCELED) ret = AIO_CANCELED;
+-		}
++		int was = a_cas(&p->running, 1, -1);
++		if (!was) continue;
++		struct aiocb *one = p->cb;
++		if (was == 1) pthread_cancel(p->td);
++		while (listed(q, p)) pthread_cond_wait(&q->cond, &q->lock);
++		if ((one->__err & 0x7fffffff) == ECANCELED) ret = AIO_CANCELED;
++		goto again;
+ 	}
+ 
+-	pthread_mutex_unlock(&q->lock);
++	__aio_unref_queue(q);
++	pthread_setcancelstate(cs, 0);
+ done:
+ 	pthread_sigmask(SIG_SETMASK, &origmask, 0);
+ 	return ret;

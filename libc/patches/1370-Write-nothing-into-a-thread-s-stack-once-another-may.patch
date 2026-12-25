@@ -1,0 +1,51 @@
+Subject: [PATCH] Write nothing into a thread's stack once another may have it
+
+---
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 4f6bc03..30172e4 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -2751,7 +2751,9 @@ static int has_segment_link(mstate m, msegmentptr ss) {
+ #if USE_LOCKS
+ extern __thread int __orivon_busy;
+ #define PREACTION(M)  (__orivon_busy++, (use_lock(M))? ACQUIRE_LOCK(&(M)->mutex) : 0)
+-#define POSTACTION(M) { if (use_lock(M)) RELEASE_LOCK(&(M)->mutex); __orivon_busy--; }
++/* Counted down before the release: a detached thread frees its own stack, where the count lives, and another thread
++ * has the block the moment the lock is free. */
++#define POSTACTION(M) { __orivon_busy--; if (use_lock(M)) RELEASE_LOCK(&(M)->mutex); }
+ #else /* USE_LOCKS */
+ 
+ #ifndef PREACTION
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index 6089748..f518185 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -47,6 +47,19 @@ void __tl_lock(void)
+ 		__wait(&__thread_list_lock, &tl_lock_waiters, val, 0);
+ }
+ 
++/* A wake by a thread that is ending, whose stack a joiner may free the moment the word is released: what the host
++ * answers goes to a place of its own, not to that stack. */
++static void wake_from_an_end(volatile int *word)
++{
++#ifdef __wasilibc_unmodified_upstream
++	__wake(word, 1, 0);
++#else
++	static __wasi_bool_t woken;
++	__wasi_errno_t unused = __wasi_futex_wake((uint32_t *)word, &woken);
++	(void)unused;
++#endif
++}
++
+ void __tl_unlock(void)
+ {
+ 	if (tl_lock_count) {
+@@ -54,7 +67,7 @@ void __tl_unlock(void)
+ 		return;
+ 	}
+ 	a_store(&__thread_list_lock, 0);
+-	if (tl_lock_waiters) __wake(&__thread_list_lock, 1, 0);
++	if (tl_lock_waiters) wake_from_an_end(&__thread_list_lock);
+ }
+ 
+ void __tl_sync(pthread_t td)

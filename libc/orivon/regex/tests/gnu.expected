@@ -1,0 +1,1124 @@
+syntax 0
+'a+b?' on 'xxaab bc a+b?' (0 groups): search: 2 (2,5)
+  match at 0: -1, back: 9
+'a+b?' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'a+b?' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'a+b?' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,11)
+  match at 0: -1, back: 52
+'\(a\|b\)c' on 'xxaab bc a+b?' (1 groups): search: 6 (6,8) (6,7)
+  match at 0: -1, back: 6
+'\(a\|b\)c' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 0 (0,2) (0,1)
+  match at 0: 2, back: 3
+'\(a\|b\)c' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 34 (34,36) (34,35)
+  match at 0: -1, back: 34
+'(a|b)c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 6 (6,12)
+  match at 0: -1, back: 6
+'(a|b)c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a{2,3}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a\{2,3\}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'^ab$' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,5)
+  match at 0: 5, back: 0
+'[[:digit:]]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'xxaab bc a+b?' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 12
+'[^a-c]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 2 (2,3)
+  match at 0: -1, back: 21
+'[^a-c]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,9)
+  match at 0: 9, back: 53
+'\w+ \W' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 3 (3,7)
+  match at 0: -1, back: 4
+'\w+ \W' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 33 (33,38)
+  match at 0: -1, back: 43
+'\<cat\>' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 12 (12,15)
+  match at 0: -1, back: 24
+'a.c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 33 (33,36)
+  match at 0: -1, back: 33
+'*a' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 37 (37,39)
+  match at 0: -1, back: 37
+'\(a\)\1' on 'xxaab bc a+b?' (1 groups): search: 2 (2,4) (2,3)
+  match at 0: -1, back: 2
+'\(a\)\1' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 13 (13,15) (13,14)
+  match at 0: -1, back: 13
+'\(a\)\1' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\)\1' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 40 (40,42) (40,41)
+  match at 0: -1, back: 42
+'[]a-]+' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 9
+'[]a-]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'[]a-]+' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 0
+'[]a-]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,10)
+  match at 0: -1, back: 52
+'a**' on 'xxaab bc a+b?' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 13
+'a**' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 22
+'a**' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 2
+'a**' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 54
+'foo|bar' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 47 (47,54)
+  match at 0: -1, back: 47
+syntax 1
+'a+b?' on 'xxaab bc a+b?' (0 groups): search: 9 (9,13)
+  match at 0: -1, back: 9
+'a+b?' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a+b?' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a+b?' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'xxaab bc a+b?' (1 groups): search: 6 (6,8) (6,7)
+  match at 0: -1, back: 6
+'\(a\|b\)c' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 0 (0,2) (0,1)
+  match at 0: 2, back: 3
+'\(a\|b\)c' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 34 (34,36) (34,35)
+  match at 0: -1, back: 34
+'(a|b)c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 6 (6,12)
+  match at 0: -1, back: 6
+'(a|b)c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a{2,3}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 2
+'a\{2,3\}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 13 (13,15)
+  match at 0: -1, back: 13
+'a\{2,3\}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 40 (40,43)
+  match at 0: -1, back: 42
+'^ab$' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'^ab$' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,5)
+  match at 0: 5, back: 0
+'[[:digit:]]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 12 (12,15)
+  match at 0: -1, back: 24
+'a.c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 29 (29,32)
+  match at 0: -1, back: 33
+'*a' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 37 (37,39)
+  match at 0: -1, back: 37
+'\(a\)\1' on 'xxaab bc a+b?' (1 groups): search: 2 (2,4) (2,3)
+  match at 0: -1, back: 2
+'\(a\)\1' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 13 (13,15) (13,14)
+  match at 0: -1, back: 13
+'\(a\)\1' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\)\1' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 40 (40,42) (40,41)
+  match at 0: -1, back: 42
+'[]a-]+' on 'xxaab bc a+b?' (0 groups): search: 9 (9,11)
+  match at 0: -1, back: 9
+'[]a-]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[]a-]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[]a-]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a**' on 'xxaab bc a+b?': refused
+'a**' on 'ac bc (a|b)c aa a{2,3}': refused
+'a**' on 'ab': refused
+'a**' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar': refused
+'foo|bar' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 47 (47,54)
+  match at 0: -1, back: 47
+syntax 2
+'a+b?' on 'xxaab bc a+b?' (0 groups): search: 2 (2,5)
+  match at 0: -1, back: 9
+'a+b?' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'a+b?' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'a+b?' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,11)
+  match at 0: -1, back: 52
+'\(a\|b\)c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 6 (6,12)
+  match at 0: -1, back: 6
+'\(a\|b\)c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'xxaab bc a+b?' (1 groups): search: 6 (6,8) (6,7)
+  match at 0: -1, back: 6
+'(a|b)c' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 0 (0,2) (0,1)
+  match at 0: 2, back: 3
+'(a|b)c' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 34 (34,36) (34,35)
+  match at 0: -1, back: 34
+'a{2,3}' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 2
+'a{2,3}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 13 (13,15)
+  match at 0: -1, back: 13
+'a{2,3}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 40 (40,43)
+  match at 0: -1, back: 42
+'a\{2,3\}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a\{2,3\}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'^ab$' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 18 (18,19)
+  match at 0: -1, back: 20
+'[[:digit:]]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 6 (6,8)
+  match at 0: -1, back: 7
+'[^a-c]+' on 'xxaab bc a+b?' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 12
+'[^a-c]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 2 (2,3)
+  match at 0: -1, back: 21
+'[^a-c]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,9)
+  match at 0: 9, back: 53
+'\w+ \W' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 3 (3,7)
+  match at 0: -1, back: 4
+'\w+ \W' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 33 (33,38)
+  match at 0: -1, back: 43
+'\<cat\>' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 12 (12,15)
+  match at 0: -1, back: 24
+'a.c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 29 (29,32)
+  match at 0: -1, back: 33
+'*a' on 'xxaab bc a+b?': refused
+'*a' on 'ac bc (a|b)c aa a{2,3}': refused
+'*a' on 'ab': refused
+'*a' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar': refused
+'\(a\)\1' on 'xxaab bc a+b?': refused
+'\(a\)\1' on 'ac bc (a|b)c aa a{2,3}': refused
+'\(a\)\1' on 'ab': refused
+'\(a\)\1' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar': refused
+'[]a-]+' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 9
+'[]a-]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'[]a-]+' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 0
+'[]a-]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,10)
+  match at 0: -1, back: 52
+'a**' on 'xxaab bc a+b?' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 13
+'a**' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 22
+'a**' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 2
+'a**' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 54
+'foo|bar' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 47 (47,50)
+  match at 0: -1, back: 51
+syntax 3
+'a+b?' on 'xxaab bc a+b?' (0 groups): search: 9 (9,13)
+  match at 0: -1, back: 9
+'a+b?' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a+b?' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a+b?' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'xxaab bc a+b?' (1 groups): search: 6 (6,8) (6,7)
+  match at 0: -1, back: 6
+'\(a\|b\)c' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 0 (0,2) (0,1)
+  match at 0: 2, back: 3
+'\(a\|b\)c' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 34 (34,36) (34,35)
+  match at 0: -1, back: 34
+'(a|b)c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 6 (6,12)
+  match at 0: -1, back: 6
+'(a|b)c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a{2,3}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 2
+'a\{2,3\}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 13 (13,15)
+  match at 0: -1, back: 13
+'a\{2,3\}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 40 (40,43)
+  match at 0: -1, back: 42
+'^ab$' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'^ab$' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,5)
+  match at 0: 5, back: 0
+'[[:digit:]]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 12 (12,15)
+  match at 0: -1, back: 24
+'a.c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 29 (29,32)
+  match at 0: -1, back: 33
+'*a' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 37 (37,39)
+  match at 0: -1, back: 37
+'\(a\)\1' on 'xxaab bc a+b?' (1 groups): search: 2 (2,4) (2,3)
+  match at 0: -1, back: 2
+'\(a\)\1' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 13 (13,15) (13,14)
+  match at 0: -1, back: 13
+'\(a\)\1' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\)\1' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 40 (40,42) (40,41)
+  match at 0: -1, back: 42
+'[]a-]+' on 'xxaab bc a+b?' (0 groups): search: 9 (9,11)
+  match at 0: -1, back: 9
+'[]a-]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[]a-]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[]a-]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a**' on 'xxaab bc a+b?' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 13
+'a**' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 22
+'a**' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 2
+'a**' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 54
+'foo|bar' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 47 (47,54)
+  match at 0: -1, back: 47
+syntax 4
+'a+b?' on 'xxaab bc a+b?' (0 groups): search: 2 (2,5)
+  match at 0: -1, back: 9
+'a+b?' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'a+b?' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'a+b?' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,11)
+  match at 0: -1, back: 52
+'\(a\|b\)c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 6 (6,12)
+  match at 0: -1, back: 6
+'\(a\|b\)c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'xxaab bc a+b?' (1 groups): search: 6 (6,8) (6,7)
+  match at 0: -1, back: 6
+'(a|b)c' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 0 (0,2) (0,1)
+  match at 0: 2, back: 3
+'(a|b)c' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 34 (34,36) (34,35)
+  match at 0: -1, back: 34
+'a{2,3}' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 2
+'a{2,3}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 13 (13,15)
+  match at 0: -1, back: 13
+'a{2,3}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 40 (40,43)
+  match at 0: -1, back: 42
+'a\{2,3\}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a\{2,3\}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'^ab$' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 18 (18,19)
+  match at 0: -1, back: 20
+'[[:digit:]]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 6 (6,8)
+  match at 0: -1, back: 7
+'[^a-c]+' on 'xxaab bc a+b?' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 12
+'[^a-c]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 2 (2,3)
+  match at 0: -1, back: 21
+'[^a-c]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,9)
+  match at 0: 9, back: 53
+'\w+ \W' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 3 (3,7)
+  match at 0: -1, back: 4
+'\w+ \W' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 33 (33,38)
+  match at 0: -1, back: 43
+'\<cat\>' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 12 (12,15)
+  match at 0: -1, back: 24
+'a.c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 29 (29,32)
+  match at 0: -1, back: 33
+'*a' on 'xxaab bc a+b?' (0 groups): search: 2 (2,3)
+  match at 0: -1, back: 9
+'*a' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'*a' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 0
+'*a' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,10)
+  match at 0: -1, back: 52
+'\(a\)\1' on 'xxaab bc a+b?': refused
+'\(a\)\1' on 'ac bc (a|b)c aa a{2,3}': refused
+'\(a\)\1' on 'ab': refused
+'\(a\)\1' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar': refused
+'[]a-]+' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 9
+'[]a-]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'[]a-]+' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 0
+'[]a-]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,10)
+  match at 0: -1, back: 52
+'a**' on 'xxaab bc a+b?' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 13
+'a**' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 22
+'a**' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 2
+'a**' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 54
+'foo|bar' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 47 (47,50)
+  match at 0: -1, back: 51
+syntax 5
+'a+b?' on 'xxaab bc a+b?' (0 groups): search: 2 (2,5)
+  match at 0: -1, back: 9
+'a+b?' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'a+b?' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'a+b?' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,11)
+  match at 0: -1, back: 52
+'\(a\|b\)c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 6 (6,12)
+  match at 0: -1, back: 6
+'\(a\|b\)c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\|b\)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'xxaab bc a+b?' (1 groups): search: 6 (6,8) (6,7)
+  match at 0: -1, back: 6
+'(a|b)c' on 'ac bc (a|b)c aa a{2,3}' (1 groups): search: 0 (0,2) (0,1)
+  match at 0: 2, back: 3
+'(a|b)c' on 'ab' (1 groups): search: -1
+  match at 0: -1, back: -1
+'(a|b)c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (1 groups): search: 34 (34,36) (34,35)
+  match at 0: -1, back: 34
+'a{2,3}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a{2,3}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a{2,3}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 16 (16,22)
+  match at 0: -1, back: 16
+'a\{2,3\}' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a\{2,3\}' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'^ab$' on 'ab' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 0
+'^ab$' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'x^y$z' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 18 (18,19)
+  match at 0: -1, back: 20
+'[[:digit:]]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[[:digit:]]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 6 (6,8)
+  match at 0: -1, back: 7
+'[^a-c]+' on 'xxaab bc a+b?' (0 groups): search: 0 (0,2)
+  match at 0: 2, back: 12
+'[^a-c]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 2 (2,3)
+  match at 0: -1, back: 21
+'[^a-c]+' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[^a-c]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,9)
+  match at 0: 9, back: 53
+'\w+ \W' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\w+ \W' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\<cat\>' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'a.c' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 29 (29,32)
+  match at 0: -1, back: 33
+'*a' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'*a' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 37 (37,39)
+  match at 0: -1, back: 37
+'\(a\)\1' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\)\1' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\)\1' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'\(a\)\1' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: -1
+  match at 0: -1, back: -1
+'[]a-]+' on 'xxaab bc a+b?' (0 groups): search: 2 (2,4)
+  match at 0: -1, back: 9
+'[]a-]+' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 16
+'[]a-]+' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 0
+'[]a-]+' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 9 (9,10)
+  match at 0: -1, back: 52
+'a**' on 'xxaab bc a+b?' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 13
+'a**' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 22
+'a**' on 'ab' (0 groups): search: 0 (0,1)
+  match at 0: 1, back: 2
+'a**' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 0 (0,0)
+  match at 0: 0, back: 54
+'foo|bar' on 'xxaab bc a+b?' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ac bc (a|b)c aa a{2,3}' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'ab' (0 groups): search: -1
+  match at 0: -1, back: -1
+'foo|bar' on 'x^y$z 12 ab
+cat scatter cat
+ a
+c abc *a aaaa -]foo|bar' (0 groups): search: 47 (47,50)
+  match at 0: -1, back: 51
+compiled: 1
+translated: 4
+in two parts: 2 (2,5)
+stopped: 2 (2,4)
+match_2: 3
+not ended: 1 (1,3)
+from the end: 4 (4,5)
+out of range: -1
+error: 1
+startend: 1
+startend: 0 (1,3) (2,3)
+exit 0

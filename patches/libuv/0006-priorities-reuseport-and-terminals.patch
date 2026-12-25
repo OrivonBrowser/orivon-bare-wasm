@@ -1,0 +1,88 @@
+diff --git a/src/unix/core.c b/src/unix/core.c
+index 03e0b4b..97e92d2 100644
+--- a/src/unix/core.c
++++ b/src/unix/core.c
+@@ -1738,6 +1764,7 @@ int uv_os_setpriority(uv_pid_t pid, int priority) {
+  * So the output parameter priority is actually the nice value.
+ */
+ int uv_thread_getpriority(uv_thread_t tid, int* priority) {
++#ifndef __wasi__
+   int r;
+   int policy;
+   struct sched_param param;
+@@ -1765,6 +1792,10 @@ int uv_thread_getpriority(uv_thread_t tid, int* priority) {
+ 
+   *priority = param.sched_priority;
+   return 0;
++#else
++  *priority = 0; /* WASIX does not support thread priority. */
++  return 0;
++#endif
+ }
+ 
+ #ifdef __linux__
+@@ -1789,7 +1820,7 @@ static int set_nice_for_calling_thread(int priority) {
+  * If the function fails, the return value is non-zero.
+ */
+ int uv_thread_setpriority(uv_thread_t tid, int priority) {
+-#if !defined(__GNU__)
++#if !defined(__GNU__) && !defined(__wasi__)
+   int r;
+   int min;
+   int max;
+@@ -2163,6 +2194,7 @@ int uv__sock_reuseport(int fd) {
+   if (setsockopt(fd, SOL_SOCKET, SO_REUSEPORT_LB, &on, sizeof(on)))
+     return UV__ERR(errno);
+ #elif (defined(__linux__) || \
++      defined(__wasi__) || \
+       defined(_AIX73) || \
+       (defined(__DragonFly__) && __DragonFly_version >= 300600) || \
+       (defined(UV__SOLARIS_11_4) && UV__SOLARIS_11_4)) && \
+@@ -2172,6 +2204,11 @@ int uv__sock_reuseport(int fd) {
+    * accept() on the same port. As with TCP, SO_REUSEPORT distributes datagrams
+    * evenly across all of the receiving threads (or process).
+    *
++   * On WASIX, setsockopt(SO_REUSEPORT) reaches the runtime via
++   * sock_set_opt_flag and wasmer applies it to the underlying host socket
++   * before bind, so the load-balancing semantics are the host kernel's
++   * (Linux in practice).
++   *
+    * DragonFlyBSD 3.6.0 extended SO_REUSEPORT to distribute workload to
+    * available sockets, which made it the equivalent of Linux's SO_REUSEPORT.
+    *
+diff --git a/src/unix/internal.h b/src/unix/internal.h
+index f557f94..ab4294e 100644
+--- a/src/unix/internal.h
++++ b/src/unix/internal.h
+@@ -243,10 +243,12 @@ struct uv__statx {
+  * Libuv uses uv__nonblock_fcntl() directly sometimes so ensure that it
+  * commutes with uv__nonblock().
+  */
++#if !defined(__wasi__)
+ #if defined(__linux__) && O_NDELAY != O_NONBLOCK
+ #undef uv__nonblock
+ #define uv__nonblock uv__nonblock_fcntl
+ #endif
++#endif
+ 
+ /* core */
+ int uv__cloexec(int fd, int set);
+diff --git a/src/unix/tty.c b/src/unix/tty.c
+index 21d3788..e590ca8 100644
+--- a/src/unix/tty.c
++++ b/src/unix/tty.c
+@@ -125,10 +125,13 @@ static int uv__tty_is_slave(const int fd) {
+     abort();
+ 
+   result = (pts == major(sb.st_rdev));
+-#else
++#elif !defined(__wasi__)
+   /* Fallback to ptsname
+    */
+   result = ptsname(fd) == NULL;
++#else
++  /* No way to determine if the fd is a slave tty on this platform. */
++  result = 0;
+ #endif
+   return result;
+ }

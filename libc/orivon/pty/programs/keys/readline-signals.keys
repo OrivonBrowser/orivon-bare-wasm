@@ -1,0 +1,9 @@
+# program: readline-{kind}/ex/rl-callbacktest
+< $ 
+> echo hi
+~ 60 20
+> \r
+< 
+> abc\x03
+> exit\r
+$

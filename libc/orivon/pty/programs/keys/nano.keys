@@ -1,0 +1,10 @@
+# program: nano-{kind}/src/nano --ignorercfiles notes
+< New Buffer
+> first line\rsecond
+> \x01X\x19
+> \x17first\r
+> \x0f\r
+< Wrote 2 lines
+~ 50 15
+> \x18
+$

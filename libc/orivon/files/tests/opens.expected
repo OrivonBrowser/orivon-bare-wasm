@@ -1,0 +1,21 @@
+path open ok
+read EBADF
+write EBADF
+fstat ok 5
+openat the dir ok
+link itself 1
+fchdir a path dir ok
+path of nothing ENOENT
+path dir on file ENOTDIR
+tmpfile ok
+links 0 size 7
+linkat ok
+linked reads 8 content!
+tmpfile read only EINVAL
+tmpfile on a file ENOTDIR
+noatime ok
+direct ok
+ndelay ok
+same 1 other 0
+unknown EINVAL
+exit 0

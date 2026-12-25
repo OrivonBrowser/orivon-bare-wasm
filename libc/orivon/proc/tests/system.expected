@@ -1,0 +1,26 @@
+count("/proc/cpuinfo", "processor") == cpus: yes
+count("/proc/stat", "cpu") == cpus + 1: yes
+field("/proc/stat", "btime ") > 1000000000: yes
+field("/proc/meminfo", "MemTotal:") > 1000 && field("/proc/meminfo", "MemFree:") > 0 && field("/proc/meminfo", "MemAvailable:") > 0 && field("/proc/meminfo", "SwapTotal:") >= 0: yes
+sscanf(buf, "%lf %lf", &up, &idle) == 2 && up > 0: yes
+sscanf(buf, "%lf %lf %lf %d/%d %d", &a, &b, &c, &r, &t, &last) == 6 && t >= 1: yes
+slurp("/proc/version") > 0 && !strncmp(buf, "Linux version ", 14): yes
+slurp("/proc/filesystems") > 0 && strstr(buf, "\tproc\n") && strstr(buf, "\ttmpfs\n"): yes
+slurp("/proc/sys/kernel/ostype") > 0 && !strcmp(buf, "Linux\n"): yes
+slurp("/proc/sys/kernel/hostname") > 0 && !strcmp(buf, host): yes
+slurp("/proc/sys/kernel/osrelease") > 0 && strchr(buf, '.'): yes
+slurp("/proc/sys/kernel/random/uuid") == 37 && buf[8] == '-' && buf[23] == '-': yes
+*one && slurp("/proc/sys/kernel/random/boot_id") == 37 && !strcmp(one, buf): yes
+field("/proc/sys/kernel/pid_max", "") > 1000 && field("/proc/sys/vm/max_map_count", "") > 0: yes
+field("/proc/sys/vm/overcommit_memory", "") >= 0 && field("/proc/sys/fs/file-max", "") > 100: yes
+field("/proc/sys/net/core/somaxconn", "") >= 128 && field("/proc/sys/fs/inotify/max_user_watches", "") > 0: yes
+count("/proc/net/dev", "    lo:") == 1: yes
+slurp("/proc/net/route") > 0 && !strncmp(buf, "Iface", 5): yes
+slurp("/proc/net/tcp") > 0 && strstr(buf, "local_address") && slurp("/proc/net/unix") > 0: yes
+slurp("/sys/class/net/lo/address") == 18 && field("/sys/class/net/lo/mtu", "") == 65536 && field("/sys/class/net/lo/ifindex", "") == 1: yes
+slurp("/sys/devices/system/cpu/online") > 0 && atoi(buf) == 0: yes
+slurp("/sys/devices/system/cpu/possible") > 0 && slurp("/sys/devices/system/cpu/present") > 0: yes
+slurp("/sys/devices/system/cpu/cpu0/topology/core_id") > 0: yes
+field("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size", "") > 0: yes
+lo: yes
+exit 0

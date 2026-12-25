@@ -1,0 +1,4 @@
+sys/shm.h
+sys/ipc.h
+bits/shm.h
+bits/ipc.h

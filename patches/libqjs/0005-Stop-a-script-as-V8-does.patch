@@ -1,0 +1,77 @@
+Once a promise job ends the script, the jobs after it are dropped. When it is ended outside of one, the jobs it had queued run before the exit handlers.
+Rejections nobody handled are reported in both. A module that ends the script has no promise to reject. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index 767086a..506ea19 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -762,7 +762,9 @@ js__run_microtasks(js_env_t *env) {
+   // that the jobs run without it, and is pending again once they are done.
+   JSValue exception = JS_GetException(env->context);
+ 
+-  if (JS_IsUncatchableError(exception)) {
++  // A script that was told to stop goes on stopping until no JavaScript is
++  // left on the stack. The jobs it had queued run then, as they do with V8.
++  if (JS_IsUncatchableError(exception) && env->depth > 1) {
+     JS_Throw(env->context, exception);
+ 
+     return;
+@@ -780,6 +782,18 @@ js__run_microtasks(js_env_t *env) {
+     if (err < 0) {
+       JSValue error = JS_GetException(context);
+ 
++      // A job told the script to stop: the jobs after it are dropped, as V8
++      // drops them, and whoever asked for the checkpoint sees it stop.
++      if (JS_IsUncatchableError(error)) {
++        JS_DropPendingJobs(env->runtime);
++
++        JS_FreeValue(env->context, exception);
++
++        exception = error;
++
++        break;
++      }
++
+       js_handle_scope_t *scope;
+       err = js_open_handle_scope(env, &scope);
+       assert(err == 0);
+@@ -821,13 +835,24 @@ js__run_microtasks(js_env_t *env) {
+     }
+ 
+     js__run_microtasks(env);
++
++    if (js__is_terminating(env)) {
++      JS_FreeValue(env->context, exception);
++
++      exception = JS_GetException(env->context);
++    }
+   }
+ 
+   env->depth--;
+ 
+   if (!JS_IsUninitialized(exception)) JS_Throw(env->context, exception);
+ 
+-  if (env->depth == 0 && !js__is_terminating(env)) js__stack_emptied(env);
++  if (env->depth > 0) return;
++
++  // With no JavaScript left on the stack the script has stopped, and nobody is
++  // there to take what stopped it.
++  if (js__is_terminating(env)) JS_FreeValue(env->context, JS_GetException(env->context));
++  else js__stack_emptied(env);
+ }
+ 
+ // Leave JavaScript entered by a call made with libjs, performing a checkpoint
+@@ -2459,6 +2484,13 @@ js_run_module(js_env_t *env, js_module_t *module, js_value_t **result) {
+   if (JS_IsException(value)) {
+     module->state = js_module_errored;
+ 
++    // A script that was told to stop has no promise to reject.
++    if (js__is_terminating(env)) {
++      if (env->depth == 0) JS_FreeValue(env->context, JS_GetException(env->context));
++
++      return js__error(env);
++    }
++
+     JSValue error = JS_GetException(env->context);
+ 
+     js_deferred_t *deferred;

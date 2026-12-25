@@ -1,0 +1,32 @@
+#!/bin/bash
+# hostrun <program> [args]: runs a program we built on the host, as a test harness's "exe wrapper". HOSTRUN_ROOT is the folder
+# the program sees as `/`; a path under it in the arguments or the environment is given as the program sees it. HOSTRUN_MB
+# (2048) is the memory past which the run is stopped, HOSTRUN_SECONDS (300) the time.
+: "${SHIM:?SHIM names a checkout of orivon-shim}" "${HOSTRUN_ROOT:?HOSTRUN_ROOT is the folder the program sees as /}"
+# The file is found through its links, and the program keeps the name it was started by (invproj is a link to proj).
+prog=$(readlink -f "$1") name=$(realpath -s "$1"); shift
+# A program that wrap (common.sh) moved aside is run by its own name, which it keeps as its argv[0].
+[ -f "$prog.wasm" ] && [ "$(head -c2 "$prog")" = "#!" ] && prog=$prog.wasm
+here=$(pwd -P); case $here/ in "$HOSTRUN_ROOT"/*) here=${here#"$HOSTRUN_ROOT"} ;; *) here=/ ;; esac
+args=(); for a; do args+=("${a//$HOSTRUN_ROOT/}"); done
+env=(--env PATH=/usr/local/bin:/usr/bin:/bin)
+while IFS= read -r -d '' pair; do
+  case ${pair%%=*} in PATH|SHELL|OLDPWD|PWD|SHLVL|_|HOSTRUN_*|WASIXCC_*|BINARYEN*|BW_TOOLS|WASI_SDK_PATH|SHIM|MAKEFLAGS|MFLAGS|LD_*) ;; *) env+=(--env "${pair//$HOSTRUN_ROOT/}") ;; esac
+done < <(command env -0)
+# The runner keeps its bundled host under TMPDIR, outside what the program sees.
+TMPDIR=${HOSTRUN_TMP:-/tmp/hostrun-$(id -u)}; mkdir -p "$TMPDIR"; export TMPDIR
+timeout -k 5 "${HOSTRUN_SECONDS:-300}" node --experimental-wasm-exnref "$SHIM/scripts/wasix-run.mjs" --dir "$HOSTRUN_ROOT" --cwd "${here:-/}" "${env[@]}" --argv0 "${name#"$HOSTRUN_ROOT"}" "$prog" "${args[@]}" <&0 &
+run=$!
+# timeout runs node as its child: its memory is watched. The watch starts no process of its own for each look, which in a
+# sandbox with no init would be left behind when it is ended.
+( exec 9<> <(:)
+  while kill -0 $run; do
+    child=; read -r child _ < /proc/$run/task/$run/children
+    [ -n "$child" ] && read -r _ pages _ < /proc/$child/statm &&
+      [ $((pages * 4 / 1024)) -gt "${HOSTRUN_MB:-2048}" ] && { echo "hostrun: stopped, past ${HOSTRUN_MB:-2048} MB" >&3; kill -9 $child; break; }
+    read -t 1 -u 9
+  done ) 3>&2 > /dev/null 2>&1 &
+watch=$!
+wait $run; status=$?
+kill $watch 2> /dev/null; wait $watch 2> /dev/null
+exit $status

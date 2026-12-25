@@ -1,0 +1,588 @@
+Subject: [PATCH] Declare and finish what names, text and tables need
+
+---
+diff --git a/libc-top-half/musl/include/arpa/inet.h b/libc-top-half/musl/include/arpa/inet.h
+index 844b2e6..73a8766 100644
+--- a/libc-top-half/musl/include/arpa/inet.h
++++ b/libc-top-half/musl/include/arpa/inet.h
+@@ -28,6 +28,13 @@ in_addr_t inet_lnaof(struct in_addr);
+ in_addr_t inet_netof(struct in_addr);
+ #endif
+ 
++#ifndef __wasilibc_unmodified_upstream
++in_addr_t inet_network(const char *);
++struct in_addr inet_makeaddr(in_addr_t, in_addr_t);
++in_addr_t inet_lnaof(struct in_addr);
++in_addr_t inet_netof(struct in_addr);
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/malloc.h b/libc-top-half/musl/include/malloc.h
+index bc17b10..e2e6924 100644
+--- a/libc-top-half/musl/include/malloc.h
++++ b/libc-top-half/musl/include/malloc.h
+@@ -26,6 +26,12 @@ void *memalign(size_t, size_t);
+ 
+ size_t malloc_usable_size(void *);
+ 
++#ifndef __wasilibc_unmodified_upstream
++void *valloc(size_t);
++void *memalign(size_t, size_t);
++void *pvalloc(size_t);
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index b796cd1..e7c9892 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -208,6 +208,14 @@ uint32_t arc4random_uniform(uint32_t);
+ #endif
+ #endif
+ 
++#ifndef __wasilibc_unmodified_upstream
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++void qsort_r(void *, size_t, size_t, int (*)(const void *, const void *, void *), void *);
++void *valloc(size_t);
++void *memalign(size_t, size_t);
++#endif
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index df630b4..5a4477d 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -578,6 +578,15 @@ pid_t gettid(void);
+ #define _CS_V6_ENV	1148
+ #define _CS_V7_ENV	1149
+ 
++#ifndef __wasilibc_unmodified_upstream
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++int getdtablesize(void);
++char *getusershell(void);
++void setusershell(void);
++void endusershell(void);
++#endif
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/locale/catclose.c b/libc-top-half/musl/src/locale/catclose.c
+index a110246..3f793d4 100644
+--- a/libc-top-half/musl/src/locale/catclose.c
++++ b/libc-top-half/musl/src/locale/catclose.c
+@@ -4,6 +4,8 @@
+ #include <endian.h>
+ #ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
+ #include <sys/mman.h>
++#else
++#include <stdlib.h>
+ #endif
+ 
+ #define V(p) be32toh(*(uint32_t *)(p))
+@@ -13,6 +15,8 @@ int catclose (nl_catd catd)
+ #ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
+ 	char *map = (char *)catd;
+ 	munmap(map, V(map+8)+20);
++#else
++	if (catd != (nl_catd)-1) free((void *)catd);
+ #endif
+ 	return 0;
+ }
+diff --git a/libc-top-half/musl/src/locale/catgets.c b/libc-top-half/musl/src/locale/catgets.c
+index ad0457f..4f0bb70 100644
+--- a/libc-top-half/musl/src/locale/catgets.c
++++ b/libc-top-half/musl/src/locale/catgets.c
+@@ -4,21 +4,28 @@
+ #include <stdlib.h>
+ #include <stdint.h>
+ #include <errno.h>
++#ifndef __wasilibc_unmodified_upstream
++#include "glibc_catalogue.h"
++#endif
+ 
+ #define V(p) be32toh(*(uint32_t *)(p))
+ 
+-#ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
+ static int cmp(const void *a, const void *b)
+ {
+ 	uint32_t x = V(a), y = V(b);
+ 	return x<y ? -1 : x>y ? 1 : 0;
+ }
+-#endif
+ 
+ char *catgets (nl_catd catd, int set_id, int msg_id, const char *s)
+ {
+-#ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
+ 	const char *map = (const char *)catd;
++	if (catd == (nl_catd)-1) {
++		errno = EBADF;
++		return (char *)s;
++	}
++#ifndef __wasilibc_unmodified_upstream
++	if (V(map) != 0xff88ff89) return (char *)__glibc_catgets(catd, set_id, msg_id, s);
++#endif
+ 	uint32_t nsets = V(map+4);
+ 	const char *sets = map+20;
+ 	const char *msgs = map+20+V(map+12);
+@@ -38,7 +45,4 @@ char *catgets (nl_catd catd, int set_id, int msg_id, const char *s)
+ 		return (char *)s;
+ 	}
+ 	return (char *)(strings + V(msg+8));
+-#else
+-	return (char *)s;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/locale/catopen.c b/libc-top-half/musl/src/locale/catopen.c
+index c6116b1..a4b16f8 100644
+--- a/libc-top-half/musl/src/locale/catopen.c
++++ b/libc-top-half/musl/src/locale/catopen.c
+@@ -9,11 +9,17 @@
+ #ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
+ #include <sys/mman.h>
+ #endif
++#include <stdio.h>
++#include <stdlib.h>
++#include <limits.h>
+ #include "libc.h"
++#ifndef __wasilibc_unmodified_upstream
++#include "glibc_catalogue.h"
++#endif
+ 
+ #define V(p) be32toh(*(uint32_t *)(p))
+ 
+-#ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
++#ifdef __wasilibc_unmodified_upstream // wasi-libc has no __map_file
+ static nl_catd do_catopen(const char *name)
+ {
+ 	size_t size;
+@@ -27,11 +33,31 @@ static nl_catd do_catopen(const char *name)
+ 	}
+ 	return (nl_catd)map;
+ }
++#else
++// The catalogue is read whole. Two formats are read: musl's, and the one glibc's gencat writes.
++static nl_catd do_catopen(const char *name)
++{
++	FILE *f = fopen(name, "rbe");
++	if (!f) return (nl_catd)-1;
++	unsigned char *map = 0;
++	long size = -1;
++	if (!fseek(f, 0, SEEK_END)) size = ftell(f);
++	if (size >= 12 && !fseek(f, 0, SEEK_SET)) map = malloc(size + 1);
++	if (map && fread(map, 1, size, f) != (size_t)size) free(map), map = 0;
++	fclose(f);
++	if (map) {
++		map[size] = 0;
++		if (size >= 20 && V(map) == 0xff88ff89 && 20+V(map+8) == (uint32_t)size) return (nl_catd)map;
++		if (__glibc_catalogue(map, size)) return (nl_catd)map;
++		free(map);
++	}
++	errno = EINVAL;
++	return (nl_catd)-1;
++}
+ #endif
+ 
+ nl_catd catopen(const char *name, int oflag)
+ {
+-#ifdef __wasilibc_unmodified_upstream // wasi-libc doesn't support catgets yet
+ 	nl_catd catd;
+ 
+ 	if (strchr(name, '/')) return do_catopen(name);
+@@ -39,7 +65,7 @@ nl_catd catopen(const char *name, int oflag)
+ 	char buf[PATH_MAX];
+ 	size_t i;
+ 	const char *path, *lang, *p, *z;
+-	if (libc.secure || !(path = getenv("NLSPATH"))) {
++	if (!(path = getenv("NLSPATH"))) {
+ 		errno = ENOENT;
+ 		return (nl_catd)-1;
+ 	}
+@@ -80,8 +106,5 @@ nl_catd catopen(const char *name, int oflag)
+ 		if (catd != (nl_catd)-1) return catd;
+ 	}
+ 	errno = ENOENT;
+-#else
+-	errno = EOPNOTSUPP;
+-#endif
+ 	return (nl_catd)-1;
+ }
+diff --git a/libc-top-half/musl/src/locale/glibc_catalogue.h b/libc-top-half/musl/src/locale/glibc_catalogue.h
+new file mode 100644
+index 0000000..7d90452
+--- /dev/null
++++ b/libc-top-half/musl/src/locale/glibc_catalogue.h
+@@ -0,0 +1,47 @@
++// The catalogue format of glibc's gencat: three words (magic, size of the hash table and its depth), the table in the
++// byte order of the computer that wrote it and again in the other, then the strings.
++#include <stdint.h>
++#include <string.h>
++#include <errno.h>
++#include <nl_types.h>
++
++#define GLIBC_CATALOGUE 0x960408deu
++
++static inline uint32_t glibc_word(const unsigned char *p)
++{
++	uint32_t v;
++	memcpy(&v, p, 4);
++	return v;
++}
++
++static inline int __glibc_catalogue(const unsigned char *map, long size)
++{
++	uint32_t magic = glibc_word(map);
++	int swapped = magic == __builtin_bswap32(GLIBC_CATALOGUE);
++	if (magic != GLIBC_CATALOGUE && !swapped) return 0;
++	uint32_t wide = glibc_word(map + 4), deep = glibc_word(map + 8);
++	if (swapped) wide = __builtin_bswap32(wide), deep = __builtin_bswap32(deep);
++	return wide && deep && (uint64_t)wide * deep <= (uint64_t)(size - 12) / 24;
++}
++
++static inline const char *__glibc_catgets(nl_catd catd, int set, int message, const char *otherwise)
++{
++	const unsigned char *map = (const unsigned char *)catd;
++	uint32_t wide = glibc_word(map + 4), deep = glibc_word(map + 8);
++	int swapped = glibc_word(map) != GLIBC_CATALOGUE;
++	if (swapped) wide = __builtin_bswap32(wide), deep = __builtin_bswap32(deep);
++	// One table after the other; the second is the one this computer reads when the first is not.
++	const unsigned char *table = map + 12 + (swapped ? (size_t)wide * deep * 12 : 0);
++	const char *strings = (const char *)map + 12 + (size_t)wide * deep * 24;
++	if (set >= 0 && message >= 0) {
++		set++;
++		uint32_t at = (uint32_t)set * (uint32_t)message % wide;
++		for (uint32_t i = 0; i < deep; i++, at += wide) {
++			const unsigned char *row = table + at * 12;
++			if (glibc_word(row) == (uint32_t)set && glibc_word(row + 4) == (uint32_t)message)
++				return strings + glibc_word(row + 8);
++		}
++	}
++	errno = ENOMSG;
++	return otherwise;
++}
+diff --git a/libc-top-half/musl/src/misc/syslog.c b/libc-top-half/musl/src/misc/syslog.c
+index b802acd..1b310f4 100644
+--- a/libc-top-half/musl/src/misc/syslog.c
++++ b/libc-top-half/musl/src/misc/syslog.c
+@@ -14,6 +14,12 @@
+ #include "lock.h"
+ #include "fork_impl.h"
+ 
++#ifndef __wasilibc_unmodified_upstream
++// The one call that is not Linux's: a line for the host to print (address, length, severity).
++#define ORIVON_PRINT 0x4f01
++long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
++#endif
++
+ static volatile int lock[1];
+ static char log_ident[32];
+ static int log_opt;
+@@ -122,9 +128,12 @@ static void _vsyslog(int priority, const char *message, va_list ap)
+ 		if (buf[l-1] != '\n') buf[l++] = '\n';
+ 		if (send(log_fd, buf, l, 0) < 0 && (!is_lost_conn(errno)
+ 		    || connect(log_fd, (void *)&log_addr, sizeof log_addr) < 0
+-		    || send(log_fd, buf, l, 0) < 0)
+-		    && (log_opt & LOG_CONS)) {
+-			fd = open("/dev/console", O_WRONLY|O_NOCTTY|O_CLOEXEC);
++		    || send(log_fd, buf, l, 0) < 0)) {
++#ifndef __wasilibc_unmodified_upstream
++			// Nothing listens at /dev/log: the line goes to the page's console, so that it is not lost.
++			__orivon_raw(ORIVON_PRINT, (long)(buf+hlen), l-hlen-1, priority & 7, 0, 0, 0);
++#endif
++			fd = (log_opt & LOG_CONS) ? open("/dev/console", O_WRONLY|O_NOCTTY|O_CLOEXEC) : -1;
+ 			if (fd >= 0) {
+ 				dprintf(fd, "%.*s", l-hlen, buf+hlen);
+ 				close(fd);
+diff --git a/libc-top-half/musl/src/network/ether.c b/libc-top-half/musl/src/network/ether.c
+index 4304a97..0821341 100644
+--- a/libc-top-half/musl/src/network/ether.c
++++ b/libc-top-half/musl/src/network/ether.c
+@@ -32,7 +32,7 @@ char *ether_ntoa_r (const struct ether_addr *p_a, char *x) {
+ 	char *y;
+ 	y = x;
+ 	for (int ii = 0; ii < 6; ii++) {
+-		x += sprintf (x, ii == 0 ? "%.2X" : ":%.2X", p_a->ether_addr_octet[ii]);
++		x += sprintf (x, ii == 0 ? "%x" : ":%x", p_a->ether_addr_octet[ii]);
+ 	}
+ 	return y;
+ }
+diff --git a/libc-top-half/musl/src/network/getservbyport.c b/libc-top-half/musl/src/network/getservbyport.c
+index 59c19ae..440dff6 100644
+--- a/libc-top-half/musl/src/network/getservbyport.c
++++ b/libc-top-half/musl/src/network/getservbyport.c
+@@ -4,15 +4,10 @@
+ 
+ struct servent *getservbyport(int port, const char *prots)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	static struct servent se;
+-	static long buf[32/sizeof(long)];
++	static long buf[512/sizeof(long)];
+ 	struct servent *res;
+ 	if (getservbyport_r(port, prots, &se, (void *)buf, sizeof buf, &res))
+ 		return 0;
+ 	return &se;
+-#else
+-  errno = ENOTSUP;
+-  return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/network/lookup_serv.c b/libc-top-half/musl/src/network/lookup_serv.c
+index dcd00c9..6a99b25 100644
+--- a/libc-top-half/musl/src/network/lookup_serv.c
++++ b/libc-top-half/musl/src/network/lookup_serv.c
+@@ -6,6 +6,7 @@
+ #include <stdlib.h>
+ #include <fcntl.h>
+ #include <errno.h>
++#include <unistd.h>
+ #include "lookup.h"
+ #include "stdio_impl.h"
+ 
+@@ -74,8 +75,8 @@ int __lookup_serv(struct service buf[static MAXSERVS], const char *name, int pro
+ 	if (flags & AI_NUMERICSERV) return EAI_NONAME;
+ 
+ #ifndef __wasilibc_unmodified_upstream
+-  return __lookup_serv_wasi(buf, name, proto, socktype, flags);
+-#else
++	if (access("/etc/services", F_OK)) return __lookup_serv_wasi(buf, name, proto, socktype, flags);
++#endif
+ 	size_t l = strlen(name);
+ 
+ 	unsigned char _buf[1032];
+@@ -120,7 +121,6 @@ int __lookup_serv(struct service buf[static MAXSERVS], const char *name, int pro
+ 	}
+ 	__fclose_ca(f);
+ 	return cnt > 0 ? cnt : EAI_SERVICE;
+-#endif
+ }
+ 
+ #ifndef __wasilibc_unmodified_upstream
+@@ -134,13 +134,11 @@ int __lookup_serv_wasi(struct service buf[static MAXSERVS], const char *name, in
+   }
+ 
+   int cnt = 0;
+-  for (int i = 0; i < svc_entry->len_svcs && i < MAXSERVS; i++) {
+-    if (proto != svc_entry->svcs[i].proto) continue;
+-    buf[i].port = svc_entry->svcs[i].port;
+-    buf[i].socktype = svc_entry->svcs[i].socktype;
+-    buf[i].proto = svc_entry->svcs[i].proto;
+-    cnt++;
++  for (int i = 0; i < svc_entry->len_svcs && cnt < MAXSERVS; i++) {
++    if (proto && proto != svc_entry->svcs[i].proto) continue;
++    buf[cnt++] = svc_entry->svcs[i];
+   }
++  if (!cnt) return EAI_SERVICE;
+ 
+   return cnt;
+ }
+diff --git a/libc-top-half/musl/src/network/res_msend.c b/libc-top-half/musl/src/network/res_msend.c
+index 3e01800..0802cd6 100644
+--- a/libc-top-half/musl/src/network/res_msend.c
++++ b/libc-top-half/musl/src/network/res_msend.c
+@@ -16,7 +16,11 @@
+ 
+ static void cleanup(void *p)
+ {
++#ifdef __wasilibc_unmodified_upstream
+ 	__syscall(SYS_close, (intptr_t)p);
++#else
++	close((intptr_t)p);
++#endif
+ }
+ 
+ static unsigned long mtime()
+diff --git a/libc-top-half/musl/src/passwd/getgr_a.c b/libc-top-half/musl/src/passwd/getgr_a.c
+index be6530e..436204a 100644
+--- a/libc-top-half/musl/src/passwd/getgr_a.c
++++ b/libc-top-half/musl/src/passwd/getgr_a.c
+@@ -17,31 +17,6 @@ static char *itoa(char *p, uint32_t x)
+ 	return p;
+ }
+ 
+-#ifndef __wasilibc_unmodified_upstream
+-// Without /etc/group there is one group, the program's own, with no listed members.
+-static int own_group(const char *name, gid_t gid, struct group *gr, char **buf, size_t *size, char ***mem, struct group **res)
+-{
+-	const char *group = getenv("USER");
+-	if (!group || !group[0]) group = "root";
+-	if (name ? strcmp(name, group) != 0 : gid != getgid()) return 0;
+-
+-	size_t length = strlen(group) + 1;
+-	char *line = realloc(*buf, length + 2);
+-	if (!line) return ENOMEM;
+-	*buf = line;
+-	char **members = realloc(*mem, sizeof(char *));
+-	if (!members) return ENOMEM;
+-	*mem = members;
+-	members[0] = 0;
+-	memcpy(line, group, length);
+-	memcpy(line + length, "x", 2);
+-	*size = length + 2;
+-	*gr = (struct group){ .gr_name = line, .gr_passwd = line + length, .gr_gid = getgid(), .gr_mem = members };
+-	*res = gr;
+-	return 0;
+-}
+-#endif
+-
+ int __getgr_a(const char *name, gid_t gid, struct group *gr, char **buf, size_t *size, char ***mem, size_t *nmem, struct group **res)
+ {
+ 	FILE *f;
+@@ -51,18 +26,9 @@ int __getgr_a(const char *name, gid_t gid, struct group *gr, char **buf, size_t
+ 	*res = 0;
+ 
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+-	int before = errno;
+-	f = fopen("/etc/group", "rbe");
++	f = __group_file();
+ 	if (!f) {
+ 		rv = errno;
+-#ifndef __wasilibc_unmodified_upstream
+-		if (rv == ENOENT || rv == ENOTDIR) {
+-			// No file is no error: errno stays as the caller left it.
+-			errno = before;
+-			*nmem = 0;
+-			rv = own_group(name, gid, gr, buf, size, mem, res);
+-		}
+-#endif
+ 		goto done;
+ 	}
+ 
+@@ -74,6 +40,10 @@ int __getgr_a(const char *name, gid_t gid, struct group *gr, char **buf, size_t
+ 	}
+ 	fclose(f);
+ 
++#ifndef __wasilibc_unmodified_upstream
++	// There is no name service daemon to ask beside the file.
++	goto done;
++#endif
+ 	if (!*res && (rv == 0 || rv == ENOENT || rv == ENOTDIR)) {
+ 		int32_t req = name ? GETGRBYNAME : GETGRBYGID;
+ 		int32_t i;
+diff --git a/libc-top-half/musl/src/passwd/getgrent.c b/libc-top-half/musl/src/passwd/getgrent.c
+index 835b9ab..7a76a30 100644
+--- a/libc-top-half/musl/src/passwd/getgrent.c
++++ b/libc-top-half/musl/src/passwd/getgrent.c
+@@ -16,7 +16,7 @@ struct group *getgrent()
+ {
+ 	struct group *res;
+ 	size_t size=0, nmem=0;
+-	if (!f) f = fopen("/etc/group", "rbe");
++	if (!f) f = __group_file();
+ 	if (!f) return 0;
+ 	__getgrent_a(f, &gr, &line, &size, &mem, &nmem, &res);
+ 	return res;
+diff --git a/libc-top-half/musl/src/passwd/getgrouplist.c b/libc-top-half/musl/src/passwd/getgrouplist.c
+index 301824c..e094022 100644
+--- a/libc-top-half/musl/src/passwd/getgrouplist.c
++++ b/libc-top-half/musl/src/passwd/getgrouplist.c
+@@ -43,7 +43,7 @@ int getgrouplist(const char *user, gid_t gid, gid_t *groups, int *ngroups)
+ 	}
+ 	fclose(f);
+ 
+-	f = fopen("/etc/group", "rbe");
++	f = __group_file();
+ 	if (!f && errno != ENOENT && errno != ENOTDIR)
+ 		goto cleanup;
+ 
+diff --git a/libc-top-half/musl/src/passwd/getpw_a.c b/libc-top-half/musl/src/passwd/getpw_a.c
+index c14296f..a1b6ad8 100644
+--- a/libc-top-half/musl/src/passwd/getpw_a.c
++++ b/libc-top-half/musl/src/passwd/getpw_a.c
+@@ -17,33 +17,6 @@ static char *itoa(char *p, uint32_t x)
+ 	return p;
+ }
+ 
+-#ifndef __wasilibc_unmodified_upstream
+-// Without /etc/passwd there is one user, the program's own, with what its environment says of it.
+-static int own_user(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t *size, struct passwd **res)
+-{
+-	const char *user = getenv("USER"), *home = getenv("HOME");
+-	if (!user || !user[0]) user = "root";
+-	if (!home || !home[0]) home = "/";
+-	if (name ? strcmp(name, user) != 0 : uid != getuid()) return 0;
+-
+-	const char *field[] = { user, "x", "", home, "/bin/sh" };
+-	size_t length = 0, at = 0;
+-	for (int i = 0; i < 5; i++) length += strlen(field[i]) + 1;
+-	char *line = realloc(*buf, length), *part[5];
+-	if (!line) return ENOMEM;
+-	for (int i = 0; i < 5; i++) {
+-		part[i] = strcpy(line + at, field[i]);
+-		at += strlen(field[i]) + 1;
+-	}
+-	*buf = line;
+-	*size = length;
+-	*pw = (struct passwd){ .pw_name = part[0], .pw_passwd = part[1], .pw_gecos = part[2], .pw_dir = part[3], .pw_shell = part[4],
+-		.pw_uid = getuid(), .pw_gid = getgid() };
+-	*res = pw;
+-	return 0;
+-}
+-#endif
+-
+ int __getpw_a(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t *size, struct passwd **res)
+ {
+ 	FILE *f;
+@@ -54,17 +27,9 @@ int __getpw_a(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t
+ 
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ 
+-	int before = errno;
+-	f = fopen("/etc/passwd", "rbe");
++	f = __passwd_file();
+ 	if (!f) {
+ 		rv = errno;
+-#ifndef __wasilibc_unmodified_upstream
+-		if (rv == ENOENT || rv == ENOTDIR) {
+-			// No file is no error: errno stays as the caller left it.
+-			errno = before;
+-			rv = own_user(name, uid, pw, buf, size, res);
+-		}
+-#endif
+ 		goto done;
+ 	}
+ 
+@@ -75,6 +40,10 @@ int __getpw_a(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t
+ 	}
+ 	fclose(f);
+ 
++#ifndef __wasilibc_unmodified_upstream
++	// There is no name service daemon to ask beside the file.
++	goto done;
++#endif
+ 	if (!*res && (rv == 0 || rv == ENOENT || rv == ENOTDIR)) {
+ 		int32_t req = name ? GETPWBYNAME : GETPWBYUID;
+ 		const char *key;
+diff --git a/libc-top-half/musl/src/passwd/getpwent.c b/libc-top-half/musl/src/passwd/getpwent.c
+index f2bd516..c3985d7 100644
+--- a/libc-top-half/musl/src/passwd/getpwent.c
++++ b/libc-top-half/musl/src/passwd/getpwent.c
+@@ -16,7 +16,7 @@ weak_alias(setpwent, endpwent);
+ struct passwd *getpwent()
+ {
+ 	struct passwd *res;
+-	if (!f) f = fopen("/etc/passwd", "rbe");
++	if (!f) f = __passwd_file();
+ 	if (!f) return 0;
+ 	__getpwent_a(f, &pw, &line, &size, &res);
+ 	return res;
+diff --git a/libc-top-half/musl/src/passwd/pwf.h b/libc-top-half/musl/src/passwd/pwf.h
+index 95bb6e0..1789376 100644
+--- a/libc-top-half/musl/src/passwd/pwf.h
++++ b/libc-top-half/musl/src/passwd/pwf.h
+@@ -13,3 +13,7 @@ hidden int __getpw_a(const char *name, uid_t uid, struct passwd *pw, char **buf,
+ hidden int __getgrent_a(FILE *f, struct group *gr, char **line, size_t *size, char ***mem, size_t *nmem, struct group **res);
+ hidden int __getgr_a(const char *name, gid_t gid, struct group *gr, char **buf, size_t *size, char ***mem, size_t *nmem, struct group **res);
+ hidden int __parsespent(char *s, struct spwd *sp);
++
++// /etc/passwd and /etc/group, or what they would say of this program where there is no file.
++hidden FILE *__passwd_file(void);
++hidden FILE *__group_file(void);

@@ -1,0 +1,4 @@
+after vfork and exec: handled 1, its action kept, SIGPIPE default, SIGTERM not blocked
+after vfork and _exit: handled 1, its action kept, SIGPIPE default, SIGTERM not blocked
+sent while lent: handled 1
+exit 0

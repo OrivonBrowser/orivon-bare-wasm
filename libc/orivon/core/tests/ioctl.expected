@@ -1,0 +1,18 @@
+empty pipe waiting: 0
+pipe waiting: 5
+pipe as TIOCINQ waiting: 5
+socket waiting: 3
+file waiting: 6
+FIONBIO on: 0
+O_NONBLOCK set: 1
+empty read: -1 EAGAIN 1
+FIONBIO off: 0
+O_NONBLOCK set: 0
+FIOCLEX: 0
+close on exec: 1
+FIONCLEX: 0
+close on exec: 0
+FIOASYNC: 0 0
+unknown request: -1 ENOTTY 1
+bad descriptor: -1 EBADF 1
+exit 0

@@ -1,0 +1,10 @@
+export GIT_AUTHOR_NAME=a GIT_AUTHOR_EMAIL=a@example.com GIT_AUTHOR_DATE='@1000000000 +0000' GIT_COMMITTER_NAME=a GIT_COMMITTER_EMAIL=a@example.com GIT_COMMITTER_DATE='@1000000000 +0000' GIT_CONFIG_NOSYSTEM=1
+git init -q -b main r && cd r && echo one > f && git add f && git commit -qm first && git rev-parse HEAD
+git log --format='%h %an %s'
+git worktree add -q -b side ../side && echo two >> ../side/f && git -C ../side commit -qam second && echo other > g && git add g && git commit -qm third && git merge -q -m merged side && git log --oneline --graph
+git diff HEAD~1 --stat; git status --short; cat f
+git tag v1 && git clone -q . ../c && git -C ../c log --oneline | head -n 2
+git fsck --full && git gc -q && git count-objects -v | grep '^count'
+git log -p -1 --format=%s HEAD~1 | head -n 20
+echo three >> f && git stash push -q && git stash list | cut -c1-20 && git stash pop -q 'stash@{0}' && git diff --numstat
+git grep -n two; git blame -s f

@@ -1,0 +1,117 @@
+QuickJS throws when asked for the memory of a detached ArrayBuffer, or of a view whose buffer is detached or has shrunk. An add-on asks without checking first, as V8
+answers it with no memory and no length, so the pending TypeError ended a call that had nothing to do. js_is_detached_arraybuffer() left it pending too.
+
+diff --git a/src/js.c b/src/js.c
+index c0f305e..4a716b2 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -476,6 +476,33 @@ static JSClassDef js__delegate_class = {
+   },
+ };
+ 
++// V8 answers for a detached buffer, with no memory and no length, and throws nothing. JS_GetArrayBuffer() and the view calls throw, so what
++// they throw is taken back, and an exception that was already pending stays.
++static uint8_t *
++js__get_buffer_data(js_env_t *env, JSValue arraybuffer, size_t *len) {
++  JSValue pending = JS_HasException(env->context) ? JS_GetException(env->context) : JS_UNINITIALIZED;
++
++  uint8_t *data = JS_GetArrayBuffer(env->context, len, arraybuffer);
++
++  if (data == NULL) JS_FreeValue(env->context, JS_GetException(env->context));
++
++  if (!JS_IsUninitialized(pending)) JS_Throw(env->context, pending);
++
++  return data;
++}
++
++// A view of a detached or shrunk buffer: its buffer is still there, and everything else is 0.
++static JSValue
++js__take_lost_view(js_env_t *env, JSValue view, JSValue pending) {
++  JS_FreeValue(env->context, JS_GetException(env->context));
++
++  JSValue arraybuffer = JS_GetPropertyStr(env->context, view, "buffer");
++
++  if (!JS_IsUninitialized(pending)) JS_Throw(env->context, pending);
++
++  return arraybuffer;
++}
++
+ int
+ js_create_platform(uv_loop_t *loop, const js_platform_options_t *options, js_platform_t **result) {
+   JS_NewClassID(&js__external_class_id);
+@@ -5574,7 +5601,7 @@ js_is_detached_arraybuffer(js_env_t *env, js_value_t *value, bool *result) {
+ 
+   size_t len;
+ 
+-  *result = JS_GetArrayBuffer(env->context, &len, value->value) == NULL;
++  *result = js__get_buffer_data(env, value->value, &len) == NULL;
+ 
+   return 0;
+ }
+@@ -6827,7 +6854,7 @@ js_get_arraybuffer_info(js_env_t *env, js_value_t *arraybuffer, void **pdata, si
+ 
+   size_t len;
+ 
+-  uint8_t *data = JS_GetArrayBuffer(env->context, &len, arraybuffer->value);
++  uint8_t *data = js__get_buffer_data(env, arraybuffer->value, &len);
+ 
+   if (pdata) {
+     *pdata = data;
+@@ -6863,10 +6890,18 @@ int
+ js_get_typedarray_info(js_env_t *env, js_value_t *typedarray, js_typedarray_type_t *ptype, void **pdata, size_t *plen, js_value_t **parraybuffer, size_t *poffset) {
+   // Allow continuing even with a pending exception
+ 
+-  size_t offset, byte_len, bytes_per_element;
++  size_t offset = 0, byte_len = 0, bytes_per_element = 1;
++
++  JSValue pending = JS_HasException(env->context) ? JS_GetException(env->context) : JS_UNINITIALIZED;
+ 
+   JSValue arraybuffer = JS_GetTypedArrayBuffer(env->context, typedarray->value, &offset, &byte_len, &bytes_per_element);
+ 
++  if (JS_IsException(arraybuffer)) {
++    arraybuffer = js__take_lost_view(env, typedarray->value, pending);
++  } else if (!JS_IsUninitialized(pending)) {
++    JS_Throw(env->context, pending);
++  }
++
+   if (ptype) {
+     switch (JS_GetTypedArrayType(typedarray->value)) {
+ #define V(enum, type) \
+@@ -6893,7 +6928,9 @@ js_get_typedarray_info(js_env_t *env, js_value_t *typedarray, js_typedarray_type
+   if (pdata) {
+     size_t size;
+ 
+-    *pdata = JS_GetArrayBuffer(env->context, &size, arraybuffer) + offset;
++    uint8_t *data = js__get_buffer_data(env, arraybuffer, &size);
++
++    *pdata = data == NULL ? NULL : data + offset;
+   }
+ 
+   if (plen) {
+@@ -6921,14 +6958,24 @@ int
+ js_get_dataview_info(js_env_t *env, js_value_t *dataview, void **pdata, size_t *plen, js_value_t **parraybuffer, size_t *poffset) {
+   // Allow continuing even with a pending exception
+ 
+-  size_t offset, byte_len;
++  size_t offset = 0, byte_len = 0;
++
++  JSValue pending = JS_HasException(env->context) ? JS_GetException(env->context) : JS_UNINITIALIZED;
+ 
+   JSValue arraybuffer = JS_GetDataViewBuffer(env->context, dataview->value, &offset, &byte_len);
+ 
++  if (JS_IsException(arraybuffer)) {
++    arraybuffer = js__take_lost_view(env, dataview->value, pending);
++  } else if (!JS_IsUninitialized(pending)) {
++    JS_Throw(env->context, pending);
++  }
++
+   if (pdata) {
+     size_t size;
+ 
+-    *pdata = JS_GetArrayBuffer(env->context, &size, arraybuffer) + offset;
++    uint8_t *data = js__get_buffer_data(env, arraybuffer, &size);
++
++    *pdata = data == NULL ? NULL : data + offset;
+   }
+ 
+   if (plen) {

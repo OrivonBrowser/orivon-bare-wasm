@@ -1,0 +1,5 @@
+pipe 1 ENODEV
+write end 1 EACCES
+socket 1 ENODEV
+folder 1 ENODEV
+exit 0

@@ -1,0 +1,8 @@
+# Times, modes and ids beyond what WASI's calls say; the host answers each.
+legacy/futimes.c
+legacy/lutimes.c
+stat/lchmod.c
+linux/cap.c
+linux/setfsuid.c
+linux/setfsgid.c
+misc/initgroups.c

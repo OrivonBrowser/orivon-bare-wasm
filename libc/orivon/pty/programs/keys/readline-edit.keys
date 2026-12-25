@@ -1,0 +1,18 @@
+# program: readline-{kind}/ex/rlbasic
+< 
+> hello\r
+< hello
+> abc\x01X\x05Y\r
+< XabcY
+> one two three\x17\x1bbZ\r
+< one Ztwo
+> abcdef\x02\x02\x0b\x19\x19\r
+< abcdefef
+> \x10\x10\r
+< one Ztwo
+> \x12hel\r
+< hello
+> wrong\x15right\r
+< right
+> exit\r
+$

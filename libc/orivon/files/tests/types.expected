@@ -1,0 +1,7 @@
+numbers 0 1 4 8 10 12
+dir 4 4 1
+file 8 8 1
+link 10 10 1
+pipe 1 1 1
+read 4
+exit 0

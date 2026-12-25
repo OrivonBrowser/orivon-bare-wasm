@@ -1,0 +1,6 @@
+# Headers musl has that a program including them for a socket or an interface needs.
+net/if_arp.h
+net/ethernet.h
+net/route.h
+netinet/if_ether.h
+netinet/ether.h

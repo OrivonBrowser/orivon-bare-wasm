@@ -1,0 +1,7 @@
+exit 0: exit 0
+errno left alone: 0
+exit 3: exit 3
+errno left alone: 0
+kill -s HUP $$: signal 1
+errno left alone: 0
+exit 0

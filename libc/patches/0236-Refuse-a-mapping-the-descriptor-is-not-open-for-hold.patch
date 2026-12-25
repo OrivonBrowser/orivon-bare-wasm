@@ -1,0 +1,121 @@
+Subject: [PATCH] Refuse a mapping the descriptor is not open for, hold one descriptor a file, and name the POSIX memory options
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 9f39a5d..0cc6ec4 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -13,6 +13,7 @@
+ #endif
+ #define _GNU_SOURCE
+ #include <errno.h>
++#include <fcntl.h>
+ #include <pthread.h>
+ #include <stdbool.h>
+ #include <stdarg.h>
+@@ -21,6 +22,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <sys/mman.h>
++#include <sys/stat.h>
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
+@@ -33,6 +35,8 @@
+ struct file_ref {
+     int fd;
+     size_t refs;
++    dev_t device;
++    ino_t file;
+ };
+ 
+ enum {
+@@ -115,6 +119,31 @@ static void fref_release(struct file_ref *fref) {
+     }
+ }
+ 
++// The descriptor a shared mapping writes back through: one for each file, however often it is mapped, so that mapping
++// costs no descriptors, as on Linux. Caller holds the lock.
++static struct file_ref *file_held(int fd) {
++    struct stat about;
++    if (fstat(fd, &about) != 0)
++        return NULL;
++    for (size_t i = 0; i < nregs; i++) {
++        struct file_ref *held = regs[i].kind == R_FILE ? regs[i].fref : NULL;
++        if (held && held->device == about.st_dev && held->file == about.st_ino) {
++            held->refs++;
++            return held;
++        }
++    }
++    struct file_ref *fref = malloc(sizeof *fref);
++    int copy = fref ? dup(fd) : -1;
++    if (copy < 0) {
++        if (!fref)
++            errno = ENOMEM;
++        free(fref);
++        return NULL;
++    }
++    *fref = (struct file_ref){ .fd = copy, .refs = 1, .device = about.st_dev, .file = about.st_ino };
++    return fref;
++}
++
+ // Write the overlap of [start, end) with region r back to its file,
+ // clipped to the bytes the file actually backs. Returns 0 on success.
+ static int writeback(const struct region *r, uintptr_t start, uintptr_t end) {
+@@ -434,6 +463,15 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+             errno = EINVAL;
+             return MAP_FAILED;
+         }
++        // The file has to be open for what the mapping would do to it: reading always, writing where it writes back.
++        int open_for = fcntl(fd, F_GETFL);
++        if (open_for < 0)
++            return MAP_FAILED;
++        if ((open_for & O_ACCMODE) == O_WRONLY ||
++            ((flags & MAP_SHARED) && (prot & PROT_WRITE) && ((open_for & O_ACCMODE) != O_RDWR))) {
++            errno = EACCES;
++            return MAP_FAILED;
++        }
+     }
+ 
+     size_t len = page_ceil(length);
+@@ -494,18 +532,14 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         regs[idx].data_len = total;
+ 
+         if ((flags & MAP_SHARED) != 0 && (prot & PROT_WRITE) != 0) {
+-            struct file_ref *fref = malloc(sizeof *fref);
+-            int newfd = fref ? dup(fd) : -1;
+-            if (!fref || newfd < 0) {
+-                int saved = fref ? errno : ENOMEM;
+-                free(fref);
++            struct file_ref *fref = file_held(fd);
++            if (!fref) {
++                int saved = errno;
+                 unmap_range(base, base + len);
+                 pthread_mutex_unlock(&mman_lock);
+                 errno = saved;
+                 return MAP_FAILED;
+             }
+-            fref->fd = newfd;
+-            fref->refs = 1;
+             regs[idx].fref = fref;
+         }
+     }
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index e3de72d..849e915 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -325,12 +325,12 @@ pid_t gettid(void);
+ #define _POSIX_ADVISORY_INFO    _POSIX_VERSION
+ #define _POSIX_CHOWN_RESTRICTED 1
+ #define _POSIX_IPV6             _POSIX_VERSION
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no processes, mmap, or mq */
+-#define _POSIX_JOB_CONTROL      1
+ #define _POSIX_MAPPED_FILES     _POSIX_VERSION
+ #define _POSIX_MEMLOCK          _POSIX_VERSION
+ #define _POSIX_MEMLOCK_RANGE    _POSIX_VERSION
+ #define _POSIX_MEMORY_PROTECTION _POSIX_VERSION
++#ifdef __wasilibc_unmodified_upstream /* WASI has no processes, mmap, or mq */
++#define _POSIX_JOB_CONTROL      1
+ #define _POSIX_MESSAGE_PASSING  _POSIX_VERSION
+ #endif
+ #define _POSIX_FSYNC            _POSIX_VERSION

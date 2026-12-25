@@ -1,0 +1,19 @@
+create 0 ok
+create again -1 EEXIST
+same address 1
+absent -1 ENOENT
+wait for child 0 ok
+exec open 0 ok
+exec post 0 ok
+wait for exec 0 ok
+child status 0
+trywait empty -1 EAGAIN
+timed out -1 ETIMEDOUT
+value 2
+unlink 0 ok
+unlink again -1 ENOENT
+unlink empty -1 ENOENT
+post after unlink 0 ok
+close 0 ok
+close 2 0 ok
+exit 0

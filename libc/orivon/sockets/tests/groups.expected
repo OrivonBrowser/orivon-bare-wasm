@@ -1,0 +1,56 @@
+sender card ok
+join ok
+join again EADDRINUSE
+join not a group EINVAL
+join unknown card ENODEV
+short EINVAL
+drop not joined EADDRNOTAVAIL
+send one: ok
+a hears 1 one
+b, not joined hears 1 one
+join b ok
+send two: ok
+a hears 1 two
+b hears 1 two
+loop off ok
+send three: ok
+a hears 1 three
+drop a ok
+drop a again EADDRNOTAVAIL
+send four: ok
+a, dropped hears 0 -
+b hears 2 four
+source join ok
+source join again EADDRNOTAVAIL
+send five: ok
+a, another source hears 0 -
+source add ok
+send six: ok
+a, its source hears 1 six
+source drop unknown EADDRNOTAVAIL
+source drop ok
+source drop last ok
+drop after EADDRNOTAVAIL
+join any source ok
+then source join ok
+block EINVAL
+send seven: ok
+a, blocked hears 1 seven
+unblock EINVAL
+unblock again EINVAL
+send eight: ok
+a, unblocked hears 1 eight
+MCAST_JOIN_GROUP ok
+send nine: ok
+a hears 1 nine
+MCAST_LEAVE_GROUP ok
+join on a stream EPROTO
+memberships 20 then ENOBUFS
+child hears 1 ten
+send ten: ok
+send shout: EACCES
+SO_BROADCAST ok
+send shout: ok
+c hears 1 shout
+d hears 1 shout
+exit 0

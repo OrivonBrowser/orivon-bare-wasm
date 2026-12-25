@@ -1,0 +1,88 @@
+WASIX shows no process its title, and no-proctitle.c threw away one that was set. The title a program sets is kept for it to read back, as it is on Linux, and
+before that it is the program's first argument. Nothing outside the program sees it.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 97691c1..0938bb9 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -277,7 +277,7 @@ if (CMAKE_SYSTEM_NAME STREQUAL "WASI")
+        src/unix/posix-hrtime.c
+        src/unix/wasix-poll.c
+        src/unix/no-fsevents.c
+-       src/unix/no-proctitle.c
++       src/unix/wasix-proctitle.c
+        src/unix/wasix.c)
+   # What a later C library for WASIX has and this one may not.
+   include(CheckFunctionExists)
+diff --git a/src/unix/wasix-proctitle.c b/src/unix/wasix-proctitle.c
+new file mode 100644
+index 0000000..6777d26
+--- /dev/null
++++ b/src/unix/wasix-proctitle.c
+@@ -0,0 +1,66 @@
++/* WASIX shows no process its title, so the title is only what the program itself set, kept for it to read back. */
++
++#include "uv.h"
++#include "internal.h"
++
++#include <errno.h>
++#include <stdlib.h>
++#include <string.h>
++
++static uv_mutex_t mutex;
++static uv_once_t once = UV_ONCE_INIT;
++static char* title;
++static const char* first;
++
++static void init(void) {
++  if (uv_mutex_init(&mutex))
++    abort();
++}
++
++char** uv_setup_args(int argc, char** argv) {
++  if (argc > 0)
++    first = argv[0];
++  return argv;
++}
++
++void uv__process_title_cleanup(void) {
++}
++
++int uv_set_process_title(const char* value) {
++  char* copy;
++
++  if (value == NULL)
++    return UV_EINVAL;
++
++  copy = uv__strdup(value);
++  if (copy == NULL)
++    return UV_ENOMEM;
++
++  uv_once(&once, init);
++  uv_mutex_lock(&mutex);
++  uv__free(title);
++  title = copy;
++  uv_mutex_unlock(&mutex);
++
++  return 0;
++}
++
++int uv_get_process_title(char* buffer, size_t size) {
++  const char* value;
++  int err;
++
++  if (buffer == NULL || size == 0)
++    return UV_EINVAL;
++
++  uv_once(&once, init);
++  uv_mutex_lock(&mutex);
++  value = title != NULL ? title : first != NULL ? first : "";
++  err = 0;
++  if (strlen(value) >= size)
++    err = UV_ENOBUFS;
++  else
++    strcpy(buffer, value);
++  uv_mutex_unlock(&mutex);
++
++  return err;
++}

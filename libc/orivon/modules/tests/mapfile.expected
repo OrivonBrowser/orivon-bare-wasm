@@ -1,0 +1,13 @@
+read only, shared write: EACCES
+read only, private write: mapped
+read only, shared read: mapped
+write only: EACCES
+append, shared write: mapped
+no descriptor: EBADF
+mapped many times: 1
+open still works: 1
+pages: A B
+remapped: 0, now A C
+written where it was put: Z
+of a private mapping: 1
+exit 0

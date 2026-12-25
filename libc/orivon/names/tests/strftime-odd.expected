@@ -1,0 +1,17 @@
+[%] -> 1 [%]
+[a%] -> 2 [a%]
+[100%% and %] -> 10 [100% and %]
+[%q|x] -> 4 [%q|x]
+[%-q|x] -> 5 [%-q|x]
+[%E] -> 2 [%E]
+[%O|x] -> 4 [%O|x]
+[%Y%] -> 5 [1970%]
+[% d|x] -> 5 [% d|x]
+[%1|x] -> 4 [%1|x]
+no room: 0
+strptime CEST 2026: read, year 126, isdst -1
+strptime GMT 2026: read, year 126, isdst -1
+strptime +0200 2026: read, year 126, isdst -1
+strptime 2026: refused, year 0, isdst -1
+strptime XYZ: refused, year 0, isdst -1
+exit 0

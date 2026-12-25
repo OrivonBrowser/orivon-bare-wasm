@@ -1,0 +1,29 @@
+iterate: main code 1, main data 1, libraries 0
+one: up
+opened one: 1
+two: up
+calls: 2 3
+iterate: library code 1, library data 1, libraries 2, more were added 1
+a library function: file one.so, base 1, name one_function, at 1
+library data: file one.so, base 1, name one_data, at 1
+inside library data: file one.so, base 1, name one_data, at 0
+a program function: file program, base 1, name in_main, at 1
+program data: file program, base 1, name in_main_data, at 1
+the heap: none
+nothing: none
+linkmap: 0 one.so
+linkmap chain reaches two: 1
+origin: 0, a folder 1
+noload of one loaded is it: 1
+noload of one not there: 0
+opening it says 1
+missing symbol: 0, says 1
+dlopen(0) finds the program: 1
+default finds the library: 1
+libc by name: 1, libm by name: 1
+dlvsym: 1
+next strlen from a library: 4
+thread local in a library: 41 41 42
+close: 0 0
+one: down
+exit 0

@@ -1,0 +1,239 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 17/18] Answer for processors, priorities and thread names
+
+sched_getaffinity, the priority bounds, getpriority and setpriority, gettid and
+prctl's two name requests. sched_getcpu answers ENOSYS.
+---
+ Makefile                                      |  3 +-
+ Makefile-eh                                   |  3 +-
+ .../headers/public/__header_sys_resource.h    |  8 +++
+ libc-bottom-half/sources/gettid.c             | 11 +++
+ libc-bottom-half/sources/prctl.c              | 24 +++++++
+ libc-top-half/musl/include/sched.h            |  2 +-
+ libc-top-half/musl/include/unistd.h           |  3 +
+ libc-top-half/sources/sched_answers.c         | 70 +++++++++++++++++++
+ 8 files changed, 121 insertions(+), 3 deletions(-)
+ create mode 100644 libc-bottom-half/sources/gettid.c
+ create mode 100644 libc-bottom-half/sources/prctl.c
+ create mode 100644 libc-top-half/sources/sched_answers.c
+
+diff --git a/Makefile b/Makefile
+index 18fe7ed..ea7834a 100644
+--- a/Makefile
++++ b/Makefile
+@@ -200,6 +200,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         unistd/setpgrp.c \
+         unistd/getsid.c \
+         unistd/setsid.c \
++        sched/sched_cpucount.c \
+         unistd/gethostname.c \
+         unistd/alarm.c \
+         unistd/ualarm.c \
+@@ -511,7 +512,7 @@ MUSL_OMIT_HEADERS += \
+     "sys/klog.h" \
+     "sys/fsuid.h" \
+     "sys/io.h" \
+-    "sys/prctl.h" \
++ \
+     "sys/mtio.h" \
+     "sys/mount.h" \
+     "sys/fanotify.h" \
+diff --git a/Makefile-eh b/Makefile-eh
+index 2fcd1a8..6eaae89 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -208,6 +208,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         unistd/setpgrp.c \
+         unistd/getsid.c \
+         unistd/setsid.c \
++        sched/sched_cpucount.c \
+         unistd/gethostname.c \
+         unistd/alarm.c \
+         unistd/ualarm.c \
+@@ -534,7 +535,7 @@ MUSL_OMIT_HEADERS += \
+     "sys/klog.h" \
+     "sys/fsuid.h" \
+     "sys/io.h" \
+-    "sys/prctl.h" \
++ \
+     "sys/mtio.h" \
+     "sys/mount.h" \
+     "sys/fanotify.h" \
+diff --git a/libc-bottom-half/headers/public/__header_sys_resource.h b/libc-bottom-half/headers/public/__header_sys_resource.h
+index 8e457d1..2b930bb 100644
+--- a/libc-bottom-half/headers/public/__header_sys_resource.h
++++ b/libc-bottom-half/headers/public/__header_sys_resource.h
+@@ -29,11 +29,19 @@
+ 
+ #define RLIM_NLIMITS RLIMIT_NLIMITS
+ 
++#define PRIO_MIN (-20)
++#define PRIO_MAX 20
++#define PRIO_PROCESS 0
++#define PRIO_PGRP    1
++#define PRIO_USER    2
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+ 
+ int getrusage(int who, struct rusage *usage);
++int getpriority(int which, id_t who);
++int setpriority(int which, id_t who, int value);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/libc-bottom-half/sources/gettid.c b/libc-bottom-half/sources/gettid.c
+new file mode 100644
+index 0000000..a069328
+--- /dev/null
++++ b/libc-bottom-half/sources/gettid.c
+@@ -0,0 +1,11 @@
++#define _GNU_SOURCE
++#include <unistd.h>
++#include <wasi/api.h>
++
++// The first thread's id is the process's, as on Linux, where programs tell it apart by that.
++pid_t gettid(void) {
++  __wasi_tid_t thread;
++  if (__wasi_thread_id(&thread) != 0)
++    return getpid();
++  return thread;
++}
+diff --git a/libc-bottom-half/sources/prctl.c b/libc-bottom-half/sources/prctl.c
+new file mode 100644
+index 0000000..2522ab2
+--- /dev/null
++++ b/libc-bottom-half/sources/prctl.c
+@@ -0,0 +1,24 @@
++#include <errno.h>
++#include <stdarg.h>
++#include <string.h>
++#include <sys/prctl.h>
++
++static _Thread_local char thread_name[16];
++
++// The calling thread's name is kept and read back; every other request is refused.
++int prctl(int option, ...) {
++  va_list ap;
++  va_start(ap, option);
++  char *argument = va_arg(ap, char *);
++  va_end(ap);
++  switch (option) {
++    case PR_SET_NAME:
++      strncpy(thread_name, argument, sizeof(thread_name) - 1);
++      return 0;
++    case PR_GET_NAME:
++      memcpy(argument, thread_name, sizeof(thread_name));
++      return 0;
++  }
++  errno = EINVAL;
++  return -1;
++}
+diff --git a/libc-top-half/musl/include/sched.h b/libc-top-half/musl/include/sched.h
+index 8c12e94..dffb496 100644
+--- a/libc-top-half/musl/include/sched.h
++++ b/libc-top-half/musl/include/sched.h
+@@ -30,9 +30,9 @@ struct sched_param {
+ 	int __reserved3;
+ };
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no CPU scheduling support. */
+ int    sched_get_priority_max(int);
+ int    sched_get_priority_min(int);
++#ifdef __wasilibc_unmodified_upstream /* WASI has no CPU scheduling support. */
+ int    sched_getparam(pid_t, struct sched_param *);
+ int    sched_getscheduler(pid_t);
+ int    sched_rr_get_interval(pid_t, struct timespec *);
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 8792f80..93630aa 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -168,6 +168,9 @@ int getgroups(int, gid_t []);
+ #endif
+ 
+ uid_t getuid(void);
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++pid_t gettid(void);
++#endif
+ int getpeereid(int, uid_t *, gid_t *);
+ uid_t geteuid(void);
+ gid_t getgid(void);
+diff --git a/libc-top-half/sources/sched_answers.c b/libc-top-half/sources/sched_answers.c
+new file mode 100644
+index 0000000..cc5fdb7
+--- /dev/null
++++ b/libc-top-half/sources/sched_answers.c
+@@ -0,0 +1,70 @@
++#define _GNU_SOURCE
++#include <errno.h>
++#include <sched.h>
++#include <string.h>
++#include <sys/resource.h>
++#include <unistd.h>
++
++// Every processor the host reports; a program cannot be bound to fewer, and only its own process is known.
++int sched_getaffinity(pid_t pid, size_t size, cpu_set_t *set) {
++  if (pid != 0 && pid != getpid()) {
++    errno = ESRCH;
++    return -1;
++  }
++  long processors = sysconf(_SC_NPROCESSORS_ONLN);
++  if (processors < 1 || size * 8 < (size_t)processors) {
++    errno = EINVAL;
++    return -1;
++  }
++  memset(set, 0, size);
++  for (long i = 0; i < processors; i++)
++    CPU_SET_S(i, size, set);
++  return 0;
++}
++
++// Which processor runs the caller cannot be known.
++int sched_getcpu(void) {
++  errno = ENOSYS;
++  return -1;
++}
++
++static int priority_bound(int policy, int real_time) {
++  switch (policy) {
++    case SCHED_FIFO:
++    case SCHED_RR: return real_time;
++    case SCHED_OTHER:
++    case SCHED_BATCH:
++    case SCHED_IDLE: return 0;
++  }
++  errno = EINVAL;
++  return -1;
++}
++
++int sched_get_priority_max(int policy) { return priority_bound(policy, 99); }
++int sched_get_priority_min(int policy) { return priority_bound(policy, 1); }
++
++// The nice value is kept and read back; nothing schedules by it.
++static int niceness;
++
++static int own(int which, id_t who) {
++  if (which != PRIO_PROCESS && which != PRIO_PGRP && which != PRIO_USER) {
++    errno = EINVAL;
++    return 0;
++  }
++  if (who != 0 && !(which == PRIO_PROCESS && who == (id_t)getpid())) {
++    errno = ESRCH;
++    return 0;
++  }
++  return 1;
++}
++
++int getpriority(int which, id_t who) {
++  return own(which, who) ? niceness : -1;
++}
++
++int setpriority(int which, id_t who, int value) {
++  if (!own(which, who))
++    return -1;
++  niceness = value < -20 ? -20 : value > 19 ? 19 : value;
++  return 0;
++}

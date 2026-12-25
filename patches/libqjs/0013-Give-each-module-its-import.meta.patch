@@ -1,0 +1,106 @@
+Only the module that was run got one, and import.meta was empty in every module that one imported. It is made at the first use, as with V8. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index 2404885..daf6b6a 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -117,6 +117,7 @@ struct js_env_s {
+ 
+   js_module_resolver_t *resolvers;
+   intrusive_list_t synthetic_modules;
++  intrusive_list_t source_modules;
+ 
+   intrusive_list_t deferreds;
+   intrusive_list_t references;
+@@ -690,6 +691,26 @@ js__on_dynamic_import(JSContext *context, JSValueConst id, JSValueConst referrer
+   return value;
+ }
+ 
++// Called at the first `import.meta` of each module, whoever loaded it.
++static int
++js__on_import_meta(JSContext *context, JSValueConst id, JSValueConst meta) {
++  js_env_t *env = (js_env_t *) JS_GetContextOpaque(context);
++
++  if (!JS_IsSymbol(id)) return 0;
++
++  intrusive_list_for_each(next, &env->source_modules) {
++    js_module_t *module = intrusive_entry(next, js_module_t, list);
++
++    if (JS_VALUE_GET_PTR(module->id) != JS_VALUE_GET_PTR(id)) continue;
++
++    if (module->meta) module->meta(env, module, &(js_value_t){meta}, module->meta_data);
++
++    break;
++  }
++
++  return JS_HasException(context) ? -1 : 0;
++}
++
+ // Registers a handler for one unit. A handler is write-once, so that a unit
+ // cannot be taken over by whoever reaches it second.
+ static int
+@@ -1647,6 +1668,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   JS_SetCanBlock(runtime, false);
+   JS_SetModuleLoaderFunc(runtime, js__on_normalize_module, js__on_resolve_module, NULL);
+   JS_SetHostDynamicImportFunc(runtime, js__on_dynamic_import);
++  JS_SetHostImportMetaFunc(runtime, js__on_import_meta);
+   JS_SetHostPromiseRejectionTracker(runtime, js__on_promise_rejection, NULL);
+ 
+   if (options && options->memory_limit) {
+@@ -1711,6 +1733,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   intrusive_list_init(&env->deferreds);
+   intrusive_list_init(&env->references);
+   intrusive_list_init(&env->synthetic_modules);
++  intrusive_list_init(&env->source_modules);
+   intrusive_list_init(&env->finalizers);
+   intrusive_list_init(&env->pending_finalizers);
+   intrusive_list_init(&env->threadsafe_functions);
+@@ -2398,6 +2421,8 @@ js_create_module_with_code_cache(js_env_t *env, const char *name, size_t len, in
+ 
+   JS_SetHostUnit(env->context, module->bytecode, module->id);
+ 
++  intrusive_list_prepend(&env->source_modules, &module->list);
++
+   *result = module;
+ 
+   return 0;
+@@ -2535,7 +2560,7 @@ int
+ js_delete_module(js_env_t *env, js_module_t *module) {
+   // Allow continuing even with a pending exception
+ 
+-  if (module->synthetic) intrusive_list_remove(&env->synthetic_modules, &module->list);
++  intrusive_list_remove(module->synthetic ? &env->synthetic_modules : &env->source_modules, &module->list);
+ 
+   JS_FreeValue(env->context, module->bytecode);
+   JS_FreeValue(env->context, module->id);
+@@ -2737,30 +2762,6 @@ js_run_module(js_env_t *env, js_module_t *module, js_value_t **result) {
+     return js__error(env);
+   }
+ 
+-  if (module->meta) {
+-    JSValue meta = JS_GetImportMeta(env->context, module->definition);
+-
+-    module->meta(env, module, &(js_value_t){meta}, module->meta_data);
+-
+-    JS_FreeValue(env->context, meta);
+-
+-    if (JS_HasException(env->context)) {
+-      JSValue error = JS_GetException(env->context);
+-
+-      js_deferred_t *deferred;
+-      err = js_create_promise(env, &deferred, result);
+-      if (err < 0) return err;
+-
+-      js_reject_deferred(env, deferred, &(js_value_t){error});
+-
+-      JS_FreeValue(env->context, error);
+-
+-      module->state = js_module_errored;
+-
+-      return 0;
+-    }
+-  }
+-
+   module->state = js_module_evaluating;
+ 
+   env->depth++;

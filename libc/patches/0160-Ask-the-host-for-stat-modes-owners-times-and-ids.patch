@@ -1,0 +1,685 @@
+Subject: [PATCH] Ask the host for stat, modes, owners, times and ids
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
+index 87dade6..f2aecc8 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
+@@ -28,6 +28,10 @@ int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
+   if (oflag & (O_PATH | __O_TMPFILE))
+     return __orivon_call(56, fd, ORIVON_ADDRESS(path), oflag, 0, 0, 0);
+ 
++  // Linux's O_RDONLY is 0 and programs rely on it: `open(folder, O_DIRECTORY)`.
++  if ((oflag & O_ACCMODE) == 0)
++    oflag |= O_RDONLY;
++
+   // Compute rights corresponding with the access modes provided.
+   // Attempt to obtain all rights, except the ones that contradict the
+   // access mode provided to openat().
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c
+index b8ffdb5..e406ae4 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c
+@@ -4,18 +4,8 @@
+ 
+ #include <sys/stat.h>
+ 
+-#include <wasi/api.h>
+-#include <errno.h>
+-
+-#include "stat_impl.h"
++#include <orivon_syscall.h>
+ 
+ int fstat(int fildes, struct stat *buf) {
+-  __wasi_filestat_t internal_stat;
+-  __wasi_errno_t error = __wasi_fd_filestat_get(fildes, &internal_stat);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  to_public_stat(&internal_stat, buf);
+-  return 0;
++  return __orivon_call(80, fildes, ORIVON_ADDRESS(buf), 0, 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c
+index 25b29ac..23ba408 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c
+@@ -4,28 +4,10 @@
+ 
+ #include <sys/stat.h>
+ 
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <fcntl.h>
+-#include <string.h>
+-
+-#include "stat_impl.h"
++#include <orivon_syscall.h>
+ 
++// The host fills `struct stat`: WASI's filestat has no mode, owner or block counts.
+ int __wasilibc_nocwd_fstatat(int fd, const char *restrict path, struct stat *restrict buf,
+                              int flag) {
+-  // Create lookup properties.
+-  __wasi_lookupflags_t lookup_flags = 0;
+-  if ((flag & AT_SYMLINK_NOFOLLOW) == 0)
+-    lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
+-
+-  // Perform system call.
+-  __wasi_filestat_t internal_stat;
+-  __wasi_errno_t error =
+-      __wasi_path_filestat_get(fd, lookup_flags, path, &internal_stat);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  to_public_stat(&internal_stat, buf);
+-  return 0;
++  return __orivon_call(79, fd, ORIVON_ADDRESS(path), ORIVON_ADDRESS(buf), flag, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/futimens.c b/libc-bottom-half/cloudlibc/src/libc/sys/stat/futimens.c
+index 13357fc..d17da11 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/futimens.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/futimens.c
+@@ -4,26 +4,8 @@
+ 
+ #include <sys/stat.h>
+ 
+-#include <wasi/api.h>
+-#include <errno.h>
+-
+-#include "stat_impl.h"
++#include <orivon_syscall.h>
+ 
+ int futimens(int fd, const struct timespec *times) {
+-  // Convert timestamps and extract NOW/OMIT flags.
+-  __wasi_timestamp_t st_atim;
+-  __wasi_timestamp_t st_mtim;
+-  __wasi_fstflags_t flags;
+-  if (!utimens_get_timestamps(times, &st_atim, &st_mtim, &flags)) {
+-    errno = EINVAL;
+-    return -1;
+-  }
+-
+-  // Perform system call.
+-  __wasi_errno_t error = __wasi_fd_filestat_set_times(fd, st_atim, st_mtim, flags);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return 0;
++  return __orivon_call(88, fd, 0, ORIVON_ADDRESS(times), 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/utimensat.c b/libc-bottom-half/cloudlibc/src/libc/sys/stat/utimensat.c
+index 79c2c80..35c0647 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/utimensat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/utimensat.c
+@@ -4,34 +4,9 @@
+ 
+ #include <sys/stat.h>
+ 
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <fcntl.h>
+-#include <string.h>
+-
+-#include "stat_impl.h"
++#include <orivon_syscall.h>
+ 
+ int __wasilibc_nocwd_utimensat(int fd, const char *path, const struct timespec times[2],
+                                int flag) {
+-  // Convert timestamps and extract NOW/OMIT flags.
+-  __wasi_timestamp_t st_atim;
+-  __wasi_timestamp_t st_mtim;
+-  __wasi_fstflags_t flags;
+-  if (!utimens_get_timestamps(times, &st_atim, &st_mtim, &flags)) {
+-    return -1;
+-  }
+-
+-  // Create lookup properties.
+-  __wasi_lookupflags_t lookup_flags = 0;
+-  if ((flag & AT_SYMLINK_NOFOLLOW) == 0)
+-    lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
+-
+-  // Perform system call.
+-  __wasi_errno_t error =
+-      __wasi_path_filestat_set_times(fd, lookup_flags, path, st_atim, st_mtim, flags);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return 0;
++  return __orivon_call(88, fd, ORIVON_ADDRESS(path), ORIVON_ADDRESS(times), flag, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/faccessat.c b/libc-bottom-half/cloudlibc/src/libc/unistd/faccessat.c
+index ffaef6e..42164c8 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/faccessat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/faccessat.c
+@@ -2,52 +2,10 @@
+ //
+ // SPDX-License-Identifier: BSD-2-Clause
+ 
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <fcntl.h>
+-#include <string.h>
+ #include <unistd.h>
+ 
+-int __wasilibc_nocwd_faccessat(int fd, const char *path, int amode, int flag) {
+-  // Validate function parameters.
+-  if ((amode & ~(F_OK | R_OK | W_OK | X_OK)) != 0 ||
+-      (flag & ~AT_EACCESS) != 0) {
+-    errno = EINVAL;
+-    return -1;
+-  }
+-
+-  // Check for target file existence and obtain the file type.
+-  __wasi_lookupflags_t lookup_flags = __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
+-  __wasi_filestat_t file;
+-  __wasi_errno_t error =
+-      __wasi_path_filestat_get(fd, lookup_flags, path, &file);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  // Test whether the requested access rights are present on the
+-  // directory file descriptor.
+-  if (amode != 0) {
+-    __wasi_fdstat_t directory;
+-    error = __wasi_fd_fdstat_get(fd, &directory);
+-    if (error != 0) {
+-      errno = error;
+-      return -1;
+-    }
++#include <orivon_syscall.h>
+ 
+-    __wasi_rights_t min = 0;
+-    if ((amode & R_OK) != 0)
+-      min |= file.filetype == __WASI_FILETYPE_DIRECTORY
+-                 ? __WASI_RIGHTS_FD_READDIR
+-                 : __WASI_RIGHTS_FD_READ;
+-    if ((amode & W_OK) != 0)
+-      min |= __WASI_RIGHTS_FD_WRITE;
+-
+-    if ((min & directory.fs_rights_inheriting) != min) {
+-      errno = EACCES;
+-      return -1;
+-    }
+-  }
+-  return 0;
++int __wasilibc_nocwd_faccessat(int fd, const char *path, int amode, int flag) {
++  return __orivon_call(439, fd, ORIVON_ADDRESS(path), amode, flag, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c
+index 17b6a2f..ba4553e 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c
+@@ -1,13 +1,8 @@
+-#include <wasi/api.h>
+-#include <wasi/libc.h>
+-#include <errno.h>
+ #include <unistd.h>
+ 
++#include <orivon_syscall.h>
++
++// The host keeps the ids of each process and lets it take only one it already has.
+ int setegid(gid_t gid) {
+-    // A program is one ordinary user: only its own id can be taken.
+-    if (gid != getegid()) {
+-        errno = EPERM;
+-        return -1;
+-    }
+-    return 0;
++  return __orivon_call(149, -1, gid, -1, 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c
+index 6e53a60..3dc3bcf 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c
+@@ -1,13 +1,8 @@
+-#include <wasi/api.h>
+-#include <wasi/libc.h>
+-#include <errno.h>
+ #include <unistd.h>
+ 
++#include <orivon_syscall.h>
++
++// The host keeps the ids of each process and lets it take only one it already has.
+ int seteuid(uid_t uid) {
+-    // A program is one ordinary user: only its own id can be taken.
+-    if (uid != geteuid()) {
+-        errno = EPERM;
+-        return -1;
+-    }
+-    return 0;
++  return __orivon_call(147, -1, uid, -1, 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c
+index 1a618f3..1475999 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c
+@@ -1,13 +1,8 @@
+-#include <wasi/api.h>
+-#include <wasi/libc.h>
+-#include <errno.h>
+ #include <unistd.h>
+ 
++#include <orivon_syscall.h>
++
++// The host keeps the ids of each process and lets it take only one it already has.
+ int setgid(gid_t gid) {
+-    // A program is one ordinary user: only its own id can be taken.
+-    if (gid != getgid()) {
+-        errno = EPERM;
+-        return -1;
+-    }
+-    return 0;
++  return __orivon_call(144, gid, 0, 0, 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c
+index 4769b0e..2c09ab0 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c
+@@ -1,13 +1,8 @@
+-#include <wasi/api.h>
+-#include <wasi/libc.h>
+-#include <errno.h>
+ #include <unistd.h>
+ 
++#include <orivon_syscall.h>
++
++// The host keeps the ids of each process and lets it take only one it already has.
+ int setuid(uid_t uid) {
+-    // A program is one ordinary user: only its own id can be taken.
+-    if (uid != getuid()) {
+-        errno = EPERM;
+-        return -1;
+-    }
+-    return 0;
++  return __orivon_call(146, uid, 0, 0, 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/headers/private/orivon_syscall.h b/libc-bottom-half/headers/private/orivon_syscall.h
+index b7784eb..861e321 100644
+--- a/libc-bottom-half/headers/private/orivon_syscall.h
++++ b/libc-bottom-half/headers/private/orivon_syscall.h
+@@ -11,4 +11,10 @@
+ // a program that never reaches one of these loads and runs on it.
+ int __orivon_call(int number, long long a, long long b, long long c, long long d, long long e, long long f);
+ 
++// WASI's calls that make a file or folder carry no mode, so it is said just before them; the host takes it for that
++// thread's next one and takes the umask from it. The usual mode needs no saying.
++static inline void __orivon_creating(int mode, int usual) {
++  if ((mode & 07777) != usual) __orivon_call(10160, mode, 0, 0, 0, 0, 0);
++}
++
+ #endif
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index 825bc86..ae13502 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -93,6 +93,7 @@
+ #define AT_SYMLINK_NOFOLLOW (0x1)
+ #define AT_SYMLINK_FOLLOW   (0x2)
+ #define AT_REMOVEDIR        (0x4)
++#define AT_EMPTY_PATH       (0x1000)
+ 
+ #define AT_FDCWD (-2)
+ 
+diff --git a/libc-bottom-half/sources/at_fdcwd.c b/libc-bottom-half/sources/at_fdcwd.c
+index c83797d..c4c610c 100644
+--- a/libc-bottom-half/sources/at_fdcwd.c
++++ b/libc-bottom-half/sources/at_fdcwd.c
+@@ -14,6 +14,8 @@
+ #include <sys/stat.h>
+ #include <wasi/libc.h>
+ #include <wasi/libc-nocwd.h>
++#include <stdarg.h>
++#include <orivon_syscall.h>
+ 
+ // If the platform doesn't define O_TMPFILE, we don't need to worry about it.
+ #ifndef O_TMPFILE
+@@ -21,10 +23,18 @@
+ #endif
+ 
+ int openat(int dirfd, const char *pathname, int flags, ...) {
++    int mode = 0666;
++    if (flags & (O_CREAT | __O_TMPFILE)) {
++        va_list ap;
++        va_start(ap, flags);
++        mode = va_arg(ap, int);
++        va_end(ap);
++    }
+     if (dirfd == AT_FDCWD || pathname[0] == '/') {
+-        return open(pathname, flags);
++        return open(pathname, flags, mode);
+     }
+ 
++    __orivon_creating(mode, 0666);
+     return __wasilibc_nocwd_openat_nomode(dirfd, pathname, flags);
+ }
+ 
+@@ -49,6 +59,7 @@ int mkdirat(int dirfd, const char *pathname, mode_t mode) {
+         return mkdir(pathname, mode);
+     }
+ 
++    __orivon_creating(mode, 0777);
+     return __wasilibc_nocwd_mkdirat_nomode(dirfd, pathname);
+ }
+ 
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 98522f6..8416d12 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -150,6 +150,11 @@ int __wasilibc_find_relpath_alloc(
+     int can_realloc
+ ) {
+     // First, make our path absolute taking the cwd into account.
++    // An empty path names nothing; made absolute it would be this folder.
++    if (*path == '\0') {
++        errno = ENOENT;
++        return -1;
++    }
+     const char *abspath = make_absolute(path);
+     if (abspath == NULL) {
+         errno = ENOMEM;
+@@ -194,23 +199,15 @@ static int copy_relpath(const char *abspath, const char **abs_prefix,
+ 
+ int chdir(const char *path)
+ {
+-    // we run the legacy chdir function that emulates real
+-    // current directory functionality for backwards compatibility reasons
+-    if (chdir_legacy(path) != 0) {
+-        // chdir_legacy already sets errno
+-        return -1;
+-    }
+-
+-    // otherwise we let the operating system know we are changing the current path
++    // The host first: where it refuses, the C library's own copy of the folder stays.
+     __wasi_errno_t error = __wasi_chdir(path);
+     if (error != 0) {
+       errno = error;
+       return -1;
+     }
+-    return 0;
++    return chdir_legacy(path);
+ }
+ 
+-// Takes `path`, which the host says is the working folder now, as the text relative paths start from.
+ int __orivon_keep_cwd(char *path) {
+     __wasilibc_cwd_lock();
+     char *prev_cwd = __wasilibc_cwd;
+diff --git a/libc-bottom-half/sources/posix.c b/libc-bottom-half/sources/posix.c
+index 68db861..ccd65b5 100644
+--- a/libc-bottom-half/sources/posix.c
++++ b/libc-bottom-half/sources/posix.c
+@@ -8,6 +8,8 @@
+ #include <sys/stat.h>
+ #include <unistd.h>
+ #include <utime.h>
++#include <stdarg.h>
++#include <orivon_syscall.h>
+ #include <wasi/libc.h>
+ #include <wasi/libc-find-relpath.h>
+ #include <wasi/libc-nocwd.h>
+@@ -45,8 +47,13 @@ static int find_relpath_alt(const char *path, char **relative) {
+ }
+ 
+ int open(const char *path, int oflag, ...) {
+-    // WASI libc's `openat` ignores the mode argument, so call a special
+-    // entrypoint which avoids the varargs calling convention.
++    // WASI libc's `openat` takes no mode, so it is said before the call.
++    if (oflag & (O_CREAT | __O_TMPFILE)) {
++        va_list ap;
++        va_start(ap, oflag);
++        __orivon_creating(va_arg(ap, int), 0666);
++        va_end(ap);
++    }
+     return __wasilibc_open_nomode(path, oflag);
+ }
+ 
+@@ -224,22 +231,20 @@ int mkdir(const char *path, mode_t mode) {
+         return -1;
+     }
+ 
++    __orivon_creating(mode, 0777);
+     return __wasilibc_nocwd_mkdirat_nomode(dirfd, relative_path);
+ }
+ 
+ int chmod(const char *path, mode_t mode) {
+-    // WASI does not have the concept of mode/umask
+-    return 0;
++    return __orivon_call(53, AT_FDCWD, ORIVON_ADDRESS(path), mode, 0, 0, 0);
+ }
+ 
+ int fchmod(int fd, mode_t mode) {
+-    // WASI does not have the concept of mode/umask
+-    return 0;
++    return __orivon_call(52, fd, mode, 0, 0, 0, 0);
+ }
+ 
+ int fchmodat(int fd, const char *path, mode_t mode, int flag) {
+-    // WASI does not have the concept of mode/umask
+-    return 0;
++    return __orivon_call(452, fd, ORIVON_ADDRESS(path), mode, flag, 0, 0);
+ }
+ 
+ DIR *opendir(const char *dirname) {
+diff --git a/libc-top-half/musl/include/sys/stat.h b/libc-top-half/musl/include/sys/stat.h
+index 824084d..2f8d436 100644
+--- a/libc-top-half/musl/include/sys/stat.h
++++ b/libc-top-half/musl/include/sys/stat.h
+@@ -92,13 +92,55 @@ int mknod(const char *, mode_t, dev_t);
+ int mknodat(int, const char *, mode_t, dev_t);
+ #endif
+ 
++#ifdef _GNU_SOURCE
++#define STATX_TYPE 1U
++#define STATX_MODE 2U
++#define STATX_NLINK 4U
++#define STATX_UID 8U
++#define STATX_GID 0x10U
++#define STATX_ATIME 0x20U
++#define STATX_MTIME 0x40U
++#define STATX_CTIME 0x80U
++#define STATX_INO 0x100U
++#define STATX_SIZE 0x200U
++#define STATX_BLOCKS 0x400U
++#define STATX_BASIC_STATS 0x7ffU
++#define STATX_BTIME 0x800U
++#define STATX_ALL 0xfffU
++
++struct statx_timestamp {
++	long long tv_sec;
++	unsigned tv_nsec;
++	int __pad;
++};
++
++struct statx {
++	unsigned stx_mask;
++	unsigned stx_blksize;
++	unsigned long long stx_attributes;
++	unsigned stx_nlink;
++	unsigned stx_uid;
++	unsigned stx_gid;
++	unsigned short stx_mode;
++	unsigned short __pad0;
++	unsigned long long stx_ino;
++	unsigned long long stx_size;
++	unsigned long long stx_blocks;
++	unsigned long long stx_attributes_mask;
++	struct statx_timestamp stx_atime, stx_btime, stx_ctime, stx_mtime;
++	unsigned stx_rdev_major, stx_rdev_minor;
++	unsigned stx_dev_major, stx_dev_minor;
++	unsigned long long __pad1[14];
++};
++
++int statx(int, const char *__restrict, int, unsigned, struct statx *__restrict);
++#endif
++
+ int futimens(int, const struct timespec [2]);
+ int utimensat(int, const char *, const struct timespec [2], int);
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no chmod */
+ int lchmod(const char *, mode_t);
+-#endif
+ #define S_IREAD S_IRUSR
+ #define S_IWRITE S_IWUSR
+ #define S_IEXEC S_IXUSR
+diff --git a/libc-top-half/musl/include/sys/time.h b/libc-top-half/musl/include/sys/time.h
+index cca5434..241139e 100644
+--- a/libc-top-half/musl/include/sys/time.h
++++ b/libc-top-half/musl/include/sys/time.h
+@@ -28,13 +28,9 @@ struct timezone {
+ 	int tz_minuteswest;
+ 	int tz_dsttime;
+ };
+-#ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
+ int futimes(int, const struct timeval [2]);
+-#endif
+ int futimesat(int, const char *, const struct timeval [2]);
+-#ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
+ int lutimes(const char *, const struct timeval [2]);
+-#endif
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no way to set the time */
+ int settimeofday(const struct timeval *, const struct timezone *);
+ int adjtime (const struct timeval *, struct timeval *);
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index d0432f7..cf246f4 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -197,10 +197,8 @@ size_t confstr(int, char *, size_t);
+ #define F_LOCK  1
+ #define F_TLOCK 2
+ #define F_TEST  3
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no setreuid */
+ int setreuid(uid_t, uid_t);
+ int setregid(gid_t, gid_t);
+-#endif
+ int lockf(int, int, off_t);
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ #endif
+@@ -270,10 +268,8 @@ int getpagesize(void);
+ 
+ #ifdef _GNU_SOURCE
+ extern char **environ;
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no get/setresuid */
+ int setresuid(uid_t, uid_t, uid_t);
+ int setresgid(gid_t, gid_t, gid_t);
+-#endif
+ int getresuid(uid_t *, uid_t *, uid_t *);
+ int getresgid(gid_t *, gid_t *, gid_t *);
+ char *get_current_dir_name(void);
+diff --git a/libc-top-half/musl/src/unistd/chown.c b/libc-top-half/musl/src/unistd/chown.c
+index 68cc383..6c251bd 100644
+--- a/libc-top-half/musl/src/unistd/chown.c
++++ b/libc-top-half/musl/src/unistd/chown.c
+@@ -1,22 +1,8 @@
+ #include <unistd.h>
+-#include <errno.h>
+ #include <fcntl.h>
+ #include "syscall.h"
+ 
+ int chown(const char *path, uid_t uid, gid_t gid)
+ {
+-#ifdef __wasilibc_unmodified_upstream /* WASIX has real no ownership yet */
+-#ifdef SYS_chown
+-	return syscall(SYS_chown, path, uid, gid);
+-#else
+ 	return syscall(SYS_fchownat, AT_FDCWD, path, uid, gid, 0);
+-#endif
+-#else
+-	// TODO: Implement ownership in WASIX
+-	if ((uid == 0 || uid == -1) && (gid == 0 || gid == -1))
+-		return 0; // No-op for WASIX, all files belong to 0:0
+-	// Every operation that would change ownership is not implemented in WASIX
+-	errno = ENOSYS;
+-	return -1;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/fchown.c b/libc-top-half/musl/src/unistd/fchown.c
+index 35087ed..a3c67ae 100644
+--- a/libc-top-half/musl/src/unistd/fchown.c
++++ b/libc-top-half/musl/src/unistd/fchown.c
+@@ -1,29 +1,8 @@
+ #include <unistd.h>
+-#include <errno.h>
+ #include <fcntl.h>
+ #include "syscall.h"
+ 
+ int fchown(int fd, uid_t uid, gid_t gid)
+ {
+-#ifdef __wasilibc_unmodified_upstream /* WASIX has real no ownership yet */
+-	int ret = __syscall(SYS_fchown, fd, uid, gid);
+-	if (ret != -EBADF || __syscall(SYS_fcntl, fd, F_GETFD) < 0)
+-		return __syscall_ret(ret);
+-
+-	char buf[15+3*sizeof(int)];
+-	__procfdname(buf, fd);
+-#ifdef SYS_chown
+-	return syscall(SYS_chown, buf, uid, gid);
+-#else
+-	return syscall(SYS_fchownat, AT_FDCWD, buf, uid, gid, 0);
+-#endif
+-#else
+-	// TODO: Implement ownership in WASIX
+-	if ((uid == 0 || uid == -1) && (gid == 0 || gid == -1))
+-		return 0; // No-op for WASIX, all files belong to 0:0
+-	// Every operation that would change ownership is not implemented in WASIX
+-	errno = ENOSYS;
+-	return -1;
+-#endif
+-
++	return syscall(SYS_fchown, fd, uid, gid);
+ }
+diff --git a/libc-top-half/musl/src/unistd/fchownat.c b/libc-top-half/musl/src/unistd/fchownat.c
+index 6275e70..9eecbd2 100644
+--- a/libc-top-half/musl/src/unistd/fchownat.c
++++ b/libc-top-half/musl/src/unistd/fchownat.c
+@@ -1,17 +1,8 @@
+ #include <unistd.h>
+-#include <errno.h>
++#include <fcntl.h>
+ #include "syscall.h"
+ 
+ int fchownat(int fd, const char *path, uid_t uid, gid_t gid, int flag)
+ {
+-#ifdef __wasilibc_unmodified_upstream /* WASIX has real no ownership yet */
+ 	return syscall(SYS_fchownat, fd, path, uid, gid, flag);
+-#else
+-	// TODO: Implement ownership in WASIX
+-	if ((uid == 0 || uid == -1) && (gid == 0 || gid == -1))
+-		return 0; // No-op for WASIX, all files belong to 0:0
+-	// Every operation that would change ownership is not implemented in WASIX
+-	errno = ENOSYS;
+-	return -1;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/lchown.c b/libc-top-half/musl/src/unistd/lchown.c
+index 747ab33..ecec450 100644
+--- a/libc-top-half/musl/src/unistd/lchown.c
++++ b/libc-top-half/musl/src/unistd/lchown.c
+@@ -1,22 +1,8 @@
+ #include <unistd.h>
+-#include <errno.h>
+ #include <fcntl.h>
+ #include "syscall.h"
+ 
+ int lchown(const char *path, uid_t uid, gid_t gid)
+ {
+-#ifdef __wasilibc_unmodified_upstream /* WASIX has real no ownership yet */
+-#ifdef SYS_lchown
+-	return syscall(SYS_lchown, path, uid, gid);
+-#else
+ 	return syscall(SYS_fchownat, AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW);
+-#endif
+-#else
+-	// TODO: Implement ownership in WASIX
+-	if ((uid == 0 || uid == -1) && (gid == 0 || gid == -1))
+-		return 0; // No-op for WASIX, all files belong to 0:0
+-	// Every operation that would change ownership is not implemented in WASIX
+-	errno = ENOSYS;
+-	return -1;
+-#endif
+ }

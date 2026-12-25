@@ -1,0 +1,5 @@
+write: 1 value 41 asyncio 1
+wrote 5
+list: 1 value 42 asyncio 1
+pipe is a fifo 1
+exit 0

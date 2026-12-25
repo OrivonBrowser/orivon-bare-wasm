@@ -1,0 +1,301 @@
+An app's scripts may come compiled too, in a file beside them: js_take_compiled() takes it for the process, js_keep_compiled() and js_write_compiled() make one with
+the same engine. Each entry stands for one text under one name, as the program's own do, and each says itself which engine it is of; what fits nothing is
+compiled from its text. This is for WASIX, where a start compiles megabytes.
+
+diff --git a/src/js.c b/src/js.c
+index d9b1bb0..f02a2e0 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -2571,6 +2571,162 @@ js_on_script_dynamic_import(js_env_t *env, js_script_t *script, js_dynamic_impor
+   return js__add_dynamic_import_handler(env, script->id, cb, data);
+ }
+ 
++#if defined(__wasi__)
++// A program may bring the bytecode of functions of its own, in a table that ends
++// with an entry without a file. Without any there is no table.
++extern const js_precompiled_function_t js_precompiled_functions[] __attribute__((weak));
++
++// The file that was taken, read by every thread and never written again.
++static struct {
++  const uint8_t *data;
++  const js_compiled_entry_t *entries;
++  uint32_t count;
++} js__compiled;
++
++// What was compiled since `js_keep_compiled()`.
++static struct {
++  bool on;
++  js_compiled_entry_t *entries;
++  uint8_t *data;
++  size_t count;
++  size_t len;
++} js__kept;
++
++int
++js_take_compiled(const char *path) {
++  FILE *file = fopen(path, "rb");
++
++  if (file == NULL) return -1;
++
++  js_compiled_head_t head;
++  uint8_t *data = NULL;
++
++  if (fread(&head, sizeof(head), 1, file) != 1 || memcmp(head.magic, JS_COMPILED_MAGIC, sizeof(head.magic)) != 0) goto err;
++
++  if (head.size < sizeof(head) || head.count > (head.size - sizeof(head)) / sizeof(js_compiled_entry_t)) goto err;
++
++  data = malloc(head.size);
++
++  if (data == NULL) goto err;
++
++  memcpy(data, &head, sizeof(head));
++
++  if (fread(data + sizeof(head), 1, head.size - sizeof(head), file) != head.size - sizeof(head)) goto err;
++
++  const js_compiled_entry_t *entries = (const js_compiled_entry_t *) (data + sizeof(head));
++
++  for (uint32_t i = 0; i < head.count; i++) {
++    if (entries[i].data > head.size || entries[i].len > head.size - entries[i].data) goto err;
++  }
++
++  fclose(file);
++
++  js__compiled.data = data;
++  js__compiled.entries = entries;
++  js__compiled.count = head.count;
++
++  return 0;
++
++err:
++  free(data);
++  fclose(file);
++
++  return -1;
++}
++
++void
++js_keep_compiled(void) {
++  js__kept.on = true;
++}
++
++int
++js_write_compiled(const char *path) {
++  FILE *file = fopen(path, "wb");
++
++  if (file == NULL) return -1;
++
++  size_t start = sizeof(js_compiled_head_t) + js__kept.count * sizeof(js_compiled_entry_t);
++
++  js_compiled_head_t head = {.magic = JS_COMPILED_MAGIC, .count = (uint32_t) js__kept.count, .size = (uint32_t) (start + js__kept.len)};
++
++  for (size_t i = 0; i < js__kept.count; i++) js__kept.entries[i].data += (uint32_t) start;
++
++  bool written = fwrite(&head, sizeof(head), 1, file) == 1 &&
++                 fwrite(js__kept.entries, sizeof(js_compiled_entry_t), js__kept.count, file) == js__kept.count &&
++                 fwrite(js__kept.data, 1, js__kept.len, file) == js__kept.len;
++
++  return fclose(file) == 0 && written ? 0 : -1;
++}
++
++static void
++js__keep_compiled(js_env_t *env, const char *file, const char *source, size_t source_len, JSValueConst bytecode) {
++  size_t len;
++  uint8_t *data = JS_WriteCompiled(env->context, &len, bytecode, source, source_len);
++
++  // What cannot be written is compiled again at each start.
++  if (data == NULL) {
++    JS_FreeValue(env->context, JS_GetException(env->context));
++
++    return;
++  }
++
++  js__kept.entries = realloc(js__kept.entries, (js__kept.count + 1) * sizeof(js_compiled_entry_t));
++  js__kept.data = realloc(js__kept.data, js__kept.len + len);
++
++  js__kept.entries[js__kept.count++] = (js_compiled_entry_t) {
++    .file = js_precompiled_hash(file, strlen(file)),
++    .text = js_precompiled_hash(source, source_len),
++    .data = (uint32_t) js__kept.len,
++    .len = (uint32_t) len,
++  };
++
++  memcpy(js__kept.data + js__kept.len, data, len);
++  js__kept.len += len;
++
++  js_free(env->context, data);
++}
++
++// Reads the bytecode that was made of this very text under this very name.
++// Returns false when there is none, and the text is then compiled.
++static bool
++js__read_precompiled(js_env_t *env, const char *file, const char *source, size_t source_len, JSValue *result) {
++  const uint8_t *data = NULL;
++  size_t len = 0;
++
++  uint64_t text = js_precompiled_hash(source, source_len);
++
++  if (js_precompiled_functions) {
++    const js_precompiled_function_t *function = js_precompiled_functions;
++
++    while (function->file && strcmp(function->file, file) != 0) function++;
++
++    if (function->file && function->hash == text) {
++      data = function->data;
++      len = function->len;
++    }
++  }
++
++  for (uint32_t i = 0; data == NULL && i < js__compiled.count; i++) {
++    const js_compiled_entry_t *entry = &js__compiled.entries[i];
++
++    if (entry->text == text && entry->file == js_precompiled_hash(file, strlen(file))) {
++      data = js__compiled.data + entry->data;
++      len = entry->len;
++    }
++  }
++
++  if (data == NULL) return false;
++
++  *result = JS_ReadCompiled(env->context, data, len, source, source_len);
++
++  if (!JS_IsException(*result)) return true;
++
++  JS_FreeValue(env->context, JS_GetException(env->context));
++
++  return false;
++}
++#endif
++
+ int
+ js_create_module(js_env_t *env, const char *name, size_t len, int offset, js_value_t *source, js_module_meta_cb cb, void *data, js_module_t **result) {
+   return js_create_module_with_code_cache(env, name, len, offset, source, NULL, 0, NULL, cb, data, result);
+@@ -2619,15 +2775,25 @@ js_create_module_with_code_cache(js_env_t *env, const char *name, size_t len, in
+     size_t str_len;
+     const char *str = JS_ToCStringLen(env->context, &str_len, source->value);
+ 
++#if defined(__wasi__)
++    loaded = js__read_precompiled(env, module_name, str, str_len, &bytecode);
++#endif
++
+     // Compile the module without resolving its imports or evaluating it.
+ 
+-    bytecode = JS_Eval(
+-      env->context,
+-      str,
+-      str_len,
+-      module_name,
+-      JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_DEFER_RESOLUTION
+-    );
++    if (!loaded) {
++      bytecode = JS_Eval(
++        env->context,
++        str,
++        str_len,
++        module_name,
++        JS_EVAL_TYPE_MODULE | JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_DEFER_RESOLUTION
++      );
++
++#if defined(__wasi__)
++      if (js__kept.on && !JS_IsException(bytecode)) js__keep_compiled(env, module_name, str, str_len, bytecode);
++#endif
++    }
+ 
+     JS_FreeCString(env->context, str);
+ 
+@@ -4342,33 +4508,6 @@ js__function_source(js_env_t *env, const char *name, size_t name_len, js_value_t
+   return buf;
+ }
+ 
+-#if defined(__wasi__)
+-// A program may bring the bytecode of functions of its own, in a table that ends
+-// with an entry without a file. Without any there is no table.
+-extern const js_precompiled_function_t js_precompiled_functions[] __attribute__((weak));
+-
+-// Reads the bytecode that was made of this very text under this very name.
+-// Returns false when there is none, and the text is then compiled.
+-static bool
+-js__read_precompiled_function(js_env_t *env, const char *file, const char *source, size_t source_len, JSValue *result) {
+-  if (js_precompiled_functions == NULL) return false;
+-
+-  const js_precompiled_function_t *function = js_precompiled_functions;
+-
+-  while (function->file && strcmp(function->file, file) != 0) function++;
+-
+-  if (function->file == NULL || function->hash != js_precompiled_hash(source, source_len)) return false;
+-
+-  *result = JS_ReadCompiled(env->context, function->data, function->len, source, source_len);
+-
+-  if (!JS_IsException(*result)) return true;
+-
+-  JS_FreeValue(env->context, JS_GetException(env->context));
+-
+-  return false;
+-}
+-#endif
+-
+ int
+ js_compile_function(js_env_t *env, const char *name, size_t name_len, const char *file, size_t file_len, js_value_t *const args[], size_t args_len, int offset, js_value_t *source, js_value_t **result) {
+   return js_compile_function_with_code_cache(env, name, name_len, file, file_len, args, args_len, offset, source, NULL, 0, NULL, result);
+@@ -4409,7 +4548,7 @@ js_compile_function_with_code_cache(js_env_t *env, const char *name, size_t name
+     char *buf = js__function_source(env, name, name_len, args, args_len, source, &buf_len);
+ 
+ #if defined(__wasi__)
+-    loaded = js__read_precompiled_function(env, file, buf, buf_len, &bytecode);
++    loaded = js__read_precompiled(env, file, buf, buf_len, &bytecode);
+ #endif
+ 
+     if (!loaded) {
+@@ -4420,6 +4559,10 @@ js_compile_function_with_code_cache(js_env_t *env, const char *name, size_t name
+         file,
+         JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_EXTRA_FIRST_LINE
+       );
++
++#if defined(__wasi__)
++      if (js__kept.on && !JS_IsException(bytecode)) js__keep_compiled(env, file, buf, buf_len, bytecode);
++#endif
+     }
+ 
+     free(buf);
+diff --git a/src/precompiled.h b/src/precompiled.h
+index 9faa15a..5422f83 100644
+--- a/src/precompiled.h
++++ b/src/precompiled.h
+@@ -19,6 +19,38 @@ struct js_precompiled_function_s {
+   size_t len;
+ };
+ 
++// The same for the scripts and modules of an app, in a file beside them: this
++// head, an entry for each, and the bytecode, which names the engine it is of.
++typedef struct {
++  char magic[8];
++  uint32_t count;
++  // Of the whole file: one that was cut short is not taken.
++  uint32_t size;
++} js_compiled_head_t;
++
++typedef struct {
++  uint64_t file;
++  uint64_t text;
++  // From the start of the file.
++  uint32_t data;
++  uint32_t len;
++} js_compiled_entry_t;
++
++#define JS_COMPILED_MAGIC "bareqjs1"
++
++// Takes what the file holds for every environment of the process, in place of
++// compiling the very texts it was made of. Call it before the first environment.
++// A file that is not there, or is none, is as no file.
++int
++js_take_compiled(const char *path);
++
++// From here on what is compiled is also kept, by one thread, to be written.
++void
++js_keep_compiled(void);
++
++int
++js_write_compiled(const char *path);
++
+ static inline uint64_t
+ js_precompiled_hash(const char *source, size_t len) {
+   uint64_t hash = 0xcbf29ce484222325ull ^ len;

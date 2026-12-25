@@ -1,0 +1,11 @@
+bind 0
+name 0 len 20: 00 70 79 74 68 6f 6e 2d 74 65 73 74
+connect 0 0
+peer 0 len 20: 00 70 79 74 68 6f 6e 2d 74 65 73 74
+bind 0
+name 0 len 13: 00 70 79 74 68 6f 6e 00 74 65 73 74
+connect 0 0
+peer 0 len 13: 00 70 79 74 68 6f 6e 00 74 65 73 74
+autobind 0
+autobound length 6 starts with nul 1
+exit 0

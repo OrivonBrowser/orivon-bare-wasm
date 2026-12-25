@@ -1,0 +1,103 @@
+#!/bin/bash
+# orivon-cc, orivon-c++: the compiler of the kit. ORIVON_BUILD, or --orivon-build=<name> among the arguments, chooses the
+# build: eh (exceptions, the default), fork (fork and vfork), pic (shared libraries, dlopen), forkpic (fork and dlopen;
+# where the kit has it).
+. "$(dirname "$0")/../libexec/env.sh"
+build=${ORIVON_BUILD:-eh}
+args=() rpath=
+for arg in "$@"; do
+  # libtool writes a run path as two arguments, the folder in the second.
+  if [ -n "$rpath" ]; then rpath=; case $arg in -Wl,*) continue ;; esac; fi
+  case $arg in
+    -Wl,-rpath|-Wl,--rpath|-Wl,-R) rpath=yes ;;
+    --orivon-build=*) build=${arg#*=} ;;
+    # What only shapes an ELF file, which Meson and libtool pass on their own.
+    -Wl,--as-needed|-Wl,--no-as-needed|-Wl,--no-undefined|-Wl,--allow-shlib-undefined|-Wl,--enable-new-dtags|-Wl,-rpath,*|-Wl,-soname,*) ;;
+    # GNU ld reads -R with a folder as -rpath, and an autoconf macro passes it; wasm-ld reads it as a file of symbols.
+    -R/*|-Wl,-R/*|-Wl,-R,/*) ;;
+    *) args+=("$arg") ;;
+  esac
+done
+builds=$(sed -n 's/^builds //p' "$KIT/VERSION")
+case " $builds " in *" $build "*) ;; *) die "no build named \"$build\" in this kit: $builds" ;; esac
+need_toolchain
+case $build in
+  eh) exceptions=yes pic=no optimise=no ;;
+  fork) exceptions=no pic=no optimise=yes ;;
+  pic) exceptions=yes pic=yes optimise=no ;;
+  forkpic) exceptions=no pic=yes optimise=no ;;
+esac
+tool=wasixcc; case ${0##*/} in *++) tool=wasix++ ;; esac
+
+shared=no link=yes probe=no conftest=no
+# A configure's own test programs are mostly only linked: what a link there warns of or cannot do is not theirs to say.
+case $PWD in */CMakeScratch/*|*/CMakeTmp*|*/meson-private/tmp*) probe=yes ;; esac
+for arg in ${args[@]+"${args[@]}"}; do
+  case $arg in
+    -c|-E|-S|-M|-MM|-fsyntax-only|--version|-version|-dumpversion|-dumpmachine|-print-*|--print-*) link=no ;;
+    -shared|-Wl,-shared|-Wl,--shared) shared=yes ;;
+    conftest*|*/conftest*) probe=yes conftest=yes ;;
+  esac
+done
+# autoconf, cross building, never runs what it links, and asyncify would only slow it down: unless it is told to measure
+# (ORIVON_CHECKS=run). What CMake and Meson check they do run, on the host, so it is built as the program itself is.
+runs=no
+if [ $conftest = yes ] && [ $link = yes ] && [ $shared = no ] && [ "${ORIVON_CHECKS:-}" = run ]; then runs=yes; fi
+if [ $probe = yes ]; then
+  [ $conftest = no ] || [ $runs = yes ] || optimise=no
+  # A check for a function declares it with another type than the library's, which a linker here warns about.
+  kept=()
+  for arg in ${args[@]+"${args[@]}"}; do case $arg in -Wl,--fatal-warnings) ;; *) kept+=("$arg") ;; esac; done
+  args=(${kept[@]+"${kept[@]}"})
+fi
+if [ $shared = yes ] && [ $pic = no ]; then
+  echo "${0##*/}: a shared library needs ORIVON_BUILD=pic (or forkpic), and this is the \"$build\" build" >&2; exit 1
+fi
+# Position-independent code changes nothing in a static program, and asking for it would take the other sysroot: libtool and
+# many makefiles pass -fPIC to every object.
+if [ $pic = no ]; then
+  kept=()
+  for arg in ${args[@]+"${args[@]}"}; do case $arg in -fPIC|-fpic|-fPIE|-fpie|-pie) ;; *) kept+=("$arg") ;; esac; done
+  args=(${kept[@]+"${kept[@]}"})
+# A program that loads libraries is linked as a dynamic one, or dlopen finds nothing to join them to.
+elif [ $shared = no ] && [ $link = yes ]; then
+  args+=(-Wl,-pie)
+fi
+# What the programs before this one were installed into.
+if [ -n "${ORIVON_PREFIX:-}" ]; then
+  [ ! -d "$ORIVON_PREFIX/include" ] || args+=("-I$ORIVON_PREFIX/include")
+  [ $link = no ] || [ ! -d "$ORIVON_PREFIX/lib" ] || args+=("-L$ORIVON_PREFIX/lib")
+fi
+
+export WASIXCC_WASM_EXCEPTIONS=$exceptions WASIXCC_PIC=$pic
+export WASIXCC_RUN_WASM_OPT=${ORIVON_RUN_WASM_OPT:-$optimise}
+errors=$(mktemp "${TMPDIR:-/tmp}/orivon-cc.XXXXXX") || exit 1
+trap 'rm -f "$errors"' EXIT
+"$KIT/toolchain/bin/$tool" ${args[@]+"${args[@]}"} 2> "$errors"
+status=$?
+# wasm-opt cannot read a link check that declares a function with another type: that one is linked without it.
+if [ $status != 0 ] && [ $probe = yes ] && [ $optimise = yes ]; then
+  WASIXCC_RUN_WASM_OPT=no "$KIT/toolchain/bin/$tool" ${args[@]+"${args[@]}"} 2> "$errors"
+  status=$?
+fi
+cat "$errors" >&2
+if [ $status != 0 ] && [ $probe = no ]; then
+  missing () { grep -q -E "undefined symbol: ($1)\$|undeclared (library )?function '($1)'|undeclared identifier '($1)'" "$errors"; }
+  case $build in eh|pic)
+    ! missing 'fork|_Fork|_fork_internal' || echo "${0##*/}: fork() is not in the \"$build\" build: build all of the program with ORIVON_BUILD=fork (see GUIDE.md)" >&2 ;;
+  esac
+  case $build in fork|eh)
+    ! missing 'dlopen|dlsym|dlclose|dlerror' || echo "${0##*/}: shared libraries are not in the \"$build\" build: build with ORIVON_BUILD=pic (or forkpic)" >&2 ;;
+  esac
+fi
+# In place of the program, a script that runs it on the host, in the folder it is started in.
+if [ $status = 0 ] && [ $runs = yes ]; then
+  out=a.out next=
+  for arg in ${args[@]+"${args[@]}"}; do
+    [ -z "$next" ] || { out=$arg next=; continue; }
+    case $arg in -o) next=out ;; -o?*) out=${arg#-o} ;; esac
+  done
+  mv -f "$out" "$out.wasm" &&
+    printf '#!/bin/sh\nexec %s --dir . --argv0 "$0" "$0.wasm" "$@"\n' "${ORIVON_WASIX_RUN:-wasix-run}" > "$out" && chmod 755 "$out" || status=1
+fi
+exit $status

@@ -1,0 +1,30 @@
+Where a loop was left by a throw, return() of its iterator is called with that error put aside, and the error came back over one that nothing catches: after exit() in
+return(), the catch of the script ran, and all after it. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 21fefb2..18c0f82 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -17501,7 +17501,12 @@ int JS_IteratorClose(JSContext *ctx, JSValueConst enum_obj,
+     JS_FreeValue(ctx, ret);
+  done:
+     if (is_exception_pending) {
+-        JS_Throw(ctx, ex_obj);
++        /* return() may have thrown the error that nothing catches: it takes
++           the place of the one the loop was left with */
++        if (JS_IsUncatchableError(ctx->rt->current_exception))
++            JS_FreeValue(ctx, ex_obj);
++        else
++            JS_Throw(ctx, ex_obj);
+     }
+     return res;
+ }
+@@ -21732,6 +21737,8 @@ static JSValue JS_CallInternal(JSContext *caller_ctx, JSValueConst func_obj,
+                     JS_FreeValue(ctx, sp[-1]); /* drop the next method */
+                     sp--;
+                     JS_IteratorClose(ctx, sp[-1], TRUE);
++                    if (JS_IsUncatchableError(rt->current_exception))
++                        break;
+                 } else {
+                     *sp++ = rt->current_exception;
+                     rt->current_exception = JS_UNINITIALIZED;

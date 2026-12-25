@@ -1,0 +1,9 @@
+private anonymous, first page to two in place: ENOMEM
+  still holds first and second
+shared anonymous, first page to two in place: ENOMEM
+  still holds first and second
+System V segment, first page to two in place: ENOMEM
+  still holds first and second
+detach 0
+in a child: ENOMEM
+exit 0

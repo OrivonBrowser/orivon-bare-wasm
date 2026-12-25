@@ -1,0 +1,39 @@
+id >= 0 1
+shmget(key, 100000, IPC_CREAT | IPC_EXCL | 0600) == -1 && errno == EEXIST 1
+shmget(key, 1, 0) == id 1
+shmget(key, 200000, 0) == -1 && errno == EINVAL 1
+shmget(key + 9, 100, 0) == -1 && errno == ENOENT 1
+shmget(IPC_PRIVATE, 0, 0600) == -1 && errno == EINVAL 1
+p != (char *)-1 1
+p[0] == 0 && p[99999] == 0 1
+shmctl(id, IPC_STAT, &ds) 0
+ds.shm_segsz == 100000 1
+ds.shm_nattch 1
+ds.shm_cpid == getpid() 1
+ds.shm_lpid == getpid() 1
+(ds.shm_perm.mode & 0777) == 0600 1
+ds.shm_perm.uid == getuid() 1
+ds.shm_atime > 0 1
+ds.shm_dtime == 0 1
+ds.shm_nattch 2
+strcmp(p, "from the parent") == 0 1
+q != (char *)-1 && strcmp(q, "from the child") == 0 1
+shmdt(q) 0
+WEXITSTATUS(status) 3
+parent reads: from the child
+ds.shm_nattch 1
+ds.shm_lpid == child 1
+ds.shm_dtime > 0 1
+shmctl(id, IPC_RMID, NULL) 0
+shmget(key, 1, 0) == -1 && errno == ENOENT 1
+(ds.shm_perm.mode & 01000) != 0 1
+after RMID: still there
+shmdt(p) 0
+shmctl(id, IPC_STAT, &ds) == -1 && errno == EINVAL 1
+shmdt(p) == -1 && errno == EINVAL 1
+shmat(id, NULL, 0) == (void *)-1 && errno == EINVAL 1
+read(kernel_reads[0], r, 12) == 12 1
+into shared
+write(kernel_reads[1], r, 4) == 4 1
+ftok("/proc/none/here", 'a') == -1 && errno == ENOENT 1
+exit 0

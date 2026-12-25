@@ -1,0 +1,65 @@
+program>program both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+program>program deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+program>program box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+program>program box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+program>program diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+program>program hidden: cast 2 0 0 0 0 0 1 0 1 1; typeid 1 1 1 found 1 1
+program>program any: 1 1 1 0
+program>program function: 42 1 0
+program>local both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+program>local deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+program>local box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+program>local box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+program>local diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+program>local hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+program>local any: 1 1 1 0
+program>local function: 42 1 0
+local>program both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+local>program deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+local>program box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+local>program box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+local>program diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+local>program hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+local>program any: 1 1 1 0
+local>program function: 42 1 0
+local>local2 both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+local>local2 deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+local>local2 box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+local>local2 box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+local>local2 diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+local>local2 hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+local>local2 any: 1 1 1 0
+local>local2 function: 42 1 0
+program>global both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+program>global deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+program>global box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+program>global box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+program>global diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+program>global hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+program>global any: 1 1 1 0
+program>global function: 42 1 0
+global>program both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+global>program deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+global>program box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+global>program box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+global>program diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+global>program hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+global>program any: 1 1 1 0
+global>program function: 42 1 0
+global>global2 both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+global>global2 deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+global>global2 box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+global>global2 box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+global>global2 diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+global>global2 hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+global>global2 any: 1 1 1 0
+global>global2 function: 42 1 0
+local>global both: cast 2 1 0 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+local>global deep: cast 2 1 1 0 0 0 0 3 1 1; typeid 1 1 1 found 1 1
+local>global box-int: cast 0 0 0 1 0 0 0 0 0 1; typeid 1 1 1 found 1 1
+local>global box-string: cast 0 0 0 0 1 0 0 0 0 1; typeid 1 1 1 found 1 1
+local>global diamond: cast 2 0 0 0 0 1 0 0 1 1; typeid 1 1 1 found 1 1
+local>global hidden: cast 2 0 0 0 0 0 0 0 1 1; typeid 0 1 0 found 0 0
+local>global any: 1 1 1 0
+local>global function: 42 1 0
+exit 0

@@ -1,0 +1,4 @@
+fstat 0, a folder 1, links 0, same number 1
+by name: ENOENT
+in it: ENOENT
+exit 0

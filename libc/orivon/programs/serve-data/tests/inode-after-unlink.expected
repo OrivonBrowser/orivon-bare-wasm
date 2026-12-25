@@ -1,0 +1,4 @@
+lock old 0
+same file 0, name is the new one 1, links 0 1
+child lock new 0
+exit 0

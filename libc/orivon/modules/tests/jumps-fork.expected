@@ -1,0 +1,7 @@
+longjmp: 7, volatile 1
+_longjmp of 0: 1
+from a handler: yes, mask restored: 1
+savesigs 0 keeps the new mask: 3 1
+savesigs 1 puts it back: 4 1
+vfork, exec, _exit: 3
+exit 0

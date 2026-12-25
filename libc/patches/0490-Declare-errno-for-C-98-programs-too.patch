@@ -1,0 +1,18 @@
+Subject: [PATCH] Declare errno for C++98 programs too
+
+---
+diff --git a/libc-bottom-half/headers/public/__errno.h b/libc-bottom-half/headers/public/__errno.h
+index 4fd983a..22829e1 100644
+--- a/libc-bottom-half/headers/public/__errno.h
++++ b/libc-bottom-half/headers/public/__errno.h
+@@ -5,8 +5,9 @@
+ extern "C" {
+ #endif
+ 
++/* __thread is the same variable and, unlike thread_local, is there before C++11. */
+ #ifdef __cplusplus
+-extern thread_local int errno;
++extern __thread int errno;
+ #else
+ extern _Thread_local int errno;
+ #endif

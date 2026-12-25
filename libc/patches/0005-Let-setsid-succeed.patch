@@ -1,0 +1,46 @@
+From bab7f34fffbc3b2e4ca0b38cdfe16342f377501d Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 22 Dec 2026 12:24:41 +0100
+Subject: [PATCH 5/5] Let setsid succeed
+
+setsid always failed with EINVAL, so daemon() failed. The caller now becomes
+the leader of its own process group, and a leader gets EPERM.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ libc-top-half/musl/src/unistd/setsid.c | 13 +++++++++++--
+ 1 file changed, 11 insertions(+), 2 deletions(-)
+
+diff --git a/libc-top-half/musl/src/unistd/setsid.c b/libc-top-half/musl/src/unistd/setsid.c
+index 0bba631..c9c584b 100644
+--- a/libc-top-half/musl/src/unistd/setsid.c
++++ b/libc-top-half/musl/src/unistd/setsid.c
+@@ -2,6 +2,8 @@
+ #include <errno.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
++#else
++extern int __wasilibc_pgrp;
+ #endif
+ 
+ pid_t setsid(void)
+@@ -9,7 +11,14 @@ pid_t setsid(void)
+ #ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_setsid);
+ #else
+-	errno = EINVAL;
+-	return -1;
++	/* The host has no sessions and no controlling terminal, so there is nothing to leave: the caller
++	 * becomes the leader of its own group, and a leader cannot start another, as POSIX says. */
++	pid_t pid = getpid();
++	if (__wasilibc_pgrp == pid) {
++		errno = EPERM;
++		return -1;
++	}
++	__wasilibc_pgrp = pid;
++	return pid;
+ #endif
+ }
+-- 
+2.43.0
+

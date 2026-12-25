@@ -1,0 +1,14 @@
+[a\-c] -: 1, no escape 0
+[a\-c] b: 0, no escape 1
+[a\-c] c: 1, no escape 1
+[\]] ]: 1, no escape 0
+[\]] a: 0, no escape 0
+[\]a] a: 1, no escape 0
+[\\] \: 1, no escape 1
+[\!a] !: 1, no escape 1
+[!\]] ]: 0, no escape 0
+[!\]] x: 1, no escape 0
+[a-\c] b: 1, no escape 0
+[\a-c] b: 1, no escape 1
+x[\]y x]y: 0, no escape 0
+exit 0

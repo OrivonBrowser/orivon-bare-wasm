@@ -1,0 +1,4 @@
+kill: handler in the child 1, new program exit 3
+self: handler in the child 1, new program exit 3
+sent: handler 1, new program ran
+exit 0

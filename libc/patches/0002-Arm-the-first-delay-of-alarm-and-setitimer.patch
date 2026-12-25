@@ -1,0 +1,171 @@
+From d5154df65c9fe90020811b0b6f5a83e5a366215e Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 22 Dec 2026 12:24:40 +0100
+Subject: [PATCH 2/5] Arm the first delay of alarm and setitimer
+
+setitimer passed only it_interval to the host, so alarm and a one-shot timer
+cancelled the timer instead of arming it. it_value is now armed, an interval
+that differs from it takes over at the first signal, and the old value and
+getitimer(ITIMER_REAL) answer what is left.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ libc-top-half/musl/src/signal/getitimer.c |  6 ++
+ libc-top-half/musl/src/signal/setitimer.c | 84 ++++++++++++++++++++++-
+ libc-top-half/musl/src/signal/sigaction.c |  6 ++
+ 3 files changed, 94 insertions(+), 2 deletions(-)
+
+diff --git a/libc-top-half/musl/src/signal/getitimer.c b/libc-top-half/musl/src/signal/getitimer.c
+index a55d4d0..bba4fb5 100644
+--- a/libc-top-half/musl/src/signal/getitimer.c
++++ b/libc-top-half/musl/src/signal/getitimer.c
+@@ -2,6 +2,8 @@
+ #include <errno.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
++#else
++void __itimer_real_value(struct itimerval *);
+ #endif
+ 
+ int getitimer(int which, struct itimerval *old)
+@@ -20,6 +22,10 @@ int getitimer(int which, struct itimerval *old)
+ 	}
+ 	return syscall(SYS_getitimer, which, old);
+ #else
++	if (which == ITIMER_REAL) {
++		__itimer_real_value(old);
++		return 0;
++	}
+ 	return EINVAL;
+ #endif
+ }
+diff --git a/libc-top-half/musl/src/signal/setitimer.c b/libc-top-half/musl/src/signal/setitimer.c
+index c126453..f7d5da2 100644
+--- a/libc-top-half/musl/src/signal/setitimer.c
++++ b/libc-top-half/musl/src/signal/setitimer.c
+@@ -4,6 +4,71 @@
+ #include "syscall.h"
+ #else
+ #include <wasi/api.h>
++#include <signal.h>
++#include <stdint.h>
++#include <time.h>
++#include <unistd.h>
++
++#define NSEC_PER_SEC 1000000000LL
++/* How early the host's clock may end a delay, measured with this one's. */
++#define CLOCK_SLACK 10000000LL
++
++extern void (*__itimer_alarm)(void);
++
++/* The host keeps one delay a signal, which may repeat, and tells nothing about it. ITIMER_REAL as the program
++ * asked for it is kept here: for the old value, and for a first delay that differs from the interval. */
++static struct {
++	pid_t pid; /* a forked child inherits this memory and not the timer */
++	int64_t due, interval;
++	int repeat_next; /* armed once, to repeat from the first signal on */
++} real;
++
++static int64_t monotonic_ns(void)
++{
++	struct timespec ts;
++	clock_gettime(CLOCK_MONOTONIC, &ts);
++	return ts.tv_sec * NSEC_PER_SEC + ts.tv_nsec;
++}
++
++static int64_t timeval_ns(const struct timeval *tv)
++{
++	return tv->tv_sec * NSEC_PER_SEC + tv->tv_usec * 1000LL;
++}
++
++static struct timeval ns_timeval(int64_t ns)
++{
++	/* Rounded up, so that a running timer never reads as stopped. */
++	int64_t us = (ns + 999) / 1000;
++	return (struct timeval){ .tv_sec = us / 1000000, .tv_usec = us % 1000000 };
++}
++
++static void on_alarm(void)
++{
++	int64_t now;
++	if (!real.repeat_next || real.pid != getpid())
++		return;
++	now = monotonic_ns();
++	/* A SIGALRM sent by someone else leaves the first delay running. */
++	if (now < real.due - CLOCK_SLACK)
++		return;
++	real.repeat_next = 0;
++	real.due = now + real.interval;
++	/* A handler has no one to tell of a failure. */
++	(void)__wasi_proc_raise_interval((__wasi_signal_t)__WASI_SIGNAL_ALRM, real.interval, __WASI_BOOL_TRUE);
++}
++
++void __itimer_real_value(struct itimerval *out)
++{
++	int64_t left = 0, interval = 0;
++	if (real.pid == getpid() && real.due) {
++		interval = real.interval;
++		left = real.due - monotonic_ns();
++		if (left <= 0)
++			left = interval ? interval - (-left % interval) : 0;
++	}
++	out->it_value = ns_timeval(left);
++	out->it_interval = ns_timeval(left ? interval : 0);
++}
+ #endif
+ 
+ #define IS32BIT(x) !((x)+0x80000000ULL>>32)
+@@ -29,9 +94,24 @@ int setitimer(int which, const struct itimerval *restrict new, struct itimerval
+ 	}
+ 	return syscall(SYS_setitimer, which, new, old);
+ #else
+-	__wasi_timestamp_t ts = (new->it_interval.tv_sec * (time_t)1000000000) + (new->it_interval.tv_usec * 1000);
++	int64_t interval = timeval_ns(&new->it_interval);
++	int64_t delay = interval;
++	int repeat = 1;
++
++	if (which == ITIMER_REAL) {
++		/* Read before `old`, which may be the same object, is written. */
++		delay = timeval_ns(&new->it_value);
++		repeat = delay != 0 && delay == interval;
++		if (old)
++			__itimer_real_value(old);
++		real.pid = getpid();
++		real.due = delay ? monotonic_ns() + delay : 0;
++		real.interval = delay ? interval : 0;
++		real.repeat_next = delay != 0 && interval != 0 && !repeat;
++		__itimer_alarm = on_alarm;
++	}
+ 
+-	int ret = __wasi_proc_raise_interval((__wasi_signal_t)__WASI_SIGNAL_ALRM, ts, __WASI_BOOL_TRUE);
++	int ret = __wasi_proc_raise_interval((__wasi_signal_t)__WASI_SIGNAL_ALRM, delay, repeat);
+ 	if (ret != 0) {
+ 		errno = ret;
+ 		return -1;
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 55a8c95..a0fec40 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -18,6 +18,8 @@ static volatile struct k_sigaction __eintr_handler_callbacks[_NSIG];
+ volatile int __eintr_handler_lock[1];
+ /* How many times a handler of the program's has run on this thread: what sigsuspend waits on. */
+ __thread volatile int __sig_caught;
++/* Set by setitimer, to hear of each SIGALRM as it arrives, blocked or not. */
++void (*__itimer_alarm)(void);
+ #endif
+ 
+ void __get_handler_set(sigset_t *set)
+@@ -290,6 +292,10 @@ void __wasm_signal(int sig) {
+ 		return;
+ 	}
+ 
++	if (sig == SIGALRM && __itimer_alarm) {
++		__itimer_alarm();
++	}
++
+ 	pthread_t self = __pthread_self();
+ 	if (__sigset_test(&self->sigmask, sig)) {
+ 		/* Blocked: hold it until something unblocks it. Standard signals do
+-- 
+2.43.0
+

@@ -1,0 +1,30 @@
+shell there: 1
+one two
+[exit 0]
+[exit 3]
+hello there
+[exit 0]
+[exit 127]
+[signal 15]
+6
+[exit 0]
+A
+B
+[exit 0]
+f
+gone
+[exit 0]
+from a here-document
+[exit 0]
+c /a/b
+[exit 0]
+out
+[exit 0]
+[exit 7]
+yes
+[exit 0]
+held
+[exit 0]
+handler back: 1
+SIGCHLD blocked after: 0
+exit 0

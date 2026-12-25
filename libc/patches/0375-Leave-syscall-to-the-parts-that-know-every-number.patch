@@ -1,0 +1,469 @@
+Subject: [PATCH] Leave syscall to the parts that know every number
+
+The one in libc-top-half/sources knew the numbers the library names and no others; orivon/jobs/top defines it now.
+
+---
+diff --git a/libc-top-half/sources/linux_syscall.c b/libc-top-half/sources/linux_syscall.c
+deleted file mode 100644
+index e627904..0000000
+--- a/libc-top-half/sources/linux_syscall.c
++++ /dev/null
+@@ -1,458 +0,0 @@
+-#define _GNU_SOURCE
+-#include <errno.h>
+-#include <fcntl.h>
+-#include <linux/futex.h>
+-#include <pthread.h>
+-#include <sched.h>
+-#include <signal.h>
+-#include <stdarg.h>
+-#include <stdio.h>
+-#include <string.h>
+-#include <stdlib.h>
+-#include <sys/file.h>
+-#include <sys/ioctl.h>
+-#include <sys/random.h>
+-#include <sys/socket.h>
+-#include <sys/stat.h>
+-#include <sys/statfs.h>
+-#include <sys/syscall.h>
+-#include <sys/time.h>
+-#include <sys/uio.h>
+-#include <sys/utsname.h>
+-#include <sys/wait.h>
+-#include <sys/xattr.h>
+-#include <time.h>
+-#include <unistd.h>
+-#include <wasi/api.h>
+-
+-long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+-
+-// A number the library has a function for calls it, which holds what the host is given; any other number goes to the
+-// host with its arguments as they are.
+-#define NEXT(type) va_arg(ap, type)
+-
+-// Waiting goes through the library's own wait, so that a signal is taken; a wake counts who it woke. A bitset is not
+-// kept: a waker wakes whoever waits, which a futex allows.
+-static long futex(va_list ap) {
+-  int *address = NEXT(int *);
+-  int operation = NEXT(int) , command = operation & FUTEX_CMD_MASK;
+-  int value = NEXT(int);
+-  switch (command) {
+-    case FUTEX_WAIT:
+-    case FUTEX_WAIT_BITSET: {
+-      const struct timespec *until = NEXT(const struct timespec *);
+-      if ((uintptr_t)address & 3) { errno = EINVAL; return -1; }
+-      if (__atomic_load_n(address, __ATOMIC_SEQ_CST) != value) { errno = EAGAIN; return -1; }
+-      __wasi_option_timestamp_t timeout = { .tag = __WASI_OPTION_NONE };
+-      if (until) {
+-        long long left = until->tv_sec * 1000000000ll + until->tv_nsec;
+-        if (until->tv_nsec < 0 || until->tv_nsec >= 1000000000 || until->tv_sec < 0) { errno = EINVAL; return -1; }
+-        if (command == FUTEX_WAIT_BITSET) {
+-          struct timespec now;
+-          clock_gettime(operation & FUTEX_CLOCK_REALTIME ? CLOCK_REALTIME : CLOCK_MONOTONIC, &now);
+-          left -= now.tv_sec * 1000000000ll + now.tv_nsec;
+-        }
+-        if (left <= 0) { errno = ETIMEDOUT; return -1; }
+-        timeout.tag = __WASI_OPTION_SOME;
+-        timeout.u.some = left;
+-      }
+-      __wasi_bool_t woken = __WASI_BOOL_FALSE;
+-      if (__wasi_futex_wait((uint32_t *)address, value, &timeout, &woken)) { errno = EINVAL; return -1; }
+-      if (woken == __WASI_BOOL_FALSE) { errno = ETIMEDOUT; return -1; }
+-      return 0;
+-    }
+-    case FUTEX_WAKE:
+-    case FUTEX_WAKE_BITSET:
+-      if ((uintptr_t)address & 3) { errno = EINVAL; return -1; }
+-      return __builtin_wasm_memory_atomic_notify(address, value);
+-    case FUTEX_REQUEUE:
+-    case FUTEX_CMP_REQUEUE: {
+-      int moved = NEXT(int);
+-      NEXT(int *);
+-      if (command == FUTEX_CMP_REQUEUE && __atomic_load_n(address, __ATOMIC_SEQ_CST) != NEXT(int)) {
+-        errno = EAGAIN;
+-        return -1;
+-      }
+-      // Nobody can be moved to another address: those who would be are woken, and wait again where they should.
+-      int woken = __builtin_wasm_memory_atomic_notify(address, value);
+-      int rest = __builtin_wasm_memory_atomic_notify(address, moved);
+-      return command == FUTEX_CMP_REQUEUE ? woken + rest : woken;
+-    }
+-  }
+-  errno = ENOSYS;
+-  return -1;
+-}
+-
+-static long host(long number, va_list ap) {
+-  long a[6];
+-  for (int i = 0; i < 6; i++) a[i] = NEXT(long);
+-  long result = __orivon_raw(number, a[0], a[1], a[2], a[3], a[4], a[5]);
+-  if (result < 0 && result > -4096) {
+-    errno = -result;
+-    return -1;
+-  }
+-  return result;
+-}
+-
+-static long dispatch(long number, va_list ap) {
+-  switch (number) {
+-    case SYS_futex: return futex(ap);
+-    case SYS_getpid: return getpid();
+-    case SYS_gettid: return gettid();
+-    case SYS_getppid: return getppid();
+-    case SYS_getuid: return getuid();
+-    case SYS_geteuid: return geteuid();
+-    case SYS_getgid: return getgid();
+-    case SYS_getegid: return getegid();
+-    case SYS_getrandom: {
+-      void *buffer = NEXT(void *);
+-      size_t length = NEXT(size_t);
+-      return getrandom(buffer, length, NEXT(unsigned));
+-    }
+-    case SYS_kill: {
+-      pid_t pid = NEXT(pid_t);
+-      return kill(pid, NEXT(int));
+-    }
+-    case SYS_tkill: {
+-      int tid = NEXT(int), signal = NEXT(int);
+-      int error = tid == gettid() ? pthread_kill(pthread_self(), signal) : ESRCH;
+-      if (error) errno = error;
+-      return error ? -1 : 0;
+-    }
+-    case SYS_tgkill: {
+-      int group = NEXT(int), tid = NEXT(int), signal = NEXT(int);
+-      if (group != getpid()) return kill(group, signal);
+-      int error = tid == gettid() ? raise(signal) : kill(group, signal);
+-      return error ? -1 : 0;
+-    }
+-    case SYS_exit: pthread_exit((void *)(long)NEXT(int));
+-    case SYS_exit_group: _exit(NEXT(int));
+-    case SYS_openat: {
+-      int dirfd = NEXT(int);
+-      const char *path = NEXT(const char *);
+-      int flags = NEXT(int);
+-      return openat(dirfd, path, flags, NEXT(mode_t));
+-    }
+-    case SYS_close: return close(NEXT(int));
+-    case SYS_read: {
+-      int fd = NEXT(int);
+-      void *buffer = NEXT(void *);
+-      return read(fd, buffer, NEXT(size_t));
+-    }
+-    case SYS_write: {
+-      int fd = NEXT(int);
+-      const void *buffer = NEXT(const void *);
+-      return write(fd, buffer, NEXT(size_t));
+-    }
+-    case SYS_readv: {
+-      int fd = NEXT(int);
+-      const struct iovec *parts = NEXT(const struct iovec *);
+-      return readv(fd, parts, NEXT(int));
+-    }
+-    case SYS_writev: {
+-      int fd = NEXT(int);
+-      const struct iovec *parts = NEXT(const struct iovec *);
+-      return writev(fd, parts, NEXT(int));
+-    }
+-    case SYS_pread64: {
+-      int fd = NEXT(int);
+-      void *buffer = NEXT(void *);
+-      size_t length = NEXT(size_t);
+-      return pread(fd, buffer, length, NEXT(off_t));
+-    }
+-    case SYS_pwrite64: {
+-      int fd = NEXT(int);
+-      const void *buffer = NEXT(const void *);
+-      size_t length = NEXT(size_t);
+-      return pwrite(fd, buffer, length, NEXT(off_t));
+-    }
+-    case SYS_lseek: {
+-      int fd = NEXT(int);
+-      off_t offset = NEXT(off_t);
+-      return lseek(fd, offset, NEXT(int));
+-    }
+-    case SYS_ftruncate: {
+-      int fd = NEXT(int);
+-      return ftruncate(fd, NEXT(off_t));
+-    }
+-    case SYS_truncate: {
+-      const char *path = NEXT(const char *);
+-      return truncate(path, NEXT(off_t));
+-    }
+-    case SYS_fsync: return fsync(NEXT(int));
+-    case SYS_fdatasync: return fdatasync(NEXT(int));
+-    case SYS_dup: return dup(NEXT(int));
+-    case SYS_dup3: {
+-      int from = NEXT(int), to = NEXT(int);
+-      return dup3(from, to, NEXT(int));
+-    }
+-    case SYS_mkdirat: {
+-      int dirfd = NEXT(int);
+-      const char *path = NEXT(const char *);
+-      return mkdirat(dirfd, path, NEXT(mode_t));
+-    }
+-    case SYS_unlinkat: {
+-      int dirfd = NEXT(int);
+-      const char *path = NEXT(const char *);
+-      return unlinkat(dirfd, path, NEXT(int));
+-    }
+-    case SYS_faccessat:
+-    case SYS_faccessat2: {
+-      int dirfd = NEXT(int);
+-      const char *path = NEXT(const char *);
+-      int mode = NEXT(int);
+-      return faccessat(dirfd, path, mode, number == SYS_faccessat2 ? NEXT(int) : 0);
+-    }
+-    case SYS_readlinkat: {
+-      int dirfd = NEXT(int);
+-      const char *path = NEXT(const char *);
+-      char *buffer = NEXT(char *);
+-      return readlinkat(dirfd, path, buffer, NEXT(size_t));
+-    }
+-    case SYS_symlinkat: {
+-      const char *target = NEXT(const char *);
+-      int dirfd = NEXT(int);
+-      return symlinkat(target, dirfd, NEXT(const char *));
+-    }
+-    case SYS_linkat: {
+-      int from = NEXT(int);
+-      const char *old = NEXT(const char *);
+-      int to = NEXT(int);
+-      const char *new = NEXT(const char *);
+-      return linkat(from, old, to, new, NEXT(int));
+-    }
+-    case SYS_chdir: return chdir(NEXT(const char *));
+-    case SYS_getcwd: {
+-      char *buffer = NEXT(char *);
+-      size_t size = NEXT(size_t);
+-      return getcwd(buffer, size) ? (long)strlen(buffer) + 1 : -1;
+-    }
+-    case SYS_pipe2: {
+-      int *ends = NEXT(int *);
+-      return pipe2(ends, NEXT(int));
+-    }
+-    case SYS_nanosleep: {
+-      const struct timespec *wanted = NEXT(const struct timespec *);
+-      return nanosleep(wanted, NEXT(struct timespec *));
+-    }
+-    case SYS_clock_gettime: {
+-      clockid_t clock = (clockid_t)NEXT(long);
+-      return clock_gettime(clock, NEXT(struct timespec *));
+-    }
+-    case SYS_sched_yield: return sched_yield();
+-    case SYS_uname: return uname(NEXT(struct utsname *));
+-    case SYS_socket: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      int c = NEXT(int);
+-      return socket(a, b, c);
+-    }
+-    case SYS_socketpair: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      int c = NEXT(int);
+-      int *d = NEXT(int *);
+-      return socketpair(a, b, c, d);
+-    }
+-    case SYS_bind: {
+-      int a = NEXT(int);
+-      const struct sockaddr *b = NEXT(const struct sockaddr *);
+-      socklen_t c = NEXT(socklen_t);
+-      return bind(a, b, c);
+-    }
+-    case SYS_listen: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      return listen(a, b);
+-    }
+-    case SYS_accept: {
+-      int a = NEXT(int);
+-      struct sockaddr *b = NEXT(struct sockaddr *);
+-      socklen_t *c = NEXT(socklen_t *);
+-      return accept(a, b, c);
+-    }
+-    case SYS_accept4: {
+-      int a = NEXT(int);
+-      struct sockaddr *b = NEXT(struct sockaddr *);
+-      socklen_t *c = NEXT(socklen_t *);
+-      int d = NEXT(int);
+-      return accept4(a, b, c, d);
+-    }
+-    case SYS_connect: {
+-      int a = NEXT(int);
+-      const struct sockaddr *b = NEXT(const struct sockaddr *);
+-      socklen_t c = NEXT(socklen_t);
+-      return connect(a, b, c);
+-    }
+-    case SYS_getsockname: {
+-      int a = NEXT(int);
+-      struct sockaddr *b = NEXT(struct sockaddr *);
+-      socklen_t *c = NEXT(socklen_t *);
+-      return getsockname(a, b, c);
+-    }
+-    case SYS_getpeername: {
+-      int a = NEXT(int);
+-      struct sockaddr *b = NEXT(struct sockaddr *);
+-      socklen_t *c = NEXT(socklen_t *);
+-      return getpeername(a, b, c);
+-    }
+-    case SYS_sendto: {
+-      int a = NEXT(int);
+-      const void *b = NEXT(const void *);
+-      size_t c = NEXT(size_t);
+-      int d = NEXT(int);
+-      const struct sockaddr *e = NEXT(const struct sockaddr *);
+-      socklen_t f = NEXT(socklen_t);
+-      return sendto(a, b, c, d, e, f);
+-    }
+-    case SYS_recvfrom: {
+-      int a = NEXT(int);
+-      void *b = NEXT(void *);
+-      size_t c = NEXT(size_t);
+-      int d = NEXT(int);
+-      struct sockaddr *e = NEXT(struct sockaddr *);
+-      socklen_t *f = NEXT(socklen_t *);
+-      return recvfrom(a, b, c, d, e, f);
+-    }
+-    case SYS_setsockopt: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      int c = NEXT(int);
+-      const void *d = NEXT(const void *);
+-      socklen_t e = NEXT(socklen_t);
+-      return setsockopt(a, b, c, d, e);
+-    }
+-    case SYS_getsockopt: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      int c = NEXT(int);
+-      void *d = NEXT(void *);
+-      socklen_t *e = NEXT(socklen_t *);
+-      return getsockopt(a, b, c, d, e);
+-    }
+-    case SYS_shutdown: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      return shutdown(a, b);
+-    }
+-    case SYS_sendmsg: {
+-      int a = NEXT(int);
+-      const struct msghdr *b = NEXT(const struct msghdr *);
+-      int c = NEXT(int);
+-      return sendmsg(a, b, c);
+-    }
+-    case SYS_recvmsg: {
+-      int a = NEXT(int);
+-      struct msghdr *b = NEXT(struct msghdr *);
+-      int c = NEXT(int);
+-      return recvmsg(a, b, c);
+-    }
+-    case SYS_sendmmsg: {
+-      int a = NEXT(int);
+-      struct mmsghdr *b = NEXT(struct mmsghdr *);
+-      unsigned c = NEXT(unsigned);
+-      unsigned d = NEXT(unsigned);
+-      return sendmmsg(a, b, c, d);
+-    }
+-    case SYS_recvmmsg: {
+-      int a = NEXT(int);
+-      struct mmsghdr *b = NEXT(struct mmsghdr *);
+-      unsigned c = NEXT(unsigned);
+-      unsigned d = NEXT(unsigned);
+-      struct timespec *e = NEXT(struct timespec *);
+-      return recvmmsg(a, b, c, d, e);
+-    }
+-    case SYS_ioctl: {
+-      int a = NEXT(int);
+-      int b = NEXT(int);
+-      void *c = NEXT(void *);
+-      return ioctl(a, b, c);
+-    }
+-    case SYS_fcntl: {
+-      int fd = NEXT(int), command = NEXT(int);
+-      return fcntl(fd, command, NEXT(void *));
+-    }
+-    case SYS_flock: {
+-      int fd = NEXT(int);
+-      return flock(fd, NEXT(int));
+-    }
+-    case SYS_statfs: {
+-      const char *path = NEXT(const char *);
+-      return statfs(path, NEXT(struct statfs *));
+-    }
+-    case SYS_fstatfs: {
+-      int fd = NEXT(int);
+-      return fstatfs(fd, NEXT(struct statfs *));
+-    }
+-    case SYS_fallocate: {
+-      int fd = NEXT(int), mode = NEXT(int);
+-      off_t offset = NEXT(off_t);
+-      return fallocate(fd, mode, offset, NEXT(off_t));
+-    }
+-    case SYS_renameat2: {
+-      int olddirfd = NEXT(int);
+-      const char *oldpath = NEXT(const char *);
+-      int newdirfd = NEXT(int);
+-      const char *newpath = NEXT(const char *);
+-      return renameat2(olddirfd, oldpath, newdirfd, newpath, NEXT(unsigned));
+-    }
+-    case SYS_setxattr:
+-    case SYS_lsetxattr: {
+-      const char *path = NEXT(const char *), *name = NEXT(const char *);
+-      const void *value = NEXT(const void *);
+-      size_t size = NEXT(size_t);
+-      int flags = NEXT(int);
+-      return number == SYS_setxattr ? setxattr(path, name, value, size, flags) : lsetxattr(path, name, value, size, flags);
+-    }
+-    case SYS_fsetxattr: {
+-      int fd = NEXT(int);
+-      const char *name = NEXT(const char *);
+-      const void *value = NEXT(const void *);
+-      size_t size = NEXT(size_t);
+-      return fsetxattr(fd, name, value, size, NEXT(int));
+-    }
+-    case SYS_getxattr:
+-    case SYS_lgetxattr: {
+-      const char *path = NEXT(const char *), *name = NEXT(const char *);
+-      void *value = NEXT(void *);
+-      size_t size = NEXT(size_t);
+-      return number == SYS_getxattr ? getxattr(path, name, value, size) : lgetxattr(path, name, value, size);
+-    }
+-    case SYS_fgetxattr: {
+-      int fd = NEXT(int);
+-      const char *name = NEXT(const char *);
+-      void *value = NEXT(void *);
+-      return fgetxattr(fd, name, value, NEXT(size_t));
+-    }
+-    case SYS_listxattr:
+-    case SYS_llistxattr: {
+-      const char *path = NEXT(const char *);
+-      char *list = NEXT(char *);
+-      size_t size = NEXT(size_t);
+-      return number == SYS_listxattr ? listxattr(path, list, size) : llistxattr(path, list, size);
+-    }
+-    case SYS_flistxattr: {
+-      int fd = NEXT(int);
+-      char *list = NEXT(char *);
+-      return flistxattr(fd, list, NEXT(size_t));
+-    }
+-    case SYS_removexattr:
+-    case SYS_lremovexattr: {
+-      const char *path = NEXT(const char *), *name = NEXT(const char *);
+-      return number == SYS_removexattr ? removexattr(path, name) : lremovexattr(path, name);
+-    }
+-    case SYS_fremovexattr: {
+-      int fd = NEXT(int);
+-      return fremovexattr(fd, NEXT(const char *));
+-    }
+-  }
+-  return host(number, ap);
+-}
+-
+-long syscall(long number, ...) {
+-  va_list ap;
+-  va_start(ap, number);
+-  long result = dispatch(number, ap);
+-  va_end(ap);
+-  return result;
+-}

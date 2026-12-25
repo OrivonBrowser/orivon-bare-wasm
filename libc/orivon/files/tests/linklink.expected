@@ -1,0 +1,25 @@
+== /tmp/linklink
+link 0
+s: link 1 names 2 f
+h: link 1 names 2 f
+f: link 0 names 1 
+one node 1
+follow 0
+t: link 0 names 2 
+f: link 0 names 2 
+dangling 0
+e: link 1 names 2 nowhere
+h: link 1 names 1 f
+== /dev/shm/linklink
+link 0
+s: link 1 names 2 f
+h: link 1 names 2 f
+f: link 0 names 1 
+one node 1
+follow 0
+t: link 0 names 2 
+f: link 0 names 2 
+dangling 0
+e: link 1 names 2 nowhere
+h: link 1 names 1 f
+exit 0

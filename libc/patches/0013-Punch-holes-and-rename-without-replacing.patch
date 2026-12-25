@@ -1,0 +1,102 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 13/18] Punch holes and rename without replacing
+
+fallocate and renameat2. Without a mode or a flag they are WASIX's own calls;
+with one they go to orivon_32v1.syscall.
+---
+ .../headers/public/__header_fcntl.h             |  3 +++
+ libc-bottom-half/sources/fallocate.c            | 17 +++++++++++++++++
+ libc-bottom-half/sources/renameat2.c            | 12 ++++++++++++
+ libc-top-half/musl/include/fcntl.h              |  2 +-
+ libc-top-half/musl/include/stdio.h              |  5 +++++
+ 5 files changed, 38 insertions(+), 1 deletion(-)
+ create mode 100644 libc-bottom-half/sources/fallocate.c
+ create mode 100644 libc-bottom-half/sources/renameat2.c
+
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index fea921c..270e7a0 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -60,6 +60,9 @@
+ #define F_WRLCK (1)
+ #define F_UNLCK (2)
+ 
++#define FALLOC_FL_KEEP_SIZE 1
++#define FALLOC_FL_PUNCH_HOLE 2
++
+ #define FD_CLOEXEC (1)
+ 
+ #define AT_EACCESS          (0x0)
+diff --git a/libc-bottom-half/sources/fallocate.c b/libc-bottom-half/sources/fallocate.c
+new file mode 100644
+index 0000000..dff67df
+--- /dev/null
++++ b/libc-bottom-half/sources/fallocate.c
+@@ -0,0 +1,17 @@
++#define _GNU_SOURCE
++#include <errno.h>
++#include <fcntl.h>
++#include <orivon_syscall.h>
++
++int fallocate(int fd, int mode, off_t offset, off_t length) {
++  // Plain allocation is WASIX's own; a mode needs the host.
++  if (mode == 0) {
++    int error = posix_fallocate(fd, offset, length);
++    if (error != 0) {
++      errno = error;
++      return -1;
++    }
++    return 0;
++  }
++  return __orivon_call(47, fd, mode, offset, length, 0, 0);
++}
+diff --git a/libc-bottom-half/sources/renameat2.c b/libc-bottom-half/sources/renameat2.c
+new file mode 100644
+index 0000000..6e53adb
+--- /dev/null
++++ b/libc-bottom-half/sources/renameat2.c
+@@ -0,0 +1,12 @@
++#define _GNU_SOURCE
++#include <fcntl.h>
++#include <orivon_syscall.h>
++
++// Declared here: the stdio.h a source of this folder gets is a cut-down private one.
++int renameat(int, const char *, int, const char *);
++
++int renameat2(int olddirfd, const char *oldpath, int newdirfd, const char *newpath, unsigned flags) {
++  if (flags == 0)
++    return renameat(olddirfd, oldpath, newdirfd, newpath);
++  return __orivon_call(276, olddirfd, ORIVON_ADDRESS(oldpath), newdirfd, ORIVON_ADDRESS(newpath), flags, 0);
++}
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index 15bef28..b29843b 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -201,8 +201,8 @@ struct f_owner_ex {
+ #define SPLICE_F_MORE 4
+ #define SPLICE_F_GIFT 8
+ #endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no fallocate */
+ int fallocate(int, int, off_t, off_t);
++#ifdef __wasilibc_unmodified_upstream /* WASI has no fallocate */
+ #define fallocate64 fallocate
+ #endif
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no name_to_handle_at */
+diff --git a/libc-top-half/musl/include/stdio.h b/libc-top-half/musl/include/stdio.h
+index afdcdc0..f991063 100644
+--- a/libc-top-half/musl/include/stdio.h
++++ b/libc-top-half/musl/include/stdio.h
+@@ -176,6 +176,11 @@ int putchar_unlocked(int);
+ ssize_t getdelim(char **__restrict, size_t *__restrict, int, FILE *__restrict);
+ ssize_t getline(char **__restrict, size_t *__restrict, FILE *__restrict);
+ int renameat(int, const char *, int, const char *);
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define RENAME_NOREPLACE 1
++#define RENAME_EXCHANGE 2
++int renameat2(int, const char *, int, const char *, unsigned);
++#endif
+ char *ctermid(char *);
+ #define L_ctermid 20
+ #endif

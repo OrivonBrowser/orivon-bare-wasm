@@ -1,0 +1,81 @@
+From 776f93776031b1178607bb52129981afb5530fb0 Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 22 Dec 2026 12:24:40 +0100
+Subject: [PATCH 1/5] Make sigsuspend wait for a signal handler
+
+sigsuspend returned EINVAL at once without a call to the host, so no signal
+could ever arrive and a loop around it span for ever (dash's wait). It now
+waits on a count of the handlers run on the thread, through a futex wait the
+host ends for a signal, and returns -1 with EINTR as POSIX says.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ libc-top-half/musl/src/signal/sigaction.c  |  8 ++++++++
+ libc-top-half/musl/src/signal/sigsuspend.c | 18 +++++++++++++++++-
+ 2 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 5adc742..55a8c95 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -16,6 +16,8 @@ static unsigned long handler_set[_NSIG/(8*sizeof(long))];
+ static volatile int __eintr_callback_registered = 0;
+ static volatile struct k_sigaction __eintr_handler_callbacks[_NSIG];
+ volatile int __eintr_handler_lock[1];
++/* How many times a handler of the program's has run on this thread: what sigsuspend waits on. */
++__thread volatile int __sig_caught;
+ #endif
+ 
+ void __get_handler_set(sigset_t *set)
+@@ -199,6 +201,12 @@ static void dispatch_signal(int sig) {
+ 	sigset_t saved = self->sigmask;
+ 
+ 	if (ksa.handler != 0) {
++		if (ksa.handler != SIG_IGN) {
++			/* Before the handler, which may not return. The wake ends a wait the host leaves
++			 * standing while it runs this. */
++			__sig_caught++;
++			__wake(&__sig_caught, 1, 1);
++		}
+ 		__sigset_or(&self->sigmask, ksa.mask);
+ 		if (!(ksa.flags & SA_NODEFER)) {
+ 			__sigset_add(&self->sigmask, sig);
+diff --git a/libc-top-half/musl/src/signal/sigsuspend.c b/libc-top-half/musl/src/signal/sigsuspend.c
+index fd81cd7..3223aaa 100644
+--- a/libc-top-half/musl/src/signal/sigsuspend.c
++++ b/libc-top-half/musl/src/signal/sigsuspend.c
+@@ -2,6 +2,10 @@
+ #include <errno.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
++#else
++#include "pthread_impl.h"
++
++extern __thread volatile int __sig_caught;
+ #endif
+ 
+ int sigsuspend(const sigset_t *mask)
+@@ -9,6 +13,18 @@ int sigsuspend(const sigset_t *mask)
+ #ifdef __wasilibc_unmodified_upstream
+ 	return syscall_cp(SYS_rt_sigsuspend, mask, _NSIG/8);
+ #else
+-	return EINVAL;
++	/* Signals arrive only during calls to the host, and the host ends a futex wait for one. So wait on the
++	 * count of handlers run: a handler that runs before the wait starts changes it, and none is missed. */
++	sigset_t old;
++	int caught = __sig_caught;
++	int ret = pthread_sigmask(SIG_SETMASK, mask, &old);
++	if (ret) {
++		errno = ret;
++		return -1;
++	}
++	__wait(&__sig_caught, 0, caught, 1);
++	pthread_sigmask(SIG_SETMASK, &old, 0);
++	errno = EINTR;
++	return -1;
+ #endif
+ }
+\ No newline at end of file
+-- 
+2.43.0
+

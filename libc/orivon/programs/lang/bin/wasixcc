@@ -1,0 +1,13 @@
+#!/bin/bash
+# wasixcc and wasix++ as a Linux compiler takes their arguments: -fPIC, which builds and libtool add to static objects, is
+# accepted and left out of a build that is not position independent, where wasixcc would refuse it.
+name=$(basename "$0")
+# Perl's Configure puts `.` in front of PATH, so this folder is taken out wherever it stands.
+here=$(cd "$(dirname "$0")" && pwd)
+real=$(PATH=$(printf %s "$PATH" | tr : '\n' | grep -vxF "$here" | paste -sd:) command -v "$name")
+if [ "${WASIXCC_PIC:-}" = no ]; then
+  args=()
+  for a; do case $a in -fPIC|-fpic|-fPIE|-fpie) ;; *) args+=("$a") ;; esac; done
+  exec "$real" "${args[@]}"
+fi
+exec "$real" "$@"

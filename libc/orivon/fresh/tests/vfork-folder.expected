@@ -1,0 +1,4 @@
+after a child that looks: file found, file below found
+after a child that moves: file found, file below found
+after a child that execs: file found, file below found
+exit 0

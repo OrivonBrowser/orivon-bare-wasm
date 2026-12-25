@@ -1,0 +1,28 @@
+fchdir ok
+now /sub
+relative ok
+back ok
+relative ok
+fchdir a file ENOTDIR
+fchdir closed EBADF
+readdir_r saw 4
+posix_getdents 4 entries 3 folders end 0
+again ok
+small buffer EINVAL
+ftw 0 entries 4
+tempnam 1 ENOENT
+tmpnam 1
+eaccess ok ENOENT
+pwritev2 11
+pwritev2 at 6
+pwritev2 append 5
+preadv2 16 hello worldworld
+preadv2 flag EOPNOTSUPP
+position 11
+fsync all syncfs ok
+sync_file_range ok
+sync_file_range bad EINVAL
+readahead ok
+fadvise 0 1
+done ok
+exit 0

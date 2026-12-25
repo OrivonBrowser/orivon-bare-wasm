@@ -1,0 +1,8 @@
+no handler: signal 11
+handler: signal 11, alternate stack 1
+handler: exit 7
+in a thread: signal 11
+round 1: back by 1, data intact 1
+round 2: back by 1, data intact 1
+round 3: back by 1, data intact 1
+exit 0

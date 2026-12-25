@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:20:46 +0100
+Subject: [PATCH 21/24] Refuse to become another user
+
+setuid, seteuid, setgid and setegid answered 0 for any id and changed nothing.
+setgroups answers EPERM, as for an ordinary user.
+---
+ libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c | 5 +++++
+ libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c | 5 +++++
+ libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c  | 5 +++++
+ libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c  | 5 +++++
+ libc-top-half/musl/src/linux/setgroups.c             | 2 +-
+ 5 files changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c
+index 85de677..17b6a2f 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/setegid.c
+@@ -4,5 +4,10 @@
+ #include <unistd.h>
+ 
+ int setegid(gid_t gid) {
++    // A program is one ordinary user: only its own id can be taken.
++    if (gid != getegid()) {
++        errno = EPERM;
++        return -1;
++    }
+     return 0;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c
+index fdc6824..6e53a60 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/seteuid.c
+@@ -4,5 +4,10 @@
+ #include <unistd.h>
+ 
+ int seteuid(uid_t uid) {
++    // A program is one ordinary user: only its own id can be taken.
++    if (uid != geteuid()) {
++        errno = EPERM;
++        return -1;
++    }
+     return 0;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c
+index ed2a2ff..1a618f3 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/setgid.c
+@@ -4,5 +4,10 @@
+ #include <unistd.h>
+ 
+ int setgid(gid_t gid) {
++    // A program is one ordinary user: only its own id can be taken.
++    if (gid != getgid()) {
++        errno = EPERM;
++        return -1;
++    }
+     return 0;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c b/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c
+index c720220..4769b0e 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/setuid.c
+@@ -4,5 +4,10 @@
+ #include <unistd.h>
+ 
+ int setuid(uid_t uid) {
++    // A program is one ordinary user: only its own id can be taken.
++    if (uid != getuid()) {
++        errno = EPERM;
++        return -1;
++    }
+     return 0;
+ }
+diff --git a/libc-top-half/musl/src/linux/setgroups.c b/libc-top-half/musl/src/linux/setgroups.c
+index 5258781..c76de50 100644
+--- a/libc-top-half/musl/src/linux/setgroups.c
++++ b/libc-top-half/musl/src/linux/setgroups.c
+@@ -43,7 +43,7 @@ int setgroups(size_t count, const gid_t list[])
+ 	__synccall(do_setgroups, &c);
+ 	return __syscall_ret(c.ret);
+ #else
+-  errno = ENOTSUP;
++  errno = EPERM;
+   return -1;
+ #endif
+ }

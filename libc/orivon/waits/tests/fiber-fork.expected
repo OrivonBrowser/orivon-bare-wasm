@@ -1,0 +1,19 @@
+  second ran, kept 41
+child in the context: local of first, steps 1
+  second ran, kept 42
+child: a new context ran 1
+  second ran, kept 43
+grandchild: steps 3
+child: grandchild 5
+main: context returned here, steps 2
+  second ran, kept 43
+child: back from home
+main: child ended 6
+parent: child ended 0, steps 1
+parent: vfork and exec 9, local of first
+parent: vfork and exit 4
+  second ran, kept 42
+main: context returned here, steps 2
+  second ran, kept 43
+main: child ended 0
+exit 0

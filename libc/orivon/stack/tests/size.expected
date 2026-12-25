@@ -1,0 +1,17 @@
+--- first thread
+getrlimit(RLIMIT_STACK, &limit) 0
+limit.rlim_cur == 8 << 20 1
+pthread_getattr_np(pthread_self(), &attr) 0
+pthread_attr_getstack(&attr, &base, &size) 0
+size > 7 << 20 && size <= 9 << 20 1
+use(1800) 900
+--- a thread
+pthread_create(&t, NULL, thread, NULL) 0
+getrlimit(RLIMIT_STACK, &limit) 0
+limit.rlim_cur == 8 << 20 1
+pthread_getattr_np(pthread_self(), &attr) 0
+pthread_attr_getstack(&attr, &base, &size) 0
+size > 7 << 20 && size <= 9 << 20 1
+use(1800) 900
+pthread_join(t, NULL) 0
+exit 0

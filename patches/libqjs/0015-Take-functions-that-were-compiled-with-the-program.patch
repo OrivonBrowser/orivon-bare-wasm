@@ -1,0 +1,226 @@
+A program may bring the bytecode of functions of its own, by name and by a hash of their text: js_compile_function() then reads that in place of compiling. What the
+build has to do alike is in precompiled.h. This is for WASIX, where a start compiles half a megabyte of Bare's own JavaScript, and each thread again.
+
+diff --git a/src/js.c b/src/js.c
+index aeedfab..c0f305e 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -24,6 +24,8 @@
+ #include <string.h>
+ #include <utf.h>
+ #include <uv.h>
++
++#include "precompiled.h"
+ #include <wchar.h>
+ 
+ #if defined(__APPLE__)
+@@ -4058,7 +4060,10 @@ static char *
+ js__function_source(js_env_t *env, const char *name, size_t name_len, js_value_t *const args[], size_t args_len, js_value_t *source, size_t *result_len) {
+   if (name && name_len == (size_t) -1) name_len = strlen(name);
+ 
+-  if (name == NULL) name_len = 0;
++  if (name == NULL) {
++    name = "";
++    name_len = 0;
++  }
+ 
+   size_t source_len;
+   const char *source_str = JS_ToCStringLen(env->context, &source_len, source->value);
+@@ -4066,54 +4071,50 @@ js__function_source(js_env_t *env, const char *name, size_t name_len, js_value_t
+   size_t *arg_lens = malloc(args_len * sizeof(size_t));
+   const char **arg_strs = malloc(args_len * sizeof(char *));
+ 
+-  size_t buf_len = strlen("(function ") + name_len + strlen("(") + strlen(") {\n") + source_len + strlen("\n})");
+-
+   for (size_t i = 0; i < args_len; i++) {
+     arg_strs[i] = JS_ToCStringLen(env->context, &arg_lens[i], args[i]->value);
++  }
+ 
+-    if (i != 0) buf_len += strlen(", ");
++  char *buf = js_function_text(name, name_len, arg_strs, arg_lens, args_len, source_str, source_len, result_len);
+ 
+-    buf_len += arg_lens[i];
++  for (size_t i = 0; i < args_len; i++) {
++    JS_FreeCString(env->context, arg_strs[i]);
+   }
+ 
+-  char *buf = malloc(buf_len + 1 /* NULL */);
++  JS_FreeCString(env->context, source_str);
+ 
+-  size_t offset = 0;
++  free(arg_lens);
++  free(arg_strs);
+ 
+-#define V(str, len) \
+-  memcpy(&buf[offset], str, len); \
+-  offset += len;
++  return buf;
++}
+ 
+-  V("(function ", strlen("(function "));
+-  V(name, name_len);
+-  V("(", 1);
++#if defined(__wasi__)
++// A program may bring the bytecode of functions of its own, in a table that ends
++// with an entry without a file. Without any there is no table.
++extern const js_precompiled_function_t js_precompiled_functions[] __attribute__((weak));
+ 
+-  for (size_t i = 0; i < args_len; i++) {
+-    if (i != 0) {
+-      V(", ", 2);
+-    }
++// Reads the bytecode that was made of this very text under this very name.
++// Returns false when there is none, and the text is then compiled.
++static bool
++js__read_precompiled_function(js_env_t *env, const char *file, const char *source, size_t source_len, JSValue *result) {
++  if (js_precompiled_functions == NULL) return false;
+ 
+-    V(arg_strs[i], arg_lens[i]);
++  const js_precompiled_function_t *function = js_precompiled_functions;
+ 
+-    JS_FreeCString(env->context, arg_strs[i]);
+-  }
+-
+-  V(") {\n", strlen(") {\n"));
+-  V(source_str, source_len);
+-  V("\n})", strlen("\n})"));
+-#undef V
++  while (function->file && strcmp(function->file, file) != 0) function++;
+ 
+-  buf[offset] = '\0';
++  if (function->file == NULL || function->hash != js_precompiled_hash(source, source_len)) return false;
+ 
+-  JS_FreeCString(env->context, source_str);
++  *result = JS_ReadCompiled(env->context, function->data, function->len, source, source_len);
+ 
+-  free(arg_lens);
+-  free(arg_strs);
++  if (!JS_IsException(*result)) return true;
+ 
+-  *result_len = buf_len;
++  JS_FreeValue(env->context, JS_GetException(env->context));
+ 
+-  return buf;
++  return false;
+ }
++#endif
+ 
+ int
+ js_compile_function(js_env_t *env, const char *name, size_t name_len, const char *file, size_t file_len, js_value_t *const args[], size_t args_len, int offset, js_value_t *source, js_value_t **result) {
+@@ -4154,13 +4155,19 @@ js_compile_function_with_code_cache(js_env_t *env, const char *name, size_t name
+     size_t buf_len;
+     char *buf = js__function_source(env, name, name_len, args, args_len, source, &buf_len);
+ 
+-    bytecode = JS_Eval(
+-      env->context,
+-      buf,
+-      buf_len,
+-      file,
+-      JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_EXTRA_FIRST_LINE
+-    );
++#if defined(__wasi__)
++    loaded = js__read_precompiled_function(env, file, buf, buf_len, &bytecode);
++#endif
++
++    if (!loaded) {
++      bytecode = JS_Eval(
++        env->context,
++        buf,
++        buf_len,
++        file,
++        JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_EXTRA_FIRST_LINE
++      );
++    }
+ 
+     free(buf);
+ 
+diff --git a/src/precompiled.h b/src/precompiled.h
+new file mode 100644
+index 0000000..9faa15a
+--- /dev/null
++++ b/src/precompiled.h
+@@ -0,0 +1,84 @@
++#ifndef JS_PRECOMPILED_H
++#define JS_PRECOMPILED_H
++
++// Functions that were compiled when the program was built, and what the build
++// and the engine's binding have to do alike for one to stand for the other.
++
++#include <stddef.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <string.h>
++
++typedef struct js_precompiled_function_s js_precompiled_function_t;
++
++struct js_precompiled_function_s {
++  // The name it is compiled under, and the hash of its text.
++  const char *file;
++  uint64_t hash;
++  const uint8_t *data;
++  size_t len;
++};
++
++static inline uint64_t
++js_precompiled_hash(const char *source, size_t len) {
++  uint64_t hash = 0xcbf29ce484222325ull ^ len;
++
++  for (; len >= 8; source += 8, len -= 8) {
++    uint64_t word;
++
++    memcpy(&word, source, 8);
++
++    hash = (hash ^ word) * 0x9e3779b97f4a7c15ull;
++    hash ^= hash >> 32;
++  }
++
++  for (; len > 0; source++, len--) hash = (hash ^ (uint8_t) *source) * 0x100000001b3ull;
++
++  return hash;
++}
++
++// The text that the engine is given for a function: a line of the binding's own,
++// and then the source.
++static inline char *
++js_function_text(const char *name, size_t name_len, const char *const args[], const size_t arg_lens[], size_t args_len, const char *source, size_t source_len, size_t *result_len) {
++  size_t buf_len = strlen("(function ") + name_len + strlen("(") + strlen(") {\n") + source_len + strlen("\n})");
++
++  for (size_t i = 0; i < args_len; i++) {
++    if (i != 0) buf_len += strlen(", ");
++
++    buf_len += arg_lens[i];
++  }
++
++  char *buf = malloc(buf_len + 1 /* NULL */);
++
++  size_t offset = 0;
++
++#define V(str, len) \
++  memcpy(&buf[offset], str, len); \
++  offset += len;
++
++  V("(function ", strlen("(function "));
++  V(name, name_len);
++  V("(", 1);
++
++  for (size_t i = 0; i < args_len; i++) {
++    if (i != 0) {
++      V(", ", 2);
++    }
++
++    V(args[i], arg_lens[i]);
++  }
++
++  V(") {\n", strlen(") {\n"));
++  V(source, source_len);
++  V("\n})", strlen("\n})"));
++#undef V
++
++  buf[offset] = '\0';
++
++  *result_len = buf_len;
++
++  return buf;
++}
++
++#endif // JS_PRECOMPILED_H

@@ -1,0 +1,28 @@
+success
+parse 0: v3 level 9 out x one two
+success
+parse 0: v0 level 3 out file -v
+parse 1: v0 level 0 out -
+parse 1: v1 level 0 out -
+obstack 10000 abcde hello 7-x
+after free 10000, base is 1
+errors 2
+0 1 t t
+1 1 t/a a
+2 8 t/a/f f
+1 6 t/a a
+1 1 t/b b
+1 6 t/b b
+1 8 t/z z
+0 6 t t
+0 1 t t
+1 1 t/a a
+1 6 t/a a
+1 1 t/b b
+1 6 t/b b
+1 8 t/z z
+0 6 t t
+child a child b child z 
+closed 0
+missing 10
+exit 0

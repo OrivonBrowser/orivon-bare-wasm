@@ -1,0 +1,32 @@
+Subject: [PATCH] Let the host write the working folder into the program's buffer
+
+---
+diff --git a/libc-bottom-half/sources/getcwd.c b/libc-bottom-half/sources/getcwd.c
+index 25d7536..0586afd 100644
+--- a/libc-bottom-half/sources/getcwd.c
++++ b/libc-bottom-half/sources/getcwd.c
+@@ -25,11 +25,14 @@ __attribute__((__weak__)) char *getcwd(char *buf, size_t size)
+         errno = EINVAL;
+         return NULL;
+     }
+-    __wasi_errno_t error = __wasi_getcwd((uint8_t *)found, &room);
++    // Into the program's own buffer the host writes, which answers a bad one where a copy here would trap.
++    if (buf) room = size;
++    __wasi_errno_t error = __wasi_getcwd((uint8_t *)(buf ? buf : found), &room);
+     if (error != 0) {
+         errno = error;
+         return NULL;
+     }
++    if (buf) return buf;
+     size_t length = strlen(found) + 1;
+     // With no buffer one is made, of the size asked for, or else just large enough.
+     if (size && length > size) {
+@@ -37,7 +40,7 @@ __attribute__((__weak__)) char *getcwd(char *buf, size_t size)
+         return NULL;
+     }
+     // The program frees it, so it comes from the program's allocator.
+-    if (!buf && !(buf = (char *)malloc(size ? size : length))) return NULL;
++    if (!(buf = (char *)malloc(size ? size : length))) return NULL;
+     return (char *)memcpy(buf, found, length);
+ }
+ 

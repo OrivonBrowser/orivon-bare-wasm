@@ -1,0 +1,46 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index ab0413b..97691c1 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -270,6 +270,27 @@ if(CMAKE_SYSTEM_NAME STREQUAL "AIX")
+        src/unix/aix-common.c)
+ endif()
+ 
++if (CMAKE_SYSTEM_NAME STREQUAL "WASI")
++  list(APPEND uv_defines _GNU_SOURCE)
++  list(APPEND uv_sources
++       src/unix/random-getrandom.c
++       src/unix/posix-hrtime.c
++       src/unix/wasix-poll.c
++       src/unix/no-fsevents.c
++       src/unix/no-proctitle.c
++       src/unix/wasix.c)
++  # What a later C library for WASIX has and this one may not.
++  include(CheckFunctionExists)
++  check_function_exists(getifaddrs UV_HAVE_GETIFADDRS)
++  check_function_exists(if_indextoname UV_HAVE_IF_INDEXTONAME)
++  check_function_exists(if_nametoindex UV_HAVE_IF_NAMETOINDEX)
++  foreach(have UV_HAVE_GETIFADDRS UV_HAVE_IF_INDEXTONAME UV_HAVE_IF_NAMETOINDEX)
++    if(${have})
++      list(APPEND uv_defines ${have})
++    endif()
++  endforeach()
++endif()
++
+ if(CMAKE_SYSTEM_NAME STREQUAL "Android")
+   list(APPEND uv_defines _GNU_SOURCE)
+   list(APPEND uv_libraries dl)
+diff --git a/include/uv/unix.h b/include/uv/unix.h
+index 4d5a958..39bb7ac 100644
+--- a/include/uv/unix.h
++++ b/include/uv/unix.h
+@@ -66,7 +66,8 @@
+       defined(__MSYS__)   || \
+       defined(__HAIKU__)  || \
+       defined(__QNX__)    || \
+-      defined(__GNU__)
++      defined(__GNU__)    || \
++      defined(__wasi__)
+ # include "uv/posix.h"
+ #endif
+ 

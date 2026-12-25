@@ -1,0 +1,5 @@
+context 1
+its own signal in the mask to go back to 0
+a blocked one in it 1
+after: added 1, blocked before 1, own 0
+exit 0

@@ -1,0 +1,4 @@
+readdir named 2 whole 2
+scandir 2 file folder
+getdents64 2 types 2
+exit 0

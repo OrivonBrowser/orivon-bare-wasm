@@ -1,0 +1,23 @@
+Subject: [PATCH] Declare struct stat in fcntl.h, as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index 8c1b246..3febeac 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -257,6 +257,15 @@ ssize_t tee(int, int, size_t, unsigned);
+ #define off64_t off_t
+ #endif
+ 
++// glibc's <fcntl.h> also declares struct stat, and programs written there fill one with only this header (Squid).
++// The functions are left to <sys/stat.h>: Postfix renames them with macros, which a second declaration here would meet.
++#if (defined(_GNU_SOURCE) || defined(_BSD_SOURCE))
++#include <__struct_stat.h>
++#define st_atime st_atim.tv_sec
++#define st_mtime st_mtim.tv_sec
++#define st_ctime st_ctim.tv_sec
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif

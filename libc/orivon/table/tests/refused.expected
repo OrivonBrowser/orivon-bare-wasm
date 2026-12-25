@@ -1,0 +1,36 @@
+chroot: EPERM
+mount: ENOENT
+umount: ENOENT
+umount2: EPERM
+setns: EINVAL
+unshare of nothing: ok
+unshare of mounts: EPERM
+ioperm: EPERM
+iopl: EPERM
+klogctl clear: EPERM
+sethostname: EPERM
+setdomainname: EPERM
+reboot: EPERM
+init_module: EPERM
+delete_module: EPERM
+swapon: EPERM
+swapoff: EPERM
+quotactl fails 1
+settimeofday: EPERM
+adjtime reads: ok
+adjtime sets: EPERM
+adjtimex reads: ok
+clock_adjtime reads: ok
+acct: EPERM
+pivot_root fails 1
+setfsuid of oneself: ok
+setfsgid of oneself: ok
+setfsuid of another leaves it: ok
+personality asked: ok
+personality set to plain: ok
+ptrace of nobody fails 1
+process_vm_readv of itself: ok
+it read abc
+process_vm_writev of itself: ok
+process_vm_readv of nobody fails 1
+exit 0

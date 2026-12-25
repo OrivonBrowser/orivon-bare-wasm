@@ -1,0 +1,37 @@
+#!/bin/bash
+# A compiler for a configure that runs what it builds, such as Perl's: wasixcc, and in place of every program it links, a
+# script that runs the program on the host. So every check is answered by what the program sees, not by a guess.
+# WCC_ROOT is the folder the program sees as `/`; it starts in the folder the script is run in, which lies under it.
+out=a.out link=yes prev=
+for a; do
+  [ "$prev" != -o ] || out=$a
+  case $a in -c|-E|-S|-shared|-r|-M|-MM|--version|-v|-dM) link= ;; -o?*) out=${a#-o} ;; esac
+  prev=$a
+done
+case "$*" in *.c*|*.o*|*.a*) ;; *) link= ;; esac
+# A source on the standard input, as Configure asks what a header declares (`cc -E - < file`): wasixcc hands the compiler no
+# sysroot for one, so it is given a file.
+for a; do
+  [ "$a" = - ] || continue
+  held=$(mktemp -d); trap 'rm -rf "$held"' EXIT; cat > "$held/stdin.c"
+  args=(); for a; do if [ "$a" = - ]; then args+=("$held/stdin.c"); else args+=("$a"); fi; done
+  # The line markers name what Linux's compiler names: makedepend takes any other for a file the object needs.
+  set -o pipefail; wasixcc "${args[@]}" | sed "s|$held/stdin\\.c|<stdin>|g"; exit
+done
+[ -n "$link" ] || exec wasixcc "$@"
+args=() skip=
+for a; do
+  [ -n "$skip" ] && { skip=; continue; }
+  case $a in -o) skip=1 ;; -o?*) ;; *) args+=("$a") ;; esac
+done
+rm -f "$out" "$out.wasm"
+wasixcc "${args[@]}" -o "$out.wasm" || exit $?
+abs=$(cd "$(dirname "$out")" && pwd)/$(basename "$out")
+cat > "$out" <<END
+#!/bin/bash
+# runs $abs.wasm
+root=\${WCC_ROOT:-$WCC_ROOT}
+here=\$(pwd); here=\${here#"\$root"}
+exec node --experimental-wasm-exnref "${SHIM:?}/scripts/wasix-run.mjs" --dir "\$root" --cwd "\${here:-/}" --env PATH=/usr/bin:/bin --env HOME=/ --argv0 "\$0" "$abs.wasm" "\$@"
+END
+chmod +x "$out"

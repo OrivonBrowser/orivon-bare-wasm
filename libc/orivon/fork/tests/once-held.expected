@@ -1,0 +1,4 @@
+once: the initialiser ran 2 times in all in the child
+once: once in the parent, 1
+held stream: 0
+exit 0

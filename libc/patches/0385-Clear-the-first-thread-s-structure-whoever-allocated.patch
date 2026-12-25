@@ -1,0 +1,16 @@
+Subject: [PATCH] Clear the first thread's structure, whoever allocated it
+
+---
+diff --git a/libc-top-half/musl/src/env/__init_tls.c b/libc-top-half/musl/src/env/__init_tls.c
+index 986e0e0..107cff1 100644
+--- a/libc-top-half/musl/src/env/__init_tls.c
++++ b/libc-top-half/musl/src/env/__init_tls.c
+@@ -82,6 +82,8 @@ void __wasi_init_tp()
+ 	// Not aligned_alloc: a program may define its own, which is not ready before main.
+ 	void *__libc_memalign(size_t, size_t);
+ 	void *tp = __libc_memalign(_Alignof(struct pthread), sizeof(struct pthread));
++	// Memory given back before may be handed out again, and is not zero then.
++	memset(tp, 0, sizeof(struct pthread));
+ 	__set_tp((uintptr_t)tp);
+ 	__init_tp(tp);
+ }

@@ -1,0 +1,17 @@
+IOV_MAX 1024, sysconf 1024
+count 0: writev 0 readv 0 pwritev 0 preadv 0 pwritev2 0 preadv2 0
+count 1024: writev 3 readv 0 pwritev 3 preadv 3 pwritev2 3 preadv2 3
+count 1025: writev EINVAL readv EINVAL pwritev EINVAL preadv EINVAL pwritev2 EINVAL preadv2 EINVAL
+count -1: writev EINVAL readv EINVAL pwritev EINVAL preadv EINVAL pwritev2 EINVAL preadv2 EINVAL
+a negative length: writev EINVAL readv EINVAL pwritev EINVAL preadv EINVAL
+a sum past SSIZE_MAX: writev EFAULT readv EFAULT pwritev EFAULT preadv EFAULT
+a negative second length: writev EINVAL readv EINVAL pwritev EINVAL preadv EINVAL
+offset -1: pwritev EINVAL preadv EINVAL
+closed: writev EBADF readv EBADF
+still writes: 5
+sendmsg 1025: EMSGSIZE recvmsg 1025: EMSGSIZE
+sendmsg negative: EINVAL
+pipe writev 1025: EINVAL negative: EINVAL vmsplice negative: EINVAL
+no buffer: writev EFAULT readv EFAULT
+write only: readv EBADF pread EBADF preadv EBADF
+exit 0

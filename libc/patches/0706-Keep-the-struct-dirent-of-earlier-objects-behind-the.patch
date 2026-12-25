@@ -1,0 +1,31 @@
+Subject: [PATCH] Keep the struct dirent of earlier objects behind the plain readdir
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_dirent.h b/libc-bottom-half/headers/public/__header_dirent.h
+index 38ad718..4bfa62a 100644
+--- a/libc-bottom-half/headers/public/__header_dirent.h
++++ b/libc-bottom-half/headers/public/__header_dirent.h
+@@ -32,7 +32,8 @@ int closedir(DIR *);
+ DIR *opendir(const char *);
+ DIR *fdopendir(int);
+ int fdclosedir(DIR *);
+-struct dirent *readdir(DIR *);
++/* A name of its own: the plain one answers the struct dirent an earlier library had, for objects built with it. */
++struct dirent *readdir(DIR *) __asm__("__orivon_readdir");
+ void rewinddir(DIR *);
+ void seekdir(DIR *, long);
+ long telldir(DIR *);
+diff --git a/libc-top-half/musl/include/dirent.h b/libc-top-half/musl/include/dirent.h
+index 66e4cc2..8f2de57 100644
+--- a/libc-top-half/musl/include/dirent.h
++++ b/libc-top-half/musl/include/dirent.h
+@@ -33,7 +33,8 @@ typedef struct __dirstream DIR;
+ int            closedir(DIR *);
+ DIR           *fdopendir(int);
+ DIR           *opendir(const char *);
+-struct dirent *readdir(DIR *);
++/* A name of its own: the plain one answers the struct dirent an earlier library had, for objects built with it. */
++struct dirent *readdir(DIR *) __asm__("__orivon_readdir");
+ int            readdir_r(DIR *__restrict, struct dirent *__restrict, struct dirent **__restrict);
+ void           rewinddir(DIR *);
+ int            dirfd(DIR *);

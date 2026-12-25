@@ -1,0 +1,10 @@
+# RapidJSON 24b5e7a8b27f42fa16b96fc70aade9106cf7102f: a JSON document parsed and written.
+url https://codeload.github.com/Tencent/rapidjson/tar.gz/24b5e7a8b27f42fa16b96fc70aade9106cf7102f
+sum 2d2601a82d2d3b7e143a3c8d43ef616671391034bc46891a9816b79cf2d3e7a8
+root .
+prepare libc/orivon/portable/suites/prepare.sh
+kind eh
+compare yes
+orivon/json-document*.cpp -O2 -Iinclude -Iorivon
+orivon/json-document.cpp w=--config=%/x86.cfg
+orivon/json-document-neon.cpp w=--config=%/neon.cfg

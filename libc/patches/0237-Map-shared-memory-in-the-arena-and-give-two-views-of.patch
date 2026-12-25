@@ -1,0 +1,237 @@
+Subject: [PATCH] Map shared memory in the arena and give two views of a file the same address
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 0cc6ec4..40c4c5e 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -30,10 +30,21 @@
+ 
+ #define PAGE ((size_t)PAGESIZE)
+ 
++// Mappings from here up are in the memory a family of programs shares, which the host answers for (orivon/shared).
++#define ARENA 0xC0000000u
++#define SHARED(address) ((uintptr_t)(address) >= ARENA)
++
++int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot);
++int __orivon_unmap_shared(void *address, size_t length);
++int __orivon_sync_shared(void *address, size_t length, int flags);
++void *__orivon_remap_shared(void *address, size_t old_length, size_t new_length, int flags);
++int __orivon_advise_shared(void *address, size_t length, int advice);
++
+ // A shared-writable file mapping keeps a duplicated file descriptor for
+ // writeback. Fragments produced by partial munmap share it, refcounted.
+ struct file_ref {
+     int fd;
++    bool writable;
+     size_t refs;
+     dev_t device;
+     ino_t file;
+@@ -59,6 +70,7 @@ struct region {
+     struct file_ref *fref; // R_FILE with MAP_SHARED|PROT_WRITE, else NULL
+     off_t off;             // R_FILE: file offset corresponding to base
+     size_t data_len;       // R_FILE: bytes actually backed by the file
++    unsigned views;        // further mmaps of the same shared range, which got this address too
+ };
+ 
+ static pthread_mutex_t mman_lock = PTHREAD_MUTEX_INITIALIZER;
+@@ -121,13 +133,13 @@ static void fref_release(struct file_ref *fref) {
+ 
+ // The descriptor a shared mapping writes back through: one for each file, however often it is mapped, so that mapping
+ // costs no descriptors, as on Linux. Caller holds the lock.
+-static struct file_ref *file_held(int fd) {
++static struct file_ref *file_held(int fd, bool writable) {
+     struct stat about;
+     if (fstat(fd, &about) != 0)
+         return NULL;
+     for (size_t i = 0; i < nregs; i++) {
+         struct file_ref *held = regs[i].kind == R_FILE ? regs[i].fref : NULL;
+-        if (held && held->device == about.st_dev && held->file == about.st_ino) {
++        if (held && held->device == about.st_dev && held->file == about.st_ino && (held->writable || !writable)) {
+             held->refs++;
+             return held;
+         }
+@@ -140,7 +152,7 @@ static struct file_ref *file_held(int fd) {
+         free(fref);
+         return NULL;
+     }
+-    *fref = (struct file_ref){ .fd = copy, .refs = 1, .device = about.st_dev, .file = about.st_ino };
++    *fref = (struct file_ref){ .fd = copy, .writable = writable, .refs = 1, .device = about.st_dev, .file = about.st_ino };
+     return fref;
+ }
+ 
+@@ -223,6 +235,7 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+         regs[i].fref = NULL;
+         regs[i].off = 0;
+         regs[i].data_len = 0;
++        regs[i].views = 0;
+         if (dirty)
+             memset((void *)regs[i].base, 0, len);
+         *idx_out = i;
+@@ -270,6 +283,13 @@ static void unmap_range(uintptr_t start, uintptr_t end) {
+         uintptr_t ostart = rbase > start ? rbase : start;
+         uintptr_t oend = rend < end ? rend : end;
+ 
++        // One of several views of the range goes: the others are these very bytes.
++        if (r->views > 0) {
++            r->views--;
++            i++;
++            continue;
++        }
++
+         if (r->kind == R_FILE && r->fref && (r->prot & PROT_WRITE) != 0) {
+             // Best-effort, like the kernel's asynchronous writeback;
+             // msync is the API that reports errors.
+@@ -350,6 +370,7 @@ static void claim(size_t i, int kind, int prot, int flags) {
+     regs[i].fref = NULL;
+     regs[i].off = 0;
+     regs[i].data_len = 0;
++    regs[i].views = 0;
+ }
+ 
+ // Takes [start, start + len) for a new region. What this table holds there is unmapped first (or refuses, with `keep`);
+@@ -444,6 +465,11 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+     }
+     say_not_runnable(prot);
+ 
++    // As Linux: a descriptor that is not open is told before anything about the range.
++    if (!(flags & MAP_ANON) && fcntl(fd, F_GETFD) < 0) {
++        errno = EBADF;
++        return MAP_FAILED;
++    }
+     if (length == 0) {
+         errno = EINVAL;
+         return MAP_FAILED;
+@@ -480,8 +506,43 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         return MAP_FAILED;
+     }
+ 
++    bool shared = (flags & MAP_TYPE) == MAP_SHARED;
++    if (fixed && SHARED(addr)) {
++        errno = EINVAL;
++        return MAP_FAILED;
++    }
++    if (shared && !fixed && !(flags & MAP_32BIT)) {
++        void *mapped;
++        int done = __orivon_map_shared(&mapped, anon ? -1 : fd, length, anon ? 0 : offset, flags, prot);
++        if (done <= 0)
++            return done ? MAP_FAILED : mapped;
++    }
++
+     pthread_mutex_lock(&mman_lock);
+ 
++    // A second view of a file range this program holds is that range, so that each sees what the other writes.
++    if (shared && !fixed && !anon) {
++        struct stat about;
++        for (size_t i = 0; fstat(fd, &about) == 0 && i < nregs; i++) {
++            struct region *r = &regs[i];
++            if (r->kind != R_FILE || !r->fref || !(r->flags & MAP_SHARED) || r->fref->device != about.st_dev ||
++                r->fref->file != about.st_ino || offset < r->off || offset + (off_t)len > r->off + (off_t)r->len)
++                continue;
++            if ((prot & PROT_WRITE) && !r->fref->writable) {
++                struct file_ref *writable = file_held(fd, true);
++                if (!writable)
++                    break;
++                fref_release(r->fref);
++                r->fref = writable;
++            }
++            r->prot |= prot;
++            r->views++;
++            void *view = (void *)(r->base + (uintptr_t)(offset - r->off));
++            pthread_mutex_unlock(&mman_lock);
++            return view;
++        }
++    }
++
+     size_t idx;
+     int kind = anon ? R_ANON : R_FILE;
+     int failed = reserve(4) != 0 ? ENOMEM : 0;
+@@ -531,8 +592,8 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         regs[idx].off = offset;
+         regs[idx].data_len = total;
+ 
+-        if ((flags & MAP_SHARED) != 0 && (prot & PROT_WRITE) != 0) {
+-            struct file_ref *fref = file_held(fd);
++        if (shared) {
++            struct file_ref *fref = file_held(fd, (prot & PROT_WRITE) != 0);
+             if (!fref) {
+                 int saved = errno;
+                 unmap_range(base, base + len);
+@@ -560,6 +621,9 @@ int munmap(void *addr, size_t length) {
+         return -1;
+     }
+ 
++    if (SHARED(start))
++        return __orivon_unmap_shared(addr, len);
++
+     pthread_mutex_lock(&mman_lock);
+     if (reserve(2) != 0) {
+         pthread_mutex_unlock(&mman_lock);
+@@ -588,6 +652,9 @@ int msync(void *addr, size_t length, int flags) {
+     }
+     uintptr_t end = start + len;
+ 
++    if (SHARED(start))
++        return __orivon_sync_shared(addr, len, flags);
++
+     pthread_mutex_lock(&mman_lock);
+ 
+     // The whole range must be covered by live mappings.
+@@ -667,6 +734,10 @@ int mprotect(void *address, size_t length, int prot) {
+     size_t len;
+     if ((prot & ~PROTS) || ((uintptr_t)address & (SMALL - 1)))
+         return set_errno(EINVAL);
++    if (SHARED(address)) {
++        say_not_runnable(prot);
++        return 0;
++    }
+     int failed = checked_range(address, length, &start, &len);
+     if (!failed)
+         say_not_runnable(prot);
+@@ -731,6 +802,8 @@ int madvise(void *address, size_t length, int advice) {
+         advice == 25 || advice == MADV_HWPOISON || advice == MADV_SOFT_OFFLINE;
+     if (!known || ((uintptr_t)address & (SMALL - 1)))
+         return set_errno(EINVAL);
++    if (SHARED(address))
++        return __orivon_advise_shared(address, length, advice);
+     int failed = checked_range(address, length, &start, &len);
+     if (failed || !len)
+         return set_errno(failed);
+@@ -749,6 +822,8 @@ int posix_madvise(void *address, size_t length, int advice) {
+     size_t len;
+     if (advice < POSIX_MADV_NORMAL || advice > POSIX_MADV_DONTNEED || ((uintptr_t)address & (SMALL - 1)))
+         return EINVAL;
++    if (SHARED(address))
++        return 0;
+     return checked_range(address, length, &start, &len);
+ }
+ 
+@@ -756,6 +831,10 @@ int posix_madvise(void *address, size_t length, int advice) {
+ int mincore(void *address, size_t length, unsigned char *vector) {
+     uintptr_t start;
+     size_t len;
++    if (SHARED(address) && !((uintptr_t)address & (PAGE - 1))) {
++        memset(vector, 1, (length + PAGE - 1) / PAGE);
++        return 0;
++    }
+     int failed = (uintptr_t)address & (PAGE - 1) ? EINVAL : checked_range(address, length, &start, &len);
+     if (!failed)
+         memset(vector, 1, (len + PAGE - 1) / PAGE);
+@@ -766,6 +845,8 @@ int mincore(void *address, size_t length, unsigned char *vector) {
+ static int lock_range(const void *address, size_t length) {
+     uintptr_t start = (uintptr_t)address & ~(uintptr_t)(SMALL - 1), first;
+     size_t len;
++    if (SHARED(address))
++        return 0;
+     return set_errno(checked_range((void *)start, length + ((uintptr_t)address - start), &first, &len));
+ }
+ 
+@@ -884,6 +965,8 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
+         errno = ENOMEM;
+         return MAP_FAILED;
+     }
++    if (SHARED(start))
++        return flags & MREMAP_FIXED ? (errno = EINVAL, MAP_FAILED) : __orivon_remap_shared(address, old, len, flags);
+     void *result = address;
+     pthread_mutex_lock(&mman_lock);
+     if (reserve(6) != 0) {

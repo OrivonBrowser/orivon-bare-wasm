@@ -1,0 +1,10 @@
+d: dir back 1
+f: file back 1
+l: link back 1
+p: fifo back 1
+/dev/null: char
+readdir d: dir
+readdir f: file
+readdir l: link
+readdir p: fifo
+exit 0

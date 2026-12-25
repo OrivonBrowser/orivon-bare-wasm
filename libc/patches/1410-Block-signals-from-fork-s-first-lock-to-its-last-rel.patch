@@ -1,0 +1,38 @@
+Subject: [PATCH] Block signals from fork's first lock to its last release
+
+---
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index a486182..dcccb1e 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -1,5 +1,6 @@
+ #include <unistd.h>
+ #include <errno.h>
++#include <signal.h>
+ #include "libc.h"
+ #include "lock.h"
+ #include "pthread_impl.h"
+@@ -91,9 +92,9 @@ pid_t _fork_internal(int copy_mem)
+ 	/* The child resets the locks without releasing them, so the count is put back instead. */
+ 	extern __thread int __orivon_busy;
+ 	int busy = __orivon_busy;
+-#ifdef __wasilibc_unmodified_upstream
++	/* A handler that ran while fork holds the locks below would wait for this thread's own: what arrives in between
++	 * waits for the last of them to be released. */
+ 	__block_app_sigs(&set);
+-#endif
+ 	int need_locks = libc.need_locks > 0;
+ 	if (need_locks) {
+ 		__ldso_atfork(-1);
+@@ -158,10 +159,8 @@ pid_t _fork_internal(int copy_mem)
+ 		__release_ptc();
+ 		__ldso_atfork(!ret);
+ 	}
+-#ifdef __wasilibc_unmodified_upstream
+-	__restore_sigs(&set);
+-#endif
+ 	__orivon_busy = busy;
++	__restore_sigs(&set);
+ 	__fork_handler(!ret);
+ 	if (ret<0) errno = errno_save;
+ 	return ret;

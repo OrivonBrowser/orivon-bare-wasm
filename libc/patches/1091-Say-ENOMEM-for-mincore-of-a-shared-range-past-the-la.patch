@@ -1,0 +1,17 @@
+Subject: [PATCH] Say ENOMEM for mincore of a shared range past the last address
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 6c520dc..9a15862 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -905,6 +905,9 @@ int mincore(void *address, size_t length, unsigned char *vector) {
+     uintptr_t start;
+     size_t len;
+     if (SHARED(address) && !((uintptr_t)address & (PAGE - 1))) {
++        // A range past the last address is not mapped, and its vector would be too long to write.
++        if (length > UINTPTR_MAX - (uintptr_t)address)
++            return set_errno(ENOMEM);
+         memset(vector, 1, (length + PAGE - 1) / PAGE);
+         return 0;
+     }

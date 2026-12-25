@@ -1,0 +1,8 @@
+accept O_PATH EBADF
+accept4 O_PATH EBADF
+listen O_PATH EBADF
+recv O_PATH EBADF
+send O_PATH EBADF
+accept a file ENOTSOCK
+accept what is closed EBADF
+exit 0

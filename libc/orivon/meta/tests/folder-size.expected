@@ -1,0 +1,12 @@
+tree: size 4096 blocks 8
+tree/sub: size 4096 blocks 8
+tree/empty: size 0 blocks 0
+tree/one: size 1 blocks 8
+tree/sub/page: size 4096 blocks 8
+tree/sub/more: size 10000 blocks 24
+tree/link: size 3 blocks 0
+du -s: 28 KiB
+fstat of a folder: 4096
+statx: size 4096 blocks 8
+. : 4096
+exit 0

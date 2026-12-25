@@ -1,0 +1,112 @@
+JS_SetHostImportMetaFunc() is asked at the first import.meta of a module, with the unit of the module, by which it is also found: two may have one name. This is not
+specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 4e18697..8432e97 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -391,6 +391,7 @@ struct JSRuntime {
+     } u;
+     JSModuleCheckSupportedImportAttributes *module_check_attrs;
+     JSHostDynamicImportFunc *host_dynamic_import;
++    JSHostImportMetaFunc *host_import_meta;
+     void *module_loader_opaque;
+     /* timestamp for internal use in module evaluation */
+     int64_t module_async_evaluation_next_timestamp;
+@@ -967,6 +968,7 @@ struct JSModuleDef {
+     BOOL eval_has_exception : 8;
+     JSValue eval_exception;
+     JSValue meta_obj; /* for import.meta */
++    JSValue unit; /* what JS_SetHostUnit() gave, else not a symbol */
+     JSValue private_value; /* private value for C modules */
+ };
+ 
+@@ -31117,6 +31119,7 @@ static JSModuleDef *js_new_module_def(JSContext *ctx, JSAtom name)
+     m->func_obj = JS_UNDEFINED;
+     m->eval_exception = JS_UNDEFINED;
+     m->meta_obj = JS_UNDEFINED;
++    m->unit = JS_UNDEFINED;
+     m->promise = JS_UNDEFINED;
+     m->resolving_funcs[0] = JS_UNDEFINED;
+     m->resolving_funcs[1] = JS_UNDEFINED;
+@@ -31190,6 +31193,7 @@ static void js_free_module_def(JSRuntime *rt, JSModuleDef *m)
+     JS_FreeValueRT(rt, m->func_obj);
+     JS_FreeValueRT(rt, m->eval_exception);
+     JS_FreeValueRT(rt, m->meta_obj);
++    JS_FreeValueRT(rt, m->unit);
+     JS_FreeValueRT(rt, m->promise);
+     JS_FreeValueRT(rt, m->resolving_funcs[0]);
+     JS_FreeValueRT(rt, m->resolving_funcs[1]);
+@@ -32421,15 +32425,41 @@ JSValue JS_GetImportMeta(JSContext *ctx, JSModuleDef *m)
+         obj = JS_NewObjectProto(ctx, JS_NULL);
+         if (JS_IsException(obj))
+             return JS_EXCEPTION;
++        /* one that failed is made again at the next use */
++        if (ctx->rt->host_import_meta &&
++            ctx->rt->host_import_meta(ctx, m->unit, obj) < 0) {
++            JS_FreeValue(ctx, obj);
++            return JS_EXCEPTION;
++        }
++        JS_FreeValue(ctx, m->meta_obj);
+         m->meta_obj = obj;
+     }
+     return JS_DupValue(ctx, obj);
+ }
+ 
++void JS_SetHostImportMetaFunc(JSRuntime *rt, JSHostImportMetaFunc *func)
++{
++    rt->host_import_meta = func;
++}
++
++static JSValueConst js_current_unit(JSContext *ctx);
++
+ static JSValue js_import_meta(JSContext *ctx)
+ {
+     JSAtom filename;
+     JSModuleDef *m;
++    JSValueConst unit = js_current_unit(ctx);
++    struct list_head *el;
++
++    /* two modules may have one name, but not one unit */
++    if (JS_IsSymbol(unit)) {
++        list_for_each(el, &ctx->loaded_modules) {
++            m = list_entry(el, JSModuleDef, link);
++            if (JS_IsSymbol(m->unit) &&
++                JS_VALUE_GET_PTR(m->unit) == JS_VALUE_GET_PTR(unit))
++                return JS_GetImportMeta(ctx, m);
++        }
++    }
+ 
+     filename = JS_GetScriptOrModuleName(ctx, 0);
+     if (filename == JS_ATOM_NULL)
+@@ -32612,8 +32642,12 @@ static void js_set_unit(JSContext *ctx, JSFunctionBytecode *b, JSValueConst unit
+    the symbol by which the host knows them. */
+ void JS_SetHostUnit(JSContext *ctx, JSValueConst obj, JSValueConst unit)
+ {
+-    if (JS_VALUE_GET_TAG(obj) == JS_TAG_MODULE)
+-        obj = ((JSModuleDef *)JS_VALUE_GET_PTR(obj))->func_obj;
++    if (JS_VALUE_GET_TAG(obj) == JS_TAG_MODULE) {
++        JSModuleDef *m = JS_VALUE_GET_PTR(obj);
++        JS_FreeValue(ctx, m->unit);
++        m->unit = JS_DupValue(ctx, unit);
++        obj = m->func_obj;
++    }
+     if (JS_VALUE_GET_TAG(obj) == JS_TAG_FUNCTION_BYTECODE)
+         js_set_unit(ctx, JS_VALUE_GET_PTR(obj), unit);
+     else if (JS_VALUE_GET_TAG(obj) == JS_TAG_OBJECT &&
+diff --git a/quickjs.h b/quickjs.h
+index 101f5a8..5ff1bbd 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -1098,6 +1098,11 @@ typedef JSValue JSHostDynamicImportFunc(JSContext *ctx, JSValueConst unit,
+                                         JSValueConst specifier,
+                                         JSValueConst attributes);
+ void JS_SetHostDynamicImportFunc(JSRuntime *rt, JSHostDynamicImportFunc *func);
++/* Fills in the import.meta of the module that 'unit' names, when it is first
++   used. Returns < 0 with an exception if it cannot. */
++typedef int JSHostImportMetaFunc(JSContext *ctx, JSValueConst unit,
++                                 JSValueConst meta);
++void JS_SetHostImportMetaFunc(JSRuntime *rt, JSHostImportMetaFunc *func);
+ void JS_SetHostUnit(JSContext *ctx, JSValueConst obj, JSValueConst unit);
+ void JS_SetModuleLoaderFunc2(JSRuntime *rt,
+                              JSModuleNormalizeFunc *module_normalize,

@@ -1,0 +1,49 @@
+Subject: [PATCH] Hold what a handler's mask blocks, and refuse sigpause out of range
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index e0e41a7..ae641fe 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -261,6 +261,13 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 	pthread_t self = __pthread_self();
+ 	sigset_t saved = self->sigmask;
+ 
++	/* The host holds what is blocked only when told. It must be where the handler's own mask holds
++	 * back a signal nothing here handles, or the host would take that one's default action at once. */
++	int told = 0;
++	if (ksa.handler != 0 && ksa.handler != SIG_IGN)
++		for (int i = 1; i < _NSIG && !told; i++)
++			told = (ksa.mask[(i-1)/32] >> (i-1)%32 & 1) && i != SIGKILL && i != SIGSTOP && !__eintr_handler_callbacks[i].handler;
++
+ 	if (ksa.handler != 0) {
+ 		if (ksa.handler != SIG_IGN) {
+ 			/* Before the handler, which may not return. The wake ends a wait the host leaves
+@@ -273,6 +280,7 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		if (!(ksa.flags & SA_NODEFER)) {
+ 			__sigset_add(&self->sigmask, sig);
+ 		}
++		if (told) __sig_tell_mask(&self->sigmask);
+ 		if (ksa.handler != SIG_IGN) {
+ 			/* A handler installed through `sa_sigaction` takes three
+ 			 * arguments. On wasm the argument count is part of the
+@@ -297,6 +305,7 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 	}
+ 
+ 	self->sigmask = saved;
++	if (told) __sig_tell_mask(&saved);
+ }
+ 
+ /* Signals the host queued are taken one by one with what it knows of each: a real-time signal
+diff --git a/libc-top-half/musl/src/signal/sigpause.c b/libc-top-half/musl/src/signal/sigpause.c
+index 363d2fe..1587c39 100644
+--- a/libc-top-half/musl/src/signal/sigpause.c
++++ b/libc-top-half/musl/src/signal/sigpause.c
+@@ -4,6 +4,6 @@ int sigpause(int sig)
+ {
+ 	sigset_t mask;
+ 	sigprocmask(0, 0, &mask);
+-	sigdelset(&mask, sig);
++	if (sigdelset(&mask, sig)) return -1;
+ 	return sigsuspend(&mask);
+ }

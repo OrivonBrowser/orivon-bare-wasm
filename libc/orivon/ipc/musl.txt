@@ -1,0 +1,18 @@
+# System V semaphores and messages, POSIX message queues: musl asks the host for each.
+ipc/ftok.c
+ipc/semget.c
+ipc/semop.c
+ipc/semctl.c
+ipc/semtimedop.c
+ipc/msgget.c
+ipc/msgsnd.c
+ipc/msgrcv.c
+ipc/msgctl.c
+mq/mq_open.c
+mq/mq_unlink.c
+mq/mq_setattr.c
+mq/mq_getattr.c
+mq/mq_send.c
+mq/mq_receive.c
+mq/mq_timedsend.c
+mq/mq_timedreceive.c

@@ -1,0 +1,5 @@
+shutdown: 0
+the peer has something to read: 0
+send: -1 EPIPE
+it still receives: 1
+exit 0

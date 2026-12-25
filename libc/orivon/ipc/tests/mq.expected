@@ -1,0 +1,58 @@
+open absent: ENOENT
+open bad name: EACCES
+open root: ENOENT
+open too big: EINVAL
+create: 1
+create again: EEXIST
+cloexec: 1
+flags 0 max 3 size 32 cur 0
+empty poll in 0 out 1
+send low: 0
+send high: 0
+send low2: 0
+full poll in 1 out 0
+full timed: ETIMEDOUT
+bad time: EINVAL
+bad priority: EINVAL
+too long: EMSGSIZE
+short buffer: EMSGSIZE
+fstat: 0
+regular 1 size 80
+first: 5 prio 9 high
+second: 4 prio 1 low
+third: 5 prio 1 low2
+empty timed: ETIMEDOUT
+set nonblock: 0
+old flags 0
+nonblock: EAGAIN
+flags now 1
+read only send: EBADF
+not a queue: EBADF
+child: 5 prio 2 wake
+notify: 0
+notify busy: EBUSY
+notified 1 mesgq 1 value 42
+once 1
+notify again: 0
+not on a queue that was not empty 1
+a: 2 prio 0 a
+b: 2 prio 0 b
+c: 2 prio 0 c
+take back: 0
+taken back 1
+d: 2 prio 0 d
+notify thread: 0
+called 7
+t: 2 prio 0 t
+epoll add: 0
+epoll wait: 1
+late: 5 prio 0 late
+interrupted: EINTR
+unlink: 0
+unlink again: ENOENT
+open unlinked: ENOENT
+still works: 6 prio 0 still
+close: 0
+close again: EBADF
+send closed: EBADF
+exit 0

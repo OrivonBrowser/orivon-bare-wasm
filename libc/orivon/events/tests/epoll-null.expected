@@ -1,0 +1,8 @@
+add: EFAULT
+mod: EFAULT
+del of what is not there: ENOENT
+add, closed: EFAULT
+add, not a set: EFAULT
+add: ok
+del: ok
+exit 0

@@ -1,0 +1,7 @@
+made: 1
+shm: 600
+sem: 640
+msg: 660
+in maps: 1
+gone: 1 1 1
+exit 0

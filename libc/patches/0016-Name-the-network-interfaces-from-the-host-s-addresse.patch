@@ -1,0 +1,185 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 16/18] Name the network interfaces from the host's addresses
+
+getifaddrs, freeifaddrs and the if_ name calls over WASIX's port_addr_list,
+which gives no card names: loopback addresses are "lo", the rest "eth0". Where
+the host lists nothing they fail with its errno.
+---
+ Makefile                         |   1 +
+ Makefile-eh                      |   1 +
+ libc-bottom-half/sources/netif.c | 140 +++++++++++++++++++++++++++++++
+ 3 files changed, 142 insertions(+)
+ create mode 100644 libc-bottom-half/sources/netif.c
+
+diff --git a/Makefile b/Makefile
+index 4ee55dd..18fe7ed 100644
+--- a/Makefile
++++ b/Makefile
+@@ -132,6 +132,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         network/gai_strerror.c \
+         network/getservbyport.c \
+         network/h_errno.c \
++        network/if_freenameindex.c \
+         network/hstrerror.c \
+         network/htonl.c \
+         network/htons.c \
+diff --git a/Makefile-eh b/Makefile-eh
+index 20606e7..2fcd1a8 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -140,6 +140,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         network/gai_strerror.c \
+         network/getservbyport.c \
+         network/h_errno.c \
++        network/if_freenameindex.c \
+         network/hstrerror.c \
+         network/htonl.c \
+         network/htons.c \
+diff --git a/libc-bottom-half/sources/netif.c b/libc-bottom-half/sources/netif.c
+new file mode 100644
+index 0000000..a3039e2
+--- /dev/null
++++ b/libc-bottom-half/sources/netif.c
+@@ -0,0 +1,140 @@
++#include <errno.h>
++#include <ifaddrs.h>
++#include <net/if.h>
++#include <netinet/in.h>
++#include <stdlib.h>
++#include <string.h>
++#include <wasi/api.h>
++
++// The host lists addresses with their prefixes and nothing about the cards, so there are two names: "lo" (index 1) for
++// the loopback addresses and "eth0" (index 2) for every other one. A host that lists nothing leaves ENOTSUP.
++static const char *const names[] = {"lo", "eth0"};
++
++struct entry {
++  struct ifaddrs base;
++  struct sockaddr_storage address;
++  struct sockaddr_storage netmask;
++};
++
++static void mask(unsigned char *bytes, size_t length, unsigned prefix) {
++  for (size_t i = 0; i < length; i++, prefix = prefix > 8 ? prefix - 8 : 0)
++    bytes[i] = prefix >= 8 ? 0xff : (unsigned char)(0xff00 >> prefix);
++}
++
++void freeifaddrs(struct ifaddrs *list) {
++  while (list != NULL) {
++    struct ifaddrs *next = list->ifa_next;
++    free(list);
++    list = next;
++  }
++}
++
++int getifaddrs(struct ifaddrs **result) {
++  __wasi_size_t count = 16;
++  __wasi_addr_cidr_t *found = NULL;
++  __wasi_errno_t error;
++  do {
++    __wasi_addr_cidr_t *grown = realloc(found, sizeof(*found) * count);
++    if (grown == NULL) {
++      free(found);
++      errno = ENOMEM;
++      return -1;
++    }
++    found = grown;
++    memset(found, 0, sizeof(*found) * count);
++    __wasi_size_t room = count;
++    error = __wasi_port_addr_list(found, &count);
++    if (error == EOVERFLOW && count <= room)
++      count = room * 2;
++  } while (error == EOVERFLOW);
++  if (error != 0) {
++    free(found);
++    errno = error;
++    return -1;
++  }
++
++  struct ifaddrs *first = NULL, **link = &first;
++  for (__wasi_size_t i = 0; i < count; i++) {
++    int v4 = found[i].tag == __WASI_ADDRESS_FAMILY_INET4;
++    if (!v4 && found[i].tag != __WASI_ADDRESS_FAMILY_INET6)
++      continue;
++    struct entry *entry = calloc(1, sizeof(*entry));
++    if (entry == NULL) {
++      freeifaddrs(first);
++      free(found);
++      errno = ENOMEM;
++      return -1;
++    }
++    int loopback;
++    if (v4) {
++      struct sockaddr_in *address = (struct sockaddr_in *)&entry->address;
++      struct sockaddr_in *netmask = (struct sockaddr_in *)&entry->netmask;
++      address->sin_family = netmask->sin_family = AF_INET;
++      memcpy(&address->sin_addr, &found[i].u.inet4.addr, 4);
++      mask((unsigned char *)&netmask->sin_addr, 4, found[i].u.inet4.prefix);
++      loopback = *(unsigned char *)&address->sin_addr == 127;
++    } else {
++      struct sockaddr_in6 *address = (struct sockaddr_in6 *)&entry->address;
++      struct sockaddr_in6 *netmask = (struct sockaddr_in6 *)&entry->netmask;
++      address->sin6_family = netmask->sin6_family = AF_INET6;
++      memcpy(&address->sin6_addr, &found[i].u.inet6.addr, 16);
++      mask((unsigned char *)&netmask->sin6_addr, 16, found[i].u.inet6.prefix);
++      loopback = IN6_IS_ADDR_LOOPBACK(&address->sin6_addr);
++    }
++    entry->base.ifa_name = (char *)names[loopback ? 0 : 1];
++    entry->base.ifa_flags = IFF_UP | IFF_RUNNING | (loopback ? IFF_LOOPBACK : 0);
++    entry->base.ifa_addr = (struct sockaddr *)&entry->address;
++    entry->base.ifa_netmask = (struct sockaddr *)&entry->netmask;
++    *link = &entry->base;
++    link = &entry->base.ifa_next;
++  }
++  free(found);
++  *result = first;
++  return 0;
++}
++
++// Which of the two names the host's addresses give an interface to.
++static int present(int have[2]) {
++  struct ifaddrs *list;
++  if (getifaddrs(&list) != 0)
++    return -1;
++  have[0] = have[1] = 0;
++  for (struct ifaddrs *i = list; i != NULL; i = i->ifa_next)
++    have[(i->ifa_flags & IFF_LOOPBACK) ? 0 : 1] = 1;
++  freeifaddrs(list);
++  return 0;
++}
++
++unsigned int if_nametoindex(const char *name) {
++  int have[2];
++  if (present(have) == 0)
++    for (int i = 0; i < 2; i++)
++      if (have[i] && strcmp(name, names[i]) == 0)
++        return i + 1;
++  errno = ENODEV;
++  return 0;
++}
++
++char *if_indextoname(unsigned int index, char *name) {
++  int have[2];
++  if (index >= 1 && index <= 2 && present(have) == 0 && have[index - 1])
++    return strcpy(name, names[index - 1]);
++  errno = ENXIO;
++  return NULL;
++}
++
++struct if_nameindex *if_nameindex(void) {
++  int have[2];
++  if (present(have) != 0)
++    return NULL;
++  // One block, so that if_freenameindex frees it whole. The entry of zeros ends the list.
++  struct if_nameindex *list = calloc(3, sizeof(*list));
++  if (list == NULL) {
++    errno = ENOBUFS;
++    return NULL;
++  }
++  for (int i = 0, n = 0; i < 2; i++)
++    if (have[i])
++      list[n++] = (struct if_nameindex){i + 1, (char *)names[i]};
++  return list;
++}

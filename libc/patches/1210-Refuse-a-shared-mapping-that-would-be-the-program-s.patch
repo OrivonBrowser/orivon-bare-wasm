@@ -1,0 +1,25 @@
+Subject: [PATCH] Refuse a shared mapping that would be the program's own where another could tell
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index d9b8556..1720f94 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -35,6 +35,7 @@
+ #define SHARED(address) ((uintptr_t)(address) >= ARENA)
+ 
+ int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot);
++int __orivon_own_mapping(int fd, int prot);
+ int __orivon_unmap_shared(void *address, size_t length);
+ int __orivon_sync_shared(void *address, size_t length, int flags);
+ void *__orivon_remap_shared(void *address, size_t old_length, size_t new_length, int flags);
+@@ -558,6 +559,9 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         int done = __orivon_map_shared(&mapped, anon ? -1 : fd, length, anon ? 0 : offset, flags, prot);
+         if (done <= 0)
+             return done ? MAP_FAILED : mapped;
++    } else if (shared && __orivon_own_mapping(anon ? -1 : fd, prot)) {
++        // At a fixed address, or below 2 GiB, nothing is shared.
++        return MAP_FAILED;
+     }
+ 
+     pthread_mutex_lock(&mman_lock);

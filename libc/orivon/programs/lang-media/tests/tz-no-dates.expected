@@ -1,0 +1,29 @@
+PST8PDT timezone=28800 daylight=1
+1-15 isdst=0 off=-28800 PST
+3-1 isdst=0 off=-28800 PST
+3-20 isdst=1 off=-25200 PDT
+7-15 isdst=1 off=-25200 PDT
+10-25 isdst=1 off=-25200 PDT
+12-15 isdst=0 off=-28800 PST
+EST5EDT timezone=18000 daylight=1
+1-15 isdst=0 off=-18000 EST
+3-1 isdst=0 off=-18000 EST
+3-20 isdst=1 off=-14400 EDT
+7-15 isdst=1 off=-14400 EDT
+10-25 isdst=1 off=-14400 EDT
+12-15 isdst=0 off=-18000 EST
+AAA3BBB timezone=10800 daylight=1
+1-15 isdst=0 off=-10800 AAA
+3-1 isdst=0 off=-10800 AAA
+3-20 isdst=1 off=-7200 BBB
+7-15 isdst=1 off=-7200 BBB
+10-25 isdst=1 off=-7200 BBB
+12-15 isdst=0 off=-10800 AAA
+AAA-2BBB-4 timezone=-7200 daylight=1
+1-15 isdst=0 off=7200 AAA
+3-1 isdst=0 off=7200 AAA
+3-20 isdst=1 off=14400 BBB
+7-15 isdst=1 off=14400 BBB
+10-25 isdst=1 off=14400 BBB
+12-15 isdst=0 off=7200 AAA
+exit 0

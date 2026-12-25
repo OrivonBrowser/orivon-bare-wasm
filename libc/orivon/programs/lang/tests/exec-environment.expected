@@ -1,0 +1,5 @@
+execv: MINE=set after the start GONE=(unset)
+execl: MINE=set after the start GONE=(unset)
+execve with no array: MINE=(unset) GONE=(unset)
+execv after clearenv: MINE=(unset) GONE=(unset)
+exit 0

@@ -1,0 +1,7 @@
+# program: readline-{kind}/ex/rlbasic
+> a line long enough to wrap once the screen is made narrow
+~ 30 24
+> \x01X\x05Y\r
+< narrowY
+> exit\r
+$

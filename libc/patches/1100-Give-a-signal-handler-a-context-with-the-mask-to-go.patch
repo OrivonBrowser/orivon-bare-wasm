@@ -1,0 +1,42 @@
+Subject: [PATCH] Give a signal handler a context with the mask to go back to
+
+---
+diff --git a/libc-top-half/musl/src/internal/orivon_signals.h b/libc-top-half/musl/src/internal/orivon_signals.h
+index d5baf78..6161490 100644
+--- a/libc-top-half/musl/src/internal/orivon_signals.h
++++ b/libc-top-half/musl/src/internal/orivon_signals.h
+@@ -16,7 +16,7 @@ hidden void __sig_tell_child(int ignored, unsigned long flags);
+ hidden void __sig_start_mask(void);
+ /* Takes what the host queued with `sig`: how many more are queued, or -1 with none. */
+ hidden int __sig_take_info(int sig, siginfo_t *);
+-hidden void __sig_run_handler(void (*)(int), int with_info, int on_stack, int sig, siginfo_t *);
++hidden void __sig_run_handler(void (*)(int), int with_info, int on_stack, int sig, siginfo_t *, sigset_t *resume);
+ void __sig_register_callback(void);
+ int __orivon_interrupted(void);
+ /* In pthread_cancel.c; without it, in a program that cancels nothing, they do nothing. */
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 8821ddc..fd91a3c 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -370,14 +370,18 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		if (ksa.handler != SIG_IGN) {
+ 			/* A handler installed through `sa_sigaction` takes three
+ 			 * arguments. On wasm the argument count is part of the
+-			 * function type, so it is called through a matching one.
+-			 * There is no machine context: `ucontext` is null. */
++			 * function type, so it is called through a matching one. */
+ 			/* Only the handler itself may be interrupted at a loop, and it starts outside every lock. */
+ 			int busy = __orivon_busy;
+ 			__orivon_busy = 0;
++			sigset_t resume = saved;
+ 			__sig_run_handler(ksa.handler, !!(ksa.flags & SA_SIGINFO),
+-				!!(ksa.flags & SA_ONSTACK), sig, info);
++				!!(ksa.flags & SA_ONSTACK), sig, info, &resume);
+ 			__orivon_busy = busy;
++			if (memcmp(&resume, &saved, _NSIG/8)) {
++				saved = resume;
++				told = 1;
++			}
+ 		}
+ 	} else {
+ 		/* The default actions are not interruptible. sigfillset() covers

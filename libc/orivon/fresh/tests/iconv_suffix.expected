@@ -1,0 +1,13 @@
+UTF-8//IGNORE<UTF-8: r=-1 errno=EILSEQ left=0 out=ab
+UTF-8//IGNORE<UTF-8: r=-1 errno=EINVAL left=1 out=a
+UTF-8//IGNORE<UTF-8: r=-1 errno=EILSEQ left=0 out=a(z
+ASCII//IGNORE<UTF-8: r=-1 errno=EILSEQ left=0 out=a b
+ASCII//IGNORE<UTF-8: r=-1 errno=E2BIG left=1 out=a 
+ASCII//TRANSLIT<UTF-8: r=13 errno=- left=0 out=eAss"x" EUR ... -- (C)  1/2  ae o ? 
+ASCII//TRANSLIT<UTF-8: r=-1 errno=EILSEQ left=2 out=a
+ASCII//TRANSLIT//IGNORE<UTF-8: r=1 errno=- left=0 out=ae
+ASCII//IGNORE//TRANSLIT<UTF-8: r=1 errno=- left=0 out=?!
+ISO-8859-1//TRANSLIT<UTF-8: r=2 errno=- left=0 out=\xe9EURoe
+ISO-8859-1//IGNORE<UTF-8: r=-1 errno=EILSEQ left=0 out=\xe9z
+ascii//ignore<UTF-8: r=-1 errno=EILSEQ left=0 out=z
+exit 0

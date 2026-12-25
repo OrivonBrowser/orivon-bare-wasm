@@ -1,0 +1,5 @@
+self in thread 1
+join 0
+result 7
+self in main 1
+exit 0

@@ -1,0 +1,16 @@
+Subject: [PATCH] A thread that joins itself gets EDEADLK
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_join.c b/libc-top-half/musl/src/thread/pthread_join.c
+index b890df0..b6674b5 100644
+--- a/libc-top-half/musl/src/thread/pthread_join.c
++++ b/libc-top-half/musl/src/thread/pthread_join.c
+@@ -15,6 +15,8 @@ static int __pthread_timedjoin_np(pthread_t t, void **res, const struct timespec
+ {
+ 	int state, cs, r = 0;
+ 	__pthread_testcancel();
++	// As glibc: a thread that joins itself would wait for ever.
++	if (t == __pthread_self()) return EDEADLK;
+ 	__pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ 	if (cs == PTHREAD_CANCEL_ENABLE) __pthread_setcancelstate(cs, 0);
+ 	while ((state = t->detach_state) && r != ETIMEDOUT && r != EINVAL) {

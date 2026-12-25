@@ -1,0 +1,751 @@
+Subject: [PATCH] Give mmap its placement flags, mremap, mprotect, mincore and a real program break
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 331536b..91c915a 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -9,6 +9,13 @@
+ // WebAssembly doesn't have mmap-style memory allocation.
+ #define HAVE_MMAP 0
+ 
++// Pages of its own, apart from the program break (sbrk): the end of the memory, grown.
++static void *morecore(ptrdiff_t increment) {
++    size_t old = increment ? (increment < 0 ? (size_t)-1 : __builtin_wasm_memory_grow(0, (size_t)increment / 65536)) : __builtin_wasm_memory_size(0);
++    return old == (size_t)-1 ? (void *)-1 : (void *)(old * 65536);
++}
++#define MORECORE morecore
++
+ // WebAssembly doesn't support shrinking linear memory.
+ #define MORECORE_CANNOT_TRIM 1
+ 
+diff --git a/libc-bottom-half/headers/public/__header_unistd.h b/libc-bottom-half/headers/public/__header_unistd.h
+index 6b80d63..39e3c52 100644
+--- a/libc-bottom-half/headers/public/__header_unistd.h
++++ b/libc-bottom-half/headers/public/__header_unistd.h
+@@ -20,6 +20,7 @@ int fstatat(int, const char *__restrict, struct stat *__restrict, int);
+ int renameat(int, const char *, int, const char *);
+ int openat(int, const char *, int, ...);
+ void *sbrk(intptr_t increment);
++int brk(void *addr);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 5c436eb..9f39a5d 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -1,36 +1,23 @@
+-// Userspace emulation of mmap, munmap and msync for WASIX.
++// mmap and its relatives for WASIX.
+ //
+-// There is no MMU underneath us, so mappings are carved out of linear
+-// memory. All mappings are served in whole wasm pages (64 KiB, which is
+-// also the page size libc reports via sysconf(_SC_PAGESIZE)), drawn
+-// directly from sbrk (memory.grow) and tracked in a side table. This
+-// gives page-aligned return values, partial munmap with POSIX
+-// semantics, and — crucially — lazy physical commit for anonymous
+-// mappings: pages freshly grown from linear memory are guaranteed
+-// zero-filled by the wasm spec, so they are handed out without being
+-// touched, and the host only commits them when the application first
+-// writes. Only pages recycled from a previous munmap are zeroed
+-// explicitly.
+-//
+-// Remaining limits of userspace emulation, documented rather than
+-// hidden: memory protections are not enforced (PROT_NONE and PROT_EXEC
+-// are rejected), MAP_FIXED is not supported, file-backed mappings are
+-// eager copies (no CoW; changes to the underlying file after mmap are
+-// not reflected), and MAP_SHARED writeback to the file happens on
+-// msync and munmap rather than continuously. Unmapped pages are
+-// recycled for future mappings but never returned to the OS, which is
+-// the same guarantee malloc provides (wasm linear memory cannot
+-// shrink).
++// A wasm program has no MMU: mappings are carved out of linear memory, in whole pages of 64 KiB (the page size sysconf
++// answers), grown directly and kept in a table. Freshly grown pages are zero, so the host commits them only when they are
++// written; recycled ones are cleared. No protection is enforced: a mapping can be read and written whatever `prot` says, and
++// none can be run. A file mapping is a copy, written back on msync and munmap where it is shared and writable. Pages given
++// back are reused by later mappings; the memory itself never shrinks.
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ #define _WASI_EMULATED_MMAN
+ #else
+ #define _WASI_EMULATED_MMAN 1
+ #endif
++#define _GNU_SOURCE
+ #include <errno.h>
+ #include <pthread.h>
+ #include <stdbool.h>
++#include <stdarg.h>
+ #include <stdint.h>
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <sys/mman.h>
+@@ -171,6 +158,15 @@ static void coalesce_around(uintptr_t start, uintptr_t end) {
+     }
+ }
+ 
++static uintptr_t memory_size(void) {
++    return (uintptr_t)__builtin_wasm_memory_size(0) * PAGE;
++}
++
++static void *grow(size_t len) {
++    size_t old = __builtin_wasm_memory_grow(0, len / PAGE);
++    return old == SIZE_MAX ? NULL : (void *)(old * PAGE);
++}
++
+ // Take `len` bytes (page multiple) of pool pages: first-fit over free
+ // regions, falling back to growing linear memory. On success the new
+ // region is in the table at *idx_out with kind/prot/flags set to the
+@@ -204,11 +200,9 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+         return 0;
+     }
+ 
+-    // No free run fits; grow linear memory. sbrk only accepts
+-    // page-multiple increments and returns the old memory size, which
+-    // is always page-aligned; the new pages are zero by the wasm spec.
+-    void *grown = sbrk((intptr_t)len);
+-    if (grown == (void *)-1) {
++    // No free run fits; grow linear memory. The new pages are zero by the wasm spec.
++    void *grown = grow(len);
++    if (!grown) {
+         errno = ENOMEM;
+         return -1;
+     }
+@@ -319,44 +313,107 @@ static void unmap_range(uintptr_t start, uintptr_t end) {
+     coalesce_around(start, end);
+ }
+ 
++static void claim(size_t i, int kind, int prot, int flags) {
++    regs[i].kind = kind;
++    regs[i].dirty = false;
++    regs[i].prot = prot;
++    regs[i].flags = flags;
++    regs[i].fref = NULL;
++    regs[i].off = 0;
++    regs[i].data_len = 0;
++}
++
++// Takes [start, start + len) for a new region. What this table holds there is unmapped first (or refuses, with `keep`);
++// memory past the end is grown; anything else there is the program's own, which no mapping may replace. Requires 4 slots.
++static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags, bool keep, size_t *idx_out) {
++    uintptr_t end = start + len, top = memory_size();
++    if (end < start) { errno = ENOMEM; return -1; }
++    uintptr_t cursor = start;
++    for (size_t i = first_overlap(start); cursor < end && cursor < top; i++) {
++        if (i >= nregs || regs[i].base > cursor) { errno = keep ? EEXIST : ENOMEM; return -1; }
++        if (keep && regs[i].kind != R_FREE) { errno = EEXIST; return -1; }
++        cursor = regs[i].base + regs[i].len;
++    }
++    if (end > top) {
++        void *grown = grow(end - top);
++        if (!grown) { errno = ENOMEM; return -1; }
++        struct region fresh = { .base = (uintptr_t)grown, .len = end - (uintptr_t)grown, .kind = R_FREE };
++        insert_at(first_overlap(fresh.base), fresh);
++    }
++    unmap_range(start, end);
++    size_t i = first_overlap(start);
++    if (i >= nregs || regs[i].kind != R_FREE || regs[i].base > start || regs[i].base + regs[i].len < end) { errno = ENOMEM; return -1; }
++    bool dirty = regs[i].dirty;
++    if (regs[i].base < start) {
++        struct region head = regs[i];
++        head.len = start - head.base;
++        regs[i].len -= head.len;
++        regs[i].base = start;
++        insert_at(i, head);
++        i++;
++    }
++    if (regs[i].len > len) {
++        struct region taken = regs[i];
++        taken.len = len;
++        regs[i].base += len;
++        regs[i].len -= len;
++        insert_at(i, taken);
++    }
++    claim(i, kind, prot, flags);
++    if (dirty)
++        memset((void *)start, 0, len);
++    *idx_out = i;
++    return 0;
++}
++
++static void say_not_runnable(int prot) {
++    static bool said;
++    if ((prot & (PROT_WRITE | PROT_EXEC)) != (PROT_WRITE | PROT_EXEC) || said)
++        return;
++    said = true;
++    static const char line[] = "orivon: memory asked for as executable cannot be run: WebAssembly runs no code made at run time\n";
++    write(2, line, sizeof line - 1);
++}
++
++#define PROTS (PROT_READ | PROT_WRITE | PROT_EXEC | PROT_GROWSDOWN | PROT_GROWSUP)
++#define KNOWN_FLAGS (MAP_SHARED_VALIDATE | MAP_FIXED | MAP_ANON | MAP_NORESERVE | MAP_GROWSDOWN | MAP_DENYWRITE | \
++    MAP_EXECUTABLE | MAP_LOCKED | MAP_POPULATE | MAP_NONBLOCK | MAP_STACK | MAP_HUGETLB | MAP_FIXED_NOREPLACE | MAP_32BIT | \
++    (MAP_HUGE_MASK << MAP_HUGE_SHIFT))
++
+ void *mmap(void *addr, size_t length, int prot, int flags,
+            int fd, off_t offset) {
+-    (void)addr; // hint, unused
+-
+-    // Check for unsupported flags.
+-    if ((flags & (MAP_PRIVATE | MAP_SHARED)) == 0 ||
+-        (flags & MAP_FIXED) != 0 ||
+-#ifdef MAP_SHARED_VALIDATE
+-        (flags & MAP_SHARED_VALIDATE) == MAP_SHARED_VALIDATE ||
+-#endif
+-#ifdef MAP_GROWSDOWN
+-        (flags & MAP_GROWSDOWN) != 0 ||
+-#endif
+-#ifdef MAP_HUGETLB
+-        (flags & MAP_HUGETLB) != 0 ||
+-#endif
+-#ifdef MAP_FIXED_NOREPLACE
+-        (flags & MAP_FIXED_NOREPLACE) != 0 ||
+-#endif
+-        0)
+-    {
++    int type = flags & MAP_TYPE;
++    if ((type != MAP_PRIVATE && type != MAP_SHARED && type != MAP_SHARED_VALIDATE) || (prot & ~PROTS)) {
+         errno = EINVAL;
+         return MAP_FAILED;
+     }
+-    // MAP_NORESERVE is accepted as a no-op: commit is lazy anyway.
+-
+-    // Check for unsupported protection requests. Protections cannot be
+-    // enforced without an MMU; PROT_NONE and PROT_EXEC are rejected
+-    // loudly rather than silently not meaning what the caller intended.
+-    if (prot == PROT_NONE ||
+-#ifdef PROT_EXEC
+-        (prot & PROT_EXEC) != 0 ||
+-#endif
+-        0)
+-    {
++    if (type == MAP_SHARED_VALIDATE) {
++        // Only a file can be asked to check its flags: an anonymous mapping of this type is refused, as Linux does.
++        if (flags & MAP_ANON) {
++            errno = EINVAL;
++            return MAP_FAILED;
++        }
++        if (flags & ~KNOWN_FLAGS) {
++            errno = EOPNOTSUPP;
++            return MAP_FAILED;
++        }
++        flags = (flags & ~MAP_TYPE) | MAP_SHARED;
++    }
++    // There are no huge pages to give.
++    if (flags & MAP_HUGETLB) {
++        errno = ENOMEM;
++        return MAP_FAILED;
++    }
++    bool fixed = (flags & (MAP_FIXED | MAP_FIXED_NOREPLACE)) != 0;
++    if (fixed && ((uintptr_t)addr & (PAGE - 1))) {
+         errno = EINVAL;
+         return MAP_FAILED;
+     }
++    if (fixed && !addr) {
++        errno = EPERM;
++        return MAP_FAILED;
++    }
++    say_not_runnable(prot);
+ 
+     if (length == 0) {
+         errno = EINVAL;
+@@ -388,10 +445,20 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+     pthread_mutex_lock(&mman_lock);
+ 
+     size_t idx;
+-    if (reserve(2) != 0 ||
+-        acquire_pages(len, anon ? R_ANON : R_FILE, prot, flags, &idx) != 0) {
++    int kind = anon ? R_ANON : R_FILE;
++    int failed = reserve(4) != 0 ? ENOMEM : 0;
++    if (!failed && fixed)
++        failed = acquire_at((uintptr_t)addr, len, kind, prot, flags, (flags & MAP_FIXED_NOREPLACE) != 0, &idx) ? errno : 0;
++    // A hint is taken where nothing is in the way, and passed over where something is.
++    else if (!failed && (!addr || ((uintptr_t)addr & (PAGE - 1)) || acquire_at((uintptr_t)addr, len, kind, prot, flags, true, &idx) != 0))
++        failed = acquire_pages(len, kind, prot, flags, &idx) ? errno : 0;
++    if (!failed && (flags & MAP_32BIT) && regs[idx].base + len > 0x80000000u) {
++        unmap_range(regs[idx].base, regs[idx].base + len);
++        failed = ENOMEM;
++    }
++    if (failed) {
+         pthread_mutex_unlock(&mman_lock);
+-        errno = ENOMEM;
++        errno = failed;
+         return MAP_FAILED;
+     }
+     uintptr_t base = regs[idx].base;
+@@ -517,3 +584,339 @@ int msync(void *addr, size_t length, int flags) {
+     pthread_mutex_unlock(&mman_lock);
+     return result;
+ }
++
++// ---- What is asked of memory that is there already.
++
++// What an address has to be a multiple of where only memory that is there is spoken of: the page most programs have written
++// into them. Only that much is rounded to, so that no byte beyond what was asked is touched.
++#define SMALL 4096u
++
++// The pages an address and a length cover: EINVAL for an address inside a page, ENOMEM for a range that runs out of memory.
++static int pages(const void *address, size_t length, uintptr_t *start, size_t *len) {
++    *start = (uintptr_t)address;
++    *len = (length + SMALL - 1) & ~(size_t)(SMALL - 1);
++    if (*start & (SMALL - 1))
++        return EINVAL;
++    if (*len < length || *start + *len < *start || *start + *len > memory_size())
++        return ENOMEM;
++    return 0;
++}
++
++// Whether any of the range is pages this table holds as unmapped. Caller holds the lock.
++static bool unmapped_in(uintptr_t start, uintptr_t end) {
++    for (size_t i = first_overlap(start); i < nregs && regs[i].base < end; i++)
++        if (regs[i].kind == R_FREE)
++            return true;
++    return false;
++}
++
++static int checked_range(const void *address, size_t length, uintptr_t *start, size_t *len) {
++    int failed = pages(address, length, start, len);
++    if (!failed) {
++        pthread_mutex_lock(&mman_lock);
++        if (unmapped_in(*start, *start + *len))
++            failed = ENOMEM;
++        pthread_mutex_unlock(&mman_lock);
++    }
++    return failed;
++}
++
++static int set_errno(int failed) {
++    if (!failed)
++        return 0;
++    errno = failed;
++    return -1;
++}
++
++int mprotect(void *address, size_t length, int prot) {
++    uintptr_t start;
++    size_t len;
++    if ((prot & ~PROTS) || ((uintptr_t)address & (SMALL - 1)))
++        return set_errno(EINVAL);
++    int failed = checked_range(address, length, &start, &len);
++    if (!failed)
++        say_not_runnable(prot);
++    return set_errno(failed);
++}
++
++// Ranges a child of fork finds cleared (MADV_WIPEONFORK). A few are enough: programs mark their random generator's state.
++#define WIPED 32
++static struct { uintptr_t start; size_t len; } wiped[WIPED];
++
++static void wipe(void) {
++    for (int i = 0; i < WIPED; i++)
++        if (wiped[i].len)
++            memset((void *)wiped[i].start, 0, wiped[i].len);
++}
++
++static int wipe_on_fork(uintptr_t start, size_t len, bool keep) {
++    static bool hooked;
++    pthread_mutex_lock(&mman_lock);
++    for (int i = 0; i < WIPED; i++)
++        if (wiped[i].len && wiped[i].start >= start && wiped[i].start < start + len)
++            wiped[i].len = 0;
++    int slot = 0;
++    while (slot < WIPED && wiped[slot].len)
++        slot++;
++    if (!keep && slot < WIPED) {
++        wiped[slot].start = start;
++        wiped[slot].len = len;
++        if (!hooked)
++            pthread_atfork(NULL, NULL, wipe);
++        hooked = true;
++    }
++    pthread_mutex_unlock(&mman_lock);
++    return keep || slot < WIPED ? 0 : ENOMEM;
++}
++
++// Gives the range what a fresh mapping of it holds: zeros, or the file's bytes where a file is mapped. A shared mapping
++// keeps what it has, which is what the file will be given.
++static void discard(uintptr_t start, uintptr_t end) {
++    pthread_mutex_lock(&mman_lock);
++    uintptr_t cursor = start;
++    for (size_t i = first_overlap(start); cursor < end; i++) {
++        uintptr_t next = i < nregs && regs[i].base < end ? regs[i].base : end;
++        // Memory no mapping holds, the heap: cleared, as anonymous pages are.
++        if (cursor < next)
++            memset((void *)cursor, 0, next - cursor);
++        if (next >= end)
++            break;
++        uintptr_t from = regs[i].base > start ? regs[i].base : start;
++        uintptr_t to = regs[i].base + regs[i].len < end ? regs[i].base + regs[i].len : end;
++        if (regs[i].kind == R_ANON && !(regs[i].flags & MAP_SHARED))
++            memset((void *)from, 0, to - from);
++        cursor = regs[i].base + regs[i].len;
++    }
++    pthread_mutex_unlock(&mman_lock);
++}
++
++int madvise(void *address, size_t length, int advice) {
++    uintptr_t start;
++    size_t len;
++    bool known = (advice >= MADV_NORMAL && advice <= MADV_DONTNEED) || (advice >= MADV_FREE && advice <= 23) ||
++        advice == 25 || advice == MADV_HWPOISON || advice == MADV_SOFT_OFFLINE;
++    if (!known || ((uintptr_t)address & (SMALL - 1)))
++        return set_errno(EINVAL);
++    int failed = checked_range(address, length, &start, &len);
++    if (failed || !len)
++        return set_errno(failed);
++    if (advice == MADV_HWPOISON || advice == MADV_SOFT_OFFLINE)
++        return set_errno(EPERM);
++    if (advice == MADV_DONTNEED)
++        discard(start, start + len);
++    if (advice == MADV_WIPEONFORK || advice == MADV_KEEPONFORK)
++        return set_errno(wipe_on_fork(start, len, advice == MADV_KEEPONFORK));
++    return 0;
++}
++
++// Advice alone, as glibc has it: POSIX_MADV_DONTNEED changes nothing.
++int posix_madvise(void *address, size_t length, int advice) {
++    uintptr_t start;
++    size_t len;
++    if (advice < POSIX_MADV_NORMAL || advice > POSIX_MADV_DONTNEED || ((uintptr_t)address & (SMALL - 1)))
++        return EINVAL;
++    return checked_range(address, length, &start, &len);
++}
++
++// Every page of a program is in memory, as far as it can tell.
++int mincore(void *address, size_t length, unsigned char *vector) {
++    uintptr_t start;
++    size_t len;
++    int failed = (uintptr_t)address & (PAGE - 1) ? EINVAL : checked_range(address, length, &start, &len);
++    if (!failed)
++        memset(vector, 1, (len + PAGE - 1) / PAGE);
++    return set_errno(failed);
++}
++
++// Nothing of a program's is paged out, so a lock has only its range to check.
++static int lock_range(const void *address, size_t length) {
++    uintptr_t start = (uintptr_t)address & ~(uintptr_t)(SMALL - 1), first;
++    size_t len;
++    return set_errno(checked_range((void *)start, length + ((uintptr_t)address - start), &first, &len));
++}
++
++int mlock(const void *address, size_t length) { return lock_range(address, length); }
++int munlock(const void *address, size_t length) { return lock_range(address, length); }
++int mlock2(const void *address, size_t length, unsigned flags) {
++    return flags & ~MLOCK_ONFAULT ? set_errno(EINVAL) : lock_range(address, length);
++}
++int mlockall(int flags) {
++    return set_errno(!(flags & (MCL_CURRENT | MCL_FUTURE)) || (flags & ~(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT)) ? EINVAL : 0);
++}
++int munlockall(void) { return 0; }
++
++// The region that holds the whole range, or nregs. Caller holds the lock.
++static size_t region_of(uintptr_t start, size_t len) {
++    size_t i = first_overlap(start);
++    if (i < nregs && regs[i].kind != R_FREE && regs[i].base <= start && regs[i].base + regs[i].len >= start + len)
++        return i;
++    return nregs;
++}
++
++// Fills a mapping of a shared file from the file, as far as the file goes.
++static size_t fill(int fd, char *body, size_t len, off_t off) {
++    size_t total = 0;
++    while (total < len) {
++        ssize_t n = pread(fd, body + total, len - total, off + total);
++        if (n < 0 && errno == EINTR)
++            continue;
++        if (n <= 0)
++            break;
++        total += n;
++    }
++    return total;
++}
++
++// Makes the region at `start` of `old` bytes `len` long where it stands, if what follows it is free. Caller holds the lock.
++static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
++    uintptr_t end = start + old, wanted = start + len, top = memory_size();
++    size_t i = region_of(start, old);
++    if (regs[i].base + regs[i].len != end)
++        return false;
++    size_t next = i + 1;
++    size_t free_after = next < nregs && regs[next].kind == R_FREE && regs[next].base == end ? regs[next].len : 0;
++    if (end + free_after < wanted) {
++        if (end + free_after != top)
++            return false;
++        void *grown = grow(wanted - top);
++        if (grown != (void *)top) // another thread grew the memory: what was had is left to the pool
++            return false;
++        if (free_after)
++            regs[next].len += wanted - top;
++        else
++            insert_at(next, (struct region){ .base = end, .len = wanted - end, .kind = R_FREE }), regs[next].dirty = false;
++        free_after = wanted - end;
++    }
++    bool dirty = regs[next].dirty;
++    if (regs[next].len > wanted - end) {
++        regs[next].base = wanted;
++        regs[next].len -= wanted - end;
++    } else {
++        remove_at(next);
++    }
++    if (dirty)
++        memset((void *)end, 0, wanted - end);
++    regs[i].len += wanted - end;
++    if (regs[i].kind == R_FILE && regs[i].fref)
++        regs[i].data_len += fill(regs[i].fref->fd, (char *)end, wanted - end, regs[i].off + (off_t)(end - regs[i].base));
++    return true;
++}
++
++// The whole of a region, or its tail, at a new place; `to` is where the caller wants it, 0 for anywhere. Caller holds the lock.
++static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
++    struct region from = regs[region_of(start, old)];
++    size_t idx;
++    if (to) {
++        if (acquire_at(to, len, from.kind, from.prot, from.flags, false, &idx))
++            return MAP_FAILED;
++    } else if (acquire_pages(len, from.kind, from.prot, from.flags, &idx)) {
++        return MAP_FAILED;
++    }
++    uintptr_t base = regs[idx].base;
++    size_t kept = old < len ? old : len;
++    memcpy((void *)base, (void *)start, kept);
++    if (from.kind == R_FILE) {
++        off_t off = from.off + (off_t)(start - from.base);
++        size_t data = from.data_len > start - from.base ? from.data_len - (start - from.base) : 0;
++        if (data > kept)
++            data = kept;
++        if (from.fref) {
++            from.fref->refs++;
++            data += fill(from.fref->fd, (char *)base + kept, len - kept, off + kept);
++        }
++        regs[idx].fref = from.fref;
++        regs[idx].off = off;
++        regs[idx].data_len = data;
++    }
++    unmap_range(start, start + old);
++    return (void *)base;
++}
++
++void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...) {
++    uintptr_t start = (uintptr_t)address, to = 0;
++    size_t old = page_ceil(old_length), len = page_ceil(new_length);
++    if (flags & MREMAP_FIXED) {
++        va_list arguments;
++        va_start(arguments, flags);
++        to = (uintptr_t)va_arg(arguments, void *);
++        va_end(arguments);
++    }
++    if ((start & (PAGE - 1)) || (flags & ~(MREMAP_MAYMOVE | MREMAP_FIXED)) || !new_length || !old ||
++        ((flags & MREMAP_FIXED) && (!(flags & MREMAP_MAYMOVE) || (to & (PAGE - 1)) || !to || (to < start + old && start < to + len)))) {
++        errno = EINVAL;
++        return MAP_FAILED;
++    }
++    if (old < old_length || len < new_length || len >= PTRDIFF_MAX) {
++        errno = ENOMEM;
++        return MAP_FAILED;
++    }
++    void *result = address;
++    pthread_mutex_lock(&mman_lock);
++    if (reserve(6) != 0) {
++        errno = ENOMEM;
++        result = MAP_FAILED;
++    } else if (region_of(start, old) == nregs) {
++        errno = EFAULT;
++        result = MAP_FAILED;
++    } else if (to) {
++        result = move(start, old, len, to);
++    } else if (len < old) {
++        unmap_range(start + len, start + old);
++    } else if (len > old && !grow_in_place(start, old, len)) {
++        if (flags & MREMAP_MAYMOVE) {
++            result = move(start, old, len, 0);
++        } else {
++            errno = ENOMEM;
++            result = MAP_FAILED;
++        }
++    }
++    pthread_mutex_unlock(&mman_lock);
++    return result;
++}
++
++// Puts another part of a shared file at these pages.
++int remap_file_pages(void *address, size_t size, int prot, size_t offset, int flags) {
++    uintptr_t start = (uintptr_t)address & ~(PAGE - 1);
++    size_t len = size & ~(PAGE - 1);
++    int failed = 0;
++    pthread_mutex_lock(&mman_lock);
++    size_t i = region_of(start, len);
++    if (prot || !len || i == nregs || regs[i].kind != R_FILE || !(regs[i].flags & MAP_SHARED) || !regs[i].fref || reserve(4)) {
++        failed = EINVAL;
++    } else {
++        int fd = regs[i].fref->fd;
++        (void)writeback(&regs[i], start, start + len);
++        // These pages get a region of their own, with their own place in the file.
++        if (regs[i].base < start) {
++            struct region head = regs[i];
++            size_t cut = start - head.base;
++            head.len = cut;
++            if (head.data_len > cut)
++                head.data_len = cut;
++            regs[i].base = start;
++            regs[i].len -= cut;
++            regs[i].off += cut;
++            regs[i].data_len = regs[i].data_len > cut ? regs[i].data_len - cut : 0;
++            regs[i].fref->refs++;
++            insert_at(i, head);
++            i++;
++        }
++        if (regs[i].len > len) {
++            struct region tail = regs[i];
++            tail.base += len;
++            tail.len -= len;
++            tail.off += len;
++            tail.data_len = tail.data_len > len ? tail.data_len - len : 0;
++            regs[i].len = len;
++            if (regs[i].data_len > len)
++                regs[i].data_len = len;
++            tail.fref->refs++;
++            insert_at(i + 1, tail);
++        }
++        memset((void *)start, 0, len);
++        regs[i].off = (off_t)offset * PAGE;
++        regs[i].data_len = fill(fd, (char *)start, len, regs[i].off);
++    }
++    pthread_mutex_unlock(&mman_lock);
++    return set_errno(failed);
++}
+diff --git a/libc-bottom-half/sources/memory_hints.c b/libc-bottom-half/sources/memory_hints.c
+deleted file mode 100644
+index a4bd513..0000000
+--- a/libc-bottom-half/sources/memory_hints.c
++++ /dev/null
+@@ -1,8 +0,0 @@
+-#define _GNU_SOURCE
+-#include <sys/mman.h>
+-
+-// The memory of a program is all in place and nothing pages it out: advice and locks have nothing to do.
+-int madvise(void *address, size_t length, int advice) { return 0; }
+-int posix_madvise(void *address, size_t length, int advice) { return 0; }
+-int mlock(const void *address, size_t length) { return 0; }
+-int munlock(const void *address, size_t length) { return 0; }
+diff --git a/libc-bottom-half/sources/sbrk.c b/libc-bottom-half/sources/sbrk.c
+index a26b75e..cd8e1af 100644
+--- a/libc-bottom-half/sources/sbrk.c
++++ b/libc-bottom-half/sources/sbrk.c
+@@ -1,32 +1,87 @@
+-#include <unistd.h>
+-#include <stdlib.h>
++// The program break: a stretch of memory of the program's own, apart from what malloc and mmap take, so that what sbrk
++// gives stays in one piece. It is grown in one go the first time, and its end can move by any number of bytes.
+ #include <errno.h>
++#include <pthread.h>
++#include <stdint.h>
++#include <string.h>
++#include <unistd.h>
+ #include <__macro_PAGESIZE.h>
+ 
+-// Bare-bones implementation of sbrk.
+-void *sbrk(intptr_t increment) {
+-    // sbrk(0) returns the current memory size.
+-    if (increment == 0) {
+-        // The wasm spec doesn't guarantee that memory.grow of 0 always succeeds.
+-        return (void *)(__builtin_wasm_memory_size(0) * PAGESIZE);
+-    }
+-
+-    // We only support page-size increments.
+-    if (increment % PAGESIZE != 0) {
+-        abort();
+-    }
++#define FIRST_PAGES 256
+ 
+-    // WebAssembly doesn't support shrinking linear memory.
+-    if (increment < 0) {
+-        abort();
+-    }
++static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
++static uintptr_t low, mark, high;
+ 
+-    uintptr_t old = __builtin_wasm_memory_grow(0, (uintptr_t)increment / PAGESIZE);
++// `pages` more pages, at least `least`: where they start, or SIZE_MAX.
++static size_t grow(size_t least, size_t *pages) {
++  if (*pages < least) *pages = least;
++  size_t old = __builtin_wasm_memory_grow(0, *pages);
++  if (old == SIZE_MAX && *pages > least) old = __builtin_wasm_memory_grow(0, *pages = least);
++  return old;
++}
+ 
+-    if (old == SIZE_MAX) {
+-        errno = ENOMEM;
+-        return (void *)-1;
++static int move(intptr_t increment) {
++  if (!mark) {
++    size_t pages = FIRST_PAGES, old = grow(1, &pages);
++    if (old == SIZE_MAX) return -1;
++    low = mark = old * PAGESIZE;
++    high = low + pages * PAGESIZE;
++  }
++  if (increment < 0) {
++    uintptr_t down = -(uintptr_t)increment;
++    if (down > mark - low) return -1;
++    // Given back pages read as zeros when they are taken again.
++    memset((void *)(mark - down), 0, down);
++    mark -= down;
++    return 0;
++  }
++  if ((uintptr_t)increment > high - mark) {
++    size_t pages = FIRST_PAGES / 4, old = grow(((uintptr_t)increment - (high - mark) + PAGESIZE - 1) / PAGESIZE, &pages);
++    if (old == SIZE_MAX) return -1;
++    if (old * PAGESIZE != high) {
++      // Another allocator grew the memory in between: the break goes on in a new stretch, which has to hold it all.
++      size_t least = ((uintptr_t)increment + PAGESIZE - 1) / PAGESIZE, more = least > pages ? least - pages : 0;
++      if (more && __builtin_wasm_memory_grow(0, more) != old + pages) return -1;
++      low = mark = old * PAGESIZE;
++      high = low + (pages + more) * PAGESIZE;
++    } else {
++      high += pages * PAGESIZE;
+     }
++  }
++  mark += increment;
++  return 0;
++}
++
++void *sbrk(intptr_t increment) {
++  pthread_mutex_lock(&lock);
++  // A first call that asks for nothing still has to answer where the break is.
++  int failed = !mark && move(0);
++  uintptr_t old = mark;
++  if (!failed && increment) {
++    uintptr_t before = low;
++    failed = move(increment);
++    // In a new stretch the memory asked for starts where the stretch does.
++    if (!failed && low != before) old = low;
++  }
++  pthread_mutex_unlock(&lock);
++  if (failed) {
++    errno = ENOMEM;
++    return (void *)-1;
++  }
++  return (void *)old;
++}
+ 
+-    return (void *)(old * PAGESIZE);
++int brk(void *address) {
++  pthread_mutex_lock(&lock);
++  int failed = !mark && move(0);
++  if (!failed) {
++    uintptr_t wanted = (uintptr_t)address, before = low;
++    // Below where the break began nothing changes, and glibc answers 0 for it.
++    failed = wanted >= low && move((intptr_t)(wanted - mark));
++    // A break that could only go on somewhere else is not at the address asked for.
++    if (!failed && low != before) failed = 1;
++  }
++  pthread_mutex_unlock(&lock);
++  if (failed) errno = ENOMEM;
++  return failed ? -1 : 0;
+ }
+diff --git a/libc-top-half/musl/arch/generic/bits/mman.h b/libc-top-half/musl/arch/generic/bits/mman.h
+index e69de29..e498b6d 100644
+--- a/libc-top-half/musl/arch/generic/bits/mman.h
++++ b/libc-top-half/musl/arch/generic/bits/mman.h
+@@ -0,0 +1 @@
++#define MAP_32BIT 0x40

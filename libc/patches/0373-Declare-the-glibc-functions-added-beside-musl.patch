@@ -1,0 +1,58 @@
+Subject: [PATCH] Declare the glibc functions added beside musl
+
+---
+diff --git a/libc-top-half/musl/include/netdb.h b/libc-top-half/musl/include/netdb.h
+index d096c78..12db17a 100644
+--- a/libc-top-half/musl/include/netdb.h
++++ b/libc-top-half/musl/include/netdb.h
+@@ -108,6 +108,11 @@ void setprotoent (int);
+ void endprotoent (void);
+ struct protoent *getprotoent (void);
+ struct protoent *getprotobyname (const char *);
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++int getprotobyname_r (const char *, struct protoent *, char *, size_t, struct protoent **);
++int getprotobynumber_r (int, struct protoent *, char *, size_t, struct protoent **);
++int innetgr (const char *, const char *, const char *, const char *);
++#endif
+ struct protoent *getprotobynumber (int);
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE) || defined(_POSIX_SOURCE) \
+diff --git a/libc-top-half/musl/include/pthread.h b/libc-top-half/musl/include/pthread.h
+index 29c4236..35021b1 100644
+--- a/libc-top-half/musl/include/pthread.h
++++ b/libc-top-half/musl/include/pthread.h
+@@ -121,6 +121,9 @@ int pthread_cond_init(pthread_cond_t *__restrict, const pthread_condattr_t *__re
+ int pthread_cond_destroy(pthread_cond_t *);
+ int pthread_cond_wait(pthread_cond_t *__restrict, pthread_mutex_t *__restrict);
+ int pthread_cond_timedwait(pthread_cond_t *__restrict, pthread_mutex_t *__restrict, const struct timespec *__restrict);
++#ifdef _GNU_SOURCE
++int pthread_cond_clockwait(pthread_cond_t *__restrict, pthread_mutex_t *__restrict, clockid_t, const struct timespec *__restrict);
++#endif
+ int pthread_cond_broadcast(pthread_cond_t *);
+ int pthread_cond_signal(pthread_cond_t *);
+ 
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index b6a7964..605e9f9 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -157,6 +157,8 @@ char *mktemp (char *);
+ int mkstemps (char *, int);
+ int mkostemps (char *, int, int);
+ int getloadavg(double *, int);
++char *canonicalize_file_name(const char *);
++int rpmatch(const char *);
+ #ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
+ void *valloc (size_t);
+ void *memalign(size_t, size_t);
+diff --git a/libc-top-half/musl/include/string.h b/libc-top-half/musl/include/string.h
+index c2d464c..2e0736f 100644
+--- a/libc-top-half/musl/include/string.h
++++ b/libc-top-half/musl/include/string.h
+@@ -111,6 +111,7 @@ char *strchrnul(const char *, int);
+ char *strcasestr(const char *, const char *);
+ void *memmem(const void *, size_t, const void *, size_t);
+ void *memrchr(const void *, int, size_t);
++void *rawmemchr(const void *, int);
+ void *mempcpy(void *, const void *, size_t);
+ #ifdef __wasilibc_unmodified_upstream /* avoid unprototyped decls; use <libgen.h> */
+ #ifndef __cplusplus

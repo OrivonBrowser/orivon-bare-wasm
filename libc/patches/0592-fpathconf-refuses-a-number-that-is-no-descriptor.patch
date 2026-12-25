@@ -1,0 +1,57 @@
+Subject: [PATCH] fpathconf refuses a number that is no descriptor
+
+---
+diff --git a/libc-top-half/musl/src/conf/fpathconf.c b/libc-top-half/musl/src/conf/fpathconf.c
+index 058b62a..3c3199e 100644
+--- a/libc-top-half/musl/src/conf/fpathconf.c
++++ b/libc-top-half/musl/src/conf/fpathconf.c
+@@ -1,8 +1,10 @@
+ #include <unistd.h>
+ #include <limits.h>
+ #include <errno.h>
++#include <fcntl.h>
+ 
+-long fpathconf(int fd, int name)
++/* The limit of that name, whatever is asked about: they are the same for every file here. */
++long __pathconf_value(int name)
+ {
+ 	static const short values[] = {
+ 		[_PC_LINK_MAX] = _POSIX_LINK_MAX,
+@@ -35,5 +37,14 @@ long fpathconf(int fd, int name)
+ 		errno = EINVAL;
+ 		return -1;
+ 	}
+-	return values[name];
++return values[name];
++}
++
++long fpathconf(int fd, int name)
++{
++#ifndef __wasilibc_unmodified_upstream
++	// As glibc, a number that is no descriptor is refused.
++	if (fcntl(fd, F_GETFD) < 0) return -1;
++#endif
++	return __pathconf_value(name);
+ }
+diff --git a/libc-top-half/musl/src/conf/pathconf.c b/libc-top-half/musl/src/conf/pathconf.c
+index 01e19c5..fc8822b 100644
+--- a/libc-top-half/musl/src/conf/pathconf.c
++++ b/libc-top-half/musl/src/conf/pathconf.c
+@@ -1,6 +1,17 @@
+ #include <unistd.h>
++#ifndef __wasilibc_unmodified_upstream
++#include <sys/stat.h>
++#endif
++
++long __pathconf_value(int name);
+ 
+ long pathconf(const char *path, int name)
+ {
++#ifdef __wasilibc_unmodified_upstream
+ 	return fpathconf(-1, name);
++#else
++	struct stat st;
++	if (stat(path, &st) != 0) return -1;
++	return __pathconf_value(name);
++#endif
+ }

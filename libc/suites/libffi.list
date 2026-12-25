@@ -1,0 +1,11 @@
+# libffi 3.4.8's own tests, held to the libffi of this library. How a line reads: libc/test.sh.
+url https://github.com/libffi/libffi/releases/download/v3.4.8/libffi-3.4.8.tar.gz
+sum bc9842a18898bfacb0ed1252c4febcc7e78fa139fd27fdc7a3e30d9d9356119b
+root testsuite
+kind pic
+prepare libc/suites/libffi-config.sh
+native -I@ -lffi
+wasm -I@ -lffi
+libffi.call/*.c -Ilibffi.call
+libffi.closures/*.c -Ilibffi.closures -Ilibffi.call
+libffi.complex/*.c -Ilibffi.complex -Ilibffi.call

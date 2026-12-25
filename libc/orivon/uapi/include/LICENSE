@@ -1,0 +1,9 @@
+The headers in asm/, asm-generic/, linux/ and mtd/ are Linux's user-space API
+headers, taken from the kernel, and are not under the MIT licence of the rest
+of this repository. Each keeps the terms the file states: an SPDX line (mostly
+GPL-2.0 with the Linux-syscall-note, which lets a program that calls the kernel
+have a licence of its own; some are offered under a BSD licence too) or its own
+comment. The short files that only include another header, and those in sys/,
+are this project's and are under the MIT licence.
+
+Nothing built into bare.wasm includes a kernel header (tests/package.sh).

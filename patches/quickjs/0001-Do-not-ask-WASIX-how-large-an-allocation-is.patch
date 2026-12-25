@@ -1,0 +1,16 @@
+The C library does not say, so the answer is zero, as for other hosts where it does not. A runtime made with JS_NewRuntime() then never holds enough to collect cycles by
+itself: libqjs makes its own with functions that count (patches/libqjs/0023).
+
+diff --git a/quickjs.c b/quickjs.c
+index 36c6a99..bb4097c 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -2197,7 +2197,7 @@ static size_t js_def_malloc_usable_size(const void *ptr)
+     return malloc_size(ptr);
+ #elif defined(_WIN32)
+     return _msize((void *)ptr);
+-#elif defined(__EMSCRIPTEN__)
++#elif defined(__EMSCRIPTEN__) || defined(__wasi__)
+     return 0;
+ #elif defined(__linux__) || defined(__GLIBC__)
+     return malloc_usable_size((void *)ptr);

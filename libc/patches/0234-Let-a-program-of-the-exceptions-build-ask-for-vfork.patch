@@ -1,0 +1,19 @@
+Subject: [PATCH] Let a program of the exceptions build ask for vfork under the name fork
+
+---
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index df630b4..e3de72d 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -243,6 +243,11 @@ extern pid_t __vfork_internal(int setjmp_result);
+ /* This must be a macro, as setjmp needs to happen in the calling function */
+ /* Technically that's not 100% POSIX compliant, as you cannot take a pointer to vfork that way, but there's no other way. */
+ #define vfork() __vfork_internal(setjmp(__vfork_jump[__vfork_jump_free_index]))
++// The exceptions build copies no memory, so it has no fork. A program whose children only call exec or _exit can ask for
++// vfork under that name: the child then runs in the parent's memory until one of the two, and the parent waits.
++#ifdef _WASI_FORK_AS_VFORK
++#define fork() vfork()
++#endif
+ #endif
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no processes */
+ int vhangup(void);

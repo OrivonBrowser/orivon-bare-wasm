@@ -1,0 +1,15 @@
+WASIX has no fork in this build, as Windows, iOS and Fuchsia have none: the fork test is left out.
+
+diff --git a/crypto/rand/rand_test.cc b/crypto/rand/rand_test.cc
+index 470785f..5ba47df 100644
+--- a/crypto/rand/rand_test.cc
++++ b/crypto/rand/rand_test.cc
+@@ -60,7 +60,7 @@ TEST(RandTest, NotObviouslyBroken) {
+ }
+ 
+ #if !defined(OPENSSL_WINDOWS) && !defined(OPENSSL_IOS) && \
+-    !defined(OPENSSL_FUCHSIA) &&                          \
++    !defined(OPENSSL_FUCHSIA) && !defined(__wasi__) &&     \
+     !defined(FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION)
+ static bool ForkAndRand(Span<uint8_t> out, bool fork_unsafe_buffering) {
+   int pipefds[2];

@@ -1,0 +1,27 @@
+Subject: [PATCH] Tell of no more stack than the limit on it
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_getattr_np.c b/libc-top-half/musl/src/thread/pthread_getattr_np.c
+index f00750d..57a34e9 100644
+--- a/libc-top-half/musl/src/thread/pthread_getattr_np.c
++++ b/libc-top-half/musl/src/thread/pthread_getattr_np.c
+@@ -2,6 +2,7 @@
+ #include "pthread_impl.h"
+ #include "libc.h"
+ #include <sys/mman.h>
++#include <sys/resource.h>
+ 
+ int pthread_getattr_np(pthread_t t, pthread_attr_t *a)
+ {
+@@ -11,6 +12,11 @@ int pthread_getattr_np(pthread_t t, pthread_attr_t *a)
+ 	if (t->stack) {
+ 		a->_a_stackaddr = (uintptr_t)t->stack;
+ 		a->_a_stacksize = t->stack_size;
++		/* A guard against deep recursion reads this, and the engine's stack for calls ends long before the memory
++		 * does: no more is told than the limit on the stack. The top stays where it is. */
++		struct rlimit limit;
++		if (!getrlimit(RLIMIT_STACK, &limit) && limit.rlim_cur < a->_a_stacksize)
++			a->_a_stacksize = limit.rlim_cur;
+ 	} else {
+ #ifdef __wasilibc_unmodified_upstream
+ 		char *p = (void *)libc.auxv;

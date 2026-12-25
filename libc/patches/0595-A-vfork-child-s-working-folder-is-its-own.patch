@@ -1,0 +1,31 @@
+Subject: [PATCH] A vfork child's working folder is its own
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 03db4c7..41fa85d 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -228,8 +228,14 @@ static __thread struct {
+ 
+ void __orivon_tell_signals(void);
+ 
++/* The folder is the child's own too, though this library keeps it in memory. */
++extern char *__wasilibc_cwd;
++int __orivon_keep_cwd(char *path);
++static __thread char *vfork_folder;
++
+ void __orivon_vfork_save(void)
+ {
++	vfork_folder = strdup(__wasilibc_cwd);
+ 	pthread_t self = __pthread_self();
+ 	LOCK(__eintr_handler_lock);
+ 	memcpy(vfork_parent.actions, (void *)__eintr_handler_callbacks, sizeof vfork_parent.actions);
+@@ -248,6 +254,8 @@ void __orivon_vfork_save(void)
+ 
+ void __orivon_vfork_restore(void)
+ {
++	if (vfork_folder) __orivon_keep_cwd(vfork_folder);
++	vfork_folder = 0;
+ 	pthread_t self = __pthread_self();
+ 	self->tid = vfork_parent.tid;
+ 	self->robust_list.off = vfork_parent.robust_off;

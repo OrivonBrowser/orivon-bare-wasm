@@ -1,0 +1,39 @@
+Subject: [PATCH] Keep TCP states in netinet/tcp.h and name SOCK_PACKET and SOL_PACKET
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_netinet_in.h b/libc-bottom-half/headers/public/__header_netinet_in.h
+index 1783584..5536840 100644
+--- a/libc-bottom-half/headers/public/__header_netinet_in.h
++++ b/libc-bottom-half/headers/public/__header_netinet_in.h
+@@ -159,18 +159,6 @@
+ 
+ #define TCP_CM_INQ TCP_INQ
+ 
+-#define TCP_ESTABLISHED  1
+-#define TCP_SYN_SENT     2
+-#define TCP_SYN_RECV     3
+-#define TCP_FIN_WAIT1    4
+-#define TCP_FIN_WAIT2    5
+-#define TCP_TIME_WAIT    6
+-#define TCP_CLOSE        7
+-#define TCP_CLOSE_WAIT   8
+-#define TCP_LAST_ACK     9
+-#define TCP_LISTEN       10
+-#define TCP_CLOSING      11
+-
+ #define IN6ADDR_ANY_INIT { { { \
+     0x00, 0x00, 0x00, 0x00, \
+     0x00, 0x00, 0x00, 0x00, \
+diff --git a/libc-bottom-half/headers/public/__header_sys_socket.h b/libc-bottom-half/headers/public/__header_sys_socket.h
+index 8b44b67..c547758 100644
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -47,6 +47,8 @@
+ #define SOCK_RAW __WASI_SOCK_TYPE_SOCKET_RAW
+ /* Linux names it and no socket here is of it: socket() refuses it. No number of WASI's is this one. */
+ #define SOCK_RDM 5
++#define SOCK_PACKET 10
++#define SOL_PACKET 263
+ #define SOCK_SEQPACKET __WASI_SOCK_TYPE_SOCKET_SEQPACKET
+ 
+ #define SOCK_NONBLOCK (0x00004000)

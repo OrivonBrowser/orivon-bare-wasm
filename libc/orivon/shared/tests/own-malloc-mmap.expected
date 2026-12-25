@@ -1,0 +1,9 @@
+first malloc 1
+strdup 1
+600 mappings 1
+then another 1
+file mapped 1
+written back 1
+malloc ends 1 with ENOMEM 1
+mmap says ENOMEM 1
+exit 0

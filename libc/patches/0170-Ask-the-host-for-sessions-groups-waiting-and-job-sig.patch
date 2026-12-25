@@ -1,0 +1,1616 @@
+Subject: [PATCH] Ask the host for sessions, groups, waiting and job signals
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_sys_resource.h b/libc-bottom-half/headers/public/__header_sys_resource.h
+index 2b930bb..c62d143 100644
+--- a/libc-bottom-half/headers/public/__header_sys_resource.h
++++ b/libc-bottom-half/headers/public/__header_sys_resource.h
+@@ -5,6 +5,7 @@
+ 
+ #define RUSAGE_SELF 1
+ #define RUSAGE_CHILDREN 2
++#define RUSAGE_THREAD 3
+ 
+ // TODO: We don't support any of these yet, but they are defined for compatibility.
+ #define RLIMIT_CPU     0
+@@ -42,6 +43,10 @@ extern "C" {
+ int getrusage(int who, struct rusage *usage);
+ int getpriority(int which, id_t who);
+ int setpriority(int which, id_t who, int value);
++#ifdef _GNU_SOURCE
++int prlimit(pid_t, int, const struct rlimit *, struct rlimit *);
++#define prlimit64 prlimit
++#endif
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/libc-bottom-half/sources/prctl.c b/libc-bottom-half/sources/prctl.c
+deleted file mode 100644
+index 2522ab2..0000000
+--- a/libc-bottom-half/sources/prctl.c
++++ /dev/null
+@@ -1,24 +0,0 @@
+-#include <errno.h>
+-#include <stdarg.h>
+-#include <string.h>
+-#include <sys/prctl.h>
+-
+-static _Thread_local char thread_name[16];
+-
+-// The calling thread's name is kept and read back; every other request is refused.
+-int prctl(int option, ...) {
+-  va_list ap;
+-  va_start(ap, option);
+-  char *argument = va_arg(ap, char *);
+-  va_end(ap);
+-  switch (option) {
+-    case PR_SET_NAME:
+-      strncpy(thread_name, argument, sizeof(thread_name) - 1);
+-      return 0;
+-    case PR_GET_NAME:
+-      memcpy(argument, thread_name, sizeof(thread_name));
+-      return 0;
+-  }
+-  errno = EINVAL;
+-  return -1;
+-}
+diff --git a/libc-top-half/musl/include/pthread.h b/libc-top-half/musl/include/pthread.h
+index 6a4909c..29c4236 100644
+--- a/libc-top-half/musl/include/pthread.h
++++ b/libc-top-half/musl/include/pthread.h
+@@ -30,6 +30,9 @@ extern "C" {
+ #include <sched.h>
+ #include <time.h>
+ 
++struct sched_param;
++#include <sched.h>
++
+ #define PTHREAD_CREATE_JOINABLE 0
+ #define PTHREAD_CREATE_DETACHED 1
+ 
+@@ -97,10 +100,8 @@ int pthread_setcanceltype(int, int *);
+ void pthread_testcancel(void);
+ int pthread_cancel(pthread_t);
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no CPU scheduling support. */
+ int pthread_getschedparam(pthread_t, int *__restrict, struct sched_param *__restrict);
+ int pthread_setschedparam(pthread_t, int, const struct sched_param *);
+-#endif
+ int pthread_setschedprio(pthread_t, int);
+ 
+ int pthread_once(pthread_once_t *, void (*)(void));
+@@ -163,10 +164,8 @@ int pthread_attr_getscope(const pthread_attr_t *__restrict, int *__restrict);
+ int pthread_attr_setscope(pthread_attr_t *, int);
+ int pthread_attr_getschedpolicy(const pthread_attr_t *__restrict, int *__restrict);
+ int pthread_attr_setschedpolicy(pthread_attr_t *, int);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no CPU scheduling support. */
+ int pthread_attr_getschedparam(const pthread_attr_t *__restrict, struct sched_param *__restrict);
+ int pthread_attr_setschedparam(pthread_attr_t *__restrict, const struct sched_param *__restrict);
+-#endif
+ int pthread_attr_getinheritsched(const pthread_attr_t *__restrict, int *__restrict);
+ int pthread_attr_setinheritsched(pthread_attr_t *, int);
+ 
+@@ -225,6 +224,8 @@ int pthread_getaffinity_np(pthread_t, size_t, struct cpu_set_t *);
+ int pthread_setaffinity_np(pthread_t, size_t, const struct cpu_set_t *);
+ int pthread_getattr_np(pthread_t, pthread_attr_t *);
+ int pthread_setname_np(pthread_t, const char *);
++int pthread_getname_np(pthread_t, char *, size_t);
++int pthread_attr_setaffinity_np(pthread_attr_t *, size_t, const struct cpu_set_t *);
+ int pthread_getattr_default_np(pthread_attr_t *);
+ int pthread_setattr_default_np(const pthread_attr_t *);
+ int pthread_tryjoin_np(pthread_t, void **);
+diff --git a/libc-top-half/musl/include/sched.h b/libc-top-half/musl/include/sched.h
+index dffb496..dffc470 100644
+--- a/libc-top-half/musl/include/sched.h
++++ b/libc-top-half/musl/include/sched.h
+@@ -32,13 +32,11 @@ struct sched_param {
+ 
+ int    sched_get_priority_max(int);
+ int    sched_get_priority_min(int);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no CPU scheduling support. */
+ int    sched_getparam(pid_t, struct sched_param *);
+ int    sched_getscheduler(pid_t);
+ int    sched_rr_get_interval(pid_t, struct timespec *);
+ int    sched_setparam(pid_t, const struct sched_param *);
+ int    sched_setscheduler(pid_t, int, const struct sched_param *);
+-#endif
+ int     sched_yield(void);
+ 
+ #define SCHED_OTHER 0
+diff --git a/libc-top-half/musl/include/sys/resource.h b/libc-top-half/musl/include/sys/resource.h
+index 8352a0d..dbc1c40 100644
+--- a/libc-top-half/musl/include/sys/resource.h
++++ b/libc-top-half/musl/include/sys/resource.h
+@@ -1,8 +1,3 @@
+-#ifndef _WASI_EMULATED_PROCESS_CLOCKS
+-#error WASI lacks process-associated clocks; to enable emulation of the `getrusage` function using \
+-the wall clock, which isn't sensitive to whether the program is running or suspended, \
+-compile with -D_WASI_EMULATED_PROCESS_CLOCKS and link with -lwasi-emulated-process-clocks
+-#else
+ #ifndef	_SYS_RESOURCE_H
+ #define	_SYS_RESOURCE_H
+ 
+@@ -127,4 +122,3 @@ __REDIR(getrusage, __getrusage_time64);
+ #include <__struct_rusage.h>
+ 
+ #endif
+-#endif
+diff --git a/libc-top-half/musl/include/sys/time.h b/libc-top-half/musl/include/sys/time.h
+index 241139e..cdc67ef 100644
+--- a/libc-top-half/musl/include/sys/time.h
++++ b/libc-top-half/musl/include/sys/time.h
+@@ -31,10 +31,8 @@ struct timezone {
+ int futimes(int, const struct timeval [2]);
+ int futimesat(int, const char *, const struct timeval [2]);
+ int lutimes(const char *, const struct timeval [2]);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no way to set the time */
+ int settimeofday(const struct timeval *, const struct timezone *);
+ int adjtime (const struct timeval *, struct timeval *);
+-#endif
+ #define timerisset(t) ((t)->tv_sec || (t)->tv_usec)
+ #define timerclear(t) ((t)->tv_sec = (t)->tv_usec = 0)
+ #define timercmp(s,t,op) ((s)->tv_sec == (t)->tv_sec ? \
+diff --git a/libc-top-half/musl/include/sys/times.h b/libc-top-half/musl/include/sys/times.h
+index cdaeeee..e0b93cb 100644
+--- a/libc-top-half/musl/include/sys/times.h
++++ b/libc-top-half/musl/include/sys/times.h
+@@ -1,8 +1,3 @@
+-#ifndef _WASI_EMULATED_PROCESS_CLOCKS
+-#error WASI lacks process-associated clocks; to enable emulation of the `times` function using \
+-the wall clock, which isn't sensitive to whether the program is running or suspended, \
+-compile with -D_WASI_EMULATED_PROCESS_CLOCKS and link with -lwasi-emulated-process-clocks
+-#else
+ #ifndef	_SYS_TIMES_H
+ #define	_SYS_TIMES_H
+ 
+@@ -13,16 +8,12 @@ extern "C" {
+ #define __NEED_clock_t
+ #include <bits/alltypes.h>
+ 
+-#ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
+ struct tms {
+ 	clock_t tms_utime;
+ 	clock_t tms_stime;
+ 	clock_t tms_cutime;
+ 	clock_t tms_cstime;
+ };
+-#else
+-#include <__struct_tms.h>
+-#endif
+ 
+ clock_t times (struct tms *);
+ 
+@@ -31,4 +22,3 @@ clock_t times (struct tms *);
+ #endif
+ 
+ #endif
+-#endif
+diff --git a/libc-top-half/musl/include/sys/wait.h b/libc-top-half/musl/include/sys/wait.h
+index 3fcf7b3..d4b1f2e 100644
+--- a/libc-top-half/musl/include/sys/wait.h
++++ b/libc-top-half/musl/include/sys/wait.h
+@@ -20,14 +20,12 @@ typedef enum {
+ pid_t wait (int *);
+ pid_t waitpid (pid_t, int *, int );
+ 
+-#ifdef __wasilibc_unmodified_upstream
+ #if defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) \
+  || defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+  || defined(_BSD_SOURCE)
+ #include <signal.h>
+ int waitid (idtype_t, id_t, siginfo_t *, int);
+ #endif
+-#endif
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ #include <sys/resource.h>
+diff --git a/libc-top-half/musl/include/time.h b/libc-top-half/musl/include/time.h
+index a8a4071..218c329 100644
+--- a/libc-top-half/musl/include/time.h
++++ b/libc-top-half/musl/include/time.h
+@@ -158,9 +158,7 @@ struct tm *getdate (const char *);
+ 
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no stime */
+ int stime(const time_t *);
+-#endif
+ time_t timegm(struct tm *);
+ #endif
+ 
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index cf246f4..c9cf94c 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -128,9 +128,7 @@ char *getcwd(char *, size_t);
+ 
+ unsigned alarm(unsigned);
+ unsigned sleep(unsigned);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no pause */
+ int pause(void);
+-#endif
+ 
+ #if defined(__wasilibc_unmodified_upstream) || !defined(__wasm_exception_handling__)
+ pid_t fork(void);
+@@ -252,6 +250,17 @@ int setgroups(size_t, const gid_t *);
+ #endif
+ char *getpass(const char *);
+ long syscall(long, ...);
++#ifndef __wasilibc_unmodified_upstream
++int daemon(int, int);
++int close_range(unsigned, unsigned, int);
++void closefrom(int);
++#define CLOSE_RANGE_UNSHARE 2
++#define CLOSE_RANGE_CLOEXEC 4
++int sethostname(const char *, size_t);
++int setdomainname(const char *, size_t);
++int vhangup(void);
++int nice(int);
++#endif
+ #ifdef __wasilibc_unmodified_upstream
+ int daemon(int, int);
+ void setusershell(void);
+diff --git a/libc-top-half/musl/src/internal/syscall.h b/libc-top-half/musl/src/internal/syscall.h
+index a2a0e48..bbddf1d 100644
+--- a/libc-top-half/musl/src/internal/syscall.h
++++ b/libc-top-half/musl/src/internal/syscall.h
+@@ -404,6 +404,8 @@ hidden long __syscall_ret(unsigned long);
+ #include <sys/syscall.h>
+ typedef long syscall_arg_t;
+ long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
++/* True once a handler installed without SA_RESTART has run since the last call, so a wait it ended is not asked again. */
++hidden int __orivon_interrupted(void);
+ 
+ #define __scc(X) ((long long) (X))
+ #define __syscall0(n) __orivon_raw(n,0,0,0,0,0,0)
+diff --git a/libc-top-half/musl/src/linux/wait4.c b/libc-top-half/musl/src/linux/wait4.c
+index a015e42..80ccb0b 100644
+--- a/libc-top-half/musl/src/linux/wait4.c
++++ b/libc-top-half/musl/src/linux/wait4.c
+@@ -1,43 +1,13 @@
+ #define _GNU_SOURCE
+ #include <sys/wait.h>
+ #include <sys/resource.h>
+-#include <string.h>
+ #include <errno.h>
+ #include "syscall.h"
+ 
+ pid_t wait4(pid_t pid, int *status, int options, struct rusage *ru)
+ {
+-	int r;
+-#ifdef __wasilibc_unmodified_upstream
+-#ifdef SYS_wait4_time64
+-	if (ru) {
+-		long long kru64[18];
+-		r = __syscall(SYS_wait4_time64, pid, status, options, kru64);
+-		if (!r) {
+-			ru->ru_utime = (struct timeval)
+-				{ .tv_sec = kru64[0], .tv_usec = kru64[1] };
+-			ru->ru_stime = (struct timeval)
+-				{ .tv_sec = kru64[2], .tv_usec = kru64[3] };
+-			char *slots = (char *)&ru->ru_maxrss;
+-			for (int i=0; i<14; i++)
+-				*(long *)(slots + i*sizeof(long)) = kru64[4+i];
+-		}
+-		if (SYS_wait4_time64 == SYS_wait4 || r != -ENOSYS)
+-			return __syscall_ret(r);
+-	}
+-#endif
+-	char *dest = ru ? (char *)&ru->ru_maxrss - 4*sizeof(long) : 0;
+-	r = __syscall(SYS_wait4, pid, status, options, dest);
+-	if (r>0 && ru && sizeof(time_t) > sizeof(long)) {
+-		long kru[4];
+-		memcpy(kru, dest, 4*sizeof(long));
+-		ru->ru_utime = (struct timeval)
+-			{ .tv_sec = kru[0], .tv_usec = kru[1] };
+-		ru->ru_stime = (struct timeval)
+-			{ .tv_sec = kru[2], .tv_usec = kru[3] };
+-	}
+-#else
+-	r = waitpid(pid, status, options);
+-#endif
++	long r;
++	do r = __syscall(SYS_wait4, pid, status, options, ru);
++	while (r == -EINTR && !__orivon_interrupted());
+ 	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/musl/src/misc/getrlimit.c b/libc-top-half/musl/src/misc/getrlimit.c
+index 67bfc7c..3ee65da 100644
+--- a/libc-top-half/musl/src/misc/getrlimit.c
++++ b/libc-top-half/musl/src/misc/getrlimit.c
+@@ -1,33 +1,10 @@
+ #include <sys/resource.h>
+-#include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#endif
+-
+-#define FIX(x) do{ if ((x)>=SYSCALL_RLIM_INFINITY) (x)=RLIM_INFINITY; }while(0)
++#include "libc.h"
+ 
+ int getrlimit(int resource, struct rlimit *rlim)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+-	unsigned long k_rlim[2];
+-	int ret = syscall(SYS_prlimit64, 0, resource, 0, rlim);
+-	if (!ret) {
+-		FIX(rlim->rlim_cur);
+-		FIX(rlim->rlim_max);
+-	}
+-	if (!ret || errno != ENOSYS)
+-		return ret;
+-	if (syscall(SYS_getrlimit, resource, k_rlim) < 0)
+-		return -1;
+-	rlim->rlim_cur = k_rlim[0] == -1UL ? RLIM_INFINITY : k_rlim[0];
+-	rlim->rlim_max = k_rlim[1] == -1UL ? RLIM_INFINITY : k_rlim[1];
+-	FIX(rlim->rlim_cur);
+-	FIX(rlim->rlim_max);
+-#else
+-    rlim->rlim_cur = RLIM_INFINITY;
+-	rlim->rlim_max = RLIM_INFINITY;
+-#endif
+-	return 0;
++	return syscall(SYS_prlimit64, 0, resource, 0, rlim);
+ }
+ 
+ weak_alias(getrlimit, getrlimit64);
+diff --git a/libc-top-half/musl/src/misc/getrusage.c b/libc-top-half/musl/src/misc/getrusage.c
+index b816545..28fbeb2 100644
+--- a/libc-top-half/musl/src/misc/getrusage.c
++++ b/libc-top-half/musl/src/misc/getrusage.c
+@@ -1,61 +1,8 @@
+ #include <sys/resource.h>
+-#include <string.h>
+-#include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#else
+-#include <__typedef_clock_t.h>
+-#include <__struct_rusage.h>
+-clock_t __clock(void);
+-#endif
+ 
++/* The host writes struct rusage as this sysroot lays it out. */
+ int getrusage(int who, struct rusage *ru)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+-	int r;
+-#ifdef SYS_getrusage_time64
+-	long long kru64[18];
+-	r = __syscall(SYS_getrusage_time64, who, kru64);
+-	if (!r) {
+-		ru->ru_utime = (struct timeval)
+-			{ .tv_sec = kru64[0], .tv_usec = kru64[1] };
+-		ru->ru_stime = (struct timeval)
+-			{ .tv_sec = kru64[2], .tv_usec = kru64[3] };
+-		char *slots = (char *)&ru->ru_maxrss;
+-		for (int i=0; i<14; i++)
+-			*(long *)(slots + i*sizeof(long)) = kru64[4+i];
+-	}
+-	if (SYS_getrusage_time64 == SYS_getrusage || r != -ENOSYS)
+-		return __syscall_ret(r);
+-#endif
+-	char *dest = (char *)&ru->ru_maxrss - 4*sizeof(long);
+-	r = __syscall(SYS_getrusage, who, dest);
+-	if (!r && sizeof(time_t) > sizeof(long)) {
+-		long kru[4];
+-		memcpy(kru, dest, 4*sizeof(long));
+-		ru->ru_utime = (struct timeval)
+-			{ .tv_sec = kru[0], .tv_usec = kru[1] };
+-		ru->ru_stime = (struct timeval)
+-			{ .tv_sec = kru[2], .tv_usec = kru[3] };
+-	}
+-	return __syscall_ret(r);
+-#else
+-	switch (who) {
+-		case RUSAGE_SELF: {
+-			__wasi_timestamp_t now = 0;
+-    		(void)__wasi_clock_time_get(__WASI_CLOCKID_MONOTONIC, 0, &now);
+-
+-			ru->ru_utime.tv_sec = now / 1000000000;
+-			ru->ru_utime.tv_usec = (now % 1000000000) * 1000;
+-			ru->ru_stime = ru->ru_utime;
+-			return 0;
+-		}
+-		case RUSAGE_CHILDREN:
+-			*ru = (struct rusage) {};
+-			return 0;
+-		default:
+-			errno = EINVAL;
+-			return -1;
+-	}
+-#endif
++	return syscall(SYS_getrusage, who, ru);
+ }
+diff --git a/libc-top-half/musl/src/misc/setrlimit.c b/libc-top-half/musl/src/misc/setrlimit.c
+index 3bbdb42..444eb21 100644
+--- a/libc-top-half/musl/src/misc/setrlimit.c
++++ b/libc-top-half/musl/src/misc/setrlimit.c
+@@ -1,53 +1,11 @@
+ #include <sys/resource.h>
+-#include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#endif
+ #include "libc.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-#define MIN(a, b) ((a)<(b) ? (a) : (b))
+-#define FIX(x) do{ if ((x)>=SYSCALL_RLIM_INFINITY) (x)=RLIM_INFINITY; }while(0)
+-
+-struct ctx {
+-	unsigned long lim[2];
+-	int res;
+-	int err;
+-};
+-
+-static void do_setrlimit(void *p)
+-{
+-	struct ctx *c = p;
+-	if (c->err>0) return;
+-	c->err = -__syscall(SYS_setrlimit, c->res, c->lim);
+-}
+-#endif
+-
++/* The host keeps the limits of the process, so there is nothing to tell the other threads. */
+ int setrlimit(int resource, const struct rlimit *rlim)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+-	struct rlimit tmp;
+-	if (SYSCALL_RLIM_INFINITY != RLIM_INFINITY) {
+-		tmp = *rlim;
+-		FIX(tmp.rlim_cur);
+-		FIX(tmp.rlim_max);
+-		rlim = &tmp;
+-	}
+-	int ret = __syscall(SYS_prlimit64, 0, resource, rlim, 0);
+-	if (ret != -ENOSYS) return __syscall_ret(ret);
+-
+-	struct ctx c = {
+-		.lim[0] = MIN(rlim->rlim_cur, MIN(-1UL, SYSCALL_RLIM_INFINITY)),
+-		.lim[1] = MIN(rlim->rlim_max, MIN(-1UL, SYSCALL_RLIM_INFINITY)),
+-		.res = resource, .err = -1
+-	};
+-	__synccall(do_setrlimit, &c);
+-	if (c.err) {
+-		if (c.err>0) errno = c.err;
+-		return -1;
+-	}
+-#endif
+-	return 0;
++	return syscall(SYS_prlimit64, 0, resource, rlim, 0);
+ }
+ 
+ weak_alias(setrlimit, setrlimit64);
+diff --git a/libc-top-half/musl/src/process/posix_spawn.c b/libc-top-half/musl/src/process/posix_spawn.c
+index 0d3820c..726277f 100644
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -18,6 +18,8 @@
+ #include "fdop.h"
+ #include "libc.h"
+ 
++long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
++
+ #ifdef __wasilibc_unmodified_upstream
+ #else
+ pid_t waitpid(pid_t pid, int *status, int options);
+@@ -450,6 +452,11 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 			path_env = "/usr/local/bin:/bin:/usr/bin";
+ 	}
+ 
++	/* Where the child goes before it runs: its group or a session of its own, and the mask it starts with. */
++	if (attr && (attr->__flags & (POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK)))
++		__orivon_raw(10005, attr->__flags, attr->__pgrp,
++			attr->__flags & POSIX_SPAWN_SETSIGMASK ? (long long)attr->__mask.__bits[0] : 0, 0, 0, 0);
++
+ 	__wasi_pid_t ret_pid;
+ 	int err = __wasi_proc_spawn3(
+ 		path,
+diff --git a/libc-top-half/musl/src/process/posix_spawnattr_sched.c b/libc-top-half/musl/src/process/posix_spawnattr_sched.c
+index 3143635..648512c 100644
+--- a/libc-top-half/musl/src/process/posix_spawnattr_sched.c
++++ b/libc-top-half/musl/src/process/posix_spawnattr_sched.c
+@@ -1,25 +1,29 @@
+ #include <spawn.h>
+ #include <sched.h>
+-#include <errno.h>
+ 
++/* Kept and given back: nothing here schedules, so a child starts no differently. */
+ int posix_spawnattr_getschedparam(const posix_spawnattr_t *restrict attr,
+ 	struct sched_param *restrict schedparam)
+ {
+-	return ENOSYS;
++	schedparam->sched_priority = attr->__prio;
++	return 0;
+ }
+ 
+ int posix_spawnattr_setschedparam(posix_spawnattr_t *restrict attr,
+ 	const struct sched_param *restrict schedparam)
+ {
+-	return ENOSYS;
++	attr->__prio = schedparam->sched_priority;
++	return 0;
+ }
+ 
+ int posix_spawnattr_getschedpolicy(const posix_spawnattr_t *restrict attr, int *restrict policy)
+ {
+-	return ENOSYS;
++	*policy = attr->__pol;
++	return 0;
+ }
+ 
+ int posix_spawnattr_setschedpolicy(posix_spawnattr_t *attr, int policy)
+ {
+-	return ENOSYS;
++	attr->__pol = policy;
++	return 0;
+ }
+diff --git a/libc-top-half/musl/src/process/waitid.c b/libc-top-half/musl/src/process/waitid.c
+index 31c36a0..f1bea04 100644
+--- a/libc-top-half/musl/src/process/waitid.c
++++ b/libc-top-half/musl/src/process/waitid.c
+@@ -1,12 +1,12 @@
+-#include <unistd.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/wait.h>
++#include <signal.h>
++#include <errno.h>
+ #include "syscall.h"
+-#endif
+ 
+-#ifdef __wasilibc_unmodified_upstream
+ int waitid(idtype_t type, id_t id, siginfo_t *info, int options)
+ {
+-	return syscall_cp(SYS_waitid, type, id, info, options, 0);
++	long r;
++	do r = __syscall(SYS_waitid, type, id, info, options, 0);
++	while (r == -EINTR && !__orivon_interrupted());
++	return __syscall_ret(r);
+ }
+-#endif
+\ No newline at end of file
+diff --git a/libc-top-half/musl/src/process/waitpid.c b/libc-top-half/musl/src/process/waitpid.c
+index 4cbb1ec..8f0ff79 100644
+--- a/libc-top-half/musl/src/process/waitpid.c
++++ b/libc-top-half/musl/src/process/waitpid.c
+@@ -1,64 +1,11 @@
+-#include <stdlib.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/wait.h>
+-#include "syscall.h"
+-#else
+-#include <unistd.h>
+-#include <wasi/api.h>
+ #include <errno.h>
+-#endif
++#include "syscall.h"
+ 
+ pid_t waitpid(pid_t pid, int *status, int options)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+-	return syscall_cp(SYS_wait4, pid, status, options, 0);
+-#else
+-	__wasi_join_flags_t flags = 0;
+-	if ((options & WNOHANG) != 0) {
+-		flags |= __WASI_JOIN_FLAGS_NON_BLOCKING;
+-	}
+-	if ((options & WUNTRACED) != 0) {
+-		flags |= __WASI_JOIN_FLAGS_WAKE_STOPPED;
+-	}
+-
+-	__wasi_option_pid_t opid;
+-	if (pid == -1) {
+-		opid.tag = __WASI_OPTION_NONE;
+-	} else {
+-		opid.tag = __WASI_OPTION_SOME;
+-		opid.u.some = abs(pid);
+-	}
+-
+-	__wasi_join_status_t code;
+-	int ret = __wasi_proc_join((__wasi_option_pid_t*)&opid, flags, &code);
+-	if (ret != 0) {
+-		errno = ret;
+-		return -1;
+-	} else {
+-		// Read the PID
+-		if (opid.tag == __WASI_OPTION_SOME) {
+-			pid = opid.u.some;
+-		} else {
+-			errno = ECHILD;
+-			return -1;
+-		}
+-
+-		// Build the status code depending on what happened
+-		if (code.tag == __WASI_JOIN_STATUS_TYPE_NOTHING) {
+-			if ((options & WNOHANG) != 0)
+-				return 0;
+-			*status = 0;
+-		} else if (code.tag == __WASI_JOIN_STATUS_TYPE_EXIT_NORMAL) {
+-			*status = W_EXITCODE(code.u.exit_normal, 0);
+-		} else if (code.tag == __WASI_JOIN_STATUS_TYPE_EXIT_SIGNAL) {
+-			*status = W_EXITCODE(code.u.exit_signal.exit_code, code.u.exit_signal.signal);
+-		} else if (code.tag == __WASI_JOIN_STATUS_TYPE_STOPPED) {
+-			*status = W_STOPCODE(code.u.stopped);
+-		} else {
+-			errno = EUNKNOWN;
+-			return -1;
+-		}
+-		return pid;
+-	}
+-#endif
++	long r;
++	do r = __syscall(SYS_wait4, pid, status, options, 0);
++	while (r == -EINTR && !__orivon_interrupted());
++	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index f0e1a9c..8546af5 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -17,12 +17,21 @@ static volatile int __eintr_callback_registered = 0;
+ static volatile struct k_sigaction __eintr_handler_callbacks[_NSIG];
+ volatile int __eintr_handler_lock[1];
+ /* How many times a handler of the program's has run on this thread: what sigsuspend waits on. */
++long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+ __thread volatile int __sig_caught;
+ /* Signals this thread raised on itself and has not yet taken, a bit each; and whether the one being
+  * delivered was one of them, and whether a default action is running. */
+ __thread unsigned long long __sig_own;
+ static __thread int __sig_quiet;
+ __thread int __sig_defaulting;
++static __thread int __sig_interrupted;
++
++int __orivon_interrupted(void)
++{
++	int was = __sig_interrupted;
++	__sig_interrupted = 0;
++	return was;
++}
+ /* Set by setitimer, to hear of each SIGALRM as it arrives, blocked or not. */
+ void (*__itimer_alarm)(void);
+ #endif
+@@ -51,13 +60,11 @@ static void terminate_handler(int sig) {
+     abort();
+ }
+ 
+-_Noreturn
+ static void stop_handler(int sig) {
+ #ifndef __wasilibc_unmodified_upstream
+-    if (!__sig_quiet)
++    /* The host stops the process; the call returns when SIGCONT arrives. */
++    __orivon_raw(10001, sig, 0, 0, 0, 0, 0);
+ #endif
+-    fprintf(stderr, "Program recieved stop signal: %s\n", strsignal(sig));
+-    abort();
+ }
+ 
+ static void continue_handler(int sig) {
+@@ -196,6 +203,29 @@ static sighandler_t handlers[_NSIG];
+ 
+ volatile int __eintr_valid_flag;
+ 
++#ifndef __wasilibc_unmodified_upstream
++/* The host acts on a stop or a job signal itself where the program neither handles nor blocks it, so it is told which
++ * those are, each time they change. */
++void __orivon_tell_signals(void)
++{
++	static unsigned long long told[3] = { ~0ULL, 0, 0 };
++	unsigned ignored = 0, handled = 0, flags = 0;
++	LOCK(__eintr_handler_lock);
++	for (int sig = 1; sig < 32; sig++) {
++		sighandler_t handler = __eintr_handler_callbacks[sig].handler;
++		if (handler == SIG_IGN) ignored |= 1u << (sig-1);
++		else if (handler != SIG_DFL) handled |= 1u << (sig-1);
++	}
++	if (__eintr_handler_callbacks[SIGCHLD].flags & SA_NOCLDSTOP) flags = 1;
++	UNLOCK(__eintr_handler_lock);
++	unsigned blocked = __pthread_self()->sigmask.__bits[0];
++	unsigned long long now = (unsigned long long)ignored << 32 | handled;
++	if (told[0] == now && told[1] == blocked && told[2] == flags) return;
++	told[0] = now; told[1] = blocked; told[2] = flags;
++	__orivon_raw(10002, (int)ignored, (int)handled, (int)blocked, flags, 0, 0);
++}
++#endif
++
+ #ifdef __wasilibc_unmodified_upstream
+ #else
+ /* Runs one delivery of `sig`, with the handler's mask installed for the
+@@ -216,6 +246,7 @@ static void dispatch_signal(int sig) {
+ 		__eintr_handler_callbacks[sig] = reset;
+ 	}
+ 	UNLOCK(__eintr_handler_lock);
++	if (ksa.handler != 0 && (ksa.flags & SA_RESETHAND)) __orivon_tell_signals();
+ 
+ 	pthread_t self = __pthread_self();
+ 	sigset_t saved = self->sigmask;
+@@ -226,6 +257,7 @@ static void dispatch_signal(int sig) {
+ 			 * standing while it runs this. */
+ 			__sig_caught++;
+ 			__wake(&__sig_caught, 1, 1);
++			if (!(ksa.flags & SA_RESTART)) __sig_interrupted = 1;
+ 		}
+ 		__sigset_or(&self->sigmask, ksa.mask);
+ 		if (!(ksa.flags & SA_NODEFER)) {
+@@ -381,6 +413,7 @@ int __libc_sigaction(int sig, const struct sigaction *restrict sa, struct sigact
+ 			__eintr_handler_callbacks[sig] = ksa;
+ 		}
+ 		UNLOCK(__eintr_handler_lock);
++		if (sa) __orivon_tell_signals();
+ 		r = 0;
+ 	}
+ #endif
+@@ -519,6 +552,11 @@ void __wasi_init_signals() {
+ 
+ 	free(sig_dispositions);
+ 
++	/* The mask of the program that started this one, as exec and posix_spawn keep it. */
++	unsigned mask = __orivon_raw(10006, 0, 0, 0, 0, 0, 0);
++	if (mask) __pthread_self()->sigmask.__bits[0] |= mask;
++	__orivon_tell_signals();
++
+ 	// Unconditionally register the signal handler at startup - otherwise, the host will
+ 	// eat up signals that are sent before the first sigaction call.
+ 	if (a_cas(&__eintr_callback_registered, 0, 1) == 0) {
+diff --git a/libc-top-half/musl/src/termios/tcgetsid.c b/libc-top-half/musl/src/termios/tcgetsid.c
+index b1855b9..ce75992 100644
+--- a/libc-top-half/musl/src/termios/tcgetsid.c
++++ b/libc-top-half/musl/src/termios/tcgetsid.c
+@@ -1,19 +1,13 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream
+-#include <sys/ioctl.h>
+-#else
+-#include <errno.h>
+-#endif
++#include <unistd.h>
++#include "syscall.h"
++
++#define TIOCGSID_HOST 0x5429
+ 
+ pid_t tcgetsid(int fd)
+ {
+-#ifdef __wasilibc_unmodified_upstream	
+ 	int sid;
+-	if (ioctl(fd, TIOCGSID, &sid) < 0)
++	if (syscall(SYS_ioctl, fd, TIOCGSID_HOST, &sid) < 0)
+ 		return -1;
+ 	return sid;
+-#else
+-	errno = EINVAL;
+-	return -1;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/thread/pthread_attr_get.c b/libc-top-half/musl/src/thread/pthread_attr_get.c
+index b6431ab..f12ff44 100644
+--- a/libc-top-half/musl/src/thread/pthread_attr_get.c
++++ b/libc-top-half/musl/src/thread/pthread_attr_get.c
+@@ -17,7 +17,6 @@ int pthread_attr_getinheritsched(const pthread_attr_t *restrict a, int *restrict
+ 	return 0;
+ }
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no CPU scheduling support. */
+ int pthread_attr_getschedparam(const pthread_attr_t *restrict a, struct sched_param *restrict param)
+ {
+ 	param->sched_priority = a->_a_prio;
+@@ -29,7 +28,6 @@ int pthread_attr_getschedpolicy(const pthread_attr_t *restrict a, int *restrict
+ 	*policy = a->_a_policy;
+ 	return 0;
+ }
+-#endif
+ 
+ int pthread_attr_getscope(const pthread_attr_t *restrict a, int *restrict scope)
+ {
+@@ -58,17 +56,11 @@ int pthread_barrierattr_getpshared(const pthread_barrierattr_t *restrict a, int
+ 	return 0;
+ }
+ 
+-#ifdef __wasilibc_unmodified_upstream /* Forward declaration of WASI's `__clockid` type. */
+ int pthread_condattr_getclock(const pthread_condattr_t *restrict a, clockid_t *restrict clk)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	*clk = a->__attr & 0x7fffffff;
+-#else
+-	clk->id = (__wasi_clockid_t)(a->__attr & 0x7fffffff);
+-#endif
+ 	return 0;
+ }
+-#endif
+ 
+ int pthread_condattr_getpshared(const pthread_condattr_t *restrict a, int *restrict pshared)
+ {
+diff --git a/libc-top-half/musl/src/thread/pthread_getschedparam.c b/libc-top-half/musl/src/thread/pthread_getschedparam.c
+index ad05332..1030775 100644
+--- a/libc-top-half/musl/src/thread/pthread_getschedparam.c
++++ b/libc-top-half/musl/src/thread/pthread_getschedparam.c
+@@ -1,14 +1,12 @@
+ #include "pthread_impl.h"
+ #include "lock.h"
++#include "syscall.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+ int pthread_getschedparam(pthread_t t, int *restrict policy, struct sched_param *restrict param)
+ {
+ 	int r;
+ 	sigset_t set;
+-#ifdef __wasilibc_unmodified_upstream
+-	__block_app_sigs(&set);
+-#endif
++	(void)set;
+ 	LOCK(t->killlock);
+ 	if (!t->tid) {
+ 		r = ESRCH;
+@@ -19,14 +17,6 @@ int pthread_getschedparam(pthread_t t, int *restrict policy, struct sched_param
+ 		}
+ 	}
+ 	UNLOCK(t->killlock);
+-#ifdef __wasilibc_unmodified_upstream
+-	__restore_sigs(&set);
+-#endif
++	(void)set;
+ 	return r;
+ }
+-#else
+-int pthread_getschedparam(pthread_t t, int *restrict policy, struct sched_param *restrict param)
+-{
+-    return EINVAL;
+-}
+-#endif
+diff --git a/libc-top-half/musl/src/thread/pthread_setname_np.c b/libc-top-half/musl/src/thread/pthread_setname_np.c
+index c29665f..f73b669 100644
+--- a/libc-top-half/musl/src/thread/pthread_setname_np.c
++++ b/libc-top-half/musl/src/thread/pthread_setname_np.c
+@@ -1,35 +1,13 @@
+ #define _GNU_SOURCE
+-#include <fcntl.h>
++#include <errno.h>
++#include <pthread.h>
+ #include <string.h>
+-#include <unistd.h>
+-#ifdef __wasilibc_unmodified_upstream
+-#include <sys/prctl.h>
+-#endif
+-
+ #include "pthread_impl.h"
++#include "syscall.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-int pthread_setname_np(pthread_t thread, const char *name)
+-{
+-	int fd, cs, status = 0;
+-	char f[sizeof "/proc/self/task//comm" + 3*sizeof(int)];
+-	size_t len;
+-
+-	if ((len = strnlen(name, 16)) > 15) return ERANGE;
+-
+-	if (thread == pthread_self())
+-		return prctl(PR_SET_NAME, (unsigned long)name, 0UL, 0UL, 0UL) ? errno : 0;
+-
+-	snprintf(f, sizeof f, "/proc/self/task/%d/comm", thread->tid);
+-	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+-	if ((fd = open(f, O_WRONLY)) < 0 || write(fd, name, len) < 0) status = errno;
+-	if (fd >= 0) close(fd);
+-	pthread_setcancelstate(cs, 0);
+-	return status;
+-}
+-#else
++/* The host keeps the names, so that one thread can name and read another. */
+ int pthread_setname_np(pthread_t thread, const char *name)
+ {
+-	return 0;
++	if (strnlen(name, 16) > 15) return ERANGE;
++	return -__syscall(10003, thread->tid, name);
+ }
+-#endif
+\ No newline at end of file
+diff --git a/libc-top-half/musl/src/thread/pthread_setschedparam.c b/libc-top-half/musl/src/thread/pthread_setschedparam.c
+index 84b81ec..2446200 100644
+--- a/libc-top-half/musl/src/thread/pthread_setschedparam.c
++++ b/libc-top-half/musl/src/thread/pthread_setschedparam.c
+@@ -1,24 +1,15 @@
+ #include "pthread_impl.h"
+ #include "lock.h"
++#include "syscall.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+ int pthread_setschedparam(pthread_t t, int policy, const struct sched_param *param)
+ {
+ 	int r;
+ 	sigset_t set;
+-#ifdef __wasilibc_unmodified_upstream
+-	__block_app_sigs(&set);
+-#endif
++	(void)set;
+ 	LOCK(t->killlock);
+ 	r = !t->tid ? ESRCH : -__syscall(SYS_sched_setscheduler, t->tid, policy, param);
+ 	UNLOCK(t->killlock);
+-#ifdef __wasilibc_unmodified_upstream
+-	__restore_sigs(&set);
+-#endif
++	(void)set;
+ 	return r;
+-}
+-#else
+-int pthread_setschedparam(pthread_t t, int policy, const struct sched_param *param) {
+-	return EINVAL;
+-}
+-#endif
+\ No newline at end of file
++}
+\ No newline at end of file
+diff --git a/libc-top-half/musl/src/thread/pthread_setschedprio.c b/libc-top-half/musl/src/thread/pthread_setschedprio.c
+index abe2ba6..43ff655 100644
+--- a/libc-top-half/musl/src/thread/pthread_setschedprio.c
++++ b/libc-top-half/musl/src/thread/pthread_setschedprio.c
+@@ -1,25 +1,15 @@
+ #include "pthread_impl.h"
+ #include "lock.h"
++#include "syscall.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+ int pthread_setschedprio(pthread_t t, int prio)
+ {
+ 	int r;
+ 	sigset_t set;
+-#ifdef __wasilibc_unmodified_upstream
+-	__block_app_sigs(&set);
+-#endif
++	(void)set;
+ 	LOCK(t->killlock);
+ 	r = !t->tid ? ESRCH : -__syscall(SYS_sched_setparam, t->tid, &prio);
+ 	UNLOCK(t->killlock);
+-#ifdef __wasilibc_unmodified_upstream
+-	__restore_sigs(&set);
+-#endif
++	(void)set;
+ 	return r;
+-}
+-#else
+-int pthread_setschedprio(pthread_t t, int prio)
+-{
+-	return EINVAL;
+-}
+-#endif
+\ No newline at end of file
++}
+\ No newline at end of file
+diff --git a/libc-top-half/musl/src/thread/pthread_sigmask.c b/libc-top-half/musl/src/thread/pthread_sigmask.c
+index 901c2b2..0067695 100644
+--- a/libc-top-half/musl/src/thread/pthread_sigmask.c
++++ b/libc-top-half/musl/src/thread/pthread_sigmask.c
+@@ -22,6 +22,8 @@ int pthread_sigmask(int how, const sigset_t *restrict set, sigset_t *restrict ol
+ #include "pthread_impl.h"
+ #include "sigmask.h"
+ 
++void __orivon_tell_signals(void);
++
+ /* WASIX has no kernel to hold the mask, so it lives in the thread structure
+  * and is consulted by __wasm_signal() when the host delivers a signal. */
+ int pthread_sigmask(int how, const sigset_t *restrict set, sigset_t *restrict old)
+@@ -62,6 +64,7 @@ int pthread_sigmask(int how, const sigset_t *restrict set, sigset_t *restrict ol
+ 		__sigset_del(&next, SIGSYNCCALL);
+ 
+ 		self->sigmask = next;
++		__orivon_tell_signals();
+ 
+ 		/* Unblocking has to deliver: signals only ever arrive at syscall
+ 		 * boundaries, so nothing else would pick these up. */
+diff --git a/libc-top-half/musl/src/time/times.c b/libc-top-half/musl/src/time/times.c
+index f8affe1..f6b5b61 100644
+--- a/libc-top-half/musl/src/time/times.c
++++ b/libc-top-half/musl/src/time/times.c
+@@ -1,37 +1,10 @@
+ #include <sys/times.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#else
+-#include <wasi/api.h>
+-#endif
+ #include <errno.h>
+ 
+ #define NSEC_PER_SEC 1000000000
+ 
+ clock_t times(struct tms *tms)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return __syscall(SYS_times, tms);
+-#else
+-	__wasi_timestamp_t ts;
+-	__wasi_errno_t error = __wasi_clock_time_get(__WASI_CLOCKID_REALTIME, 1, &ts);
+-	if (error != 0) {
+-		errno = error;
+-		return -1;
+-	}
+-	tms->tms_stime = ts / NSEC_PER_SEC;
+-	tms->tms_utime = (ts % NSEC_PER_SEC) / 1000;
+-	
+-	__wasi_timestamp_t cts;
+-	error = __wasi_clock_time_get(__WASI_CLOCKID_PROCESS_CPUTIME_ID, 1, &cts);
+-	if (error != 0) {
+-		errno = error;
+-		tms->tms_cstime = tms->tms_stime;
+-		tms->tms_cutime = tms->tms_utime;
+-	} else {
+-		tms->tms_cstime = ts / NSEC_PER_SEC;
+-		tms->tms_cutime = (ts % NSEC_PER_SEC) / 1000;
+-	}
+-	return ts;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/getpgid.c b/libc-top-half/musl/src/unistd/getpgid.c
+index a26c4f5..4a94e1d 100644
+--- a/libc-top-half/musl/src/unistd/getpgid.c
++++ b/libc-top-half/musl/src/unistd/getpgid.c
+@@ -1,24 +1,9 @@
+ #include <unistd.h>
+ #include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#endif
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-#else
+-extern int __wasilibc_pgrp;
+-#endif
+ 
+ pid_t getpgid(pid_t pid)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_getpgid, pid);
+-#else
+-	if (pid == 0 || pid == getpid()) {
+-		return __wasilibc_pgrp;
+-	} else {
+-		errno = ESRCH;
+-		return -1;
+-	}
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/getpgrp.c b/libc-top-half/musl/src/unistd/getpgrp.c
+index 6ab111e..e5dc42a 100644
+--- a/libc-top-half/musl/src/unistd/getpgrp.c
++++ b/libc-top-half/musl/src/unistd/getpgrp.c
+@@ -1,19 +1,9 @@
+ #include <unistd.h>
+ #include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#endif
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-#else
+-int __wasilibc_pgrp = 0;
+-#endif
+ 
+ pid_t getpgrp(void)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return __syscall(SYS_getpgid, 0);
+-#else
+-	return __wasilibc_pgrp;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/getsid.c b/libc-top-half/musl/src/unistd/getsid.c
+index 0be7871..cb62712 100644
+--- a/libc-top-half/musl/src/unistd/getsid.c
++++ b/libc-top-half/musl/src/unistd/getsid.c
+@@ -1,15 +1,8 @@
+ #include <unistd.h>
+ #include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#endif
+ 
+ pid_t getsid(pid_t pid)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_getsid, pid);
+-#else
+-	errno = EINVAL;
+-	return -1;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/nice.c b/libc-top-half/musl/src/unistd/nice.c
+index 6c25c8c..62773e6 100644
+--- a/libc-top-half/musl/src/unistd/nice.c
++++ b/libc-top-half/musl/src/unistd/nice.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include <unistd.h>
+ #include <sys/resource.h>
+ #include <limits.h>
+@@ -12,5 +13,9 @@ int nice(int inc)
+ 		prio += getpriority(PRIO_PROCESS, 0);
+ 	if (prio > NZERO-1) prio = NZERO-1;
+ 	if (prio < -NZERO) prio = -NZERO;
+-	return setpriority(PRIO_PROCESS, 0, prio) ? -1 : prio;
++	if (setpriority(PRIO_PROCESS, 0, prio)) {
++		if (errno == EACCES) errno = EPERM;
++		return -1;
++	}
++	return prio;
+ }
+diff --git a/libc-top-half/musl/src/unistd/setpgid.c b/libc-top-half/musl/src/unistd/setpgid.c
+index f8ecde5..2285afd 100644
+--- a/libc-top-half/musl/src/unistd/setpgid.c
++++ b/libc-top-half/musl/src/unistd/setpgid.c
+@@ -1,25 +1,9 @@
+ #include <unistd.h>
+ #include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#endif
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-#else
+-extern int __wasilibc_pgrp;
+-#endif
+ 
+ int setpgid(pid_t pid, pid_t pgid)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_setpgid, pid, pgid);
+-#else
+-	if (pid == 0 || pid == getpid()) {
+-		__wasilibc_pgrp = pgid;
+-		return 0;
+-	} else {
+-		errno = ESRCH;
+-		return -1;
+-	}
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/setpgrp.c b/libc-top-half/musl/src/unistd/setpgrp.c
+index 72751f7..7e9141b 100644
+--- a/libc-top-half/musl/src/unistd/setpgrp.c
++++ b/libc-top-half/musl/src/unistd/setpgrp.c
+@@ -1,16 +1,8 @@
+ #include <unistd.h>
+ #include <errno.h>
+ 
+-#ifndef __wasilibc_unmodified_upstream
+-extern int __wasilibc_pgrp;
+-#endif
+ 
+ pid_t setpgrp(void)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return setpgid(0, 0);
+-#else
+-  errno = ENOSYS;
+-  return __wasilibc_pgrp;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/setsid.c b/libc-top-half/musl/src/unistd/setsid.c
+index c9c584b..5255a85 100644
+--- a/libc-top-half/musl/src/unistd/setsid.c
++++ b/libc-top-half/musl/src/unistd/setsid.c
+@@ -1,24 +1,8 @@
+ #include <unistd.h>
+ #include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+-#else
+-extern int __wasilibc_pgrp;
+-#endif
+ 
+ pid_t setsid(void)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_setsid);
+-#else
+-	/* The host has no sessions and no controlling terminal, so there is nothing to leave: the caller
+-	 * becomes the leader of its own group, and a leader cannot start another, as POSIX says. */
+-	pid_t pid = getpid();
+-	if (__wasilibc_pgrp == pid) {
+-		errno = EPERM;
+-		return -1;
+-	}
+-	__wasilibc_pgrp = pid;
+-	return pid;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/tcgetpgrp.c b/libc-top-half/musl/src/unistd/tcgetpgrp.c
+index 15fc0c3..7aa202b 100644
+--- a/libc-top-half/musl/src/unistd/tcgetpgrp.c
++++ b/libc-top-half/musl/src/unistd/tcgetpgrp.c
+@@ -1,23 +1,12 @@
+ #include <unistd.h>
+-#include <termios.h>
+-#include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+-#include <sys/ioctl.h>
+-#endif
++#include "syscall.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-#else
+-extern int __wasilibc_pgrp;
+-#endif
++#define TIOCGPGRP_HOST 0x540f
+ 
+ pid_t tcgetpgrp(int fd)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	int pgrp;
+-	if (ioctl(fd, TIOCGPGRP, &pgrp) < 0)
++	if (syscall(SYS_ioctl, fd, TIOCGPGRP_HOST, &pgrp) < 0)
+ 		return -1;
+ 	return pgrp;
+-#else
+-	return __wasilibc_pgrp;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/tcsetpgrp.c b/libc-top-half/musl/src/unistd/tcsetpgrp.c
+index 1afb473..d4d3dcc 100644
+--- a/libc-top-half/musl/src/unistd/tcsetpgrp.c
++++ b/libc-top-half/musl/src/unistd/tcsetpgrp.c
+@@ -1,22 +1,14 @@
+ #include <unistd.h>
+-#include <termios.h>
+ #include <errno.h>
+-#ifdef __wasilibc_unmodified_upstream
+-#include <sys/ioctl.h>
+-#endif
++#include "syscall.h"
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-#else
+-extern int __wasilibc_pgrp;
+-#endif
++#define TIOCSPGRP_HOST 0x5410
+ 
+ int tcsetpgrp(int fd, pid_t pgrp)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+-	int pgrp_int = pgrp;
+-	return ioctl(fd, TIOCSPGRP, &pgrp_int);
+-#else
+-	__wasilibc_pgrp = pgrp;
+-	return 0;
+-#endif
++	int value = pgrp, r;
++	/* A caller behind is stopped by SIGTTOU and asks again when it goes on. */
++	do r = __syscall(SYS_ioctl, fd, TIOCSPGRP_HOST, &value);
++	while (r == -EINTR && !__orivon_interrupted());
++	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/sources/linux_syscall.c b/libc-top-half/sources/linux_syscall.c
+index 8936b6b..e627904 100644
+--- a/libc-top-half/sources/linux_syscall.c
++++ b/libc-top-half/sources/linux_syscall.c
+@@ -1,22 +1,246 @@
+ #define _GNU_SOURCE
+ #include <errno.h>
+ #include <fcntl.h>
++#include <linux/futex.h>
++#include <pthread.h>
++#include <sched.h>
++#include <signal.h>
+ #include <stdarg.h>
+ #include <stdio.h>
++#include <string.h>
++#include <stdlib.h>
+ #include <sys/file.h>
+ #include <sys/ioctl.h>
++#include <sys/random.h>
+ #include <sys/socket.h>
++#include <sys/stat.h>
+ #include <sys/statfs.h>
+ #include <sys/syscall.h>
++#include <sys/time.h>
++#include <sys/uio.h>
++#include <sys/utsname.h>
++#include <sys/wait.h>
+ #include <sys/xattr.h>
++#include <time.h>
+ #include <unistd.h>
++#include <wasi/api.h>
+ 
+-// What a number takes can only be known number by number, so each one reads its own arguments and makes the library's
+-// own call, which holds what the host is given. Any other number answers ENOSYS.
++long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
++
++// A number the library has a function for calls it, which holds what the host is given; any other number goes to the
++// host with its arguments as they are.
+ #define NEXT(type) va_arg(ap, type)
+ 
++// Waiting goes through the library's own wait, so that a signal is taken; a wake counts who it woke. A bitset is not
++// kept: a waker wakes whoever waits, which a futex allows.
++static long futex(va_list ap) {
++  int *address = NEXT(int *);
++  int operation = NEXT(int) , command = operation & FUTEX_CMD_MASK;
++  int value = NEXT(int);
++  switch (command) {
++    case FUTEX_WAIT:
++    case FUTEX_WAIT_BITSET: {
++      const struct timespec *until = NEXT(const struct timespec *);
++      if ((uintptr_t)address & 3) { errno = EINVAL; return -1; }
++      if (__atomic_load_n(address, __ATOMIC_SEQ_CST) != value) { errno = EAGAIN; return -1; }
++      __wasi_option_timestamp_t timeout = { .tag = __WASI_OPTION_NONE };
++      if (until) {
++        long long left = until->tv_sec * 1000000000ll + until->tv_nsec;
++        if (until->tv_nsec < 0 || until->tv_nsec >= 1000000000 || until->tv_sec < 0) { errno = EINVAL; return -1; }
++        if (command == FUTEX_WAIT_BITSET) {
++          struct timespec now;
++          clock_gettime(operation & FUTEX_CLOCK_REALTIME ? CLOCK_REALTIME : CLOCK_MONOTONIC, &now);
++          left -= now.tv_sec * 1000000000ll + now.tv_nsec;
++        }
++        if (left <= 0) { errno = ETIMEDOUT; return -1; }
++        timeout.tag = __WASI_OPTION_SOME;
++        timeout.u.some = left;
++      }
++      __wasi_bool_t woken = __WASI_BOOL_FALSE;
++      if (__wasi_futex_wait((uint32_t *)address, value, &timeout, &woken)) { errno = EINVAL; return -1; }
++      if (woken == __WASI_BOOL_FALSE) { errno = ETIMEDOUT; return -1; }
++      return 0;
++    }
++    case FUTEX_WAKE:
++    case FUTEX_WAKE_BITSET:
++      if ((uintptr_t)address & 3) { errno = EINVAL; return -1; }
++      return __builtin_wasm_memory_atomic_notify(address, value);
++    case FUTEX_REQUEUE:
++    case FUTEX_CMP_REQUEUE: {
++      int moved = NEXT(int);
++      NEXT(int *);
++      if (command == FUTEX_CMP_REQUEUE && __atomic_load_n(address, __ATOMIC_SEQ_CST) != NEXT(int)) {
++        errno = EAGAIN;
++        return -1;
++      }
++      // Nobody can be moved to another address: those who would be are woken, and wait again where they should.
++      int woken = __builtin_wasm_memory_atomic_notify(address, value);
++      int rest = __builtin_wasm_memory_atomic_notify(address, moved);
++      return command == FUTEX_CMP_REQUEUE ? woken + rest : woken;
++    }
++  }
++  errno = ENOSYS;
++  return -1;
++}
++
++static long host(long number, va_list ap) {
++  long a[6];
++  for (int i = 0; i < 6; i++) a[i] = NEXT(long);
++  long result = __orivon_raw(number, a[0], a[1], a[2], a[3], a[4], a[5]);
++  if (result < 0 && result > -4096) {
++    errno = -result;
++    return -1;
++  }
++  return result;
++}
++
+ static long dispatch(long number, va_list ap) {
+   switch (number) {
++    case SYS_futex: return futex(ap);
++    case SYS_getpid: return getpid();
++    case SYS_gettid: return gettid();
++    case SYS_getppid: return getppid();
++    case SYS_getuid: return getuid();
++    case SYS_geteuid: return geteuid();
++    case SYS_getgid: return getgid();
++    case SYS_getegid: return getegid();
++    case SYS_getrandom: {
++      void *buffer = NEXT(void *);
++      size_t length = NEXT(size_t);
++      return getrandom(buffer, length, NEXT(unsigned));
++    }
++    case SYS_kill: {
++      pid_t pid = NEXT(pid_t);
++      return kill(pid, NEXT(int));
++    }
++    case SYS_tkill: {
++      int tid = NEXT(int), signal = NEXT(int);
++      int error = tid == gettid() ? pthread_kill(pthread_self(), signal) : ESRCH;
++      if (error) errno = error;
++      return error ? -1 : 0;
++    }
++    case SYS_tgkill: {
++      int group = NEXT(int), tid = NEXT(int), signal = NEXT(int);
++      if (group != getpid()) return kill(group, signal);
++      int error = tid == gettid() ? raise(signal) : kill(group, signal);
++      return error ? -1 : 0;
++    }
++    case SYS_exit: pthread_exit((void *)(long)NEXT(int));
++    case SYS_exit_group: _exit(NEXT(int));
++    case SYS_openat: {
++      int dirfd = NEXT(int);
++      const char *path = NEXT(const char *);
++      int flags = NEXT(int);
++      return openat(dirfd, path, flags, NEXT(mode_t));
++    }
++    case SYS_close: return close(NEXT(int));
++    case SYS_read: {
++      int fd = NEXT(int);
++      void *buffer = NEXT(void *);
++      return read(fd, buffer, NEXT(size_t));
++    }
++    case SYS_write: {
++      int fd = NEXT(int);
++      const void *buffer = NEXT(const void *);
++      return write(fd, buffer, NEXT(size_t));
++    }
++    case SYS_readv: {
++      int fd = NEXT(int);
++      const struct iovec *parts = NEXT(const struct iovec *);
++      return readv(fd, parts, NEXT(int));
++    }
++    case SYS_writev: {
++      int fd = NEXT(int);
++      const struct iovec *parts = NEXT(const struct iovec *);
++      return writev(fd, parts, NEXT(int));
++    }
++    case SYS_pread64: {
++      int fd = NEXT(int);
++      void *buffer = NEXT(void *);
++      size_t length = NEXT(size_t);
++      return pread(fd, buffer, length, NEXT(off_t));
++    }
++    case SYS_pwrite64: {
++      int fd = NEXT(int);
++      const void *buffer = NEXT(const void *);
++      size_t length = NEXT(size_t);
++      return pwrite(fd, buffer, length, NEXT(off_t));
++    }
++    case SYS_lseek: {
++      int fd = NEXT(int);
++      off_t offset = NEXT(off_t);
++      return lseek(fd, offset, NEXT(int));
++    }
++    case SYS_ftruncate: {
++      int fd = NEXT(int);
++      return ftruncate(fd, NEXT(off_t));
++    }
++    case SYS_truncate: {
++      const char *path = NEXT(const char *);
++      return truncate(path, NEXT(off_t));
++    }
++    case SYS_fsync: return fsync(NEXT(int));
++    case SYS_fdatasync: return fdatasync(NEXT(int));
++    case SYS_dup: return dup(NEXT(int));
++    case SYS_dup3: {
++      int from = NEXT(int), to = NEXT(int);
++      return dup3(from, to, NEXT(int));
++    }
++    case SYS_mkdirat: {
++      int dirfd = NEXT(int);
++      const char *path = NEXT(const char *);
++      return mkdirat(dirfd, path, NEXT(mode_t));
++    }
++    case SYS_unlinkat: {
++      int dirfd = NEXT(int);
++      const char *path = NEXT(const char *);
++      return unlinkat(dirfd, path, NEXT(int));
++    }
++    case SYS_faccessat:
++    case SYS_faccessat2: {
++      int dirfd = NEXT(int);
++      const char *path = NEXT(const char *);
++      int mode = NEXT(int);
++      return faccessat(dirfd, path, mode, number == SYS_faccessat2 ? NEXT(int) : 0);
++    }
++    case SYS_readlinkat: {
++      int dirfd = NEXT(int);
++      const char *path = NEXT(const char *);
++      char *buffer = NEXT(char *);
++      return readlinkat(dirfd, path, buffer, NEXT(size_t));
++    }
++    case SYS_symlinkat: {
++      const char *target = NEXT(const char *);
++      int dirfd = NEXT(int);
++      return symlinkat(target, dirfd, NEXT(const char *));
++    }
++    case SYS_linkat: {
++      int from = NEXT(int);
++      const char *old = NEXT(const char *);
++      int to = NEXT(int);
++      const char *new = NEXT(const char *);
++      return linkat(from, old, to, new, NEXT(int));
++    }
++    case SYS_chdir: return chdir(NEXT(const char *));
++    case SYS_getcwd: {
++      char *buffer = NEXT(char *);
++      size_t size = NEXT(size_t);
++      return getcwd(buffer, size) ? (long)strlen(buffer) + 1 : -1;
++    }
++    case SYS_pipe2: {
++      int *ends = NEXT(int *);
++      return pipe2(ends, NEXT(int));
++    }
++    case SYS_nanosleep: {
++      const struct timespec *wanted = NEXT(const struct timespec *);
++      return nanosleep(wanted, NEXT(struct timespec *));
++    }
++    case SYS_clock_gettime: {
++      clockid_t clock = (clockid_t)NEXT(long);
++      return clock_gettime(clock, NEXT(struct timespec *));
++    }
++    case SYS_sched_yield: return sched_yield();
++    case SYS_uname: return uname(NEXT(struct utsname *));
+     case SYS_socket: {
+       int a = NEXT(int);
+       int b = NEXT(int);
+@@ -222,8 +446,7 @@ static long dispatch(long number, va_list ap) {
+       return fremovexattr(fd, NEXT(const char *));
+     }
+   }
+-  errno = ENOSYS;
+-  return -1;
++  return host(number, ap);
+ }
+ 
+ long syscall(long number, ...) {
+diff --git a/libc-top-half/sources/sched_answers.c b/libc-top-half/sources/sched_answers.c
+deleted file mode 100644
+index cc5fdb7..0000000
+--- a/libc-top-half/sources/sched_answers.c
++++ /dev/null
+@@ -1,70 +0,0 @@
+-#define _GNU_SOURCE
+-#include <errno.h>
+-#include <sched.h>
+-#include <string.h>
+-#include <sys/resource.h>
+-#include <unistd.h>
+-
+-// Every processor the host reports; a program cannot be bound to fewer, and only its own process is known.
+-int sched_getaffinity(pid_t pid, size_t size, cpu_set_t *set) {
+-  if (pid != 0 && pid != getpid()) {
+-    errno = ESRCH;
+-    return -1;
+-  }
+-  long processors = sysconf(_SC_NPROCESSORS_ONLN);
+-  if (processors < 1 || size * 8 < (size_t)processors) {
+-    errno = EINVAL;
+-    return -1;
+-  }
+-  memset(set, 0, size);
+-  for (long i = 0; i < processors; i++)
+-    CPU_SET_S(i, size, set);
+-  return 0;
+-}
+-
+-// Which processor runs the caller cannot be known.
+-int sched_getcpu(void) {
+-  errno = ENOSYS;
+-  return -1;
+-}
+-
+-static int priority_bound(int policy, int real_time) {
+-  switch (policy) {
+-    case SCHED_FIFO:
+-    case SCHED_RR: return real_time;
+-    case SCHED_OTHER:
+-    case SCHED_BATCH:
+-    case SCHED_IDLE: return 0;
+-  }
+-  errno = EINVAL;
+-  return -1;
+-}
+-
+-int sched_get_priority_max(int policy) { return priority_bound(policy, 99); }
+-int sched_get_priority_min(int policy) { return priority_bound(policy, 1); }
+-
+-// The nice value is kept and read back; nothing schedules by it.
+-static int niceness;
+-
+-static int own(int which, id_t who) {
+-  if (which != PRIO_PROCESS && which != PRIO_PGRP && which != PRIO_USER) {
+-    errno = EINVAL;
+-    return 0;
+-  }
+-  if (who != 0 && !(which == PRIO_PROCESS && who == (id_t)getpid())) {
+-    errno = ESRCH;
+-    return 0;
+-  }
+-  return 1;
+-}
+-
+-int getpriority(int which, id_t who) {
+-  return own(which, who) ? niceness : -1;
+-}
+-
+-int setpriority(int which, id_t who, int value) {
+-  if (!own(which, who))
+-    return -1;
+-  niceness = value < -20 ? -20 : value > 19 ? 19 : value;
+-  return 0;
+-}

@@ -1,0 +1,571 @@
+Subject: [PATCH] Wait with a signal mask and answer fcntl, ioctl and epoll as Linux does
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index 6093ff4..943c69c 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -2,6 +2,7 @@
+ //
+ // SPDX-License-Identifier: BSD-2-Clause
+ 
++#define _GNU_SOURCE
+ #include <wasi/api.h>
+ #include <errno.h>
+ #include <fcntl.h>
+@@ -90,6 +91,34 @@ int fcntl(int fildes, int cmd, ...) {
+       }
+       return fd;
+     }
++    case F_GETOWN:
++    case F_GETSIG:
++    case F_GETLEASE:
++    case F_GETPIPE_SZ:
++      return __orivon_call(25, fildes, cmd, 0, 0, 0, 0);
++    case F_SETOWN:
++    case F_SETSIG:
++    case F_SETLEASE:
++    case F_NOTIFY:
++    case F_SETPIPE_SZ: {
++      va_list ap;
++      va_start(ap, cmd);
++      int value = va_arg(ap, int);
++      va_end(ap);
++      return __orivon_call(25, fildes, cmd, value, 0, 0, 0);
++    }
++    case F_SETOWN_EX:
++    case F_GETOWN_EX:
++    case F_GET_RW_HINT:
++    case F_SET_RW_HINT:
++    case F_GET_FILE_RW_HINT:
++    case F_SET_FILE_RW_HINT: {
++      va_list ap;
++      va_start(ap, cmd);
++      void *at = va_arg(ap, void *);
++      va_end(ap);
++      return __orivon_call(25, fildes, cmd, ORIVON_ADDRESS(at), 0, 0, 0);
++    }
+     case F_GETLK:
+     case F_SETLK:
+     case F_SETLKW:
+diff --git a/libc-bottom-half/cloudlibc/src/libc/poll/poll.c b/libc-bottom-half/cloudlibc/src/libc/poll/poll.c
+deleted file mode 100644
+index 3ceb432..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/poll/poll.c
++++ /dev/null
+@@ -1,133 +0,0 @@
+-// Copyright (c) 2015-2016 Nuxi, https://nuxi.nl/
+-//
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <poll.h>
+-#include <stdbool.h>
+-
+-int poll(struct pollfd *fds, size_t nfds, int timeout) {
+-  // Construct events for poll().
+-  size_t maxevents = 2 * nfds + 1;
+-  __wasi_subscription_t subscriptions[maxevents];
+-  size_t nsubscriptions = 0;
+-  for (size_t i = 0; i < nfds; ++i) {
+-    struct pollfd *pollfd = &fds[i];
+-    if (pollfd->fd < 0)
+-      continue;
+-    bool created_events = false;
+-    if ((pollfd->events & POLLRDNORM) != 0) {
+-      __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
+-      *subscription = (__wasi_subscription_t){
+-          .userdata = (uintptr_t)pollfd,
+-          .u.tag = __WASI_EVENTTYPE_FD_READ,
+-          .u.u.fd_read.file_descriptor = pollfd->fd,
+-      };
+-      created_events = true;
+-    }
+-    if ((pollfd->events & POLLWRNORM) != 0) {
+-      __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
+-      *subscription = (__wasi_subscription_t){
+-          .userdata = (uintptr_t)pollfd,
+-          .u.tag = __WASI_EVENTTYPE_FD_WRITE,
+-          .u.u.fd_write.file_descriptor = pollfd->fd,
+-      };
+-      created_events = true;
+-    }
+-
+-    // As entries are decomposed into separate read/write subscriptions,
+-    // we cannot detect POLLERR, POLLHUP and POLLNVAL if POLLRDNORM and
+-    // POLLWRNORM are not specified. Disallow this for now.
+-    if (!created_events) {
+-      errno = ENOSYS;
+-      return -1;
+-    }
+-  }
+-
+-  // Create extra event for the timeout.
+-  if (timeout >= 0) {
+-    // in WASI, a timeout of 0 corresponds to an indefinite wait, so to work
+-    // around that and remain compatible with downstream libc users here we
+-    // set the subscription timeout to 1 (which actually corresponds to
+-    // immediate wakeup)
+-    __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
+-    *subscription = (__wasi_subscription_t){
+-        .u.tag = __WASI_EVENTTYPE_CLOCK,
+-        .u.u.clock.id = __WASI_CLOCKID_REALTIME,
+-        .u.u.clock.timeout = (__wasi_timestamp_t)(timeout?(timeout * 1000000LL):1LL),
+-    };
+-  }
+-
+-  // Execute poll().
+-  __wasi_size_t nevents;
+-  __wasi_event_t events[nsubscriptions];
+-  __wasi_errno_t error =
+-      __wasi_poll_oneoff(subscriptions, events, nsubscriptions, &nevents);
+-  if (error != 0) {
+-    // WASI's poll requires at least one subscription, or else it returns
+-    // `EINVAL`. Since a `poll` with nothing to wait for is valid in POSIX,
+-    // return `ENOTSUP` to indicate that we don't support that case.
+-    //
+-    // Wasm has no signal handling, so if none of the user-provided `pollfd`
+-    // elements, nor the timeout, led us to producing even one subscription
+-    // to wait for, there would be no way for the poll to wake up. WASI
+-    // returns `EINVAL` in this case, but for users of `poll`, `ENOTSUP` is
+-    // more likely to be understood.
+-    if (nsubscriptions == 0)
+-      errno = ENOTSUP;
+-    else
+-      errno = error;
+-    return -1;
+-  }
+-
+-  // Clear revents fields.
+-  for (size_t i = 0; i < nfds; ++i) {
+-    struct pollfd *pollfd = &fds[i];
+-    pollfd->revents = 0;
+-  }
+-
+-  // Set revents fields.
+-  for (size_t i = 0; i < nevents; ++i) {
+-    const __wasi_event_t *event = &events[i];
+-    if (event->type == __WASI_EVENTTYPE_FD_READ ||
+-        event->type == __WASI_EVENTTYPE_FD_WRITE) {
+-      struct pollfd *pollfd = (struct pollfd *)(uintptr_t)event->userdata;
+-      if (event->error == __WASI_ERRNO_BADF) {
+-        // Invalid file descriptor.
+-        pollfd->revents |= POLLNVAL;
+-      } else if (event->error == __WASI_ERRNO_PIPE) {
+-        // Hangup on write side of pipe.
+-        pollfd->revents |= POLLHUP;
+-      } else if (event->error != 0) {
+-        // Another error occurred.
+-        pollfd->revents |= POLLERR;
+-      } else {
+-        // Data can be read or written.
+-        if (event->type == __WASI_EVENTTYPE_FD_READ) {
+-            pollfd->revents |= POLLRDNORM;
+-            if (event->fd_readwrite.flags & __WASI_EVENTRWFLAGS_FD_READWRITE_HANGUP) {
+-              pollfd->revents |= POLLHUP;
+-            }
+-        } else if (event->type == __WASI_EVENTTYPE_FD_WRITE) {
+-            pollfd->revents |= POLLWRNORM;
+-            if (event->fd_readwrite.flags & __WASI_EVENTRWFLAGS_FD_READWRITE_HANGUP) {
+-              pollfd->revents |= POLLHUP;
+-            }
+-        }
+-      }
+-    }
+-  }
+-
+-  // Return the number of events with a non-zero revents value.
+-  int retval = 0;
+-  for (size_t i = 0; i < nfds; ++i) {
+-    struct pollfd *pollfd = &fds[i];
+-    // POLLHUP contradicts with POLLWRNORM.
+-    if ((pollfd->revents & POLLHUP) != 0)
+-      pollfd->revents &= ~POLLWRNORM;
+-    if (pollfd->revents != 0)
+-      ++retval;
+-  }
+-  return retval;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/select/pselect.c b/libc-bottom-half/cloudlibc/src/libc/sys/select/pselect.c
+deleted file mode 100644
+index d555040..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/select/pselect.c
++++ /dev/null
+@@ -1,125 +0,0 @@
+-// Copyright (c) 2015-2016 Nuxi, https://nuxi.nl/
+-//
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <common/time.h>
+-
+-#include <sys/select.h>
+-
+-#include <wasi/api.h>
+-#include <errno.h>
+-
+-int pselect(int nfds, fd_set *restrict readfds, fd_set *restrict writefds,
+-            fd_set *restrict errorfds, const struct timespec *restrict timeout,
+-            const sigset_t *sigmask) {
+-  // Negative file descriptor upperbound.
+-  if (nfds < 0) {
+-    errno = EINVAL;
+-    return -1;
+-  }
+-
+-  // This implementation does not support polling for exceptional
+-  // conditions, such as out-of-band data on TCP sockets.
+-  if (errorfds != NULL && errorfds->__nfds > 0) {
+-    errno = ENOSYS;
+-    return -1;
+-  }
+-
+-  // Replace NULL pointers by the empty set.
+-  fd_set empty;
+-  FD_ZERO(&empty);
+-  if (readfds == NULL)
+-    readfds = &empty;
+-  if (writefds == NULL)
+-    writefds = &empty;
+-
+-  // Determine the maximum number of events.
+-  size_t maxevents = readfds->__nfds + writefds->__nfds + 1;
+-  __wasi_subscription_t subscriptions[maxevents];
+-  size_t nsubscriptions = 0;
+-
+-  // Convert the readfds set.
+-  for (size_t i = 0; i < readfds->__nfds; ++i) {
+-    int fd = readfds->__fds[i];
+-    if (fd < nfds) {
+-      __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
+-      *subscription = (__wasi_subscription_t){
+-          .userdata = fd,
+-          .u.tag = __WASI_EVENTTYPE_FD_READ,
+-          .u.u.fd_read.file_descriptor = fd,
+-      };
+-    }
+-  }
+-
+-  // Convert the writefds set.
+-  for (size_t i = 0; i < writefds->__nfds; ++i) {
+-    int fd = writefds->__fds[i];
+-    if (fd < nfds) {
+-      __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
+-      *subscription = (__wasi_subscription_t){
+-          .userdata = fd,
+-          .u.tag = __WASI_EVENTTYPE_FD_WRITE,
+-          .u.u.fd_write.file_descriptor = fd,
+-      };
+-    }
+-  }
+-
+-  // Create extra event for the timeout.
+-  if (timeout != NULL) {
+-    __wasi_subscription_t *subscription = &subscriptions[nsubscriptions++];
+-    *subscription = (__wasi_subscription_t){
+-        .u.tag = __WASI_EVENTTYPE_CLOCK,
+-        .u.u.clock.id = __WASI_CLOCKID_REALTIME,
+-    };
+-    if (!timespec_to_timestamp_clamp(timeout, &subscription->u.u.clock.timeout)) {
+-      errno = EINVAL;
+-      return -1;
+-    }
+-  }
+-
+-  // Execute poll().
+-  __wasi_size_t nevents;
+-  __wasi_event_t events[nsubscriptions];
+-  __wasi_errno_t error =
+-      __wasi_poll_oneoff(subscriptions, events, nsubscriptions, &nevents);
+-  if (error != 0) {
+-    // WASI's poll requires at least one subscription, or else it returns
+-    // `EINVAL`. Since a `pselect` with nothing to wait for is valid in POSIX,
+-    // return `ENOTSUP` to indicate that we don't support that case.
+-    //
+-    // Wasm has no signal handling, so if none of the user-provided `pollfd`
+-    // elements, nor the timeout, led us to producing even one subscription
+-    // to wait for, there would be no way for the poll to wake up. WASI
+-    // returns `EINVAL` in this case, but for users of `poll`, `ENOTSUP` is
+-    // more likely to be understood.
+-    if (nsubscriptions == 0)
+-      errno = ENOTSUP;
+-    else
+-      errno = error;
+-    return -1;
+-  }
+-
+-  // Test for EBADF.
+-  for (size_t i = 0; i < nevents; ++i) {
+-    const __wasi_event_t *event = &events[i];
+-    if ((event->type == __WASI_EVENTTYPE_FD_READ ||
+-         event->type == __WASI_EVENTTYPE_FD_WRITE) &&
+-        event->error == __WASI_ERRNO_BADF) {
+-      errno = EBADF;
+-      return -1;
+-    }
+-  }
+-
+-  // Clear and set entries in the result sets.
+-  FD_ZERO(readfds);
+-  FD_ZERO(writefds);
+-  for (size_t i = 0; i < nevents; ++i) {
+-    const __wasi_event_t *event = &events[i];
+-    if (event->type == __WASI_EVENTTYPE_FD_READ) {
+-      readfds->__fds[readfds->__nfds++] = event->userdata;
+-    } else if (event->type == __WASI_EVENTTYPE_FD_WRITE) {
+-      writefds->__fds[writefds->__nfds++] = event->userdata;
+-    }
+-  }
+-  return readfds->__nfds + writefds->__nfds;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/select/select.c b/libc-bottom-half/cloudlibc/src/libc/sys/select/select.c
+deleted file mode 100644
+index ebe5e8c..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/select/select.c
++++ /dev/null
+@@ -1,25 +0,0 @@
+-// Copyright (c) 2015 Nuxi, https://nuxi.nl/
+-//
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <sys/select.h>
+-
+-#include <errno.h>
+-#include <stddef.h>
+-
+-int select(int nfds, fd_set *restrict readfds, fd_set *restrict writefds,
+-           fd_set *restrict errorfds, struct timeval *restrict timeout) {
+-  if (timeout != NULL) {
+-    // Timeout specified.
+-    if (timeout->tv_usec < 0 || timeout->tv_usec >= 1000000) {
+-      errno = EINVAL;
+-      return -1;
+-    }
+-    struct timespec ts = {.tv_sec = timeout->tv_sec,
+-                          .tv_nsec = (long)timeout->tv_usec * 1000};
+-    return pselect(nfds, readfds, writefds, errorfds, &ts, NULL);
+-  } else {
+-    // No timeout specified.
+-    return pselect(nfds, readfds, writefds, errorfds, NULL, NULL);
+-  }
+-}
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index 5822a04..1b6c300 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -7,6 +7,8 @@
+ 
+ #define O_APPEND __WASI_FDFLAGS_APPEND
+ #define O_DSYNC __WASI_FDFLAGS_DSYNC
++/* Beside the fdflags, in a bit preview1 does not use: SIGIO when the file becomes ready. */
++#define O_ASYNC 0x20
+ #define O_NONBLOCK __WASI_FDFLAGS_NONBLOCK
+ #define O_RSYNC __WASI_FDFLAGS_RSYNC
+ #define O_SYNC __WASI_FDFLAGS_SYNC
+diff --git a/libc-bottom-half/headers/public/__header_poll.h b/libc-bottom-half/headers/public/__header_poll.h
+index 23b36f2..a1c5ceb 100644
+--- a/libc-bottom-half/headers/public/__header_poll.h
++++ b/libc-bottom-half/headers/public/__header_poll.h
+@@ -6,6 +6,10 @@
+ 
+ #define POLLRDNORM 0x1
+ #define POLLWRNORM 0x2
++#define POLLPRI 0x4
++#define POLLRDHUP 0x8
++#define POLLRDBAND 0x10
++#define POLLWRBAND 0x20
+ 
+ #define POLLIN POLLRDNORM
+ #define POLLOUT POLLWRNORM
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index b29843b..d3e6e19 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -166,22 +166,52 @@ int lockf(int, int, off_t);
+ #endif
+ 
+ #if defined(_GNU_SOURCE)
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no name_to_handle_at */
+ #define F_OWNER_TID 0
+ #define F_OWNER_PID 1
+ #define F_OWNER_PGRP 2
+ #define F_OWNER_GID 2
++#ifdef __wasilibc_unmodified_upstream /* WASI has no name_to_handle_at */
+ struct file_handle {
+ 	unsigned handle_bytes;
+ 	int handle_type;
+ 	unsigned char f_handle[];
+ };
+ #endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no F_GETOWN_EX */
+ struct f_owner_ex {
+ 	int type;
+ 	pid_t pid;
+ };
++#define F_SETOWN 8
++#define F_GETOWN 9
++#define F_SETSIG 10
++#define F_GETSIG 11
++#define F_SETOWN_EX 15
++#define F_GETOWN_EX 16
++// The blocks above that name these are not built for WASIX.
++#ifndef F_SETLEASE
++#define F_SETLEASE 1024
++#define F_GETLEASE 1025
++#define F_NOTIFY 1026
++#define F_SETPIPE_SZ 1031
++#define F_GETPIPE_SZ 1032
++#define F_GET_RW_HINT 1035
++#define F_SET_RW_HINT 1036
++#define F_GET_FILE_RW_HINT 1037
++#define F_SET_FILE_RW_HINT 1038
++#define RWH_WRITE_LIFE_NOT_SET 0
++#define RWH_WRITE_LIFE_NONE 1
++#define RWH_WRITE_LIFE_SHORT 2
++#define RWH_WRITE_LIFE_MEDIUM 3
++#define RWH_WRITE_LIFE_LONG 4
++#define RWH_WRITE_LIFE_EXTREME 5
++#define DN_ACCESS 0x00000001
++#define DN_MODIFY 0x00000002
++#define DN_CREATE 0x00000004
++#define DN_DELETE 0x00000008
++#define DN_RENAME 0x00000010
++#define DN_ATTRIB 0x00000020
++#define DN_MULTISHOT 0x80000000
++#define FASYNC O_ASYNC
+ #endif
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no fallocate */
+ #define FALLOC_FL_KEEP_SIZE 1
+diff --git a/libc-top-half/musl/include/poll.h b/libc-top-half/musl/include/poll.h
+index cdd650e..cdbd29a 100644
+--- a/libc-top-half/musl/include/poll.h
++++ b/libc-top-half/musl/include/poll.h
+@@ -28,10 +28,6 @@ extern "C" {
+ #endif
+ #else
+ #include <__header_poll.h>
+-// Poll fulfill. Since there are no important polls
+-// we identify all Important as normals
+-#define POLLPRI POLLIN
+-#define EPOLLPRI EPOLLIN
+ #endif
+ 
+ #ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
+diff --git a/libc-top-half/musl/include/sys/epoll.h b/libc-top-half/musl/include/sys/epoll.h
+index ac81a84..c844d91 100644
+--- a/libc-top-half/musl/include/sys/epoll.h
++++ b/libc-top-half/musl/include/sys/epoll.h
+@@ -10,6 +10,8 @@ extern "C" {
+ #include <fcntl.h>
+ 
+ #define __NEED_sigset_t
++#define __NEED_time_t
++#define __NEED_struct_timespec
+ 
+ #include <bits/alltypes.h>
+ 
+@@ -60,6 +62,7 @@ int epoll_create1(int);
+ int epoll_ctl(int, int, int, struct epoll_event *);
+ int epoll_wait(int, struct epoll_event *, int, int);
+ int epoll_pwait(int, struct epoll_event *, int, int, const sigset_t *);
++int epoll_pwait2(int, struct epoll_event *, int, const struct timespec *, const sigset_t *);
+ 
+ 
+ #ifdef __cplusplus
+diff --git a/libc-top-half/musl/include/sys/fanotify.h b/libc-top-half/musl/include/sys/fanotify.h
+index 10e5f15..7ecf5c0 100644
+--- a/libc-top-half/musl/include/sys/fanotify.h
++++ b/libc-top-half/musl/include/sys/fanotify.h
+@@ -7,6 +7,11 @@ extern "C" {
+ 
+ #include <sys/statfs.h>
+ 
++#ifndef __DEFINED_fsid_t
++#define __DEFINED_fsid_t
++typedef struct __fsid_t { int __val[2]; } fsid_t;
++#endif
++
+ struct fanotify_event_metadata {
+ 	unsigned event_len;
+ 	unsigned char vers;
+diff --git a/libc-top-half/musl/src/linux/epoll.c b/libc-top-half/musl/src/linux/epoll.c
+index c5115d2..f6f6ec6 100644
+--- a/libc-top-half/musl/src/linux/epoll.c
++++ b/libc-top-half/musl/src/linux/epoll.c
+@@ -2,9 +2,14 @@
+ #include <sys/epoll.h>
+ #include <signal.h>
+ #include <errno.h>
++#include <fcntl.h>
+ 
+ int epoll_create(int size)
+ {
++    if (size <= 0) {
++        errno = EINVAL;
++        return -1;
++    }
+     int ret_val = 0;
+     int error = __wasi_epoll_create(&ret_val);
+     if (error == 0)
+@@ -17,7 +22,13 @@ int epoll_create(int size)
+ 
+ int epoll_create1(int flags)
+ {
+-    return epoll_create(0);
++    if (flags & ~EPOLL_CLOEXEC) {
++        errno = EINVAL;
++        return -1;
++    }
++    int fd = epoll_create(1);
++    if (fd >= 0 && flags) fcntl(fd, F_SETFD, FD_CLOEXEC);
++    return fd;
+ }
+ 
+ #ifndef __wasilibc_unmodified_upstream
+@@ -63,9 +74,12 @@ int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
+     return epoll_result(__wasi_epoll_ctl(fd, op, fd2, NULL));
+ }
+ 
+-int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t *sigs)
++int epoll_wait(int fd, struct epoll_event *ev, int cnt, int to)
+ {
+-    (void)sigs;
++    if (cnt <= 0) {
++        errno = EINVAL;
++        return -1;
++    }
+     __wasi_size_t ret_val;
+     struct __wasi_epoll_event_t ev2[64];
+     __wasi_timestamp_t timeout;
+@@ -101,30 +115,10 @@ int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t
+                 ev[c].events |= EPOLLET;
+             if ((ev2[c].events & __WASI_EPOLL_TYPE_EPOLLONESHOT) != 0)
+                 ev[c].events |= EPOLLONESHOT;
+-            if (ev2[c].data.ptr)
+-            {
+-                ev[c].data.ptr = (void *)ev2[c].data.ptr;
+-            }
+-            else if (ev2[c].data.fd)
+-            {
+-                ev[c].data.fd = ev2[c].data.fd;
+-            }
+-            else if (ev2[c].data.data1)
+-            {
+-                ev[c].data.u32 = ev2[c].data.data1;
+-            }
+-            else
+-            {
+-                ev[c].data.u64 = ev2[c].data.data2;
+-            }
++            ev[c].data.u64 = ev2[c].data.data2;
+         }
+         return (int)ret_val;
+     }
+     errno = error;
+     return -1;
+ }
+-
+-int epoll_wait(int fd, struct epoll_event *ev, int cnt, int to)
+-{
+-    return epoll_pwait(fd, ev, cnt, to, 0);
+-}

@@ -1,0 +1,28 @@
+getpgrp is getpgid(0): 1
+setsid in a child: ok
+leads its group and session: 1 1
+setsid again: EPERM
+setpgid of a session leader: EPERM
+child stayed: 0
+own group: ok
+moved: 1 1
+back: ok
+to a group that is not there: EPERM
+negative group: EINVAL
+another's process: ESRCH
+no such process: ESRCH
+child stayed: 0
+parent moves its child: ok
+child's group is itself: 1
+child's session is ours: 1
+second into the first's group: ok
+signal 0 to the group: ok
+killpg 0 to the group: ok
+kill the group: ok
+both ended by it: 2
+signal to the empty group: ESRCH
+wait for the empty group: ECHILD
+wait with no children: ECHILD
+a child that ran exec: EACCES
+kill 0 of an ended child: ESRCH
+exit 0

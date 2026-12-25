@@ -1,0 +1,10 @@
+# package | test | why it ends the whole file.
+bare-subprocess | pipe | the host drops stdio entries past the third, so no fourth pipe: the test times out
+bare-subprocess | overlapped | the host drops stdio entries past the third, so no fourth pipe
+bare-subprocess | ipc, receive | the host drops stdio entries past the third, so no IPC channel: the test times out
+bare-subprocess | ipc, send + receive | the host drops stdio entries past the third, so no IPC channel: the test times out
+bare-subprocess | ipc, advanced serialization | the host drops stdio entries past the third, so no IPC channel: the test times out
+bare-subprocess | ipc, binary serialization | the host drops stdio entries past the third, so no IPC channel: the test times out
+bare-subprocess | ipc, malformed message | the host drops stdio entries past the third, so no IPC channel: the test times out
+bare-subprocess | ipc, send handle | the host drops stdio entries past the third, so no IPC channel: the test times out
+bare-subprocess | ipc, send multiple handles interleaved with plain messages | the host drops stdio entries past the third, so no IPC channel: the test times out

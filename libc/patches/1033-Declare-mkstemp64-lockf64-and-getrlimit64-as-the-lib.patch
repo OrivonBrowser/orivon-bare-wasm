@@ -1,0 +1,67 @@
+Subject: [PATCH] Declare mkstemp64, lockf64 and getrlimit64 as the library defines them
+
+---
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index b6485ac..d36b3c0 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -247,9 +247,7 @@ ssize_t tee(int, int, size_t, unsigned);
+ #define open64 open
+ #define openat64 openat
+ #define creat64 creat
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ #define lockf64 lockf
+-#endif
+ #define posix_fadvise64 posix_fadvise
+ #define posix_fallocate64 posix_fallocate
+ #define off64_t off_t
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index 605e9f9..4d13adc 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -182,7 +182,7 @@ double strtod_l(const char *__restrict, char **__restrict, struct __locale_struc
+ long double strtold_l(const char *__restrict, char **__restrict, struct __locale_struct *);
+ #endif
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no temp directories */
++#if 1
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+ #define mkstemp64 mkstemp
+ #define mkostemp64 mkostemp
+diff --git a/libc-top-half/musl/include/sys/resource.h b/libc-top-half/musl/include/sys/resource.h
+index dbc1c40..10ce51b 100644
+--- a/libc-top-half/musl/include/sys/resource.h
++++ b/libc-top-half/musl/include/sys/resource.h
+@@ -114,6 +114,18 @@ int prlimit(pid_t, int, const struct rlimit *, struct rlimit *);
+ __REDIR(getrusage, __getrusage_time64);
+ #endif
+ 
++#if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
++#ifndef getrlimit64
++#define RLIM64_INFINITY RLIM_INFINITY
++#define RLIM64_SAVED_CUR RLIM_SAVED_CUR
++#define RLIM64_SAVED_MAX RLIM_SAVED_MAX
++#define getrlimit64 getrlimit
++#define setrlimit64 setrlimit
++#define rlimit64 rlimit
++#define rlim64_t rlim_t
++#endif
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index a245657..7fee3a1 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -305,9 +305,7 @@ pid_t gettid(void);
+ #define truncate64 truncate
+ #endif
+ #define ftruncate64 ftruncate
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ #define lockf64 lockf
+-#endif
+ #define off64_t off_t
+ #endif
+ 

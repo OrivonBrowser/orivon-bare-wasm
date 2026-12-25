@@ -1,0 +1,7 @@
+in the context: 1
+thread 0 ended with 7
+thread 1 ended with 8
+in the context: 1
+thread 2 ended with 7
+thread 3 ended with 8
+exit 0

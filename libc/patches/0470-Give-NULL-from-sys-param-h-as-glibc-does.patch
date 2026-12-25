@@ -1,0 +1,16 @@
+Subject: [PATCH] Give NULL from sys/param.h, as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/sys/param.h b/libc-top-half/musl/include/sys/param.h
+index 0141172..9e65691 100644
+--- a/libc-top-half/musl/include/sys/param.h
++++ b/libc-top-half/musl/include/sys/param.h
+@@ -29,6 +29,8 @@
+ #define powerof2(n) !(((n)-1) & (n))
+ 
+ #if defined(__wasilibc_unmodified_upstream) || defined(_WASI_EMULATED_PROCESS_CLOCKS)
++/* glibc gives NULL here, and programs rely on it. */
++#include <stddef.h>
+ #include <sys/resource.h>
+ #endif
+ #include <endian.h>

@@ -1,0 +1,24 @@
+handler
+after raise
+signal 15: signal 15
+handler
+after raise
+signal 2: signal 2
+handler
+after raise
+signal 1: signal 1
+handler
+after raise
+signal 13: signal 13
+handler
+after raise
+signal 3: signal 3
+handler
+after raise
+signal 10: signal 10
+sigaction 15: signal 15
+two
+one
+chain 15: signal 15
+default 15: signal 15
+exit 0

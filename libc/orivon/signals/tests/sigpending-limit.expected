@@ -1,0 +1,4 @@
+tgkill at 0: -1 EAGAIN 1
+sigqueue at 0: -1 EAGAIN 1
+kill of a standard signal at 0: 0
+exit 0

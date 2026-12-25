@@ -1,0 +1,7 @@
+write 1
+read 1
+same 1
+writev 1
+readv 1
+same 1
+exit 0

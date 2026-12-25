@@ -1,0 +1,45 @@
+Subject: [PATCH] Record the priority protocol of a mutex attribute
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_attr_get.c b/libc-top-half/musl/src/thread/pthread_attr_get.c
+index f4f9063..be5e9a0 100644
+--- a/libc-top-half/musl/src/thread/pthread_attr_get.c
++++ b/libc-top-half/musl/src/thread/pthread_attr_get.c
+@@ -74,7 +74,7 @@ int pthread_condattr_getpshared(const pthread_condattr_t *restrict a, int *restr
+ 
+ int pthread_mutexattr_getprotocol(const pthread_mutexattr_t *restrict a, int *restrict protocol)
+ {
+-	*protocol = (a->__attr & (8|256)) ? PTHREAD_PRIO_INHERIT : PTHREAD_PRIO_NONE;
++	*protocol = (a->__attr & 512) ? PTHREAD_PRIO_PROTECT : (a->__attr & (8|256)) ? PTHREAD_PRIO_INHERIT : PTHREAD_PRIO_NONE;
+ 	return 0;
+ }
+ int pthread_mutexattr_getpshared(const pthread_mutexattr_t *restrict a, int *restrict pshared)
+diff --git a/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c b/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c
+index b625a8e..ff7a1f4 100644
+--- a/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c
++++ b/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c
+@@ -34,19 +34,10 @@ int pthread_mutexattr_setprotocol(pthread_mutexattr_t *a, int protocol)
+ 	}
+ }
+ #else
+-/* No thread has a priority here, so inheriting one is only recorded, in a bit the mutex ignores. */
++/* No thread has a priority here, so a protocol is only recorded, in bits the mutex ignores. */
+ int pthread_mutexattr_setprotocol(pthread_mutexattr_t *a, int protocol) {
+-	switch (protocol) {
+-	case PTHREAD_PRIO_NONE:
+-		a->__attr &= ~256;
+-		return 0;
+-	case PTHREAD_PRIO_INHERIT:
+-		a->__attr |= 256;
+-		return 0;
+-	case PTHREAD_PRIO_PROTECT:
+-		return ENOTSUP;
+-	default:
+-		return EINVAL;
+-	}
++	if (protocol < PTHREAD_PRIO_NONE || protocol > PTHREAD_PRIO_PROTECT) return EINVAL;
++	a->__attr = (a->__attr & ~(256|512)) | (protocol == PTHREAD_PRIO_INHERIT ? 256 : protocol == PTHREAD_PRIO_PROTECT ? 512 : 0);
++	return 0;
+ }
+ #endif
+\ No newline at end of file

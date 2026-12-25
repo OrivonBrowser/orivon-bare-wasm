@@ -1,0 +1,15 @@
+# musl's libc-test, its functional and regression programs. How a line reads: libc/test.sh.
+url https://codeload.github.com/rcore-os/libc-test/tar.gz/1426bea9f3482dec1aa98c31dcc3733a750fb090
+root src
+functional/*.c -Icommon +common/fdfill.c +common/memfill.c +common/path.c +common/print.c +common/rand.c +common/setrlim.c +common/utf8.c +common/vmfill.c
+regression/*.c -Icommon +common/fdfill.c +common/memfill.c +common/path.c +common/print.c +common/rand.c +common/setrlim.c +common/utf8.c +common/vmfill.c
+# Shared libraries: built beside the program that opens them.
+!functional/dlopen_dso.c
+!functional/tls_align_dso.c
+!functional/tls_init_dso.c
+!regression/tls_get_new-dtv_dso.c
+functional/dlopen.c so=functional/dlopen_dso.c -rdynamic
+functional/tls_align.c +functional/tls_align_dso.c
+functional/tls_align_dlopen.c so=functional/tls_align_dso.c
+functional/tls_init_dlopen.c so=functional/tls_init_dso.c
+regression/tls_get_new-dtv.c so=regression/tls_get_new-dtv_dso.c

@@ -1,0 +1,371 @@
+diff --git a/src/unix/core.c b/src/unix/core.c
+index 03e0b4b..97e92d2 100644
+--- a/src/unix/core.c
++++ b/src/unix/core.c
+@@ -46,6 +46,12 @@
+ #include <sys/time.h>
+ #include <time.h> /* clock_gettime */
+ 
++#if defined(__wasi__)
++/* Fallback poll period when a child is live but uv__next_timeout() would block
++ * forever. Applied only at the uv__io_poll() call site in uv_run(). */
++#define UV__WASIX_CHILD_POLL_MS 100
++#endif
++
+ #ifdef __sun
+ # include <sys/filio.h>
+ # include <sys/wait.h>
+@@ -457,8 +463,21 @@ int uv_run(uv_loop_t* loop, uv_run_mode mode) {
+ 
+     uv__metrics_inc_loop_count(loop);
+ 
++#if defined(__wasi__)
++    /* WASIX does not reliably deliver SIGCHLD for posix_spawn children.
++     * Reap after each poll; only override an unbounded poll sleep so timer
++     * deadlines and short poll timeouts stay unchanged. */
++    if (!uv__queue_empty(&loop->process_handles) && timeout < 0)
++      timeout = UV__WASIX_CHILD_POLL_MS;
++#endif
++
+     uv__io_poll(loop, timeout);
+ 
++#if defined(__wasi__)
++    if (!uv__queue_empty(&loop->process_handles))
++      uv__wait_children(loop);
++#endif
++
+     /* Process immediate callbacks (e.g. write_cb) a small fixed number of
+      * times to avoid loop starvation.*/
+     for (r = 0; r < 8 && !uv__queue_empty(&loop->pending_queue); r++)
+diff --git a/src/unix/process.c b/src/unix/process.c
+index 5d8d6fa..cbd3df8 100644
+--- a/src/unix/process.c
++++ b/src/unix/process.c
+@@ -245,9 +245,33 @@ static int uv__process_init_stdio(uv_stdio_container_t* container, int fds[2]) {
+     if (container->data.stream->type != UV_NAMED_PIPE)
+       return UV_EINVAL;
+     else {
++#if defined(__wasi__)
++      if ((container->flags & UV_READABLE_PIPE) &&
++          !(container->flags & UV_WRITABLE_PIPE)) {
++        ret = uv_pipe(fds, 0, 0);
++        if (ret == 0) {
++          /* Parent writes to stdin, child reads from fd 0. */
++          int tmp = fds[0];
++          fds[0] = fds[1];
++          fds[1] = tmp;
++        }
++      } else if ((container->flags & UV_WRITABLE_PIPE) &&
++                 !(container->flags & UV_READABLE_PIPE)) {
++        /* Child writes stdout/stderr, parent reads. */
++        ret = uv_pipe(fds, 0, 0);
++      } else {
++        ret = uv_socketpair(SOCK_STREAM, 0, fds, 0, 0);
++      }
++#else
+       ret = uv_socketpair(SOCK_STREAM, 0, fds, 0, 0);
++#endif
+ 
+-      if (ret == 0)
++      if (ret == 0
++#if defined(__wasi__)
++          && (container->flags & UV_READABLE_PIPE) != 0
++          && (container->flags & UV_WRITABLE_PIPE) != 0
++#endif
++      )
+         for (i = 0; i < 2; i++) {
+           uv__process_stdio_bufsize(fds[i], SO_RCVBUF, size);
+           uv__process_stdio_bufsize(fds[i], SO_SNDBUF, size);
+@@ -427,6 +451,7 @@ static void uv__process_child_init(const uv_process_options_t* options,
+   if (options->cwd != NULL && chdir(options->cwd))
+     uv__write_errno(error_fd);
+ 
++#ifndef __wasi__
+   if (options->flags & (UV_PROCESS_SETUID | UV_PROCESS_SETGID)) {
+     /* When dropping privileges from root, the `setgroups` call will
+      * remove any extraneous groups. If we don't call this, then
+@@ -437,6 +462,7 @@ static void uv__process_child_init(const uv_process_options_t* options,
+      */
+     SAVE_ERRNO(setgroups(0, NULL));
+   }
++#endif
+ 
+   if ((options->flags & UV_PROCESS_SETGID) && setgid(options->gid))
+     uv__write_errno(error_fd);
+@@ -462,6 +488,7 @@ static void uv__process_child_init(const uv_process_options_t* options,
+ }
+ 
+ 
++#ifndef __wasi__
+ #if defined(__APPLE__)
+ static void uv__spawn_init_can_use_setsid(void) {
+   int which[] = {CTL_KERN, KERN_OSRELEASE};
+@@ -530,8 +557,14 @@ static void uv__spawn_init_posix_spawn(void) {
+ #endif
+ #endif
+ }
++#endif
+ 
++static int uv__spawn_resolve_and_spawn(const uv_process_options_t* options,
++                                       posix_spawnattr_t* attrs,
++                                       posix_spawn_file_actions_t* actions,
++                                       pid_t* pid);
+ 
++#ifndef __wasi__
+ static int uv__spawn_set_posix_spawn_attrs(
+     posix_spawnattr_t* attrs,
+     const uv_process_options_t* options) {
+@@ -733,6 +766,7 @@ error:
+   (void) posix_spawn_file_actions_destroy(actions);
+   return err;
+ }
++#endif
+ 
+ char* uv__spawn_find_path_in_env(char** env) {
+   char** env_iterator;
+@@ -787,6 +821,13 @@ static int uv__spawn_resolve_and_spawn(const uv_process_options_t* options,
+     return err;
+   }
+ 
++#if defined(__wasi__)
++  do
++    err = posix_spawnp(pid, options->file, actions, attrs, options->args, env);
++  while (err == EINTR);
++  return err;
++#endif
++
+   /* Look for the definition of PATH in the provided env */
+   path = uv__spawn_find_path_in_env(env);
+ 
+@@ -844,7 +885,7 @@ static int uv__spawn_resolve_and_spawn(const uv_process_options_t* options,
+   return err;
+ }
+ 
+-
++#ifndef __wasi__
+ static int uv__spawn_and_init_child_posix_spawn(
+     uv_loop_t* loop,
+     const uv_process_options_t* options,
+@@ -897,13 +938,191 @@ error:
+    * already destroyed, only the happy path requires cleanup */
+   return UV__ERR(err);
+ }
++#endif
++
++
++#if defined(__wasi__)
++static int uv__spawn_set_posix_spawn_attrs_wasi(
++    posix_spawnattr_t* attrs,
++    const uv_process_options_t* options) {
++  int err;
++
++  err = posix_spawnattr_init(attrs);
++  if (err != 0)
++    return err;
++
++  if (options->flags & (UV_PROCESS_SETUID | UV_PROCESS_SETGID)) {
++    err = ENOSYS;
++    goto error;
++  }
++
++  if (options->flags & UV_PROCESS_DETACHED) {
++    err = ENOSYS;
++    goto error;
++  }
++
++  return 0;
++
++error:
++  (void) posix_spawnattr_destroy(attrs);
++  return err;
++}
++
++
++static int uv__spawn_set_posix_spawn_file_actions_wasi(
++    posix_spawn_file_actions_t* actions,
++    const uv_process_options_t* options,
++    int stdio_count,
++    int (*pipes)[2]) {
++  int err;
++  int fd;
++  int fd2;
++  int use_fd;
++
++  err = posix_spawn_file_actions_init(actions);
++  if (err != 0)
++    return err;
++
++  if (options->cwd != NULL) {
++    err = posix_spawn_file_actions_addchdir_np(actions, options->cwd);
++    if (err != 0)
++      goto error;
++  }
++
++  for (fd = 0; fd < stdio_count; fd++) {
++    use_fd = pipes[fd][1];
++    if (use_fd < 0)
++      continue;
++    if (use_fd != fd && use_fd >= stdio_count)
++      continue;
++
++#ifdef F_DUPFD_CLOEXEC
++    pipes[fd][1] = fcntl(use_fd, F_DUPFD_CLOEXEC, stdio_count);
++#else
++    pipes[fd][1] = fcntl(use_fd, F_DUPFD, stdio_count);
++#endif
++    if (pipes[fd][1] == -1) {
++      err = errno;
++      goto error;
++    }
++
++#ifndef F_DUPFD_CLOEXEC
++    err = uv__cloexec(pipes[fd][1], 1);
++    if (err != 0)
++      goto error;
++#endif
++  }
++
++  for (fd = 0; fd < stdio_count; fd++) {
++    use_fd = pipes[fd][1];
++
++    if (use_fd < 0) {
++      if (fd >= 3)
++        continue;
++
++      use_fd = open("/dev/null", fd == 0 ? O_RDONLY : O_RDWR);
++      if (use_fd < 0) {
++        err = errno;
++        goto error;
++      }
++
++      err = uv__cloexec(use_fd, 1);
++      if (err != 0) {
++        uv__close(use_fd);
++        goto error;
++      }
++
++      pipes[fd][1] = use_fd;
++    }
++
++    use_fd = pipes[fd][1];
++    if (use_fd == fd)
++      continue;
++
++    err = posix_spawn_file_actions_adddup2(actions, use_fd, fd);
++    if (err != 0)
++      goto error;
++
++    uv__nonblock_fcntl(use_fd, 0);
++  }
++
++  for (fd = 0; fd < stdio_count; fd++) {
++    use_fd = pipes[fd][1];
++    if (use_fd < 0)
++      continue;
++    if (use_fd < stdio_count && use_fd == fd)
++      continue;
++
++    for (fd2 = 0; fd2 < fd; fd2++) {
++      if (pipes[fd2][1] == use_fd)
++        break;
++    }
++    if (fd2 < fd)
++      continue;
++
++    err = posix_spawn_file_actions_addclose(actions, use_fd);
++    if (err != 0)
++      goto error;
++  }
++
++  /* Parent-only pipe ends are not closed here: they are created CLOEXEC, so
++   * the runtime drops them at exec. An explicit close would run after the
++   * dup2 actions above and could close a target that shares its number. */
++  return 0;
++
++error:
++  (void) posix_spawn_file_actions_destroy(actions);
++  return err;
++}
++
++
++static int uv__spawn_and_init_child_posix_spawn_wasi(
++    const uv_process_options_t* options,
++    int stdio_count,
++    int (*pipes)[2],
++    pid_t* pid) {
++  int err;
++  posix_spawnattr_t attrs;
++  posix_spawn_file_actions_t actions;
+ 
++  err = uv__spawn_set_posix_spawn_attrs_wasi(&attrs, options);
++  if (err != 0)
++    goto error;
++
++  err = uv__spawn_set_posix_spawn_file_actions_wasi(&actions,
++                                                    options,
++                                                    stdio_count,
++                                                    pipes);
++  if (err != 0) {
++    (void) posix_spawnattr_destroy(&attrs);
++    goto error;
++  }
++
++  err = uv__spawn_resolve_and_spawn(options, &attrs, &actions, pid);
++
++  (void) posix_spawn_file_actions_destroy(&actions);
++  (void) posix_spawnattr_destroy(&attrs);
++
++error:
++  return UV__ERR(err);
++}
++#endif
+ 
+ static int uv__spawn_and_init_child_fork(const uv_process_options_t* options,
+                                          int stdio_count,
+                                          int (*pipes)[2],
+                                          int error_fd,
+                                          pid_t* pid) {
++#if defined(__wasi__) && defined(__wasm_exception_handling__)
++  /* WASIX builds with wasm EH cannot use asyncify-based fork(); fall back to
++   * the posix_spawn path in uv__spawn_and_init_child(). */
++  (void) options;
++  (void) stdio_count;
++  (void) pipes;
++  (void) error_fd;
++  (void) pid;
++  return UV_ENOSYS;
++#else
+   sigset_t signewset;
+   sigset_t sigoldset;
+ 
+@@ -938,6 +1157,7 @@ static int uv__spawn_and_init_child_fork(const uv_process_options_t* options,
+ 
+   /* Fork succeeded, in the parent process */
+   return 0;
++#endif
+ }
+ 
+ static int uv__spawn_and_init_child(
+@@ -952,6 +1172,7 @@ static int uv__spawn_and_init_child(
+   int exec_errorno;
+   ssize_t r;
+ 
++#ifndef __wasi__
+   uv_once(&posix_spawn_init_once, uv__spawn_init_posix_spawn);
+ 
+   /* Calling posix_spawn is considerably faster, if it supports the given
+@@ -966,6 +1187,14 @@ static int uv__spawn_and_init_child(
+                                              pid);
+   if (err != UV_ENOSYS)
+     return err;
++#else
++  err = uv__spawn_and_init_child_posix_spawn_wasi(options,
++                                                  stdio_count,
++                                                  pipes,
++                                                  pid);
++  if (err != UV_ENOSYS)
++    return err;
++#endif
+ 
+   /* This pipe is used by the parent to wait until
+    * the child has called `execve()`. We need this

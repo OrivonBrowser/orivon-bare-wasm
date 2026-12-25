@@ -1,0 +1,70 @@
+Subject: [PATCH] Say once that memory is neither protected nor locked
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 1720f94..d0be79e 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -775,6 +775,16 @@ static int set_errno(int failed) {
+     return -1;
+ }
+ 
++// Said once: a program that takes access away, as a guard page or a collector's write barrier does, counts on a fault.
++static void say_not_protected(int prot) {
++    static bool said;
++    if ((prot & PROT_WRITE) || said)
++        return;
++    said = true;
++    static const char line[] = "orivon: mprotect takes no access away here: a write or read of the memory does not fault\n";
++    write(2, line, sizeof line - 1);
++}
++
+ int mprotect(void *address, size_t length, int prot) {
+     uintptr_t start;
+     size_t len;
+@@ -782,11 +792,14 @@ int mprotect(void *address, size_t length, int prot) {
+         return set_errno(EINVAL);
+     if (SHARED(address)) {
+         say_not_runnable(prot);
++        say_not_protected(prot);
+         return 0;
+     }
+     int failed = checked_range(address, length, &start, &len);
+-    if (!failed)
++    if (!failed) {
+         say_not_runnable(prot);
++        say_not_protected(prot);
++    }
+     return set_errno(failed);
+ }
+ 
+@@ -896,13 +909,26 @@ static int lock_range(const void *address, size_t length) {
+     return set_errno(checked_range((void *)start, length + ((uintptr_t)address - start), &first, &len));
+ }
+ 
+-int mlock(const void *address, size_t length) { return lock_range(address, length); }
++// Said once: a program locks memory to keep a secret off the computer's swap, which nothing here can promise.
++static int say_not_locked(int result) {
++    static bool said;
++    if (result == 0 && !said) {
++        said = true;
++        static const char line[] = "orivon: memory cannot be locked here: the computer may write it to its swap\n";
++        write(2, line, sizeof line - 1);
++    }
++    return result;
++}
++
++int mlock(const void *address, size_t length) { return say_not_locked(lock_range(address, length)); }
+ int munlock(const void *address, size_t length) { return lock_range(address, length); }
+ int mlock2(const void *address, size_t length, unsigned flags) {
+-    return flags & ~MLOCK_ONFAULT ? set_errno(EINVAL) : lock_range(address, length);
++    return flags & ~MLOCK_ONFAULT ? set_errno(EINVAL) : say_not_locked(lock_range(address, length));
+ }
+ int mlockall(int flags) {
+-    return set_errno(!(flags & (MCL_CURRENT | MCL_FUTURE)) || (flags & ~(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT)) ? EINVAL : 0);
++    if (!(flags & (MCL_CURRENT | MCL_FUTURE)) || (flags & ~(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT)))
++        return set_errno(EINVAL);
++    return say_not_locked(0);
+ }
+ int munlockall(void) { return 0; }
+ 

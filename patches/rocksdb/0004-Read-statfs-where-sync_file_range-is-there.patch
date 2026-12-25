@@ -1,0 +1,16 @@
+A C library that has sync_file_range turns on the file system code that asks statfs for the kind of the file system, and
+that code includes <sys/statfs.h> only for Linux.
+
+diff --git a/env/io_posix.cc b/env/io_posix.cc
+index 8cf5dbb..3aff68a 100644
+--- a/env/io_posix.cc
++++ b/env/io_posix.cc
+@@ -29,7 +29,7 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+-#if defined(OS_LINUX) || defined(OS_ANDROID)
++#if defined(OS_LINUX) || defined(OS_ANDROID) || defined(__wasi__)
+ #include <sys/statfs.h>
+ #include <sys/sysmacros.h>
+ #endif

@@ -1,0 +1,9 @@
+errno at start 0
+now now 0 atime 2 mtime 2
+omit omit 0 atime 0 mtime 0
+now omit 0 atime 2 mtime 0
+omit now 0 atime 0 mtime 2
+given omit 0 atime 1 mtime 0
+omit given 0 atime 0 mtime 1
+by name 0
+exit 0

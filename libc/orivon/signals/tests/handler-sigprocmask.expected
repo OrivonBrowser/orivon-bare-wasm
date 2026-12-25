@@ -1,0 +1,5 @@
+block and restore: caught 3, blocked afterwards 0
+unblock all on the way out: caught 3, blocked afterwards 0
+pthread_sigmask: caught 3, blocked afterwards 0
+raise: caught 3
+exit 0

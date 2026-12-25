@@ -1,0 +1,5 @@
+down: ok, in cd-outer
+down again: ok, in cd-inner
+up: ok, in cd-outer
+a relative name after it: ok, in cd-outer
+exit 0

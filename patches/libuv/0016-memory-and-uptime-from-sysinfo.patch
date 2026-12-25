@@ -1,0 +1,94 @@
+Total, free and available memory and the uptime are what sysinfo() says, where the C library has it.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e8ab33a..f1bcabc 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -289,7 +289,8 @@ if (CMAKE_SYSTEM_NAME STREQUAL "WASI")
+   else()
+     list(APPEND uv_sources src/unix/no-fsevents.c)
+   endif()
+-  foreach(have UV_HAVE_INOTIFY UV_HAVE_GETIFADDRS UV_HAVE_IF_INDEXTONAME UV_HAVE_IF_NAMETOINDEX)
++  check_function_exists(sysinfo UV_HAVE_SYSINFO)
++  foreach(have UV_HAVE_SYSINFO UV_HAVE_INOTIFY UV_HAVE_GETIFADDRS UV_HAVE_IF_INDEXTONAME UV_HAVE_IF_NAMETOINDEX)
+     if(${have})
+       list(APPEND uv_defines ${have})
+     endif()
+diff --git a/src/unix/wasix.c b/src/unix/wasix.c
+index 4e014e7..cdd7cc7 100644
+--- a/src/unix/wasix.c
++++ b/src/unix/wasix.c
+@@ -9,6 +9,10 @@
+ #include <string.h>
+ #include <unistd.h>
+ 
++#ifdef UV_HAVE_SYSINFO
++# include <sys/sysinfo.h>
++#endif
++
+ #ifdef UV_HAVE_GETIFADDRS
+ # include <ifaddrs.h>
+ # include <net/if.h>
+@@ -33,13 +37,30 @@ int uv_exepath(char* buffer, size_t* size) {
+ }
+ 
+ 
+-uint64_t uv_get_total_memory(void) {
++#ifdef UV_HAVE_SYSINFO
++/* The host's figures: the total is what a page is told of the computer, or an assumed size, and free is that less what
++ * this program and its children hold. Neither is what the computer has free. */
++static uint64_t uv__sysinfo_memory(int free) {
++  struct sysinfo info;
++
++  if (sysinfo(&info) != 0)
++    return 0;
++  return (uint64_t) (free ? info.freeram : info.totalram) * info.mem_unit;
++}
++#else
++static uint64_t uv__sysinfo_memory(int free) {
+   return 0;  /* Unknown. */
+ }
++#endif
++
++
++uint64_t uv_get_total_memory(void) {
++  return uv__sysinfo_memory(0);
++}
+ 
+ 
+ uint64_t uv_get_free_memory(void) {
+-  return 0;  /* Unknown. */
++  return uv__sysinfo_memory(1);
+ }
+ 
+ 
+@@ -49,7 +70,7 @@ uint64_t uv_get_constrained_memory(void) {
+ 
+ 
+ uint64_t uv_get_available_memory(void) {
+-  return 0;  /* Unknown. */
++  return uv_get_free_memory();
+ }
+ 
+ 
+@@ -67,10 +88,19 @@ void uv_loadavg(double avg[3]) {
+ }
+ 
+ 
+-/* CLOCK_MONOTONIC does not start when the computer does. */
++/* What sysinfo() says: on the host, how long the page's program has run. CLOCK_MONOTONIC is not that. */
+ int uv_uptime(double* uptime) {
++#ifdef UV_HAVE_SYSINFO
++  struct sysinfo info;
++
++  if (sysinfo(&info) != 0)
++    return UV__ERR(errno);
++  *uptime = info.uptime;
++  return 0;
++#else
+   *uptime = 0;
+   return UV_ENOSYS;
++#endif
+ }
+ 
+ 

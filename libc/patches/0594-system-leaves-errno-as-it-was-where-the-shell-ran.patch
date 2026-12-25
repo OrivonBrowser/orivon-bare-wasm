@@ -1,0 +1,24 @@
+Subject: [PATCH] system leaves errno as it was where the shell ran
+
+---
+diff --git a/libc-top-half/musl/src/process/system.c b/libc-top-half/musl/src/process/system.c
+index 934971d..4762b63 100644
+--- a/libc-top-half/musl/src/process/system.c
++++ b/libc-top-half/musl/src/process/system.c
+@@ -28,6 +28,9 @@ int system(const char *cmd)
+ 
+ 	if (!cmd) return 1;
+ 
++	/* Left as it was where the shell ran, as glibc leaves it: programs such as Lua read it to tell. */
++	int before = errno;
++
+ 	sigaction(SIGINT, &sa, &oldint);
+ 	sigaction(SIGQUIT, &sa, &oldquit);
+ 	sigaddset(&sa.sa_mask, SIGCHLD);
+@@ -58,5 +61,6 @@ int system(const char *cmd)
+ 
+ 	/* A shell that cannot be started is status 127, as glibc and POSIX say. */
+ 	if (ret) status = 127 << 8, errno = ret;
++	else if (status != -1) errno = before;
+ 	return status;
+ }

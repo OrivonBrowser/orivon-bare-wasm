@@ -1,0 +1,268 @@
+The platform is wasix, the host wasix-wasm32. There is no loader there: every add-on is linked into the program, so where another host finds the prebuild of an add-on in its package, the one linked under the same name and version is found. An add-on only fits the JavaScript of its own version, so with another version linked the error names it. Bare.Addon.linked lists them.
+
+diff --git a/include/bare/target.h b/include/bare/target.h
+index ab02e54..bbba94e 100644
+--- a/include/bare/target.h
++++ b/include/bare/target.h
+@@ -26,6 +26,9 @@
+ #elif defined(_WIN32)
+ #define BARE_PLATFORM "win32"
+ #define BARE_PLATFORM_WIN32
++#elif defined(__wasix__)
++#define BARE_PLATFORM "wasix"
++#define BARE_PLATFORM_WASIX
+ #elif defined(__wasi__)
+ #define BARE_PLATFORM "wasi"
+ #define BARE_PLATFORM_WASI
+diff --git a/src/addon.c b/src/addon.c
+index c9f9c7a..fd17d09 100644
+--- a/src/addon.c
++++ b/src/addon.c
+@@ -129,6 +129,44 @@ bare_addon__find(bare_addon_t *list, bare_process_t *owner, const char *specifie
+   return NULL;
+ }
+ 
++#if defined(__wasi__)
++// The length of the name in `<name>@<version>`, or 0 if there is no version.
++static size_t
++bare_addon__name_length(const char *specifier) {
++  const char *at = strrchr(specifier, '@');
++
++  return at ? (size_t) (at - specifier) : 0;
++}
++
++// The addon that is linked under the same name, whatever its version.
++static bare_addon_t *
++bare_addon__find_name(const char *specifier) {
++  size_t len = bare_addon__name_length(specifier);
++
++  if (len == 0) return NULL;
++
++  for (bare_addon_t *addon = bare_addon__static; addon; addon = addon->next) {
++    if (bare_addon__name_length(addon->specifier) != len) continue;
++    if (strncmp(addon->specifier, specifier, len) == 0) return addon;
++  }
++
++  return NULL;
++}
++
++bool
++bare_addon_is_linked(const char *specifier) {
++  uv_once(&bare_addon__guard, bare_addon__on_init);
++
++  uv_mutex_lock(&bare_addon__lock);
++
++  bool linked = bare_addon__find(bare_addon__static, NULL, specifier) != NULL;
++
++  uv_mutex_unlock(&bare_addon__lock);
++
++  return linked;
++}
++#endif
++
+ bare_addon_t *
+ bare_addon_load_static(bare_runtime_t *runtime, const char *specifier) {
+   int err;
+@@ -139,8 +177,22 @@ bare_addon_load_static(bare_runtime_t *runtime, const char *specifier) {
+ 
+   bare_addon_t *addon = bare_addon__find(bare_addon__static, NULL, specifier);
+ 
++#if defined(__wasi__)
++  bare_addon_t *other = addon ? NULL : bare_addon__find_name(specifier);
++#endif
++
+   uv_mutex_unlock(&bare_addon__lock);
+ 
++#if defined(__wasi__)
++  // An addon only fits the JavaScript of its own version, so no other answers.
++  if (other) {
++    err = js_throw_errorf(runtime->env, NULL, "No addon registered for '%s'. Linked into this program is '%s': the package has to be installed at that version", specifier, other->specifier);
++    assert(err == 0);
++
++    return NULL;
++  }
++#endif
++
+   if (addon) return addon;
+ 
+   err = js_throw_errorf(runtime->env, NULL, "No addon registered for '%s'", specifier);
+@@ -364,6 +416,37 @@ bare_addon_sealed(bare_process_t *process) {
+   return sealed;
+ }
+ 
++#if defined(__wasi__)
++int
++bare_addon_linked(js_env_t *env, js_value_t **result) {
++  int err;
++
++  uv_once(&bare_addon__guard, bare_addon__on_init);
++
++  err = js_create_array(env, result);
++  if (err < 0) return err;
++
++  // Only ever prepended to, and never freed, so the entries stay valid once the
++  // head has been read.
++  uv_mutex_lock(&bare_addon__lock);
++
++  bare_addon_t *addon = bare_addon__static;
++
++  uv_mutex_unlock(&bare_addon__lock);
++
++  for (uint32_t i = 0; addon; addon = addon->next) {
++    js_value_t *specifier;
++    err = js_create_string_utf8(env, (const utf8_t *) addon->specifier, (size_t) -1, &specifier);
++    if (err < 0) return err;
++
++    err = js_set_element(env, *result, i++, specifier);
++    if (err < 0) return err;
++  }
++
++  return 0;
++}
++#endif
++
+ bool
+ bare_addon_loaded(bare_process_t *process, const char *specifier) {
+   uv_once(&bare_addon__guard, bare_addon__on_init);
+diff --git a/src/addon.h b/src/addon.h
+index 03399e8..2fb9fe4 100644
+--- a/src/addon.h
++++ b/src/addon.h
+@@ -30,6 +30,16 @@ bare_addon_seal(bare_process_t *process);
+ bool
+ bare_addon_sealed(bare_process_t *process);
+ 
++#if defined(__wasi__)
++// The names of the statically linked addons, as an array of strings.
++int
++bare_addon_linked(js_env_t *env, js_value_t **result);
++
++// Whether that very version of an addon is statically linked.
++bool
++bare_addon_is_linked(const char *specifier);
++#endif
++
+ bool
+ bare_addon_loaded(bare_process_t *process, const char *specifier);
+ 
+diff --git a/src/addon.js b/src/addon.js
+index 61ede08..071dbda 100644
+--- a/src/addon.js
++++ b/src/addon.js
+@@ -56,6 +56,11 @@ module.exports = exports = class Addon {
+     return bare.addonsSealed()
+   }
+ 
++  // Only on WASIX, where addons can't be loaded once the program is linked.
++  static get linked() {
++    return typeof bare.linkedAddons === 'function' ? bare.linkedAddons() : []
++  }
++
+   static seal() {
+     bare.sealAddons()
+   }
+diff --git a/src/protocol.js b/src/protocol.js
+index 97c9c85..1a6fa06 100644
+--- a/src/protocol.js
++++ b/src/protocol.js
+@@ -7,6 +7,10 @@ const { ProtocolError } = require('./errors')
+ 
+ module.exports = new Module.Protocol({
+   resolve(url) {
++    const addon = linkedAddon(url)
++
++    if (addon !== null) return addon
++
+     if (url.protocol !== 'file:') return url
+ 
+     try {
+@@ -17,6 +21,8 @@ module.exports = new Module.Protocol({
+   },
+ 
+   exists(url) {
++    if (linkedAddon(url) !== null) return true
++
+     if (url.protocol !== 'file:' || isDirectory(url)) return false
+ 
+     try {
+@@ -45,6 +51,21 @@ module.exports = new Module.Protocol({
+   }
+ })
+ 
++// On WASIX every addon is part of the program. Where another host finds the
++// prebuild of an addon in its package, the addon that is linked under the same
++// name and version is found instead.
++function linkedAddon(url) {
++  if (typeof bare.isAddonLinked !== 'function' || url.protocol !== 'file:') return null
++
++  const [name, host, prebuilds] = url.pathname.split('/').reverse()
++
++  if (prebuilds !== 'prebuilds' || host !== bare.host || !name.endsWith('.bare')) return null
++
++  const specifier = decodeURIComponent(name.slice(0, -5))
++
++  return bare.isAddonLinked(specifier) ? new URL('builtin:' + specifier) : null
++}
++
+ function* list(protocol, url) {
+   if (url.protocol !== 'file:') return
+ 
+diff --git a/src/runtime.c b/src/runtime.c
+index d15c253..bab080f 100644
+--- a/src/runtime.c
++++ b/src/runtime.c
+@@ -851,6 +851,43 @@ bare_runtime__addons_sealed(js_env_t *env, js_callback_info_t *info) {
+   return result;
+ }
+ 
++#if defined(__wasi__)
++static js_value_t *
++bare_runtime__linked_addons(js_env_t *env, js_callback_info_t *info) {
++  js_value_t *result;
++  int err = bare_addon_linked(env, &result);
++
++  return err < 0 ? NULL : result;
++}
++
++static js_value_t *
++bare_runtime__is_addon_linked(js_env_t *env, js_callback_info_t *info) {
++  int err;
++
++  js_value_t *argv[1];
++  size_t argc = 1;
++
++  err = js_get_callback_info(env, info, &argc, argv, NULL, NULL);
++  assert(err == 0);
++
++  assert(argc == 1);
++
++  bare_runtime__string_buffer_t specifier_buffer;
++  utf8_t *specifier = bare_runtime__get_string(env, argv[0], specifier_buffer);
++  if (specifier == NULL) return NULL;
++
++  bool linked = bare_addon_is_linked((char *) specifier);
++
++  bare_runtime__free_string(specifier, specifier_buffer);
++
++  js_value_t *result;
++  err = js_get_boolean(env, linked, &result);
++  assert(err == 0);
++
++  return result;
++}
++#endif
++
+ static js_value_t *
+ bare_runtime__addon_loaded(js_env_t *env, js_callback_info_t *info) {
+   int err;
+@@ -1889,6 +1926,10 @@ bare_runtime_setup(uv_loop_t *loop, bare_process_t *process, bare_runtime_t *run
+   V("sealAddons", bare_runtime__seal_addons);
+   V("addonsSealed", bare_runtime__addons_sealed);
+   V("addonLoaded", bare_runtime__addon_loaded);
++#if defined(__wasi__)
++  V("linkedAddons", bare_runtime__linked_addons);
++  V("isAddonLinked", bare_runtime__is_addon_linked);
++#endif
+ 
+   V("terminate", bare_runtime__terminate);
+   V("abort", bare_runtime__abort);

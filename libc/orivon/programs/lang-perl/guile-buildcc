@@ -1,0 +1,5 @@
+#!/bin/sh
+# The compiler of this computer for the tools Guile's cross build runs here. Guile passes it -I. in libguile/, where
+# strings.h hides the system's <strings.h>: that folder is searched for quoted names alone.
+for a; do shift; [ "$a" = -I. ] && a=-iquote.; set -- "$@" "$a"; done
+exec /usr/bin/cc "$@"

@@ -1,0 +1,9 @@
+connect -1 inprogress 1
+poll 1 out 1 err 1
+so_error refused 1
+connect -1 inprogress 1
+epoll 1 out 1 err 1
+so_error refused 1
+connect -1 inprogress 1
+send -1 refused 1
+exit 0

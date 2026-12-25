@@ -1,0 +1,15 @@
+made 1 size 128
+read empty Resource temporarily unavailable
+poll empty 0
+poll 1 in 1
+read 128 signo 15 code 0 own pid 1
+coalesced 2 first 2 second 15
+epoll 1 fd 1
+child signo 17 code 1 status 7
+alarm 128 signo 14
+same fd 1
+narrowed 1 15
+short Invalid argument
+bad flags Invalid argument
+not a signalfd Invalid argument
+exit 0

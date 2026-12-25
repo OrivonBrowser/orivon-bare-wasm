@@ -1,0 +1,78 @@
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import * as site from '@SHIM@/src/shim/child-process/tests/support/program-site.js'
+import { sidecarFor } from '@RUNTIME@sidecar.js'
+
+vi.mock('@SHIM@/src/shim/worker/launch-wasix.js', async (original) => ({
+  ...await original<object>(),
+  createWasixWorker: (await import('@SHIM@/src/shim/child-process/tests/support/program-site.js')).newKernel
+}))
+beforeAll(site.setUpSite, 60_000)
+afterAll(site.removeSite)
+beforeEach(async () => { await site.openPage() })
+
+const data = () => ({ program: { url: '/tool.wasm', sha256: site.sha256(site.program) }, cwd: '/orivon/app', workers: { 'main.js': { url: '/files/tool.data', sha256: site.sha256(site.data) } } })
+
+/** A started worker of the program's mode `args`, with what it says gathered; `closed` settles at 'close'. */
+function start (args: string[] = [], of: object = data()) {
+  const Sidecar = sidecarFor(of) as any
+  const sidecar = new Sidecar('main.js', args, { stdio: 'pipe' })
+  const events: string[] = []
+  sidecar.on('error', (error: any) => events.push(`error ${error.code}`))
+  sidecar.on('exit', (code: number | null, signal: string | null) => events.push(`exit ${code} ${signal}`))
+  sidecar.stdout.resume()
+  sidecar.stderr.resume()
+  const closed = new Promise<void>((resolve) => sidecar.once('close', () => { events.push('close'); resolve() }))
+  return { sidecar, events, closed }
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+it('IPC goes both ways', async () => {
+  const { sidecar, events, closed } = start()
+  let said = ''
+  sidecar.on('data', (chunk: Buffer) => { said += chunk })
+  sidecar.write('hello')
+  await vi.waitFor(() => expect(said).toBe('hello'), { timeout: 30_000 })
+  sidecar.end()
+  await closed
+  expect(events).toEqual(['exit 0 null', 'close'])
+})
+
+it('what the worker wrote reaches a slow reader whole, though the app writes after it left', async () => {
+  const { sidecar, events, closed } = start(['last'])
+  sidecar.pause()
+  await new Promise((resolve) => sidecar.once('exit', resolve))
+  await wait(300)
+  await new Promise<void>((resolve) => sidecar.write('late', () => resolve()))
+  await wait(300)
+  let read = 0
+  sidecar.on('data', (chunk: Buffer) => { read += chunk.length })
+  sidecar.resume()
+  await closed
+  expect(read).toBe(300_000)
+  expect(events).toEqual(['exit 5 null', 'close'])
+})
+
+/** The kernel Workers go once their child has ended, not at once. */
+const gone = async (before: number) => { await vi.waitFor(() => expect(site.live).toBeLessThanOrEqual(before), { timeout: 30_000 }) }
+
+it('a refused start is error, then close', async () => {
+  const before = site.live
+  const { events, closed, sidecar } = start([], { ...data(), program: { url: '/tool.wasm', sha256: 'a'.repeat(64) } })
+  await closed
+  expect(events).toEqual(['error ENOENT', 'close'])
+  expect(sidecar.destroyed).toBe(true)
+  await gone(before)
+})
+
+it('kill ends the worker with the signal', async () => {
+  const before = site.live
+  const { sidecar, events, closed } = start(['wait'])
+  let said = ''
+  sidecar.on('data', (chunk: Buffer) => { said += chunk })
+  await vi.waitFor(() => expect(said).toBe('waiting'), { timeout: 30_000 })
+  expect(sidecar.kill()).toBe(true)
+  await closed
+  expect(events).toEqual(['exit null SIGTERM', 'close'])
+  await gone(before)
+})

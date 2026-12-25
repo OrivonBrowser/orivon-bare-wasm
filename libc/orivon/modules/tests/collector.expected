@@ -1,0 +1,4 @@
+program 2
+library 2
+child 2 2
+exit 0

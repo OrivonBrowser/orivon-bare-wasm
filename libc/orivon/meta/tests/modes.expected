@@ -1,0 +1,41 @@
+usual: 644
+private: 600
+program: 755
+umask was 22
+tight: 600
+tightdir: 700
+tight2: 700
+open: 666
+opendir: 777
+private again: 600
+chmod ok
+usual: 751
+fchmod ok
+setuid bit: 4755
+fchmodat ok
+sticky: 1700
+fstat 1700 regular 1
+missing ENOENT
+under a file ENOTDIR
+through a link ok
+target: 640
+lchmod of a link EOPNOTSUPP
+nofollow of a link EOPNOTSUPP
+link mode 777
+rename ok
+moved: 640
+unlink ok
+made again: 644
+shm ok
+shm: 600
+shm chmod ok
+shm: 444
+tmp: 1777
+shm folder: 1777
+null: 666
+chmod null EPERM
+mkstemp: 600
+mkdtemp: 700
+fifo ok
+fifo: 644
+exit 0

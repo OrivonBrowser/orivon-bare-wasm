@@ -1,0 +1,124 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:20:46 +0100
+Subject: [PATCH 22/24] Answer user and group lookups without /etc/passwd or
+ /etc/group
+
+A name that is not there is NULL with errno 0, not ENOENT. The program's own
+user and group have one entry each.
+---
+ libc-top-half/musl/src/passwd/getgr_a.c | 34 ++++++++++++++++++++++++
+ libc-top-half/musl/src/passwd/getpw_a.c | 35 +++++++++++++++++++++++++
+ 2 files changed, 69 insertions(+)
+
+diff --git a/libc-top-half/musl/src/passwd/getgr_a.c b/libc-top-half/musl/src/passwd/getgr_a.c
+index afeb1ec..be6530e 100644
+--- a/libc-top-half/musl/src/passwd/getgr_a.c
++++ b/libc-top-half/musl/src/passwd/getgr_a.c
+@@ -17,6 +17,31 @@ static char *itoa(char *p, uint32_t x)
+ 	return p;
+ }
+ 
++#ifndef __wasilibc_unmodified_upstream
++// Without /etc/group there is one group, the program's own, with no listed members.
++static int own_group(const char *name, gid_t gid, struct group *gr, char **buf, size_t *size, char ***mem, struct group **res)
++{
++	const char *group = getenv("USER");
++	if (!group || !group[0]) group = "root";
++	if (name ? strcmp(name, group) != 0 : gid != getgid()) return 0;
++
++	size_t length = strlen(group) + 1;
++	char *line = realloc(*buf, length + 2);
++	if (!line) return ENOMEM;
++	*buf = line;
++	char **members = realloc(*mem, sizeof(char *));
++	if (!members) return ENOMEM;
++	*mem = members;
++	members[0] = 0;
++	memcpy(line, group, length);
++	memcpy(line + length, "x", 2);
++	*size = length + 2;
++	*gr = (struct group){ .gr_name = line, .gr_passwd = line + length, .gr_gid = getgid(), .gr_mem = members };
++	*res = gr;
++	return 0;
++}
++#endif
++
+ int __getgr_a(const char *name, gid_t gid, struct group *gr, char **buf, size_t *size, char ***mem, size_t *nmem, struct group **res)
+ {
+ 	FILE *f;
+@@ -26,9 +51,18 @@ int __getgr_a(const char *name, gid_t gid, struct group *gr, char **buf, size_t
+ 	*res = 0;
+ 
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
++	int before = errno;
+ 	f = fopen("/etc/group", "rbe");
+ 	if (!f) {
+ 		rv = errno;
++#ifndef __wasilibc_unmodified_upstream
++		if (rv == ENOENT || rv == ENOTDIR) {
++			// No file is no error: errno stays as the caller left it.
++			errno = before;
++			*nmem = 0;
++			rv = own_group(name, gid, gr, buf, size, mem, res);
++		}
++#endif
+ 		goto done;
+ 	}
+ 
+diff --git a/libc-top-half/musl/src/passwd/getpw_a.c b/libc-top-half/musl/src/passwd/getpw_a.c
+index 15a70c0..c14296f 100644
+--- a/libc-top-half/musl/src/passwd/getpw_a.c
++++ b/libc-top-half/musl/src/passwd/getpw_a.c
+@@ -17,6 +17,33 @@ static char *itoa(char *p, uint32_t x)
+ 	return p;
+ }
+ 
++#ifndef __wasilibc_unmodified_upstream
++// Without /etc/passwd there is one user, the program's own, with what its environment says of it.
++static int own_user(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t *size, struct passwd **res)
++{
++	const char *user = getenv("USER"), *home = getenv("HOME");
++	if (!user || !user[0]) user = "root";
++	if (!home || !home[0]) home = "/";
++	if (name ? strcmp(name, user) != 0 : uid != getuid()) return 0;
++
++	const char *field[] = { user, "x", "", home, "/bin/sh" };
++	size_t length = 0, at = 0;
++	for (int i = 0; i < 5; i++) length += strlen(field[i]) + 1;
++	char *line = realloc(*buf, length), *part[5];
++	if (!line) return ENOMEM;
++	for (int i = 0; i < 5; i++) {
++		part[i] = strcpy(line + at, field[i]);
++		at += strlen(field[i]) + 1;
++	}
++	*buf = line;
++	*size = length;
++	*pw = (struct passwd){ .pw_name = part[0], .pw_passwd = part[1], .pw_gecos = part[2], .pw_dir = part[3], .pw_shell = part[4],
++		.pw_uid = getuid(), .pw_gid = getgid() };
++	*res = pw;
++	return 0;
++}
++#endif
++
+ int __getpw_a(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t *size, struct passwd **res)
+ {
+ 	FILE *f;
+@@ -27,9 +54,17 @@ int __getpw_a(const char *name, uid_t uid, struct passwd *pw, char **buf, size_t
+ 
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ 
++	int before = errno;
+ 	f = fopen("/etc/passwd", "rbe");
+ 	if (!f) {
+ 		rv = errno;
++#ifndef __wasilibc_unmodified_upstream
++		if (rv == ENOENT || rv == ENOTDIR) {
++			// No file is no error: errno stays as the caller left it.
++			errno = before;
++			rv = own_user(name, uid, pw, buf, size, res);
++		}
++#endif
+ 		goto done;
+ 	}
+ 

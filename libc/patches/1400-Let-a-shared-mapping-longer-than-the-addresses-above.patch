@@ -1,0 +1,27 @@
+Subject: [PATCH] Let a shared mapping longer than the addresses above it be unmapped and synced
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 53d8cf8..943e4d1 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -736,7 +736,9 @@ int munmap(void *addr, size_t length) {
+         return -1;
+     }
+     size_t len = page_ceil(length);
+-    if (len < length || start + len < start) {
++    // A shared mapping of a file may be longer than the addresses left above it: only what the program's own memory
++    // holds has to end inside it.
++    if (len < length || (!SHARED(start) && start + len < start)) {
+         errno = EINVAL;
+         return -1;
+     }
+@@ -766,7 +768,7 @@ int msync(void *addr, size_t length, int flags) {
+     if (length == 0)
+         return 0;
+     size_t len = page_ceil(length);
+-    if (len < length || start + len < start) {
++    if (len < length || (!SHARED(start) && start + len < start)) {
+         errno = ENOMEM;
+         return -1;
+     }

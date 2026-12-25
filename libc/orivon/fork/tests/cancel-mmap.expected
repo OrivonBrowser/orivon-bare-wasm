@@ -1,0 +1,10 @@
+mmap: mmap returned the file, cancelled
+mmap: mapping after it works
+mmap: mapping the file after it works
+munmap: munmap returned, cancelled
+munmap: mapping after it works
+munmap: mapping the file after it works
+msync: before msync, cancelled
+msync: mapping after it works
+msync: mapping the file after it works
+exit 0

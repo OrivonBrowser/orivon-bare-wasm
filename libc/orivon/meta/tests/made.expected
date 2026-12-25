@@ -1,0 +1,8 @@
+mkfifo 0600: fifo 600 mine 1
+chmod fifo 0640: fifo 640 mine 1
+mknod 0640: file 640 mine 1
+tmpfile 0600: file 600 mine 1
+tmpfile named: file 600 mine 1
+pipe: fifo 600 mine 1
+pipe seek refused: 1
+exit 0

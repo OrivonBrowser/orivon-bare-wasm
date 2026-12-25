@@ -1,0 +1,134 @@
+Where bytes are not UTF-8, V8 makes each ill-formed part U+FFFD, as the Encoding Standard decodes; QuickJS read an encoded surrogate as a surrogate. And V8 writes
+U+FFFD for a surrogate with no partner, where QuickJS wrote the surrogate. An add-on that decodes or writes text saw both.
+
+diff --git a/src/js.c b/src/js.c
+index 52eda2f..00ee481 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -476,6 +476,90 @@ static JSClassDef js__delegate_class = {
+   },
+ };
+ 
++// V8 gives U+FFFD in UTF-8 for a surrogate that has no partner. QuickJS encodes one as it would any code point, in as many bytes (ED, then A0 or
++// more), in a buffer of its own: a string with one is not ASCII.
++static void
++js__replace_lone_surrogates(char *str, size_t len) {
++  uint8_t *bytes = (uint8_t *) str;
++
++  for (size_t i = 0; i + 2 < len; i++) {
++    if (bytes[i] != 0xed || bytes[i + 1] < 0xa0) continue;
++
++    bytes[i] = 0xef;
++    bytes[i + 1] = 0xbf;
++    bytes[i + 2] = 0xbd;
++  }
++}
++
++// The length of the well-formed sequence that starts at bytes[0], or minus the number of bytes that one U+FFFD stands for, as the Encoding
++// Standard decodes and V8 does.
++static int
++js__utf8_sequence(const uint8_t *bytes, size_t len) {
++  uint8_t lead = bytes[0], low = 0x80, high = 0xbf;
++
++  int need;
++
++  if (lead < 0x80) return 1;
++  if (lead >= 0xc2 && lead <= 0xdf) need = 2;
++  else if (lead >= 0xe0 && lead <= 0xef) need = 3;
++  else if (lead >= 0xf0 && lead <= 0xf4) need = 4;
++  else return -1;
++
++  if (lead == 0xe0) low = 0xa0;
++  if (lead == 0xed) high = 0x9f;
++  if (lead == 0xf0) low = 0x90;
++  if (lead == 0xf4) high = 0x8f;
++
++  for (int i = 1; i < need; i++, low = 0x80, high = 0xbf) {
++    if ((size_t) i >= len || bytes[i] < low || bytes[i] > high) return -i;
++  }
++
++  return need;
++}
++
++// Bytes that are not UTF-8 become U+FFFD, which QuickJS does not do by itself: it reads an encoded surrogate as one. Returns NULL where the
++// bytes are UTF-8 already, or there is no memory for a copy.
++static char *
++js__well_formed_utf8(const uint8_t *bytes, size_t len, size_t *result_len) {
++  size_t i = 0;
++
++  while (i < len) {
++    int n = js__utf8_sequence(bytes + i, len - i);
++
++    if (n < 0) break;
++
++    i += n;
++  }
++
++  if (i == len) return NULL;
++
++  char *copy = malloc(i + (len - i) * 3);
++
++  if (copy == NULL) return NULL;
++
++  memcpy(copy, bytes, i);
++
++  size_t at = i;
++
++  while (i < len) {
++    int n = js__utf8_sequence(bytes + i, len - i);
++
++    if (n < 0) {
++      memcpy(copy + at, "\xef\xbf\xbd", 3);
++      at += 3;
++      i += -n;
++    } else {
++      memcpy(copy + at, bytes + i, n);
++      at += n;
++      i += n;
++    }
++  }
++
++  *result_len = at;
++
++  return copy;
++}
++
+ // V8 answers for a detached buffer, with no memory and no length, and throws nothing. JS_GetArrayBuffer() and the view calls throw, so what
+ // they throw is taken back, and an exception that was already pending stays.
+ static uint8_t *
+@@ -3754,8 +3838,15 @@ js_create_string_utf8(js_env_t *env, const utf8_t *str, size_t len, js_value_t *
+ 
+   JSValue value;
+ 
+-  if (len == (size_t) -1) {
+-    value = JS_NewString(env->context, (char *) str);
++  if (len == (size_t) -1) len = strlen((const char *) str);
++
++  size_t formed_len;
++  char *formed = js__well_formed_utf8((const uint8_t *) str, len, &formed_len);
++
++  if (formed) {
++    value = JS_NewStringLen(env->context, formed, formed_len);
++
++    free(formed);
+   } else {
+     value = JS_NewStringLen(env->context, (char *) str, len);
+   }
+@@ -6126,6 +6217,8 @@ js_get_value_string_utf8(js_env_t *env, js_value_t *value, utf8_t *str, size_t l
+   size_t cstr_len;
+   const char *cstr = JS_ToCStringLen(env->context, &cstr_len, value->value);
+ 
++  js__replace_lone_surrogates((char *) cstr, cstr_len);
++
+   if (str == NULL) {
+     *result = cstr_len;
+   } else if (len != 0) {
+@@ -6807,6 +6900,8 @@ js_get_string_view(js_env_t *env, js_value_t *string, js_string_encoding_t *enco
+ 
+   view->value = JS_ToCStringLen(env->context, len, string->value);
+ 
++  js__replace_lone_surrogates((char *) view->value, *len);
++
+   if (encoding) *encoding = js_utf8;
+ 
+   if (str) *str = view->value;

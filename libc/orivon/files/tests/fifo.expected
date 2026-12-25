@@ -1,0 +1,26 @@
+mkfifo ok
+again EEXIST
+is fifo 1 size 0
+nonblock writer ENXIO
+nonblock reader ok
+read with no writer 0
+now a writer ok
+read empty EAGAIN
+poll in 1
+got 3 abc
+end 0
+blocking open got 13 from a thread
+rdwr 1
+unlink while open ok
+still read 1 y
+broken EPIPE
+gone ENOENT
+mknod fifo ok
+rename ok
+moved is fifo 1
+mknod file ok
+is file 1
+mknod device EPERM
+mkfifo no folder ENOENT
+mkfifoat ok
+exit 0

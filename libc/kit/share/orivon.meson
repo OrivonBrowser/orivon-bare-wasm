@@ -1,0 +1,20 @@
+# meson setup <build> --cross-file <kit>/share/orivon.meson, with the kit's bin/ on PATH and, for another build than eh,
+# ORIVON_BUILD exported for meson and ninja alike.
+[binaries]
+c = 'orivon-cc'
+cpp = 'orivon-c++'
+ar = 'orivon-ar'
+nm = 'orivon-nm'
+ranlib = 'orivon-ranlib'
+strip = 'true'
+pkg-config = 'orivon-pkg-config'
+exe_wrapper = 'wasix-run'
+
+[properties]
+needs_exe_wrapper = true
+
+[host_machine]
+system = 'linux'
+cpu_family = 'wasm32'
+cpu = 'wasm32'
+endian = 'little'

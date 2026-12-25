@@ -1,0 +1,16 @@
+pthread_mutexattr_setpshared(&ma, PTHREAD_PROCESS_SHARED) 0
+pthread_mutexattr_setrobust(&ma, PTHREAD_MUTEX_ROBUST) 0
+pthread_mutex_init(&s->lock, &ma) 0
+--- the owner exits
+got == EOWNERDEAD 1
+pthread_mutex_consistent(&s->lock) 0
+pthread_mutex_unlock(&s->lock) 0
+pthread_mutex_lock(&s->lock) 0
+pthread_mutex_unlock(&s->lock) 0
+--- the owner is killed
+got == EOWNERDEAD 1
+pthread_mutex_consistent(&s->lock) 0
+pthread_mutex_unlock(&s->lock) 0
+pthread_mutex_lock(&s->lock) 0
+pthread_mutex_unlock(&s->lock) 0
+exit 0

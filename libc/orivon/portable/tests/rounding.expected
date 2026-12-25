@@ -1,0 +1,9 @@
+0.5: rint 0 nearbyint 0 lrint 0 round 1
+1.5: rint 2 nearbyint 2 lrint 2 round 2
+2.5: rint 2 nearbyint 2 lrint 2 round 3
+-2.5: rint -2 nearbyint -2 lrint -2 round -3
+3.49999: rint 3 nearbyint 3 lrint 3 round 3
+-0: rint -0 nearbyint -0 lrint 0 round -0
+mode nearest 1, set 0
+hold 0 update 0 get 0 set 0
+exit 0

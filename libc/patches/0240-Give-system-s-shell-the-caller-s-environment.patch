@@ -1,0 +1,29 @@
+Subject: [PATCH] Give system's shell the caller's environment
+
+---
+diff --git a/libc-top-half/musl/src/process/system.c b/libc-top-half/musl/src/process/system.c
+index f05cb06..b18e945 100644
+--- a/libc-top-half/musl/src/process/system.c
++++ b/libc-top-half/musl/src/process/system.c
+@@ -12,6 +12,8 @@
+ extern char **__environ;
+ #else
+ pid_t waitpid(pid_t pid, int *status, int options);
++extern char **__wasilibc_environ;
++void __wasilibc_ensure_environ(void);
+ #endif
+ 
+ int system(const char *cmd)
+@@ -42,9 +44,10 @@ int system(const char *cmd)
+ 	ret = posix_spawn(&pid, "/bin/sh", 0, &attr,
+ 		(char *[]){"sh", "-c", (char *)cmd, 0}, __environ);
+ #else
+-	char* envp = NULL;
++	/* The shell gets the caller's environment, so it finds the same PATH and HOME. */
++	__wasilibc_ensure_environ();
+ 	ret = posix_spawn(&pid, "/bin/sh", 0, &attr,
+-		(char *[]){"sh", "-c", (char *)cmd, 0}, &envp);
++		(char *[]){"sh", "-c", (char *)cmd, 0}, __wasilibc_environ);
+ #endif
+ 	posix_spawnattr_destroy(&attr);
+ 

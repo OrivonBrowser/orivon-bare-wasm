@@ -1,0 +1,16 @@
+has a user: 1
+kill: signo 1 code 0 pid 1 uid 1
+raise: signo 1 code -6 pid 1 uid 1
+pthread_kill: signo 1 code -6 pid 1 uid 1
+tgkill: signo 1 code -6 pid 1 uid 1
+kill group: signo 1 code 0 pid 1 uid 1
+sigqueue: signo 1 code -1 pid 1 uid 1
+pipe: -1 signo 1 code 0 pid 1 uid 1
+rtmax 64
+raise rtmax: 0 signo 1
+rtmax pending 1
+rtmax waited 1 code 0 uid 1
+signalfd raise: code -6 uid 1
+waited raise: code 0 pid 1 uid 1
+from child: code 0 pid 1 uid 1
+exit 0

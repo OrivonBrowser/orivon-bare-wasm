@@ -1,0 +1,18 @@
+conf nameserver 127.0.0.53
+conf options edns0 trust-ad
+records.test 15: rcode 0, 2 records | 10 mail.records.test | 20 backup.records.test
+records.test 16: rcode 0, 1 records | v=spf1 -all
+_sip._udp.records.test 33: rcode 0, 1 records | 1 5 5060 sip.records.test
+records.test 2: rcode 0, 1 records | ns1.records.test
+records.test 6: rcode 0, 1 records | ns1.records.test
+records.test 257: rcode 0, 1 records | 22 bytes of type 257
+records.test 35: rcode 0, 1 records | 39 bytes of type 35
+1.2.0.192.in-addr.arpa 12: rcode 0, 1 records | records.test
+big.records.test 16: rcode 0, 20 records | 00 xxxxxxxxx | 01 xxxxxxxxx | 02 xxxxxxxxx
+nx.test 15: none, h_errno 1
+records.test 29: none, h_errno 4
+records.test 15: rcode 0, 2 records | 10 mail.records.test | 20 backup.records.test
+down.test 15: none, h_errno 2
+slow.test 15: none, h_errno 2
+res_send answers the query
+exit 0

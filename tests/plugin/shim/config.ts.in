@@ -1,0 +1,31 @@
+import { resolve } from 'node:path'
+import { defineConfig } from 'vitest/config'
+import { aliasPattern, buildAliasEntries } from '@SHIM@/src/shim/module-map.js'
+import { isShimSource } from '@SHIM@/src/shim/is-shim-source.js'
+
+const shim = '@SHIM@'
+// The plugin's runtime is code of a page, as the shim's own modules are: its imports of Node's modules are the shim's.
+const isPage = (importer: string | undefined): boolean => isShimSource(shim, importer, ['src/shim/', 'src/shim-electron/']) || importer?.startsWith('@RUNTIME@') === true
+const alias = buildAliasEntries().map(({ specifier, kind, implementation, prefixOnly }) => {
+  const target = kind === 'package' ? implementation : resolve(shim, 'src/shim', implementation)
+  return {
+    find: aliasPattern(specifier, prefixOnly),
+    replacement: '$&',
+    async customResolver (this: any, _source: string, importer: string | undefined, options: any) {
+      if (!isPage(importer)) return null
+      const { importerAttributes, ...rest } = options
+      return await this.resolve(target, `${shim}/src/shim/index.ts`, { ...rest, skipSelf: true })
+    }
+  }
+})
+export default defineConfig({
+  resolve: { alias },
+  server: { fs: { strict: false } },
+  test: {
+    environment: 'node',
+    include: ['sidecar.test.ts'],
+    setupFiles: [`${shim}/src/shim/tests/support/page-host.ts`],
+    testTimeout: 60_000,
+    hookTimeout: 60_000
+  }
+})

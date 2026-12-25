@@ -1,0 +1,20 @@
+#!/bin/bash
+# clang, clang++ and wasm-ld of the forkpic build (scripts/wasixcc), installed by toolchain.sh as llvm-forkpic/bin/<name>:
+# the flags that turn exceptions on are taken out, and the tool of ORIVON_LLVM runs with the rest.
+tool=${0##*/}
+args=()
+held=
+for arg in "$@"; do
+  if [ -n "$held" ]; then
+    case $arg in --wasm-enable-eh* | --wasm-enable-sjlj* | --wasm-use-legacy-eh* | --exception-model=*) ;; *) args+=("$held" "$arg") ;; esac
+    held=
+    continue
+  fi
+  case $arg in
+    -mllvm) held=$arg ;;
+    -fwasm-exceptions) args+=(-fno-exceptions) ;;
+    *) args+=("$arg") ;;
+  esac
+done
+[ -z "$held" ] || args+=("$held")
+exec -a "$tool" "${ORIVON_LLVM:?}/bin/$tool" "${args[@]}"

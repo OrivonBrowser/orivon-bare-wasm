@@ -1,0 +1,24 @@
+Subject: [PATCH] Refuse a writable shared mapping of a memfd sealed against writing
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index b8ea981..6c520dc 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -555,6 +555,16 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+             errno = EACCES;
+             return MAP_FAILED;
+         }
++        // A sealed memfd is mapped for writing back by nobody. Only a memfd answers the question.
++        if ((flags & MAP_SHARED) && (prot & PROT_WRITE)) {
++            int before = errno;
++            int seals = fcntl(fd, F_GET_SEALS);
++            if (seals >= 0 && (seals & (F_SEAL_WRITE | F_SEAL_FUTURE_WRITE))) {
++                errno = EPERM;
++                return MAP_FAILED;
++            }
++            errno = before;
++        }
+         // A pipe, a socket or a folder holds no bytes to map.
+         struct stat what;
+         if (fstat(fd, &what) == 0 && (S_ISFIFO(what.st_mode) || S_ISSOCK(what.st_mode) || S_ISDIR(what.st_mode))) {

@@ -1,0 +1,50 @@
+set name: 0 0
+get name: 0 0
+name: a-long-name-of-
+a thread starts with the name: a-long-name-of-
+and keeps its own: worker
+too long: 0 0
+dumpable: 1 0
+set dumpable 0: 0 0
+dumpable: 0 0
+no new privs: 0 0
+set no new privs: 0 0
+no new privs: 1 0
+capability 0 in the set: 1 0
+capability 999: -1 EINVAL
+unknown option: -1 EINVAL
+death signal: 0 0
+is: 0
+subreaper: 0 0
+told the parent died
+waited for: 2
+priority: 0 0
+lower: 0 0
+priority: 5
+raise: -1 EACCES
+nice: 7 0
+nice back: -1 EPERM
+no such process: -1 ESRCH
+bad which: -1 EINVAL
+policy: 0 0
+batch: 0 0
+policy: 3 0
+real time: -1 EPERM
+priority on an ordinary policy: -1 EINVAL
+bad policy: -1 EINVAL
+param: 0 0
+priority: 0
+max fifo: 99 0
+min other: 0 0
+max bad: -1 EINVAL
+interval: 0 0
+yield: 0 0
+affinity: 0 0
+as many as sysconf: 1
+to none: -1 EINVAL
+to the first: 0 0
+now: 1 0
+thread affinity: 0 0
+thread: 1
+gettid of the first thread: 1
+exit 0

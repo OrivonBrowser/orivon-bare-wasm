@@ -1,0 +1,35 @@
+On WASIX descriptor 3 is one of the program's own folders when nobody gave the program a stream there. The pipe refuses a folder, and the program then runs with Bare.IPC null instead of ending. --linked prints <name>@<version> for each add-on linked in.
+
+diff --git a/lib/runtime.js b/lib/runtime.js
+index 44b3c93..d6d2d3d 100644
+--- a/lib/runtime.js
++++ b/lib/runtime.js
+@@ -5,13 +5,26 @@ const path = require('bare-path')
+ 
+ const { protocol } = module
+ 
++// On WASIX the addons are part of the program, and this names them.
++if (Bare.argv[1] === '--linked') {
++  console.log(Bare.Addon.linked.sort().join('\n'))
++  Bare.exit()
++}
++
+ // Ending our side once the host ends theirs lets the connection close, and
+ // the process with it, when the host goes away without closing it.
+ const ipc = new Pipe(3, { allowHalfOpen: false })
+ 
+-ipc.on('close', () => Bare.exit())
++if (ipc.pending) {
++  // On WASIX descriptor 3 is one of the program's own folders when whoever
++  // started it gave it no stream there, and the pipe refuses it. The program
++  // then runs without a host to talk to.
++  ipc.on('error', () => {})
++} else {
++  ipc.on('close', () => Bare.exit())
+ 
+-Bare.IPC = ipc
++  Bare.IPC = ipc
++}
+ 
+ const parentURL = url.pathToFileURL('.')
+ 

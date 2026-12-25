@@ -1,0 +1,27 @@
+lseek on a pipe: ESPIPE
+link file/ x: ENOTDIR
+link file x/: ENOENT
+symlink to a name/: ENOENT
+unlink file/: ENOTDIR
+stat file/: ENOTDIR
+open file/: ENOTDIR
+rename file/ y: ENOTDIR
+rename file y/: ENOTDIR
+readlink file/: ENOTDIR
+readlink link/: ENOTDIR
+readlink cut short: 3 abc
+realpath file/: ENOTDIR
+realpath nothing: ENOENT
+realpath link: /f
+futimens mtime: 0
+mtime: 1000
+futimens atime now: 0
+mtime kept: 1000
+futimens closed: EBADF
+fchownat of a link: 0
+linkat of a link: 0
+the second name is a link: 1
+strtoll overflow: 1 ERANGE
+strtoull overflow: 1 ERANGE
+strtoll 0x alone: 0 1
+exit 0

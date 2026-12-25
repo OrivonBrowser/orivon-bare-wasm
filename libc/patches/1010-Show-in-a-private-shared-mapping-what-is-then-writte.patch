@@ -1,0 +1,169 @@
+Subject: [PATCH] Show in a private shared mapping what is then written to its file
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/uio/pwritev.c b/libc-bottom-half/cloudlibc/src/libc/sys/uio/pwritev.c
+index d8e4158..c6561cc 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/uio/pwritev.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/uio/pwritev.c
+@@ -9,6 +9,8 @@
+ #include <pthread.h>
+ #include <errno.h>
+ 
++extern void (*__orivon_written)(int, const __wasi_ciovec_t *, size_t, off_t, size_t);
++
+ ssize_t pwritev(int fildes, const struct iovec *iov, int iovcnt, off_t offset) {
+   pthread_testcancel();
+   if (iovcnt < 0 || offset < 0) {
+@@ -24,5 +26,7 @@ ssize_t pwritev(int fildes, const struct iovec *iov, int iovcnt, off_t offset) {
+     errno = error;
+     return -1;
+   }
++  if (__orivon_written)
++    __orivon_written(fildes, (const __wasi_ciovec_t *)iov, iovcnt, offset, bytes_written);
+   return bytes_written;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/uio/writev.c b/libc-bottom-half/cloudlibc/src/libc/sys/uio/writev.c
+index 2e94db5..581f43b 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/uio/writev.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/uio/writev.c
+@@ -2,6 +2,7 @@
+ //
+ // SPDX-License-Identifier: BSD-2-Clause
+ 
++#include <sys/types.h>
+ #include <sys/uio.h>
+ 
+ #include <assert.h>
+@@ -25,6 +26,8 @@ static_assert(sizeof(((struct iovec *)0)->iov_len) ==
+ static_assert(sizeof(struct iovec) == sizeof(__wasi_ciovec_t),
+               "Size mismatch");
+ 
++extern void (*__orivon_written)(int, const __wasi_ciovec_t *, size_t, off_t, size_t);
++
+ ssize_t writev(int fildes, const struct iovec *iov, int iovcnt) {
+   pthread_testcancel();
+   if (iovcnt < 0) {
+@@ -40,5 +43,7 @@ ssize_t writev(int fildes, const struct iovec *iov, int iovcnt) {
+     errno = error;
+     return -1;
+   }
++  if (__orivon_written)
++    __orivon_written(fildes, (const __wasi_ciovec_t *)iov, iovcnt, -1, bytes_written);
+   return bytes_written;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/pwrite.c b/libc-bottom-half/cloudlibc/src/libc/unistd/pwrite.c
+index de4f5a2..135b39c 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/pwrite.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/pwrite.c
+@@ -7,6 +7,8 @@
+ #include <errno.h>
+ #include <unistd.h>
+ 
++extern void (*__orivon_written)(int, const __wasi_ciovec_t *, size_t, off_t, size_t);
++
+ ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset) {
+   pthread_testcancel();
+   if (offset < 0) {
+@@ -31,5 +33,7 @@ ssize_t pwrite(int fildes, const void *buf, size_t nbyte, off_t offset) {
+     errno = error;
+     return -1;
+   }
++  if (__orivon_written)
++    __orivon_written(fildes, &iov, 1, offset, bytes_written);
+   return bytes_written;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/write.c b/libc-bottom-half/cloudlibc/src/libc/unistd/write.c
+index 2664902..c4be7c4 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/write.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/write.c
+@@ -7,6 +7,9 @@
+ #include <errno.h>
+ #include <unistd.h>
+ 
++// Set once a file is mapped shared, so that the mapping shows what is written.
++void (*__orivon_written)(int, const __wasi_ciovec_t *, size_t, off_t, size_t);
++
+ ssize_t write(int fildes, const void *buf, size_t nbyte) {
+   pthread_testcancel();
+   __wasi_ciovec_t iov = {.buf = buf, .buf_len = nbyte};
+@@ -19,5 +22,7 @@ ssize_t write(int fildes, const void *buf, size_t nbyte) {
+     errno = error == ENOTCAPABLE ? EBADF : error;
+     return -1;
+   }
++  if (__orivon_written)
++    __orivon_written(fildes, &iov, 1, -1, bytes_written);
+   return bytes_written;
+ }
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index d9b8556..bb715bb 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -76,6 +76,8 @@ struct region {
+ };
+ 
+ static pthread_mutex_t mman_lock = PTHREAD_MUTEX_INITIALIZER;
++// A writeback writes to the file with the lock held, and that write comes back here to show itself in the views.
++static __thread bool writing_back;
+ static struct region *regs;
+ static size_t nregs;
+ static size_t capregs;
+@@ -160,6 +162,41 @@ static struct file_ref *file_held(int fd, bool writable) {
+ 
+ // Write the overlap of [start, end) with region r back to its file,
+ // clipped to the bytes the file actually backs. Returns 0 on success.
++// A shared view of a file that is the program's own copy still shows what the program writes to the file afterwards.
++extern void (*__orivon_written)(int, const __wasi_ciovec_t *, size_t, off_t, size_t);
++
++static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t offset, size_t length) {
++    int saved = errno;
++    struct stat about;
++    // No offset: the write went to the descriptor's position, which is now just past it.
++    if (length && fstat(fd, &about) == 0 && S_ISREG(about.st_mode) &&
++        (offset >= 0 || (offset = lseek(fd, 0, SEEK_CUR) - (off_t)length) >= 0)) {
++        bool held = writing_back;
++        if (!held)
++            pthread_mutex_lock(&mman_lock);
++        for (size_t i = 0; i < nregs; i++) {
++            struct region *r = &regs[i];
++            if (r->kind != R_FILE || !r->fref || r->fref->device != about.st_dev || r->fref->file != about.st_ino)
++                continue;
++            off_t at = offset, end = offset + (off_t)length, last = r->off + (off_t)r->len;
++            for (size_t k = 0; k < count && at < end && at < last; at += (off_t)iov[k++].buf_len) {
++                off_t from = at > r->off ? at : r->off;
++                off_t to = at + (off_t)iov[k].buf_len;
++                to = to > end ? end : to;
++                to = to > last ? last : to;
++                if (from >= to)
++                    continue;
++                memmove((void *)(r->base + (uintptr_t)(from - r->off)), iov[k].buf + (from - at), (size_t)(to - from));
++                if ((size_t)(to - r->off) > r->data_len)
++                    r->data_len = (size_t)(to - r->off);
++            }
++        }
++        if (!held)
++            pthread_mutex_unlock(&mman_lock);
++    }
++    errno = saved;
++}
++
+ static int writeback(const struct region *r, uintptr_t start, uintptr_t end) {
+     uintptr_t backed_end = r->base + r->data_len;
+     if (end > backed_end)
+@@ -171,7 +208,9 @@ static int writeback(const struct region *r, uintptr_t start, uintptr_t end) {
+     size_t remaining = end - start;
+     off_t off = r->off + (off_t)(start - r->base);
+     while (remaining > 0) {
++        writing_back = true;
+         ssize_t n = pwrite(r->fref->fd, body, remaining, off);
++        writing_back = false;
+         if (n < 0) {
+             if (errno == EINTR)
+                 continue;
+@@ -644,6 +683,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+                 return MAP_FAILED;
+             }
+             regs[idx].fref = fref;
++            __orivon_written = view_written;
+         }
+     }
+ 

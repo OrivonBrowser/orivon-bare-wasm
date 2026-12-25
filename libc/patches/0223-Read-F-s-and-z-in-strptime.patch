@@ -1,0 +1,48 @@
+Subject: [PATCH] Read %F, %s and %z in strptime
+
+---
+diff --git a/libc-top-half/musl/src/time/strptime.c b/libc-top-half/musl/src/time/strptime.c
+index c54a0d8..3afb553 100644
+--- a/libc-top-half/musl/src/time/strptime.c
++++ b/libc-top-half/musl/src/time/strptime.c
+@@ -157,6 +157,40 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 		case '%':
+ 			if (*s++ != '%') return 0;
+ 			break;
++		case 'F':
++			s = strptime(s, "%Y-%m-%d", tm);
++			if (!s) return 0;
++			want_century = 0;
++			break;
++		case 's': {
++			char *end;
++			time_t at = strtoll(s, &end, 10);
++			if (end == s || !localtime_r(&at, tm)) return 0;
++			s = end;
++			want_century = 0;
++			break;
++		}
++		case 'z': {
++			// +hh, +hhmm or +hh:mm, and Z for UTC, as glibc takes them.
++			long off;
++			if (*s == 'Z') {
++				off = 0;
++				s++;
++			} else {
++				int sign = *s == '-' ? -1 : 1;
++				if ((*s != '+' && *s != '-') || !isdigit(s[1]) || !isdigit(s[2])) return 0;
++				off = ((s[1]-'0')*10 + s[2]-'0') * 3600L;
++				s += 3;
++				if (*s == ':') s++;
++				if (isdigit(s[0]) && isdigit(s[1])) {
++					off += ((s[0]-'0')*10 + s[1]-'0') * 60L;
++					s += 2;
++				}
++				off *= sign;
++			}
++			tm->__tm_gmtoff = off;
++			break;
++		}
+ 		default:
+ 			return 0;
+ 		numeric_range:

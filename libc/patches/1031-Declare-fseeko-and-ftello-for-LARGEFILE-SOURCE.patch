@@ -1,0 +1,29 @@
+Subject: [PATCH] Declare fseeko and ftello for _LARGEFILE_SOURCE
+
+---
+diff --git a/libc-top-half/musl/include/stdio.h b/libc-top-half/musl/include/stdio.h
+index f1a10a6..5ea25b3 100644
+--- a/libc-top-half/musl/include/stdio.h
++++ b/libc-top-half/musl/include/stdio.h
+@@ -17,7 +17,7 @@ extern "C" {
+ #endif
+ #endif
+ 
+-#if defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) \
++#if defined(_LARGEFILE_SOURCE) || defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) \
+  || defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+  || defined(_BSD_SOURCE)
+ #define __NEED_ssize_t
+@@ -185,6 +185,12 @@ char *ctermid(char *);
+ #define L_ctermid 20
+ #endif
+ 
++/* Large files: glibc declares these two for _LARGEFILE_SOURCE alone, which a build for a 32-bit Linux defines. */
++#if defined(_LARGEFILE_SOURCE)
++int fseeko(FILE *, off_t, int);
++off_t ftello(FILE *);
++#endif
++
+ 
+ #if defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+  || defined(_BSD_SOURCE)

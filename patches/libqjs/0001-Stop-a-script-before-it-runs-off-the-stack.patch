@@ -1,0 +1,61 @@
+On WASIX nothing stops a program at the end of its stack: it writes over what lies below. The engine is told how much of the thread's stack it may use, so a script that recurses too deep gets its error.
+
+diff --git a/src/js.c b/src/js.c
+index 0997d16..28f7b32 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -1,9 +1,16 @@
++#if defined(__wasi__)
++#define _GNU_SOURCE // For `pthread_getattr_np()`
++#endif
++
+ #include <assert.h>
+ #include <intrusive.h>
+ #include <intrusive/list.h>
+ #include <js.h>
+ #include <limits.h>
+ #include <math.h>
++#if defined(__wasi__)
++#include <pthread.h>
++#endif
+ #include <quickjs.h>
+ #include <stdarg.h>
+ #include <stdatomic.h>
+@@ -1191,6 +1198,25 @@ js_destroy_rebind_handlers(js_rebind_handlers_t *handlers) {
+   return js_unsupported;
+ }
+ 
++#if defined(__wasi__)
++// Where other systems stop a program that runs off its stack, WebAssembly lets
++// it write over whatever lies below, so the engine has to stop in time. The
++// last eighth is left to the native functions that scripts call.
++static size_t
++js__max_stack_size(void) {
++  pthread_attr_t attr;
++  void *low;
++  size_t size;
++
++  if (pthread_getattr_np(pthread_self(), &attr) != 0) return 0;
++  if (pthread_attr_getstack(&attr, &low, &size) != 0) return 0;
++
++  size = (uintptr_t) __builtin_frame_address(0) - (uintptr_t) low;
++
++  return size - size / 8;
++}
++#endif
++
+ int
+ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *options, js_env_t **result) {
+   int err;
+@@ -1225,7 +1251,11 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+     }
+   );
+ 
++#if defined(__wasi__)
++  JS_SetMaxStackSize(runtime, js__max_stack_size());
++#else
+   JS_SetMaxStackSize(runtime, 0);
++#endif
+   JS_SetCanBlock(runtime, false);
+   JS_SetModuleLoaderFunc(runtime, js__on_normalize_module, js__on_resolve_module, NULL);
+   JS_SetHostPromiseRejectionTracker(runtime, js__on_promise_rejection, NULL);

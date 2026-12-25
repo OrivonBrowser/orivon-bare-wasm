@@ -1,0 +1,54 @@
+Subject: [PATCH] Hand a script with no first line to the shell in execvp
+
+---
+diff --git a/libc-top-half/musl/src/process/execvp.c b/libc-top-half/musl/src/process/execvp.c
+index 4390fed..323ef7c 100644
+--- a/libc-top-half/musl/src/process/execvp.c
++++ b/libc-top-half/musl/src/process/execvp.c
+@@ -72,6 +72,27 @@ size_t __wasilibc_count_strings(char *const strings[])
+ 	return count;
+ }
+ 
++#include <stdio.h>
++#include <sys/stat.h>
++
++/* The file a search of PATH would run: the first one on it that may be executed. */
++static int found_on_path(const char *name, const char *path, char *out, size_t size)
++{
++	struct stat st;
++	const char *end;
++	if (strchr(name, '/'))
++		return snprintf(out, size, "%s", name) < (int)size;
++	for (;; path = end + 1) {
++		end = strchr(path, ':');
++		int length = end ? (int)(end - path) : (int)strlen(path);
++		if (snprintf(out, size, "%.*s%s%s", length, path, length ? "/" : "", name) < (int)size &&
++		    !access(out, X_OK) && !stat(out, &st) && S_ISREG(st.st_mode))
++			return 1;
++		if (!end)
++			return 0;
++	}
++}
++
+ int __execvpe(const char *path, char *const argv[], char *const envp[], uint8_t use_path)
+ {
+ 	size_t argc = __wasilibc_count_strings(argv);
+@@ -99,6 +120,18 @@ int __execvpe(const char *path, char *const argv[], char *const envp[], uint8_t
+ 	}
+ #endif
+ 
++	/* execvp and execlp hand a file that is no program to the shell, as glibc does: a script with no #! line. */
++	char file[PATH_MAX];
++	if (e == ENOEXEC && use_path && found_on_path(path, path_env, file, sizeof file)) {
++		char *shell[argc + 3];
++		shell[0] = "/bin/sh";
++		shell[1] = file;
++		for (size_t i = 1; i < argc; i++)
++			shell[i + 1] = argv[i];
++		shell[argc > 1 ? argc + 1 : 2] = 0;
++		return __execvpe("/bin/sh", shell, envp, 0);
++	}
++
+ 	// A return from proc_exec automatically means it failed
+ 	errno = e;
+ 	return -1;

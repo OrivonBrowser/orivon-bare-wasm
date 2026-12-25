@@ -1,0 +1,3 @@
+chdir 0, open 1, stat 0, up 0
+own getcwd ran 0 times
+exit 0

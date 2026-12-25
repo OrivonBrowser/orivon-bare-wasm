@@ -1,0 +1,21 @@
+dup3 20 1
+eventfd: 1
+timerfd: 1
+signalfd: 1
+epoll: 1
+inotify: 1
+memfd: 1
+socket: 1
+socketpair: 1
+pipe2: 1
+open: 1
+dupfd: 1
+write to read end -1 1
+read from write end -1 1
+disarmed timer interval 1000000 value 0
+getparam 0 0 policy 0
+fpathconf -1 1
+pathconf 255 -1 1
+fpathconf -1 1
+major ok 1
+exit 0

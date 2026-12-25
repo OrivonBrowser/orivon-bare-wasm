@@ -1,0 +1,20 @@
+Subject: [PATCH] Run a pending signal's handler before exec replaces the program
+
+---
+diff --git a/libc-top-half/musl/src/process/execvp.c b/libc-top-half/musl/src/process/execvp.c
+index 368ccc0..5a94d5d 100644
+--- a/libc-top-half/musl/src/process/execvp.c
++++ b/libc-top-half/musl/src/process/execvp.c
+@@ -105,6 +105,12 @@ int __execvpe(const char *path, char *const argv[], char *const envp[], uint8_t
+ 			path_env = "/usr/local/bin:/bin:/usr/bin";
+ 	}
+ 
++	/* A call, so that a signal pending here runs its handler before the program is replaced, as on Linux: a vfork
++	 * child's handlers are its parent's, and the new program would take the default action instead. */
++	long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
++	unsigned long long pending;
++	__orivon_raw(136, (long)&pending, 8, 0, 0, 0, 0);
++
+ 	int e = __wasi_proc_exec4(
+ 		path,
+ 		(const uint8_t **)argv,

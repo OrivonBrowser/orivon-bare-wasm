@@ -1,0 +1,14 @@
+WASIX keeps its folders where Linux does.
+
+diff --git a/index.js b/index.js
+index 28f99e1..5e4bc4b 100644
+--- a/index.js
++++ b/index.js
+@@ -6,6 +6,7 @@ switch (os.platform()) {
+     module.exports = require('./lib/apple')
+     break
+   case 'linux':
++  case 'wasix':
+     module.exports = require('./lib/linux')
+     break
+   case 'android':

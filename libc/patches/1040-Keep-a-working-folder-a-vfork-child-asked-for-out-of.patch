@@ -1,0 +1,54 @@
+Subject: [PATCH] Keep a working folder a vfork child asked for out of its parent
+
+---
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 309a115..5e2f461 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -255,3 +255,16 @@ int __orivon_keep_cwd(char *path) {
+     __wasilibc_cwd_unlock();
+     return 0;
+ }
++
++/* A vfork child borrows this copy of the folder and may fill it or change it. What the parent had is put aside, or
++ * nothing when it had not asked the host yet: it then asks for its own, never the child's. */
++char *__orivon_vfork_cwd(void) {
++    return __wasilibc_cwd_is_synced ? strdup(__wasilibc_cwd) : NULL;
++}
++
++void __orivon_vfork_cwd_back(char *saved) {
++    /* A child that asked registered its own process for the word the host writes, not this one. */
++    __orivon_cwd_told = 0;
++    if (saved) __orivon_keep_cwd(saved);
++    else __wasilibc_cwd_is_synced = 0;
++}
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 8821ddc..b06c6dc 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -250,13 +250,13 @@ static __thread struct {
+ void __orivon_tell_signals(void);
+ 
+ /* The folder is the child's own too, though this library keeps it in memory. */
+-extern char *__wasilibc_cwd;
+-int __orivon_keep_cwd(char *path);
++char *__orivon_vfork_cwd(void);
++void __orivon_vfork_cwd_back(char *saved);
+ static __thread char *vfork_folder;
+ 
+ void __orivon_vfork_save(void)
+ {
+-	vfork_folder = strdup(__wasilibc_cwd);
++	vfork_folder = __orivon_vfork_cwd();
+ 	pthread_t self = __pthread_self();
+ 	LOCK(__eintr_handler_lock);
+ 	memcpy(vfork_parent.actions, (void *)__eintr_handler_callbacks, sizeof vfork_parent.actions);
+@@ -275,7 +275,7 @@ void __orivon_vfork_save(void)
+ 
+ void __orivon_vfork_restore(void)
+ {
+-	if (vfork_folder) __orivon_keep_cwd(vfork_folder);
++	__orivon_vfork_cwd_back(vfork_folder);
+ 	vfork_folder = 0;
+ 	pthread_t self = __pthread_self();
+ 	self->tid = vfork_parent.tid;

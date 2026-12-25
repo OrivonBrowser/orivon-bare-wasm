@@ -1,0 +1,17 @@
+Subject: [PATCH] Refuse a size for a descriptor not open for writing with EINVAL
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/ftruncate.c b/libc-bottom-half/cloudlibc/src/libc/unistd/ftruncate.c
+index 7792597..fb5d673 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/ftruncate.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/ftruncate.c
+@@ -15,7 +15,8 @@ int ftruncate(int fildes, off_t length) {
+   __wasi_errno_t error =
+       __wasi_fd_filestat_set_size(fildes, st_size);
+   if (error != 0) {
+-    errno = error;
++    // The host's word for a descriptor that is not open for writing; Linux says EINVAL.
++    errno = error == __WASI_ERRNO_ACCES ? EINVAL : error;
+     return -1;
+   }
+   return 0;

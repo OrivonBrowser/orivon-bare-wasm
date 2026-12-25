@@ -1,0 +1,21 @@
+Subject: [PATCH] Tell a program that it is on a Unix
+
+---
+diff --git a/libc-top-half/musl/include/features.h b/libc-top-half/musl/include/features.h
+index 862963d..80ad3c5 100644
+--- a/libc-top-half/musl/include/features.h
++++ b/libc-top-half/musl/include/features.h
+@@ -1,6 +1,13 @@
+ #ifndef _FEATURES_H
+ #define _FEATURES_H
+ 
++/* A program asks these whether it is on a Unix, and takes the path of Windows without them; the compiler defines
++   neither for this system. */
++#ifndef __unix__
++#define __unix__ 1
++#define __unix 1
++#endif
++
+ #if defined(_ALL_SOURCE) && !defined(_GNU_SOURCE)
+ #define _GNU_SOURCE 1
+ #endif

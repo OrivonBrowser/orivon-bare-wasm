@@ -1,0 +1,17 @@
+A handle's memory may be given to a new one before the first has finished its deferred teardown. They are told apart by the teardown handle, so two may wait under one address.
+
+diff --git a/src/js.c b/src/js.c
+index 28f7b32..5a28949 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -7090,6 +7149,10 @@ js_add_deferred_teardown_callback(js_env_t *env, js_deferred_teardown_cb callbac
+     return js__error(env);
+   }
+ 
++  // On WASIX a handle lives in a buffer whose memory is used again as soon as it is free,
++  // so a new handle may be where one was that has not finished closing. The two
++  // are told apart by the teardown handle, which is what finishing goes by.
++#if !defined(__wasi__)
+   intrusive_list_for_each(next, &env->teardown_queue.tasks) {
+     js_teardown_task_t *task = intrusive_entry(next, js_teardown_task_t, list);
+ 

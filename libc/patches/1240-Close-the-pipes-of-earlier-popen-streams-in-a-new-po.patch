@@ -1,0 +1,22 @@
+Subject: [PATCH] Close the pipes of earlier popen streams in a new popen shell
+
+---
+diff --git a/libc-top-half/musl/src/stdio/popen.c b/libc-top-half/musl/src/stdio/popen.c
+index c2a714c..7550386 100644
+--- a/libc-top-half/musl/src/stdio/popen.c
++++ b/libc-top-half/musl/src/stdio/popen.c
+@@ -66,7 +66,13 @@ FILE *popen(const char *cmd, const char *mode)
+ 
+ 	e = ENOMEM;
+ 	if (!posix_spawn_file_actions_init(&fa)) {
+-		if (!posix_spawn_file_actions_adddup2(&fa, p[1-op], 1-op)) {
++		/* The new shell holds no end of an earlier popen's pipe, as POSIX asks: a reader of one would else never see it end. */
++		FILE *other;
++		int added = 0;
++		for (other = *__ofl_lock(); other && !added; other = other->next)
++			if (other->pipe_pid && other != f) added = posix_spawn_file_actions_addclose(&fa, other->fd);
++		__ofl_unlock();
++		if (!added && !posix_spawn_file_actions_adddup2(&fa, p[1-op], 1-op)) {
+ 			if (!(e = posix_spawn(&pid, "/bin/sh", &fa, 0,
+ 			    (char *[]){ "sh", "-c", (char *)cmd, 0 }, __environ))) {
+ 				posix_spawn_file_actions_destroy(&fa);

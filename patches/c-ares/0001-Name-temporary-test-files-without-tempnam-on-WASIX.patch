@@ -1,0 +1,23 @@
+WASIX has no tempnam, which the test program names its temporary files with.
+
+diff --git a/test/ares-test.cc b/test/ares-test.cc
+index 0b3ac12..e16008f 100644
+--- a/test/ares-test.cc
++++ b/test/ares-test.cc
+@@ -1332,10 +1332,16 @@ TransientFile::~TransientFile() {
+ }
+ 
+ std::string TempNam(const char *dir, const char *prefix) {
++#ifdef __wasi__
++  // WASIX has no tempnam: a name this program has not handed out before, in the folder it would have picked.
++  static int made = 0;
++  return std::string(dir ? dir : "/tmp") + "/" + prefix + std::to_string(getpid()) + "-" + std::to_string(made++);
++#else
+   char *p = tempnam(dir, prefix);
+   std::string result(p);
+   free(p);
+   return result;
++#endif
+ }
+ 
+ TempFile::TempFile(const std::string& contents)

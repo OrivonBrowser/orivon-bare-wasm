@@ -1,0 +1,5 @@
+command -1 flags 0: EINVAL
+command 0 flags 1: EINVAL
+command 1073741824 flags 0: EINVAL
+query answers: a mask
+exit 0

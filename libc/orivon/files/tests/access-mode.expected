@@ -1,0 +1,6 @@
+read(w, &c, 1): -1 EBADF
+readv(w, &one, 1): -1 EBADF
+write(r, &c, 1): -1 EBADF
+writev(r, &one, 1): -1 EBADF
+write(open(".", O_RDONLY), &c, 1): -1 EBADF
+exit 0

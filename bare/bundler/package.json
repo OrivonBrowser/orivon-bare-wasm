@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "name": "bare-wasm-bundler",
+  "description": "What makes the bundles, run by Node.js while building: published packages, with the native parts Node.js loads. Apart from src/node_modules, where the add-ons are sources",
+  "dependencies": {
+    "cmake-bare-bundle": "3.2.1"
+  }
+}

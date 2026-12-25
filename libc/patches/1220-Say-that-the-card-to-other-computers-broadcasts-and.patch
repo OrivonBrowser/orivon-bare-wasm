@@ -1,0 +1,16 @@
+Subject: [PATCH] Say that the card to other computers broadcasts and multicasts
+
+---
+diff --git a/libc-bottom-half/sources/netif.c b/libc-bottom-half/sources/netif.c
+index a3039e2..04a46f0 100644
+--- a/libc-bottom-half/sources/netif.c
++++ b/libc-bottom-half/sources/netif.c
+@@ -82,7 +82,7 @@ int getifaddrs(struct ifaddrs **result) {
+       loopback = IN6_IS_ADDR_LOOPBACK(&address->sin6_addr);
+     }
+     entry->base.ifa_name = (char *)names[loopback ? 0 : 1];
+-    entry->base.ifa_flags = IFF_UP | IFF_RUNNING | (loopback ? IFF_LOOPBACK : 0);
++    entry->base.ifa_flags = IFF_UP | IFF_RUNNING | (loopback ? IFF_LOOPBACK : IFF_BROADCAST | IFF_MULTICAST);
+     entry->base.ifa_addr = (struct sockaddr *)&entry->address;
+     entry->base.ifa_netmask = (struct sockaddr *)&entry->netmask;
+     *link = &entry->base;

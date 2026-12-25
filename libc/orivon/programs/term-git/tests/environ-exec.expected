@@ -1,0 +1,11 @@
+before exec: MINE=yes KEPT=put OLD=-
+execl: MINE=yes KEPT=put OLD=-
+before exec: MINE=yes KEPT=put OLD=-
+execv: MINE=yes KEPT=put OLD=-
+before exec: MINE=yes KEPT=put OLD=-
+execvp: MINE=yes KEPT=put OLD=-
+array: MINE=array KEPT=- OLD=-
+after array: MINE=array KEPT=- OLD=-
+after null: MINE=- KEPT=- OLD=-
+parent: MINE=- KEPT=- OLD=old
+exit 0

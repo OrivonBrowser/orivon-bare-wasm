@@ -1,0 +1,16 @@
+owner dead 1
+consistent 0
+again 0
+unrecoverable 1
+sigqueue 0
+value 11
+kill 0
+code 6
+probe 0
+bad 1
+get 0 1 0
+set 0
+fifo 1
+attr 1 0
+ceiling 1 protocol 0
+exit 0

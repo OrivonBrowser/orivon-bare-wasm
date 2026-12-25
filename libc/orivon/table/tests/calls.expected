@@ -1,0 +1,23 @@
+sigsuspend: ok
+sigpause: ok
+ulimit of file size: ok
+sched_setparam: ok
+sched_setparam of a priority: EINVAL
+pthread_setschedprio 0: ok
+mutex prioceiling EINVAL
+mutex set prioceiling EINVAL
+pthread_setaffinity_np ok
+pthread_setaffinity_np of no processor EINVAL
+spawnattr schedpolicy 0 0
+spawnattr schedparam 0 0 0
+tcgetsid of a pipe: ENOTTY
+sockatmark: ok
+isastream of a socket: ok
+membarrier query: ok
+program name 1
+fexecve: 7
+fexecve: 7
+verr: 3
+verrx: 4
+daemon: 1
+exit 0

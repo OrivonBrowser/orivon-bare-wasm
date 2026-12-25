@@ -1,0 +1,153 @@
+The callbacks for the locale methods gain one that changes the case of a string, for the languages QuickJS has no rules for or only a part of them, and a host may tell Date the local
+time: to the second, and for a local time that a change of the clock skipped or gave twice as the language reads it, which the C library's was not. Date.prototype.toString() then names
+the time zone. A string is read before its locale, as the language says. Nothing changes for a program that sets none.
+
+diff --git a/quickjs.c b/quickjs.c
+index 4679585..01d0cb3 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -49622,15 +49622,23 @@ static JSValue js_string_toLowerCase(JSContext *ctx, JSValueConst this_val,
+     int locale_lang = 0;
+     uint32_t res[LRE_CC_RES_LEN_MAX];
+ 
++    val = JS_ToStringCheckObject(ctx, this_val);
++    if (JS_IsException(val))
++        return val;
+     if (is_locale) {
+         locale_lang = js_get_locale_lang(ctx, argc, argv);
+-        if (locale_lang < 0)
++        if (locale_lang < 0) {
++            JS_FreeValue(ctx, val);
+             return JS_EXCEPTION;
++        }
++        if (locale_lang >= 3) {
++            JSValue ret;
++            ret = ctx->locale_callbacks->string_change_case(ctx, val, locale_lang,
++                                                            case_dir);
++            JS_FreeValue(ctx, val);
++            return ret;
++        }
+     }
+-
+-    val = JS_ToStringCheckObject(ctx, this_val);
+-    if (JS_IsException(val))
+-        return val;
+     p = JS_VALUE_GET_STRING(val);
+     if (p->len == 0)
+         return val;
+@@ -50707,6 +50715,13 @@ static const JSCFunctionListEntry js_math_obj[] = {
+ 
+ /* OS dependent. d = argv[0] is in ms from 1970. Return the difference
+    between UTC time and local time 'd' in minutes */
++static const JSLocalTimeFuncs *js_local_time_funcs;
++
++void JS_SetLocalTimeFuncs(const JSLocalTimeFuncs *funcs)
++{
++    js_local_time_funcs = funcs;
++}
++
+ static int getTimezoneOffset(int64_t time)
+ {
+     time_t ti;
+@@ -50761,6 +50776,16 @@ static int getTimezoneOffset(int64_t time)
+     return res;
+ }
+ 
++/* local time less UTC in ms, at a UTC time or at a local one */
++static int64_t js_local_offset(int64_t time, BOOL is_local)
++{
++    if (!js_local_time_funcs)
++        return (int64_t)-getTimezoneOffset(time) * 60000;
++    if (is_local)
++        return js_local_time_funcs->offset_of_local(time);
++    return js_local_time_funcs->offset(time);
++}
++
+ #if 0
+ static JSValue js___date_getTimezoneOffset(JSContext *ctx, JSValueConst this_val,
+                                            int argc, JSValueConst *argv)
+@@ -59407,8 +59432,9 @@ static __exception int get_date_fields(JSContext *ctx, JSValueConst obj,
+     } else {
+         d = dval;     /* assuming -8.64e15 <= dval <= -8.64e15 */
+         if (is_local) {
+-            tz = -getTimezoneOffset(d);
+-            d += tz * 60000;
++            tz = js_local_offset(d, FALSE);
++            d += tz;
++            tz /= 60000;
+         }
+     }
+ 
+@@ -59505,7 +59531,7 @@ static double set_date_fields(double fields[minimum_length(7)], int is_local) {
+     /* adjust for local time and clip */
+     if (is_local) {
+         int64_t ti = tv < INT64_MIN ? INT64_MIN : tv >= 0x1p63 ? INT64_MAX : (int64_t)tv;
+-        tv += getTimezoneOffset(ti) * 60000;
++        tv -= js_local_offset(ti, TRUE);
+     }
+     return time_clip(tv);
+ }
+@@ -59687,7 +59713,20 @@ static JSValue get_date_string(JSContext *ctx, JSValueConst this_val,
+             /* tz is >= 0, can use % */
+             pos += snprintf(buf + pos, sizeof(buf) - pos,
+                             "%02d%02d", tz / 60, tz % 60);
+-            /* XXX: tack the time zone code? */
++            if (js_local_time_funcs) {
++                JSValue str, name;
++                double v;
++
++                if (JS_ThisDateValue(ctx, &v, this_val))
++                    return JS_EXCEPTION;
++                name = js_local_time_funcs->name(ctx, (int64_t)v);
++                str = JS_NewStringLen(ctx, buf, pos);
++                if (JS_IsUndefined(name))
++                    return str;
++                str = JS_ConcatString(ctx, str, js_new_string8(ctx, " ("));
++                str = JS_ConcatString(ctx, str, name);
++                return JS_ConcatString(ctx, str, js_new_string8(ctx, ")"));
++            }
+             break;
+         case 2:
+             pos += snprintf(buf + pos, sizeof(buf) - pos,
+@@ -60315,7 +60354,7 @@ static JSValue js_date_getTimezoneOffset(JSContext *ctx, JSValueConst this_val,
+         return JS_NAN;
+     else
+         /* assuming -8.64e15 <= v <= -8.64e15 */
+-        return JS_NewInt64(ctx, getTimezoneOffset((int64_t)trunc(v)));
++        return JS_NewFloat64(ctx, (double)-js_local_offset((int64_t)trunc(v), FALSE) / 60000);
+ }
+ 
+ static JSValue js_date_getTime(JSContext *ctx, JSValueConst this_val,
+diff --git a/quickjs.h b/quickjs.h
+index 362ec5c..2a7379c 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -1287,8 +1287,28 @@ typedef struct JSLocaleCallbacks {
+     JSValue (*bigint_toLocaleString)(JSContext *ctx, JSValueConst this_val,
+                                      int argc, JSValueConst *argv);
+     int (*get_string_locale_lang)(JSContext *ctx, int argc, JSValueConst *argv);
++    /* changes the case of a string where get_string_locale_lang() gave 3 or
++       more */
++    JSValue (*string_change_case)(JSContext *ctx, JSValueConst str,
++                                  int locale_lang, int to_lower);
+ } JSLocaleCallbacks;
+ 
++/* The local time of Date, instead of the one of the C library. Times are in
++   milliseconds since 1970. */
++typedef struct JSLocalTimeFuncs {
++    /* local time less UTC at a UTC time */
++    int64_t (*offset)(int64_t utc);
++    /* the same at a local time, as the language reads one that a change of the
++       clock skipped or gave twice */
++    int64_t (*offset_of_local)(int64_t local);
++    /* the name of the time zone at a UTC time, for Date.prototype.toString():
++       a string, undefined for none, or an exception */
++    JSValue (*name)(JSContext *ctx, int64_t utc);
++} JSLocalTimeFuncs;
++
++/* for every runtime; set it before any script runs */
++void JS_SetLocalTimeFuncs(const JSLocalTimeFuncs *funcs);
++
+ void JS_SetLocaleCallbacks(JSContext *ctx, const JSLocaleCallbacks *callbacks);
+ 
+ /* debug value output */

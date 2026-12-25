@@ -1,0 +1,25 @@
+s != MAP_FAILED 1
+private != MAP_FAILED 1
+pthread_mutexattr_setpshared(&ma, PTHREAD_PROCESS_SHARED) 0
+pthread_mutex_init(&s->lock, &ma) 0
+pthread_condattr_setpshared(&ca, PTHREAD_PROCESS_SHARED) 0
+pthread_rwlockattr_setpshared(&ra, PTHREAD_PROCESS_SHARED) 0
+pthread_barrierattr_setpshared(&ba, PTHREAD_PROCESS_SHARED) 0
+pthread_barrier_init(&s->barrier, &ba, 4) 0
+sem_init(&s->go, 1, 0) 0
+sem_init(&s->done, 1, 0) 0
+atomic_load(&s->counter) 60000
+s->plain 60000
+ordinary 1
+private[0] 0
+written by a child and its child
+madvise(s, sizeof *s, MADV_NORMAL) 0
+mincore(s, 4096, in) 0
+in[0] & 1 1
+mprotect(s, 4096, PROT_READ | PROT_WRITE) 0
+msync(s, 4096, MS_SYNC) 0
+munmap(s, sizeof *s) 0
+bigger != MAP_FAILED 1
+bigger[(3 << 20) - 1] 7
+munmap(bigger, 5 << 20) 0
+exit 0

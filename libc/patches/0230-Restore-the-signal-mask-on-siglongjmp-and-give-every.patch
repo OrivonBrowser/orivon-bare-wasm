@@ -1,0 +1,40 @@
+Subject: [PATCH] Restore the signal mask on siglongjmp and give every build one jmp_buf
+
+---
+diff --git a/libc-top-half/musl/src/setjmp/setjmplongjmp.c b/libc-top-half/musl/src/setjmp/setjmplongjmp.c
+index 05ebc4a..55b2427 100644
+--- a/libc-top-half/musl/src/setjmp/setjmplongjmp.c
++++ b/libc-top-half/musl/src/setjmp/setjmplongjmp.c
+@@ -84,18 +84,13 @@ __wasm_longjmp(void *env, int val)
+ #include <wasi/libc.h>
+ 
+ _Noreturn void longjmp (jmp_buf buf, int val) {
+-    __wasilibc_longjmp(buf, val);
++    __wasilibc_longjmp(&buf->__jb, val);
+ }
+ 
+ int setjmp (jmp_buf buf) {
+-    return __wasilibc_setjmp(buf);
++    return __wasilibc_setjmp(&buf->__jb);
+ }
+ 
+ #  endif
+ 
+-// TODO: ignoring signal masking for now
+-int sigsetjmp(jmp_buf  buf, int savesigs) {
+-    return setjmp(buf);
+-}
+-
+ #endif
+diff --git a/libc-top-half/musl/src/signal/siglongjmp.c b/libc-top-half/musl/src/signal/siglongjmp.c
+index 577ecb5..563c553 100644
+--- a/libc-top-half/musl/src/signal/siglongjmp.c
++++ b/libc-top-half/musl/src/signal/siglongjmp.c
+@@ -8,5 +8,6 @@
+ 
+ _Noreturn void siglongjmp(sigjmp_buf buf, int ret)
+ {
++	if (buf->__fl) pthread_sigmask(SIG_SETMASK, (sigset_t *)buf->__ss, 0);
+ 	longjmp(buf, ret);
+ }
+\ No newline at end of file

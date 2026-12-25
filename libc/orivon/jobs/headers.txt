@@ -1,0 +1,7 @@
+sys/ptrace.h
+sys/reboot.h
+sys/klog.h
+sys/io.h
+sys/personality.h
+sys/membarrier.h
+bits/ptrace.h

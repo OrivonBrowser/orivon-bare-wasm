@@ -1,0 +1,356 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:01:10 +0100
+Subject: [PATCH] Answer the IP, IPv6 and TCP socket options
+
+setsockopt refused everything outside SOL_SOCKET, so a program that sets an IP
+TTL on a socket (libudx does, on every socket it binds) failed.
+
+IP_TTL, IPV6_UNICAST_HOPS and the multicast TTL, hop and loop options go to the
+host. The keepalive idle, interval and count are kept by the library and read
+back: WASIX has no call for them. Options that only tune speed are taken and do
+nothing. Every other option answers ENOPROTOOPT.
+---
+ .../cloudlibc/src/libc/sys/socket/accept.c    |   3 +
+ .../src/libc/sys/socket/getsockopt.c          |   6 +
+ .../src/libc/sys/socket/setsockopt.c          |   8 +-
+ .../cloudlibc/src/libc/sys/socket/socket.c    |   4 +
+ .../src/libc/sys/socket/socketpair.c          |   5 +
+ .../src/libc/sys/socket/sockopt_inet.c        | 174 ++++++++++++++++++
+ .../src/libc/sys/socket/sockopt_inet.h        |  14 ++
+ .../headers/public/__header_sys_socket.h      |   3 +
+ 8 files changed, 216 insertions(+), 1 deletion(-)
+ create mode 100644 libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c
+ create mode 100644 libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h
+
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c
+index b5f820f..7625405 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c
+@@ -9,6 +9,8 @@
+ #include <errno.h>
+ #include <string.h>
+ 
++#include "sockopt_inet.h"
++
+ int accept(int socket, struct sockaddr *restrict addr, socklen_t *restrict addrlen) {
+   return accept4(socket, addr, addrlen, 0);
+ }
+@@ -29,6 +31,7 @@ int accept4(int socket, struct sockaddr *restrict addr, socklen_t *restrict addr
+     return -1;
+   }
+ 
++  __wasilibc_sockopt_new_socket(ret);
+   wasi_to_sockaddr(&peer_addr, addr, addrlen);  
+   return ret;
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c
+index 2f7129b..37b8784 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c
+@@ -5,6 +5,8 @@
+ #include <errno.h>
+ #include <string.h>
+ 
++#include "sockopt_inet.h"
++
+ int getsockopt(int socket, int level, int option_name,
+                void *restrict option_value, socklen_t *restrict option_len) {
+   if (level == IPPROTO_IPV6 && option_name == IPV6_V6ONLY) {
+@@ -16,6 +18,10 @@ int getsockopt(int socket, int level, int option_name,
+     option_name = SO_NODELAY;
+   }
+ 
++  int result;
++  if (__wasilibc_getsockopt_inet(socket, level, option_name, option_value, option_len, &result))
++    return result;
++
+   if (level != SOL_SOCKET) {
+     errno = ENOPROTOOPT;
+     return -1;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c
+index 778898f..6b9b750 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c
+@@ -6,6 +6,8 @@
+ #include <errno.h>
+ #include <string.h>
+ 
++#include "sockopt_inet.h"
++
+ int setsockopt(int socket, int level, int option_name, const void *restrict option_value, socklen_t option_len) {
+   if (level == IPPROTO_IPV6 && option_name == IPV6_V6ONLY) {
+     level = SOL_SOCKET;
+@@ -16,8 +18,12 @@ int setsockopt(int socket, int level, int option_name, const void *restrict opti
+     option_name = SO_NODELAY;
+   }
+ 
++  int result;
++  if (__wasilibc_setsockopt_inet(socket, level, option_name, option_value, option_len, &result))
++    return result;
++
+   if(level!=SOL_SOCKET) {
+-    errno = ENOSYS;
++    errno = ENOPROTOOPT;
+     return -1;
+   }
+ 
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c
+index a668966..761f06d 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c
+@@ -7,6 +7,8 @@
+ #include <string.h>
+ #include <unistd.h>
+ 
++#include "sockopt_inet.h"
++
+ int socket(int domain, int ty, int protocol) {
+   int fd;
+   int flags = ty & (SOCK_NONBLOCK | SOCK_CLOEXEC);
+@@ -29,6 +31,8 @@ int socket(int domain, int ty, int protocol) {
+     return -1;
+   }
+ 
++  __wasilibc_sockopt_new_socket(fd);
++
+   if (flags & SOCK_NONBLOCK) {
+     __wasi_fdstat_t fds;
+     error = __wasi_fd_fdstat_get(fd, &fds);
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c
+index 5d97e32..32a4df7 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c
+@@ -7,6 +7,8 @@
+ #include <string.h>
+ #include <unistd.h>
+ 
++#include "sockopt_inet.h"
++
+ static __wasi_errno_t socketpair_set_flags(int fd, int flags) {
+   __wasi_errno_t error;
+ 
+@@ -52,6 +54,9 @@ int socketpair(int domain, int ty, int protocol, int *restrict socket_vector) {
+     return -1;
+   }
+ 
++  __wasilibc_sockopt_new_socket(fd1);
++  __wasilibc_sockopt_new_socket(fd2);
++
+   error = socketpair_set_flags(fd1, flags);
+   if (error == 0)
+     error = socketpair_set_flags(fd2, flags);
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c
+new file mode 100644
+index 0000000..76ae8f5
+--- /dev/null
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c
+@@ -0,0 +1,174 @@
++#include <sys/socket.h>
++#include <netinet/in.h>
++#include <netinet/tcp.h>
++
++#include <wasi/api.h>
++#include <errno.h>
++#include <string.h>
++
++#include "sockopt_inet.h"
++
++// WASIX has no keepalive timing, so what a program sets is kept here and read back; the host's own timing stands.
++// Zero is "not set". A descriptor made by dup does not share the values.
++#define KEPT_DESCRIPTORS 4096
++static struct keepalive {
++  unsigned short idle;
++  unsigned short interval;
++  unsigned char count;
++} kept[KEPT_DESCRIPTORS];
++
++void __wasilibc_sockopt_new_socket(int fd) {
++  if (fd >= 0 && fd < KEPT_DESCRIPTORS)
++    memset(&kept[fd], 0, sizeof(kept[fd]));
++}
++
++static int failed(int error) {
++  errno = error;
++  return -1;
++}
++
++static int check_socket(int fd) {
++  __wasi_fdstat_t stat;
++  if (__wasi_fd_fdstat_get(fd, &stat) != 0)
++    return EBADF;
++  if (stat.fs_filetype != __WASI_FILETYPE_SOCKET_DGRAM && stat.fs_filetype != __WASI_FILETYPE_SOCKET_STREAM &&
++      stat.fs_filetype != __WASI_FILETYPE_SOCKET_SEQPACKET && stat.fs_filetype != __WASI_FILETYPE_SOCKET_RAW)
++    return ENOTSOCK;
++  return 0;
++}
++
++// An int option; IPv4 also takes it as one byte.
++static int read_int(const void *value, socklen_t length, int byte_too, int *out) {
++  if (length >= sizeof(int)) {
++    memcpy(out, value, sizeof(int));
++    return 0;
++  }
++  if (byte_too && length >= 1) {
++    *out = *(const unsigned char *)value;
++    return 0;
++  }
++  return EINVAL;
++}
++
++static int write_int(void *value, socklen_t *length, int number) {
++  if (*length > sizeof(int))
++    *length = sizeof(int);
++  memcpy(value, &number, *length);
++  return 0;
++}
++
++// Hop limits are kept by the host, where TTL and IPv6 unicast hops are one number.
++static int set_hops(int fd, int option, int number, int lowest, int reset) {
++  if (number == -1)
++    number = reset;
++  if (number < lowest || number > 255)
++    return failed(EINVAL);
++  __wasi_errno_t error = __wasi_sock_set_opt_size(fd, option, number);
++  return error != 0 ? failed(error) : 0;
++}
++
++static int get_hops(int fd, int option, void *value, socklen_t *length) {
++  __wasi_filesize_t number;
++  __wasi_errno_t error = __wasi_sock_get_opt_size(fd, option, &number);
++  return error != 0 ? failed(error) : write_int(value, length, (int)number);
++}
++
++static int set_loop(int fd, int option, int on) {
++  __wasi_errno_t error = __wasi_sock_set_opt_flag(fd, option, on ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE);
++  return error != 0 ? failed(error) : 0;
++}
++
++static int get_loop(int fd, int option, void *value, socklen_t *length) {
++  __wasi_bool_t on = __WASI_BOOL_FALSE;
++  __wasi_errno_t error = __wasi_sock_get_opt_flag(fd, option, &on);
++  return error != 0 ? failed(error) : write_int(value, length, on == __WASI_BOOL_TRUE);
++}
++
++// Options that only tune speed: taken and left without effect.
++static int only_tunes(int level, int name) {
++  switch (level) {
++    case SOL_SOCKET: return name == SO_PRIORITY || name == SO_BUSY_POLL;
++    case IPPROTO_IP: return name == IP_TOS;
++    case IPPROTO_IPV6: return name == IPV6_TCLASS;
++    case IPPROTO_TCP:
++      return name == TCP_CORK || name == TCP_QUICKACK || name == TCP_NOTSENT_LOWAT || name == TCP_CONGESTION;
++  }
++  return 0;
++}
++
++static int is_keepalive(int level, int name) {
++  return level == IPPROTO_TCP && (name == TCP_KEEPIDLE || name == TCP_KEEPINTVL || name == TCP_KEEPCNT);
++}
++
++static int set_keepalive(int fd, int name, int number) {
++  int highest = name == TCP_KEEPCNT ? 127 : 32767;
++  if (number < 1 || number > highest)
++    return failed(EINVAL);
++  if (fd >= KEPT_DESCRIPTORS)
++    return failed(ENOBUFS);
++  if (name == TCP_KEEPIDLE)
++    kept[fd].idle = number;
++  else if (name == TCP_KEEPINTVL)
++    kept[fd].interval = number;
++  else
++    kept[fd].count = number;
++  return 0;
++}
++
++static int get_keepalive(int fd, int name, void *value, socklen_t *length) {
++  struct keepalive set = {0};
++  if (fd < KEPT_DESCRIPTORS)
++    set = kept[fd];
++  // Linux's defaults.
++  int number = name == TCP_KEEPIDLE ? (set.idle ? set.idle : 7200)
++      : name == TCP_KEEPINTVL ? (set.interval ? set.interval : 75)
++      : (set.count ? set.count : 9);
++  return write_int(value, length, number);
++}
++
++int __wasilibc_setsockopt_inet(int fd, int level, int name, const void *value, socklen_t length, int *result) {
++  int hops = level == IPPROTO_IP && (name == IP_TTL || name == IP_MULTICAST_TTL);
++  int hops6 = level == IPPROTO_IPV6 && (name == IPV6_UNICAST_HOPS || name == IPV6_MULTICAST_HOPS);
++  int loop = (level == IPPROTO_IP && name == IP_MULTICAST_LOOP) || (level == IPPROTO_IPV6 && name == IPV6_MULTICAST_LOOP);
++  if (!hops && !hops6 && !loop && !only_tunes(level, name) && !is_keepalive(level, name))
++    return 0;
++
++  int error = check_socket(fd);
++  int number = 0;
++  if (error == 0 && !only_tunes(level, name))
++    error = read_int(value, length, level == IPPROTO_IP, &number);
++  if (error != 0)
++    *result = failed(error);
++  else if (only_tunes(level, name))
++    *result = 0;
++  else if (is_keepalive(level, name))
++    *result = set_keepalive(fd, name, number);
++  else if (loop)
++    *result = set_loop(fd, level == IPPROTO_IP ? SO_MCASTLOOPV4 : SO_MCASTLOOPV6, number != 0);
++  else if (name == (level == IPPROTO_IP ? IP_TTL : IPV6_UNICAST_HOPS))
++    *result = set_hops(fd, SO_TTL, number, level == IPPROTO_IP ? 1 : 0, 64);
++  else
++    *result = set_hops(fd, SO_MCASTTTLV4, number, 0, 1);
++  return 1;
++}
++
++int __wasilibc_getsockopt_inet(int fd, int level, int name, void *value, socklen_t *length, int *result) {
++  int unicast = (level == IPPROTO_IP && name == IP_TTL) || (level == IPPROTO_IPV6 && name == IPV6_UNICAST_HOPS);
++  int multicast = (level == IPPROTO_IP && name == IP_MULTICAST_TTL) || (level == IPPROTO_IPV6 && name == IPV6_MULTICAST_HOPS);
++  int loop = (level == IPPROTO_IP && name == IP_MULTICAST_LOOP) || (level == IPPROTO_IPV6 && name == IPV6_MULTICAST_LOOP);
++  if (!unicast && !multicast && !loop && !is_keepalive(level, name))
++    return 0;
++
++  int error = check_socket(fd);
++  if (error != 0)
++    *result = failed(error);
++  else if (unicast)
++    *result = get_hops(fd, SO_TTL, value, length);
++  else if (multicast)
++    *result = get_hops(fd, SO_MCASTTTLV4, value, length);
++  else if (loop)
++    *result = get_loop(fd, level == IPPROTO_IP ? SO_MCASTLOOPV4 : SO_MCASTLOOPV6, value, length);
++  else
++    *result = get_keepalive(fd, name, value, length);
++  return 1;
++}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h
+new file mode 100644
+index 0000000..2d92ad5
+--- /dev/null
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h
+@@ -0,0 +1,14 @@
++// The socket options of IPPROTO_IP, IPPROTO_IPV6 and IPPROTO_TCP, and those of SOL_SOCKET that WASIX has no number for.
++#ifndef SYS_SOCKET_SOCKOPT_INET_H
++#define SYS_SOCKET_SOCKOPT_INET_H
++
++#include <sys/socket.h>
++
++// Both answer 1 when the option is one of theirs, with *result as the call returns it (errno set), and 0 when it is not.
++int __wasilibc_setsockopt_inet(int fd, int level, int name, const void *value, socklen_t length, int *result);
++int __wasilibc_getsockopt_inet(int fd, int level, int name, void *value, socklen_t *length, int *result);
++
++// Forgets what is kept for a descriptor that now names a new socket.
++void __wasilibc_sockopt_new_socket(int fd);
++
++#endif
+diff --git a/libc-bottom-half/headers/public/__header_sys_socket.h b/libc-bottom-half/headers/public/__header_sys_socket.h
+index f145197..af046f5 100644
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -109,6 +109,9 @@
+ #define SO_MCASTTTLV4 __WASI_SOCK_OPTION_MULTICAST_TTL_V4
+ #define SO_TYPE __WASI_SOCK_OPTION_TYPE
+ #define SO_PROTOCOL __WASI_SOCK_OPTION_PROTO
++// WASIX has no number for these two; they are above every one it has.
++#define SO_PRIORITY 0x1000c
++#define SO_BUSY_POLL 0x1002e
+ #define SO_MARK __WASI_SOCK_OPTION_NOOP
+ #define SO_BINDTODEVICE __WASI_SOCK_OPTION_NOOP
+ #define SO_INCOMING_CPU __WASI_SOCK_OPTION_NOOP

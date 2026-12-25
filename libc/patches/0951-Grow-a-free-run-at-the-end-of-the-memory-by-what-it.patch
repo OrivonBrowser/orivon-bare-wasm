@@ -1,0 +1,33 @@
+Subject: [PATCH] Grow a free run at the end of the memory by what it lacks
+
+---
+
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index e68a732..b8ea981 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -268,6 +268,24 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+         return 0;
+     }
+ 
++    // A free run at the end of the memory needs only what it lacks: the memory never shrinks, so a mapping a little
++    // larger than one just given back must not take its size again.
++    if (nregs && regs[nregs - 1].kind == R_FREE && regs[nregs - 1].base + regs[nregs - 1].len == memory_size()) {
++        struct region *tail = &regs[nregs - 1];
++        size_t have = tail->len;
++        uintptr_t more = (uintptr_t)grow(len - have);
++        if (more == tail->base + have) {
++            if (tail->dirty)
++                memset((void *)tail->base, 0, have);
++            *tail = (struct region){ .base = tail->base, .len = len, .kind = kind, .prot = prot, .flags = flags };
++            *idx_out = nregs - 1;
++            return 0;
++        }
++        // Another allocator grew the memory in between: what was taken joins the pool.
++        if (more)
++            insert_at(nregs, (struct region){ .base = more, .len = len - have, .kind = R_FREE });
++    }
++
+     // No free run fits; grow linear memory. The new pages are zero by the wasm spec.
+     void *grown = grow(len), *block = NULL;
+     if (!grown) {

@@ -1,0 +1,22 @@
+Subject: [PATCH] Tell the host the mask before the dispositions, so a signal in flight is queued
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_sigmask.c b/libc-top-half/musl/src/thread/pthread_sigmask.c
+index 7b74b29..897150d 100644
+--- a/libc-top-half/musl/src/thread/pthread_sigmask.c
++++ b/libc-top-half/musl/src/thread/pthread_sigmask.c
+@@ -67,10 +67,12 @@ int pthread_sigmask(int how, const sigset_t *restrict set, sigset_t *restrict ol
+ 		__sigset_del(&next, SIGSTOP);
+ 
+ 		self->sigmask = next;
+-		__orivon_tell_signals();
+ 		/* The host holds what is blocked, so that a signal waits there for a thread that
+-		 * takes it, and hands over what this change unblocks before the call returns. */
++		 * takes it, and hands over what this change unblocks before the call returns. It is told
++		 * first: a signal marked for this thread and not yet taken goes back to the host's queue,
++		 * where a signalfd and sigtimedwait find it, before any other call would hand it over. */
+ 		__sig_tell_mask(&next);
++		__orivon_tell_signals();
+ 
+ 		/* Unblocking has to deliver: signals only ever arrive at syscall
+ 		 * boundaries, so nothing else would pick these up. */

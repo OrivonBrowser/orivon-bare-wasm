@@ -1,0 +1,96 @@
+`bare --wait <order> <bundle> <bytes>` is a worker started before its host asks for it: Bare is up and the bundle, whose bytes are read from <bytes>, is linked, and none of
+its scripts has run. It then reads <order> to its end, which the host writes once it asks: the command line, as JSON. A host starts it so only where the program carries the
+custom section `orivon.waits`, whose text is the option (bare/tags.s).
+A package above the bundle is out of sight while it waits; one that then says `"type": "module"` or maps names (`imports`) has the bundle linked again, so it runs as a plain start runs it.
+
+diff --git a/lib/runtime.js b/lib/runtime.js
+index c76559f..567aadf 100644
+--- a/lib/runtime.js
++++ b/lib/runtime.js
+@@ -20,6 +20,8 @@ if (Bare.argv[1] === '--linked') {
+   // Links all that the worker's bundle reaches, which compiles it, and runs none of it. The bundle stands where it will when it runs: the bytecode is taken only for the
+   // same names.
+   new Module.Loader({ protocol }).linkSync(entryOf(Bare.argv[2]))
++} else if (Bare.argv[1] === '--wait' && Bare.argv.length === 5) {
++  wait(Bare.argv[2], Bare.argv[3], Bare.argv[4])
+ } else if (Bare.argv.length === 1 || Bare.argv[1].startsWith('-')) {
+   // Started with an option first, or with nothing, it is the `bare` command: its command line is Bare's own. A worker is started with its
+   // bundle first, and what follows the bundle is the worker's alone.
+@@ -48,6 +50,77 @@ function run() {
+   Module.loadSync(entry, { protocol })
+ }
+ 
++// `bare --wait <order> <bundle> <bytes>` makes a worker ready before its host asks for it, and runs none of its scripts until then: it links the bundle, whose bytes
++// it reads from <bytes>, and reads <order> to its end, which the host writes once it asks: the worker's command line, as JSON. From there on it is `bare <bundle> <args...>`.
++function wait(order, bundle, bytes) {
++  if (hosted) connect()
++
++  // While it waits no file but the bundle can be looked at. The packages above the bundle, which are asked for and say nothing about it, are looked for again when a script
++  // needs them; a bundle that asks for anything else is linked anew.
++  let waiting = true
++  let alone = true
++  const unseen = []
++  const own = url.pathToFileURL(bundle)
++
++  const held = protocol.extend({
++    existsSync(context, url) {
++      if (!waiting || url.protocol !== 'file:') return context.existsSync(url)
++      if (url.href === own.href) return true
++      if (!url.pathname.endsWith('/package.json')) alone = false
++      unseen.push(url)
++      return false
++    },
++
++    readSync(context, url) {
++      return waiting && url.href === own.href ? fs.readFileSync(bytes) : context.readSync(url)
++    },
++
++    resolveSync(context, url) {
++      return waiting && url.href === own.href ? url : context.resolveSync(url)
++    },
++
++    exists: (context, url) => context.exists(url),
++    read: (context, url) => context.read(url),
++    resolve: (context, url) => context.resolve(url)
++  })
++
++  const loader = new Module.Loader({ protocol: held })
++  let record = null
++
++  // What is wrong with the bundle is said by the start that runs it.
++  try {
++    record = loader.linkSync(own)
++  } catch {}
++
++  waiting = false
++  loader.evict(unseen)
++
++  Bare.argv.splice(0, Bare.argv.length, ...JSON.parse(fs.readFileSync(order, 'utf8')))
++
++  // A package above the bundle says what its scripts are: one that asks for modules, or maps names, has the bundle linked anew. It is
++  // looked at only now: before the order is read the app's files cannot be asked for.
++  if (unseen.some(changes)) alone = false
++
++  const entry = entryOf(Bare.argv[1])
++
++  Bare.argv[1] = url.fileURLToPath(entry)
++
++  if (record !== null && alone && entry.href === own.href) record._evaluate()
++  else Module.loadSync(entry, { protocol })
++}
++
++function changes(url) {
++  if (!url.pathname.endsWith('/package.json') || !fs.existsSync(url)) return false
++
++  try {
++    const info = JSON.parse(fs.readFileSync(url, 'utf8'))
++
++    return info.type === 'module' || info.imports !== undefined
++  } catch {
++    return true
++  }
++}
++
+ function connect() {
+   // Ending our side once the host ends theirs lets the connection close, and
+   // the process with it, when the host goes away without closing it.

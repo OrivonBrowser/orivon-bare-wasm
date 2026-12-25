@@ -1,0 +1,68 @@
+Subject: [PATCH] Log the console class of fmtmsg to the system log
+
+---
+diff --git a/libc-top-half/musl/src/misc/fmtmsg.c b/libc-top-half/musl/src/misc/fmtmsg.c
+index 78724bf..3767cd6 100644
+--- a/libc-top-half/musl/src/misc/fmtmsg.c
++++ b/libc-top-half/musl/src/misc/fmtmsg.c
+@@ -2,7 +2,7 @@
+  * Written by Isaac Dunham, 2014
+  */
+ #include <fmtmsg.h>
+-#include <fcntl.h>
++#include <syslog.h>
+ #include <unistd.h>
+ #include <stdio.h>
+ #include <string.h>
+@@ -65,7 +65,7 @@ static const char *added_text(int severity)
+ int fmtmsg(long classification, const char *label, int severity,
+            const char *text, const char *action, const char *tag)
+ {
+-	int ret = 0, i, consolefd, verb = 0;
++	int ret = 0, i, verb = 0;
+ 	char *errstring = MM_NULLSEV, *cmsg = getenv("MSGVERB");
+ 	char *const msgs[] = {
+ 		"label", "severity", "text", "action", "tag", NULL
+@@ -86,20 +86,12 @@ int fmtmsg(long classification, const char *label, int severity,
+ 		goto done;
+ 	}
+ 
++	// To the system log, as glibc: there is no console to open.
+ 	if (classification & MM_CONSOLE) {
+-		consolefd = open("/dev/console", O_WRONLY);
+-		if (consolefd < 0) {
+-			ret = MM_NOCON;
+-		} else {
+-			if (dprintf(consolefd, "%s%s%s%s%s%s%s%s%s\n",
+-			            label?label:"", label?": ":"",
+-			            own?own:"", own?": ":severity?errstring:"", text?text:"",
+-			            action?"\nTO FIX: ":"",
+-			            action?action:"", action?" ":"",
+-			            tag?tag:"" )<1)
+-				ret = MM_NOCON;
+-			close(consolefd);
+-		}
++		syslog(LOG_ERR, "%s%s%s%s%s%s%s%s%s%s",
++		       label?label:"", label?": ":"",
++		       own?own:"", own?": ":severity?errstring:"", text?text:"",
++		       action?"\nTO FIX: ":"", action?action:"", action && tag?"  ":"", tag?tag:"");
+ 	}
+ 
+ 	if (classification & MM_PRINT) {
+@@ -118,6 +110,7 @@ int fmtmsg(long classification, const char *label, int severity,
+ 			}
+ 		}
+ 		if (!verb) verb = 0xFF;
++		int shown_action = verb&8 && action, shown_tag = verb&16 && tag;
+ 		if (dprintf(2, "%s%s%s%s%s%s%s%s%s\n",
+ 		            (verb&1 && label) ? label : "",
+ 		            (verb&1 && label) ? ": " : "",
+@@ -126,7 +119,7 @@ int fmtmsg(long classification, const char *label, int severity,
+ 		            (verb&4 && text) ? text : "",
+ 		            (verb&8 && action) ? "\nTO FIX: " : "",
+ 		            (verb&8 && action) ? action : "",
+-		            (verb&8 && action) ? " " : "",
++		            shown_action && shown_tag ? "  " : "",
+ 		            (verb&16 && tag) ? tag : "" ) < 1)
+ 			ret |= MM_NOMSG;
+ 	}

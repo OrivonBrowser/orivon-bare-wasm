@@ -1,0 +1,19 @@
+Subject: [PATCH] Hold a shared mapping's file out of the program's low numbers, closed at exec
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index bb715bb..03e2326 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -149,7 +149,10 @@ static struct file_ref *file_held(int fd, bool writable) {
+         }
+     }
+     struct file_ref *fref = malloc(sizeof *fref);
+-    int copy = fref ? dup(fd) : -1;
++    // Out of the way of the numbers the program's own opens take, and gone at exec, as a mapping is.
++    int copy = fref ? fcntl(fd, F_DUPFD_CLOEXEC, 512) : -1;
++    if (fref && copy < 0 && errno == EINVAL) // the limit on descriptors is below that
++        copy = fcntl(fd, F_DUPFD_CLOEXEC, 3);
+     if (copy < 0) {
+         if (!fref)
+             errno = ENOMEM;

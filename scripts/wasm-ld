@@ -1,0 +1,102 @@
+#!/bin/bash
+# wasm-ld: the toolchain's linker, with the C library's own libraries named after the program's objects. wasixcc names them
+# first, and the linker then checks no type of a call that pulls a member out: a call declared with other types than the
+# library's (every configure check for a function) becomes a module that does not validate, instead of the stub wasm-ld
+# makes when the definition comes after. The same is so of a program's own libraries (configure's check for a function
+# of OpenSSL or zlib), which keep their order among themselves and before the C library's. Installed over llvm/bin/wasm-ld by toolchain.sh.
+#
+# It also puts a program's stack below its data, so that a recursion that goes too deep leaves the memory and faults, as on
+# Linux, in place of writing over the data. A link that says where the data goes (--global-base) is left to it, and a
+# library (-shared) or an object (-r) has no stack of its own.
+#
+# The line: first (in the order given), libs (the program's libraries), last (the C library). block is what is linked whole,
+# which first holds in its place; rest is first without it.
+first=() libs=() last=() rest=() block=() whole=no libc=no shared=no static=no search=() stack=(--stack-first)
+keep () { first+=("$1"); rest+=("$1"); }
+whole_one () { first+=("$1"); block+=("$1"); }
+# A shared library takes its C library from the program that loads it, as on Linux. One linked with -lc, as libtool links
+# every library, would otherwise carry a second allocator and a second set of streams of its own.
+for arg in "$@"; do
+  case $arg in -shared | --shared | -Bshareable) shared=yes stack=() ;; -r | --relocatable | --global-base | --global-base=*) stack=() ;; esac
+done
+# A program that makes functions while it runs (libffi's closures) needs a function table the host can grow and the stack
+# pointer. A program with shared libraries has both.
+closures=()
+for arg in "$@"; do
+  case $arg in -lffi | */libffi.a) closures=(--export-table --growable-table --export-if-defined=__stack_pointer) ;; -shared | --shared | -pie | --pie) closures=(); break ;; esac
+done
+skip=no out=no
+for arg in "$@"; do
+  [ $skip = no ] || { skip=no; continue; }
+  # The name after -o is a file that is written, whatever it ends in.
+  if [ $out = yes ]; then keep "$arg"; out=no; continue; fi
+  case $arg in
+    -o) out=yes; keep "$arg" ;;
+    # Meaningless to a linker that resolves in any order, and unknown to this one.
+    --start-group | --end-group | --warn-common | --sort-common | --sort-section=* | --enable-new-dtags | --disable-new-dtags) ;;
+    # What GNU ld takes and configure scripts and CMake projects pass, about ELF files that there are none of here.
+    --as-needed | --no-as-needed | --hash-style=* | -Bsymbolic-functions | --copy-dt-needed-entries | --no-copy-dt-needed-entries) ;;
+    --allow-shlib-undefined | --no-allow-shlib-undefined | --no-undefined | --default-symver | --compress-debug-sections=* | -x) ;;
+    -rpath-link | --exclude-libs | --sort-section) skip=yes ;;
+    # A library exports all it declares, and a program linked for dlopen all it has: a list that would narrow that changes no program.
+    --exclude-libs=* | --retain-symbols-file=* | --version-script=* | --dynamic-list=*) ;;
+    -L*) search+=("${arg#-L}"); keep "$arg" ;;
+    --whole-archive) whole=yes; whole_one "$arg" ;;
+    --no-whole-archive) whole=no; whole_one "$arg" ;;
+    -Bstatic | -static) static=yes; keep "$arg" ;;
+    -Bdynamic | -dynamic) static=no; keep "$arg" ;;
+    -lc | -lm | -lrt | -lpthread | -lutil | -lresolv | -lwasi-emulated-* | -lclang_rt.*)
+      [ "$arg" != -lc ] || libc=yes
+      if [ $whole = yes ]; then whole_one "$arg"
+      elif [ $shared = no ] || [[ $arg = -lclang_rt.* ]]; then last+=("$arg"); fi ;;
+    *.a) if [ $whole = yes ]; then whole_one "$arg"; else libs+=("$arg"); fi ;;
+    -l?*)
+      if [ $whole = yes ]; then whole_one "$arg"
+      elif [ $static = yes ]; then libs+=(-Bstatic "$arg" -Bdynamic)
+      else libs+=("$arg"); fi ;;
+    *) if [ $whole = yes ]; then whole_one "$arg"; else keep "$arg"; fi ;;
+  esac
+done
+# A main of three parameters (libc/orivon/programs/term/main): after the program's libraries, so that their main wins.
+if [ $libc = yes ] && [ $shared = no ]; then
+  for dir in "${search[@]}"; do [ ! -f "$dir/liborivon-main3.a" ] || { last+=(-lorivon-main3); break; }; done
+fi
+lld="$(dirname "$0")/lld"
+line=("${first[@]}" ${stack[@]+"${stack[@]}"} "${libs[@]}" ${closures[@]+"${closures[@]}"} "${last[@]}")
+if [ $libc = no ] || [ ${#block[@]} = 0 ]; then exec -a wasm-ld "$lld" "${line[@]}"; fi
+
+# Linked whole, as a program that loads libraries needs, the C library clashes with a program that has a function of one of
+# its names, where Linux takes the program's. Such a link is made once more with the library after the program's objects and
+# the first definition winning. A name the program's own objects define twice stays an error.
+errors=$(mktemp) || exit 1
+trap 'rm -f "$errors"' EXIT
+(exec -a wasm-ld "$lld" "${line[@]}") 2> "$errors"; status=$?
+# Two definitions of one type are refused; of two types they are only warned about, and the program's would trap.
+again () {
+  [ $status != 0 ] || { own_typed; return; }
+  awk '
+    /duplicate symbol:/ { if (open && !ours) theirs = 1; open = 1; ours = 0; found = 1; next }
+    open && /\/lib\/wasm32-wasi\/lib[^\/]*\.a\(/ { ours = 1 }
+    END { if (open && !ours) theirs = 1; exit !(found && !theirs) }' "$errors"
+}
+# own_typed: does a warning of two types name a function that a file of the program defines, not only calls.
+own_typed () {
+  local name file member
+  while read -r name file; do
+    member=; case $file in *\)) member=${file##*\(}; member=${member%\)}; file=${file%\(*} ;; esac
+    "$(dirname "$0")/llvm-nm" --defined-only -A -P "$file" 2> /dev/null | awk -v n="$name" -v m="$member" '
+      (m == "" || index($1, "[" m "]")) && $2 == n && $3 ~ /[TtWw]/ { found = 1 } END { exit !found }' && return 0
+  done < <(awk '
+    /function signature mismatch:/ { name = $NF; ours = 0; theirs = ""; next }
+    name != "" && /^>>> defined as / {
+      file = $0; sub(/.* in /, "", file)
+      if (file ~ /\/lib\/wasm32-wasi\/lib[^\/]*\.a\(/) ours = 1; else theirs = file
+      if (ours && theirs != "") { print name, theirs; name = "" }
+    }' "$errors")
+  return 1
+}
+if again; then
+  (exec -a wasm-ld "$lld" --allow-multiple-definition ${stack[@]+"${stack[@]}"} "${rest[@]}" "${libs[@]}" "${block[@]}" ${closures[@]+"${closures[@]}"} "${last[@]}"); exit
+fi
+cat "$errors" >&2
+exit $status

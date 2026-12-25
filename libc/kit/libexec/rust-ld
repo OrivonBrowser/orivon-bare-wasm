@@ -1,0 +1,24 @@
+#!/bin/bash
+# rust-ld <arguments of wasm-ld>: what orivon-cargo's rustc links with. It is that compiler's own linker, and for the build
+# with fork() the step after it: the program is rewritten so that it can be left and entered again (asyncify).
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+lld=$(find "$here/toolchain/rust/lib/rustlib" -path '*/bin/rust-lld' | head -1)
+[ -n "$lld" ] || { echo "rust-ld: the Rust compiler of this kit has no linker" >&2; exit 1; }
+case ${1:-} in -flavor) ;; *) set -- -flavor wasm "$@" ;; esac
+if ! errors=$("$lld" "$@" 2>&1); then
+  printf '%s\n' "$errors" >&2
+  case ${ORIVON_BUILD:-eh}$errors in eh*'undefined symbol: fork'*) echo "orivon-cargo: fork() is not in the \"eh\" build: build with ORIVON_BUILD=fork (see GUIDE.md)" >&2 ;; esac
+  exit 1
+fi
+[ -z "$errors" ] || printf '%s\n' "$errors" >&2
+[ "${ORIVON_BUILD:-eh}" = fork ] || exit 0
+# A long line comes in a file, one argument on each line.
+out= next=
+while IFS= read -r arg; do
+  [ -z "$next" ] || { out=$arg next=; continue; }
+  case $arg in -o) next=yes ;; --shared|-shared) exit 0 ;; esac
+done < <(for arg in "$@"; do case $arg in @*) sed 's/^"\(.*\)"$/\1/' "${arg#@}" ;; *) printf '%s\n' "$arg" ;; esac; done)
+[ -n "$out" ] || { echo "rust-ld: found no output to rewrite" >&2; exit 1; }
+# shellcheck disable=SC2086
+"$here/toolchain/binaryen/bin/wasm-opt" --asyncify ${ORIVON_WASM_OPT_FLAGS:--O1} --enable-threads --enable-bulk-memory --enable-mutable-globals \
+  --enable-sign-ext --enable-nontrapping-float-to-int --enable-reference-types --enable-multivalue "$out" -o "$out.forks" && mv -f "$out.forks" "$out"

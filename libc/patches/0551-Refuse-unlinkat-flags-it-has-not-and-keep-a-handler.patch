@@ -1,0 +1,34 @@
+Subject: [PATCH] Refuse unlinkat flags it has not, and keep a handler's flags after SA_RESETHAND
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c b/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c
+index 1bcf756..ce254d3 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c
+@@ -24,6 +24,10 @@ int __orivon_rmdir_dots(int fd, const char *path) {
+ }
+ 
+ int unlinkat(int fd, const char *path, int flag) {
++  if (flag & ~AT_REMOVEDIR) {
++    errno = EINVAL;
++    return -1;
++  }
+   if ((flag & AT_REMOVEDIR) != 0) {
+     if (__orivon_rmdir_dots(fd, path) != 0) return -1;
+     return __wasilibc_rmdirat(fd, path);
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 45edf06..3e2a3a5 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -326,8 +326,9 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		 * installed with SA_RESETHAND, so a signal re-raised from inside
+ 		 * the handler takes the default action instead of re-entering the
+ 		 * handler and recursing until the stack is exhausted. */
+-		struct k_sigaction reset;
+-		memset(&reset, 0, sizeof reset);
++		/* Only the handler: the flags stay, as sigaction then answers on Linux. */
++		struct k_sigaction reset = ksa;
++		reset.handler = SIG_DFL;
+ 		__eintr_handler_callbacks[sig] = reset;
+ 	}
+ 	UNLOCK(__eintr_handler_lock);

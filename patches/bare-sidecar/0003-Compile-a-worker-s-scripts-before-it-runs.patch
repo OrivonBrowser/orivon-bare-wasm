@@ -1,0 +1,101 @@
+`bare --compile <bundle> <file>` writes the bytecode of all that a worker's bundle reaches, and BARE_COMPILED names such a file for a start to take. The bundle has to
+stand where it will when it runs.
+
+diff --git a/lib/runtime.c b/lib/runtime.c
+index 62e943f..266ed5c 100644
+--- a/lib/runtime.c
++++ b/lib/runtime.c
+@@ -1,11 +1,15 @@
+ #include <assert.h>
++#include <stdio.h>
+ #include <bare.h>
+ #include <js.h>
+ #include <rlimit.h>
+ #include <signal.h>
++#include <stdlib.h>
+ #include <string.h>
+ #include <uv.h>
+ 
++#include "precompiled.h"
++
+ #include "runtime.bundle.h"
+ 
+ static uv_barrier_t bare__platform_ready;
+@@ -74,6 +78,18 @@ main(int argc, char *argv[]) {
+     }
+   }
+ 
++  // `--compile <bundle> <file>` writes the bytecode of a worker's scripts, and BARE_COMPILED names such a file for a start to take. It is not the worker's to see.
++  bool compile = argc == 4 && strcmp(argv[1], "--compile") == 0;
++
++  if (compile) js_keep_compiled();
++
++  const char *compiled = getenv("BARE_COMPILED");
++
++  if (compiled) {
++    js_take_compiled(compiled);
++    unsetenv("BARE_COMPILED");
++  }
++
+   uv_thread_t thread;
+   err = uv_thread_create(&thread, bare__on_platform_thread, NULL);
+   assert(err == 0);
+@@ -108,5 +124,11 @@ main(int argc, char *argv[]) {
+ 
+   uv_thread_join(&thread);
+ 
++  if (compile && exit_code == 0 && js_write_compiled(argv[3]) != 0) {
++    fprintf(stderr, "%s: cannot be written\n", argv[3]);
++
++    return 1;
++  }
++
+   return exit_code;
+ }
+diff --git a/lib/runtime.js b/lib/runtime.js
+index 5cd0189..191f32b 100644
+--- a/lib/runtime.js
++++ b/lib/runtime.js
+@@ -9,6 +9,10 @@ const { protocol } = module
+ if (Bare.argv[1] === '--linked') {
+   console.log(Bare.Addon.linked.sort().join('\n'))
+   Bare.exit()
++} else if (Bare.argv[1] === '--compile' && Bare.argv.length === 4) {
++  // Links all that the worker's bundle reaches, which compiles it, and runs none of it. The bundle stands where it will when it runs: the bytecode is taken only for the
++  // same names.
++  new Module.Loader({ protocol }).linkSync(entryOf(Bare.argv[2]))
+ } else if (Bare.argv.length === 1 || Bare.argv[1].startsWith('-')) {
+   // Started with an option first, or with nothing, it is the `bare` command: its command line is Bare's own. A worker is started with its
+   // bundle first, and what follows the bundle is the worker's alone.
+@@ -17,6 +21,16 @@ if (Bare.argv[1] === '--linked') {
+   run()
+ }
+ 
++function entryOf(name) {
++  const parentURL = url.pathToFileURL('.')
++
++  if (parentURL.pathname[parentURL.pathname.length - 1] !== '/') {
++    parentURL.pathname += '/'
++  }
++
++  return Module.resolveSync(path.resolve(name), parentURL, { protocol })
++}
++
+ function run() {
+   // Ending our side once the host ends theirs lets the connection close, and
+   // the process with it, when the host goes away without closing it.
+@@ -33,13 +47,7 @@ function run() {
+     Bare.IPC = ipc
+   }
+ 
+-  const parentURL = url.pathToFileURL('.')
+-
+-  if (parentURL.pathname[parentURL.pathname.length - 1] !== '/') {
+-    parentURL.pathname += '/'
+-  }
+-
+-  const entry = Module.resolveSync(path.resolve(Bare.argv[1]), parentURL, { protocol })
++  const entry = entryOf(Bare.argv[1])
+ 
+   Bare.argv[1] = url.fileURLToPath(entry)
+ 

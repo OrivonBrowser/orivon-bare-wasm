@@ -1,0 +1,9 @@
+s != MAP_FAILED 1
+posix_spawn(&child, "/proc/self/exe", NULL, NULL, args, environ) 0
+big != MAP_FAILED 1
+atomic_fetch_add(&big[(8 << 20) / 4 - 1], 1) 41
+atomic_load(&big[(8 << 20) / 4 - 1]) 42
+status 0
+atomic_load(&s->hits) 20000
+s->plain 20000
+exit 0

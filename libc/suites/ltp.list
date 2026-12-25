@@ -1,0 +1,36 @@
+# The system call and System V tests of the Linux Test Project. How a line reads: libc/test.sh.
+url https://codeload.github.com/linux-test-project/ltp/tar.gz/refs/tags/20260130
+prepare libc/suites/ltp.sh
+kind fork
+native -I@/native/include -I@/native/include/old @/native/lib/libltp.a
+# A 32-bit Linux's second numbers, with 64-bit seconds: the library's structures are of that shape, and LTP reads them so
+# when it knows the numbers. Without them it takes its clock through the 32-bit shape.
+wasm -D__NR_clock_gettime64=403 -D__NR_clock_settime64=404 -D__NR_clock_adjtime64=405 -D__NR_clock_getres_time64=406 -D__NR_clock_nanosleep_time64=407 -D__NR_timer_gettime64=408 -D__NR_timer_settime64=409 -D__NR_timerfd_gettime64=410 -D__NR_timerfd_settime64=411 -D__NR_utimensat_time64=412 -D__NR_pselect6_time64=413 -D__NR_ppoll_time64=414 -D__NR_recvmmsg_time64=417 -D__NR_mq_timedsend_time64=418 -D__NR_mq_timedreceive_time64=419 -D__NR_semtimedop_time64=420 -D__NR_rt_sigtimedwait_time64=421 -D__NR_futex_time64=422 -D__NR_sched_rr_get_interval_time64=423 -idirafter @/uapi -I@/wasm/include -I@/wasm/include/old @/wasm/lib/libltp.a
+testcases/kernel/syscalls/*/*.c -D_GNU_SOURCE
+testcases/kernel/syscalls/ipc/*/*.c -D_GNU_SOURCE -Itestcases/kernel/syscalls/ipc
+testcases/kernel/ipc/pipeio/pipeio.c -D_GNU_SOURCE
+# What the Makefiles of the folders add.
+testcases/kernel/syscalls/memfd_create/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/mq_*/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/set*id/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/setgroups/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/mallinfo*/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/mbind/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/migrate_pages/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/move_pages/*.c -Itestcases/kernel/syscalls/utils -Itestcases/kernel/syscalls/mallinfo -Itestcases/kernel/include
+testcases/kernel/syscalls/memfd_create/*.c +testcases/kernel/syscalls/memfd_create/memfd_create_common.c
+testcases/kernel/syscalls/ipc/*/*.c +libs/newipc/libnewipc.c
+testcases/kernel/syscalls/mremap/mremap04.c +libs/ipc/libipc.c -Itestcases/kernel/syscalls/utils
+testcases/kernel/syscalls/nftw/nftw.c +testcases/kernel/syscalls/nftw/tools.c +testcases/kernel/syscalls/nftw/test_func.c +testcases/kernel/syscalls/nftw/test.c +testcases/kernel/syscalls/nftw/lib.c -Itestcases/kernel/syscalls/utils
+testcases/kernel/syscalls/nftw/nftw64.c +testcases/kernel/syscalls/nftw/tools64.c +testcases/kernel/syscalls/nftw/test_func64.c +testcases/kernel/syscalls/nftw/test64.c +testcases/kernel/syscalls/nftw/lib64.c -D_LARGEFILE64_SOURCE -Itestcases/kernel/syscalls/utils
+!testcases/kernel/syscalls/memfd_create/memfd_create_common.c
+!testcases/kernel/syscalls/move_pages/move_pages_support.c
+!testcases/kernel/syscalls/migrate_pages/migrate_pages_common.c
+!testcases/kernel/syscalls/nftw/lib.c
+!testcases/kernel/syscalls/nftw/lib64.c
+!testcases/kernel/syscalls/nftw/test.c
+!testcases/kernel/syscalls/nftw/test64.c
+!testcases/kernel/syscalls/nftw/test_func.c
+!testcases/kernel/syscalls/nftw/test_func64.c
+!testcases/kernel/syscalls/nftw/tools.c
+!testcases/kernel/syscalls/nftw/tools64.c

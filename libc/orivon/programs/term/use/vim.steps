@@ -1,0 +1,5 @@
+printf 'alpha\nbeta\ngamma\n' > f; vim -u NONE -es -c '%s/a/A/g' -c 'wq' f; cat f
+vim -u NONE -es -c '2d' -c 'normal! GoDELTA' -c 'x' f; cat f
+vim -u NONE -es -c 'sort' -c 'w! g' -c 'q!' f; cat g
+printf 'x\n' > h; vim -u NONE -es -c 'r !echo from-a-shell' -c 'wq' h; cat h
+vim -u NONE -es -c 'let @a = join(map(range(1, 4), "v:val * v:val"), ",")' -c 'put a' -c '%p' -c 'q!' h

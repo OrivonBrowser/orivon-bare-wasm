@@ -1,0 +1,150 @@
+For the Intl of the host (bare/intl/): a function called for each new context, a property that comes to be at its first use and cannot be told from another, and strings
+of 16-bit characters without a turn through UTF-8. Nothing changes for a program that sets none.
+
+diff --git a/quickjs.c b/quickjs.c
+index bbf800e..4679585 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -512,6 +512,7 @@ typedef enum {
+     JS_AUTOINIT_ID_PROTOTYPE,
+     JS_AUTOINIT_ID_MODULE_NS,
+     JS_AUTOINIT_ID_PROP,
++    JS_AUTOINIT_ID_LAZY,
+ } JSAutoInitIDEnum;
+ 
+ /* must be large enough to have a negligible runtime cost and small
+@@ -2706,6 +2707,13 @@ JSContext *JS_NewContextRaw(JSRuntime *rt)
+     return ctx;
+ }
+ 
++static int (*js_new_context_func)(JSContext *ctx);
++
++void JS_SetNewContextFunc(int (*func)(JSContext *ctx))
++{
++    js_new_context_func = func;
++}
++
+ JSContext *JS_NewContext(JSRuntime *rt)
+ {
+     JSContext *ctx;
+@@ -2724,7 +2732,8 @@ JSContext *JS_NewContext(JSRuntime *rt)
+         JS_AddIntrinsicMapSet(ctx) ||
+         JS_AddIntrinsicTypedArrays(ctx) ||
+         JS_AddIntrinsicPromise(ctx) ||
+-        JS_AddIntrinsicWeakRef(ctx)) {
++        JS_AddIntrinsicWeakRef(ctx) ||
++        (js_new_context_func && js_new_context_func(ctx) < 0)) {
+         JS_FreeContext(ctx);
+         return NULL;
+     }
+@@ -4060,6 +4069,38 @@ static JSValue js_new_string16_len(JSContext *ctx, const uint16_t *buf, int len)
+     return JS_MKPTR(JS_TAG_STRING, str);
+ }
+ 
++JSValue JS_NewStringUTF16(JSContext *ctx, const uint16_t *buf, size_t len)
++{
++    JSString *str;
++    size_t i;
++
++    if (len > JS_STRING_LEN_MAX)
++        return JS_ThrowInternalError(ctx, "string too long");
++    if (len == 0)
++        return JS_AtomToString(ctx, JS_ATOM_empty_string);
++    for(i = 0; i < len; i++) {
++        if (buf[i] >= 0x100)
++            return js_new_string16_len(ctx, buf, len);
++    }
++    str = js_alloc_string(ctx, len, 0);
++    if (!str)
++        return JS_EXCEPTION;
++    for(i = 0; i < len; i++)
++        str->u.str8[i] = buf[i];
++    str->u.str8[len] = '\0';
++    return JS_MKPTR(JS_TAG_STRING, str);
++}
++
++uint32_t JS_GetStringUnits(JSValueConst str, const uint8_t **pbuf8,
++                           const uint16_t **pbuf16)
++{
++    JSString *p = JS_VALUE_GET_STRING(str);
++
++    *pbuf8 = p->is_wide_char ? NULL : p->u.str8;
++    *pbuf16 = p->is_wide_char ? p->u.str16 : NULL;
++    return p->len;
++}
++
+ static JSValue js_new_string_char(JSContext *ctx, uint16_t c)
+ {
+     if (c < 0x100) {
+@@ -8449,10 +8490,17 @@ int JS_IsInstanceOf(JSContext *ctx, JSValueConst val, JSValueConst obj)
+ /* return the value associated to the autoinit property or an exception */
+ typedef JSValue JSAutoInitFunc(JSContext *ctx, JSObject *p, JSAtom atom, void *opaque);
+ 
++static JSValue js_lazy_autoinit(JSContext *ctx, JSObject *p, JSAtom atom,
++                                void *opaque)
++{
++    return ((JSLazyValueFunc *)opaque)(ctx);
++}
++
+ static JSAutoInitFunc *js_autoinit_func_table[] = {
+     js_instantiate_prototype, /* JS_AUTOINIT_ID_PROTOTYPE */
+     js_module_ns_autoinit, /* JS_AUTOINIT_ID_MODULE_NS */
+     JS_InstantiateFunctionListItem2, /* JS_AUTOINIT_ID_PROP */
++    js_lazy_autoinit, /* JS_AUTOINIT_ID_LAZY */
+ };
+ 
+ /* warning: 'prs' is reallocated after it */
+@@ -11087,6 +11135,21 @@ static int JS_DefineAutoInitProperty(JSContext *ctx, JSValueConst this_obj,
+     return TRUE;
+ }
+ 
++int JS_DefineLazyPropertyStr(JSContext *ctx, JSValueConst obj, const char *prop,
++                             JSLazyValueFunc *func, int flags)
++{
++    JSAtom atom;
++    int ret;
++
++    atom = JS_NewAtom(ctx, prop);
++    if (atom == JS_ATOM_NULL)
++        return -1;
++    ret = JS_DefineAutoInitProperty(ctx, obj, atom, JS_AUTOINIT_ID_LAZY,
++                                    (void *)func, flags);
++    JS_FreeAtom(ctx, atom);
++    return ret;
++}
++
+ /* shortcut to add or redefine a new property value */
+ /* XXX: rename to JS_DefinePropertyValue ?  */
+ static int JS_DefinePropertyValueC(JSContext *ctx, JSValueConst this_obj,
+diff --git a/quickjs.h b/quickjs.h
+index 1ff1742..362ec5c 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -398,6 +398,10 @@ void JS_RunGC(JSRuntime *rt);
+ JS_BOOL JS_IsLiveObject(JSRuntime *rt, JSValueConst obj);
+ 
+ JSContext *JS_NewContext(JSRuntime *rt);
++/* 'func' is called for each context that JS_NewContext() makes, once it has
++   its intrinsic objects. Below 0 it failed. Set it before any runtime is
++   made. */
++void JS_SetNewContextFunc(int (*func)(JSContext *ctx));
+ void JS_FreeContext(JSContext *s);
+ JSContext *JS_DupContext(JSContext *ctx);
+ void *JS_GetContextOpaque(JSContext *ctx);
+@@ -889,6 +893,16 @@ JSValue JS_GetGlobalObject(JSContext *ctx);
+ int JS_OrdinaryIsInstanceOf(JSContext *ctx, JSValueConst val,
+                             JSValueConst obj);
+ int JS_IsInstanceOf(JSContext *ctx, JSValueConst val, JSValueConst obj);
++JSValue JS_NewStringUTF16(JSContext *ctx, const uint16_t *buf, size_t len);
++/* The length of what JS_ToString() gave, and where its characters are, in the
++   string: in *pbuf8 with 8 bits each, or else in *pbuf16. */
++uint32_t JS_GetStringUnits(JSValueConst str, const uint8_t **pbuf8,
++                           const uint16_t **pbuf16);
++/* A property that nobody can tell from any other, whose value 'func' makes in
++   the realm of 'ctx' at its first use. 'func' must not change 'obj'. */
++typedef JSValue JSLazyValueFunc(JSContext *ctx);
++int JS_DefineLazyPropertyStr(JSContext *ctx, JSValueConst obj, const char *prop,
++                             JSLazyValueFunc *func, int flags);
+ int JS_DefineProperty(JSContext *ctx, JSValueConst this_obj,
+                       JSAtom prop, JSValueConst val,
+                       JSValueConst getter, JSValueConst setter, int flags);

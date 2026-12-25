@@ -1,0 +1,29 @@
+# Moving bytes between descriptors, and syncing: the host answers each.
+linux/copy_file_range.c
+linux/splice.c
+linux/tee.c
+linux/vmsplice.c
+linux/sync_file_range.c
+linux/syncfs.c
+linux/readahead.c
+unistd/sync.c
+# Named pipes, device nodes, memory files.
+stat/mkfifo.c
+stat/mkfifoat.c
+linux/memfd_create.c
+# What only root may do, answered as an ordinary user is.
+linux/chroot.c
+linux/mount.c
+linux/pivot_root.c
+linux/quotactl.c
+linux/swap.c
+linux/name_to_handle_at.c
+linux/open_by_handle_at.c
+unistd/acct.c
+# Helpers that need nothing from the host.
+legacy/euidaccess.c
+misc/get_current_dir_name.c
+misc/lockf.c
+aio/aio.c
+aio/aio_suspend.c
+aio/lio_listio.c

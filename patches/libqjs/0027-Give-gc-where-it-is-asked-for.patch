@@ -1,0 +1,91 @@
+With --expose-gc V8 gives every context a function gc(), which takes the kind of collection and whether to answer with a promise.
+
+diff --git a/src/js.c b/src/js.c
+index fb96a1c..fddbaee 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -386,6 +386,66 @@ js__error(js_env_t *env);
+ static void
+ js__on_external_finalize(JSRuntime *runtime, JSValue value);
+ 
++// The function `gc()` that V8 gives every context with --expose-gc.
++static JSValue
++js__on_gc(JSContext *context, JSValueConst receiver, int argc, JSValueConst *argv) {
++  bool young_only = false, is_async = false;
++
++  if (argc > 0 && JS_IsObject(argv[0])) {
++    const char *names[2] = {"type", "execution"}, *values[2] = {"minor", "async"};
++    bool *results[2] = {&young_only, &is_async};
++
++    for (int i = 0; i < 2; i++) {
++      JSValue value = JS_GetPropertyStr(context, argv[0], names[i]);
++
++      if (JS_IsException(value)) return value;
++
++      if (JS_IsString(value)) {
++        const char *str = JS_ToCString(context, value);
++
++        if (str) *results[i] = strcmp(str, values[i]) == 0;
++
++        JS_FreeCString(context, str);
++      }
++
++      JS_FreeValue(context, value);
++    }
++  }
++
++  JSRuntime *runtime = JS_GetRuntime(context);
++
++  if (young_only) JS_RunYoungGC(runtime);
++  else JS_RunGC(runtime);
++
++  if (!is_async) return JS_UNDEFINED;
++
++  JSValue functions[2];
++  JSValue promise = JS_NewPromiseCapability(context, functions);
++
++  if (JS_IsException(promise)) return promise;
++
++  JSValue result = JS_Call(context, functions[0], JS_UNDEFINED, 0, NULL);
++
++  JS_FreeValue(context, result);
++  JS_FreeValue(context, functions[0]);
++  JS_FreeValue(context, functions[1]);
++
++  return promise;
++}
++
++static void
++js__init_context(js_env_t *env, JSContext *context) {
++  JS_SetContextOpaque(context, env);
++
++  if (env->platform->options.expose_garbage_collection) {
++    JSValue global = JS_GetGlobalObject(context);
++
++    JS_DefinePropertyValueStr(context, global, "gc", JS_NewCFunction(context, js__on_gc, "gc", 0), JS_PROP_WRITABLE | JS_PROP_ENUMERABLE);
++
++    JS_FreeValue(context, global);
++  }
++}
++
+ static JSClassID js__external_class_id;
+ 
+ static JSClassDef js__external_class = {
+@@ -1926,7 +1986,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   env->callbacks.dynamic_import_data = NULL;
+ 
+   JS_SetRuntimeOpaque(env->runtime, env);
+-  JS_SetContextOpaque(env->context, env);
++  js__init_context(env, env->context);
+ 
+   err = JS_NewClass(runtime, js__external_class_id, &js__external_class);
+   assert(err == 0);
+@@ -2175,7 +2235,7 @@ js_create_context(js_env_t *env, js_context_t **result) {
+ 
+   if (local == NULL) return js__error(env);
+ 
+-  JS_SetContextOpaque(local, env);
++  js__init_context(env, local);
+ 
+   js_context_t *context = malloc(sizeof(js_context_t));
+ 

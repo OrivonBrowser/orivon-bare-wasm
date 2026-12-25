@@ -1,0 +1,48 @@
+Subject: [PATCH] Refuse rmdir of a name that ends in dot or dot-dot
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c b/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c
+index 351bf92..1bcf756 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/unlinkat.c
+@@ -7,10 +7,25 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <string.h>
++#include <sys/stat.h>
+ #include <unistd.h>
+ 
++// A name is resolved before the host sees it, which would drop a last "." or "..": rmdir refuses both.
++int __orivon_rmdir_dots(int fd, const char *path) {
++  size_t n = strlen(path);
++  while (n > 1 && path[n - 1] == '/') n--;
++  size_t dots = 0;
++  while (dots < n && path[n - 1 - dots] == '.') dots++;
++  if (dots == 0 || dots > 2 || (dots < n && path[n - 1 - dots] != '/')) return 0;
++  struct stat st;
++  if (fstatat(fd, path, &st, 0) != 0) return -1;
++  errno = dots == 1 ? EINVAL : ENOTEMPTY;
++  return -1;
++}
++
+ int unlinkat(int fd, const char *path, int flag) {
+   if ((flag & AT_REMOVEDIR) != 0) {
++    if (__orivon_rmdir_dots(fd, path) != 0) return -1;
+     return __wasilibc_rmdirat(fd, path);
+   }
+   return __wasilibc_unlinkat(fd, path);
+diff --git a/libc-bottom-half/sources/posix.c b/libc-bottom-half/sources/posix.c
+index ccd65b5..3f2088d 100644
+--- a/libc-bottom-half/sources/posix.c
++++ b/libc-bottom-half/sources/posix.c
+@@ -185,7 +185,10 @@ int unlink(const char *path) {
+     return __wasilibc_nocwd___wasilibc_unlinkat(dirfd, relative_path);
+ }
+ 
++int __orivon_rmdir_dots(int fd, const char *path);
++
+ int rmdir(const char *path) {
++    if (__orivon_rmdir_dots(AT_FDCWD, path) != 0) return -1;
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 

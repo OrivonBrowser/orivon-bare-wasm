@@ -1,0 +1,44 @@
+diff --git a/test/node-runtime/e2e-wasix-library.test.ts b/test/node-runtime/e2e-wasix-library.test.ts
+index f105620a..1cf8a48c 100644
+--- a/test/node-runtime/e2e-wasix-library.test.ts
++++ b/test/node-runtime/e2e-wasix-library.test.ts
+@@ -76,6 +76,20 @@ describe.skipIf(tests.length === 0)("the C library's tests in an app tab", () =>
+       'printf "b\\na\\n" > list && sort list | tr ab xy; echo "$(wc -l < list)"; exit 3')).toBe('x\ny\n2\nfailed 3')
+   }, 60_000)
+ 
++  // A page keeps every ended program's Workers and memories until the engine lets go of them, and can hold only some
++  // hundred memories: what a tab holds after a thousand programs is what it holds after a hundred.
++  it('keeps its memory through a thousand programs', async () => {
++    const run = async (count: number): Promise<number> => await view.evaluate(async (count) => await (globalThis as unknown as { wasixLibrary: WasixLibraryApi }).wasixLibrary.many(count), count)
++    // Measured once the ended programs' Workers are gone and the engine has had a moment.
++    const held = async (): Promise<number> => { await new Promise((resolve) => setTimeout(resolve, 5000)); return await app.evaluate(({ app }) => app.getAppMetrics().filter((one) => one.type === 'Tab').reduce((sum, one) => sum + one.memory.workingSetSize, 0)) }
++    expect(await run(100)).toBe(0)
++    const early = await held()
++    expect(await run(900)).toBe(0)
++    const late = await held()
++    console.log(`tab memory: ${String(early)} KB after 100 programs, ${String(late)} KB after 1000`)
++    expect(late).toBeLessThan(early * 1.3)
++  }, 900_000)
++
+   it.each(tests.map((test) => [test.name, test] as const))('%s', async (name, test) => {
+     const run: LibraryRun = { program: `/${test.wasm}`, args: test.args, env: test.env, beside: test.libs.map((file) => `/${file}`), limitMs: test.seconds * 1000 }
+     const result = await view.evaluate(async (run): Promise<LibraryResult> => await (globalThis as unknown as { wasixLibrary: WasixLibraryApi }).wasixLibrary.run(run), run)
+diff --git a/test/node-runtime/wasix-library-entry.ts b/test/node-runtime/wasix-library-entry.ts
+index 367b5032..33fbdbf2 100644
+--- a/test/node-runtime/wasix-library-entry.ts
++++ b/test/node-runtime/wasix-library-entry.ts
+@@ -58,6 +58,13 @@ async function shell (command: string): Promise<string> {
+   return await new Promise((resolve) => { exec(command, (error, stdout, stderr) => { resolve(`${stdout}${stderr}${error === null ? '' : `failed ${String(error.code)}`}`) }) })
+ }
+ 
+-const api = { run, heard, shell }
++/** Runs `count` command lines one after another, each a program of its own that forks five times; how many failed. */
++async function many (count: number): Promise<number> {
++  let failed = 0
++  for (let i = 0; i < count; i++) if (await shell('for n in 1 2 3 4 5; do (exit 0) || echo no; done') !== '') failed++
++  return failed
++}
++
++const api = { run, heard, shell, many }
+ export type WasixLibraryApi = typeof api
+ ;(globalThis as unknown as { wasixLibrary: WasixLibraryApi }).wasixLibrary = api

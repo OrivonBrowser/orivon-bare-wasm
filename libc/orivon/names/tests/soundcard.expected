@@ -1,0 +1,6 @@
+devices 25, first Vol  
+devmask 0x80044dfe volume 0xc0044d00 pcm 0x80044d04
+masks 1 16
+version 0x80044d76 formats 0x8004500b float 1
+open -1 ENOENT
+exit 0

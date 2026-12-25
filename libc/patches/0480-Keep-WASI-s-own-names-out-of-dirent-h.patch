@@ -1,0 +1,38 @@
+Subject: [PATCH] Keep WASI's own names out of dirent.h
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_dirent.h b/libc-bottom-half/headers/public/__header_dirent.h
+index 38ad718..90d3cf6 100644
+--- a/libc-bottom-half/headers/public/__header_dirent.h
++++ b/libc-bottom-half/headers/public/__header_dirent.h
+@@ -1,19 +1,17 @@
+ #ifndef __wasilibc___header_dirent_h
+ #define __wasilibc___header_dirent_h
+ 
+-#include <wasi/api.h>
+-
+-#define DT_BLK __WASI_FILETYPE_BLOCK_DEVICE
+-#define DT_CHR __WASI_FILETYPE_CHARACTER_DEVICE
+-#define DT_DIR __WASI_FILETYPE_DIRECTORY
+-#define DT_FIFO __WASI_FILETYPE_SOCKET_STREAM
+-#define DT_LNK __WASI_FILETYPE_SYMBOLIC_LINK
+-#define DT_REG __WASI_FILETYPE_REGULAR_FILE
+-// Since WASI(X) has more than one socket filetype, we need to use a different
+-// value for DT_SOCK. The value 255 is chosen to avoid conflicts with the
+-// values of __WASI_FILETYPE_*.
+-#define DT_SOCK (UINT8_C(255))
+-#define DT_UNKNOWN __WASI_FILETYPE_UNKNOWN
++// The values are WASI's file types, written as numbers: <dirent.h> brings none of WASI's own names, which a configure
++// script that reads the preprocessed header for a member such as d_namlen would take for the structure's.
++#define DT_UNKNOWN 0
++#define DT_BLK 1
++#define DT_CHR 2
++#define DT_DIR 3
++#define DT_REG 4
++#define DT_FIFO 6
++#define DT_LNK 7
++// WASI(X) has more than one socket filetype, so sockets have a value of their own.
++#define DT_SOCK 255
+ 
+ #define IFTODT(x) (__wasilibc_iftodt(x))
+ #define DTTOIF(x) (__wasilibc_dttoif(x))

@@ -1,0 +1,33 @@
+Subject: [PATCH] Act on a cancellation that arrives before a masked wait
+
+pthread_cond_wait masks cancellation and reads ECANCELED from the wait: the wait has to answer it.
+
+---
+diff --git a/libc-top-half/musl/src/thread/__timedwait.c b/libc-top-half/musl/src/thread/__timedwait.c
+index d6b91a3..ae36fb6 100644
+--- a/libc-top-half/musl/src/thread/__timedwait.c
++++ b/libc-top-half/musl/src/thread/__timedwait.c
+@@ -40,7 +40,8 @@ static int __futex4_cp(volatile void *addr, int op, int val, const struct timesp
+ 	if (to) {
+ 		max_wait_ns = (int64_t)(to->tv_sec * 1000000000 + to->tv_nsec);
+ 	}
+-	__testcancel();
++	/* A thread that masks cancellation is answered ECANCELED, before it waits. */
++	if (__orivon_cancel_due()) return (int)__cancel();
+ 	int before = __sig_caught;
+ 	int interrupting = __orivon_interrupted();
+ 	int r = __wasilibc_futex_wait_wasix(addr, op, val, max_wait_ns);
+diff --git a/libc-top-half/musl/src/thread/pthread_cancel.c b/libc-top-half/musl/src/thread/pthread_cancel.c
+index fd947cc..8184e9a 100644
+--- a/libc-top-half/musl/src/thread/pthread_cancel.c
++++ b/libc-top-half/musl/src/thread/pthread_cancel.c
+@@ -103,7 +103,8 @@ static void init_cancellation()
+ void __testcancel()
+ {
+ 	pthread_t self = __pthread_self();
+-	if (self->cancel && self->canceldisable != PTHREAD_CANCEL_DISABLE)
++	/* Not while masked: __cancel would disable cancellation and its ECANCELED would be lost. */
++	if (self->cancel && self->canceldisable == PTHREAD_CANCEL_ENABLE)
+ 		__cancel();
+ }
+ 

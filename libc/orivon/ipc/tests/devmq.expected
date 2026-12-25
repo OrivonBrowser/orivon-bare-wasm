@@ -1,0 +1,8 @@
+listed 1
+stat: 0
+regular 1 size 80
+QSIZE:4          NOTIFY:0     SIGNO:0     NOTIFY_PID:0     
+remove: 0
+gone: ENOENT
+remove again: ENOENT
+exit 0

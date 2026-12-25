@@ -1,0 +1,63 @@
+Subject: [PATCH] Leave a program's wctype macros alone in <wchar.h>
+
+---
+diff --git a/libc-top-half/musl/include/wchar.h b/libc-top-half/musl/include/wchar.h
+index 4f45539..7220e57 100644
+--- a/libc-top-half/musl/include/wchar.h
++++ b/libc-top-half/musl/include/wchar.h
+@@ -182,22 +182,55 @@ size_t wcsxfrm_l(wchar_t *__restrict, const wchar_t *__restrict, size_t, locale_
+ #if defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ int wcwidth (wchar_t);
+ int wcswidth (const wchar_t *, size_t);
++/* glibc declares none of the next names here, so a program may have made a macro of one before this file. */
++#ifndef iswalnum
+ int       iswalnum(wint_t);
++#endif
++#ifndef iswalpha
+ int       iswalpha(wint_t);
++#endif
++#ifndef iswblank
+ int       iswblank(wint_t);
++#endif
++#ifndef iswcntrl
+ int       iswcntrl(wint_t);
++#endif
++#ifndef iswdigit
+ int       iswdigit(wint_t);
++#endif
++#ifndef iswgraph
+ int       iswgraph(wint_t);
++#endif
++#ifndef iswlower
+ int       iswlower(wint_t);
++#endif
++#ifndef iswprint
+ int       iswprint(wint_t);
++#endif
++#ifndef iswpunct
+ int       iswpunct(wint_t);
++#endif
++#ifndef iswspace
+ int       iswspace(wint_t);
++#endif
++#ifndef iswupper
+ int       iswupper(wint_t);
++#endif
++#ifndef iswxdigit
+ int       iswxdigit(wint_t);
++#endif
++#ifndef iswctype
+ int       iswctype(wint_t, wctype_t);
++#endif
++#ifndef towlower
+ wint_t    towlower(wint_t);
++#endif
++#ifndef towupper
+ wint_t    towupper(wint_t);
++#endif
++#ifndef wctype
+ wctype_t  wctype(const char *);
++#endif
+ 
+ #ifndef __cplusplus
+ #undef iswdigit

@@ -1,0 +1,10 @@
+UTF-8 from ISO-8859-1: 0, 5 bytes: 63 61 66 c3 a9
+ISO-8859-15 from UTF-8: 0, 1 bytes: a4
+UTF-16LE from CP1252: 0, 2 bytes: ac 20
+after iconv 0
+this thread 1
+other thread 0
+KOI8-R 0
+ISO-8859-1 0
+C.utf8 1
+exit 0

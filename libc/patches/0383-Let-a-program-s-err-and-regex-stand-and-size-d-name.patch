@@ -1,0 +1,152 @@
+Subject: [PATCH] Let a program's err and regex stand, and size d_name as Linux does
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+index 92c68b2..0edb8da 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+@@ -77,8 +77,9 @@ struct dirent *readdir(DIR *dirp) {
+ 
+     // Return the next directory entry. Ensure that the dirent is large
+     // enough to fit the filename.
+-    GROW(dirp->dirent, dirp->dirent_size,
+-         offsetof(struct dirent, d_name) + entry.d_namlen + 1);
++    // At least the whole structure, which a program may copy.
++    size_t need = offsetof(struct dirent, d_name) + entry.d_namlen + 1;
++    GROW(dirp->dirent, dirp->dirent_size, need < sizeof(struct dirent) ? sizeof(struct dirent) : need);
+     struct dirent *dirent = dirp->dirent;
+     switch (entry.d_type) {
+       case __WASI_FILETYPE_SOCKET_DGRAM:
+diff --git a/libc-bottom-half/headers/public/__struct_dirent.h b/libc-bottom-half/headers/public/__struct_dirent.h
+index 4c8dd16..150be0b 100644
+--- a/libc-bottom-half/headers/public/__struct_dirent.h
++++ b/libc-bottom-half/headers/public/__struct_dirent.h
+@@ -12,7 +12,8 @@ struct dirent {
+     long long d_off;
+     unsigned short d_reclen;
+     unsigned char d_type;
+-    char d_name[];
++    // NAME_MAX and the NUL, as on Linux: programs size their own buffers by sizeof it.
++    char d_name[256];
+ };
+ 
+ #endif
+diff --git a/libc-top-half/musl/src/legacy/err.c b/libc-top-half/musl/src/legacy/err.c
+index 0d6ab52..c280a28 100644
+--- a/libc-top-half/musl/src/legacy/err.c
++++ b/libc-top-half/musl/src/legacy/err.c
+@@ -5,7 +5,7 @@
+ 
+ extern char *__progname;
+ 
+-void vwarn(const char *fmt, va_list ap)
++__attribute__((__weak__)) void vwarn(const char *fmt, va_list ap)
+ {
+ 	fprintf (stderr, "%s: ", __progname);
+ 	if (fmt) {
+@@ -15,26 +15,26 @@ void vwarn(const char *fmt, va_list ap)
+ 	perror(0);
+ }
+ 
+-void vwarnx(const char *fmt, va_list ap)
++__attribute__((__weak__)) void vwarnx(const char *fmt, va_list ap)
+ {
+ 	fprintf (stderr, "%s: ", __progname);
+ 	if (fmt) vfprintf(stderr, fmt, ap);
+ 	putc('\n', stderr);
+ }
+ 
+-_Noreturn void verr(int status, const char *fmt, va_list ap)
++__attribute__((__weak__)) _Noreturn void verr(int status, const char *fmt, va_list ap)
+ {
+ 	vwarn(fmt, ap);
+ 	exit(status);
+ }
+ 
+-_Noreturn void verrx(int status, const char *fmt, va_list ap)
++__attribute__((__weak__)) _Noreturn void verrx(int status, const char *fmt, va_list ap)
+ {
+ 	vwarnx(fmt, ap);
+ 	exit(status);
+ }
+ 
+-void warn(const char *fmt, ...)
++__attribute__((__weak__)) void warn(const char *fmt, ...)
+ {
+ 	va_list ap;
+ 	va_start(ap, fmt);
+@@ -42,7 +42,7 @@ void warn(const char *fmt, ...)
+ 	va_end(ap);
+ }
+ 
+-void warnx(const char *fmt, ...)
++__attribute__((__weak__)) void warnx(const char *fmt, ...)
+ {
+ 	va_list ap;
+ 	va_start(ap, fmt);
+@@ -50,7 +50,7 @@ void warnx(const char *fmt, ...)
+ 	va_end(ap);
+ }
+ 
+-_Noreturn void err(int status, const char *fmt, ...)
++__attribute__((__weak__)) _Noreturn void err(int status, const char *fmt, ...)
+ {
+ 	va_list ap;
+ 	va_start(ap, fmt);
+@@ -58,7 +58,7 @@ _Noreturn void err(int status, const char *fmt, ...)
+ 	va_end(ap);
+ }
+ 
+-_Noreturn void errx(int status, const char *fmt, ...)
++__attribute__((__weak__)) _Noreturn void errx(int status, const char *fmt, ...)
+ {
+ 	va_list ap;
+ 	va_start(ap, fmt);
+diff --git a/libc-top-half/musl/src/regex/regcomp.c b/libc-top-half/musl/src/regex/regcomp.c
+index f841b68..9d7ff97 100644
+--- a/libc-top-half/musl/src/regex/regcomp.c
++++ b/libc-top-half/musl/src/regex/regcomp.c
+@@ -2688,7 +2688,7 @@ tre_ast_to_tnfa(tre_ast_node_t *node, tre_tnfa_transition_t *transitions,
+  while (/*CONSTCOND*/0)
+ 
+ 
+-int
++__attribute__((__weak__)) int
+ regcomp(regex_t *restrict preg, const char *restrict regex, int cflags)
+ {
+   tre_stack_t *stack;
+@@ -2904,7 +2904,7 @@ regcomp(regex_t *restrict preg, const char *restrict regex, int cflags)
+ 
+ 
+ 
+-void
++__attribute__((__weak__)) void
+ regfree(regex_t *preg)
+ {
+   tre_tnfa_t *tnfa;
+diff --git a/libc-top-half/musl/src/regex/regerror.c b/libc-top-half/musl/src/regex/regerror.c
+index 2eb3155..7caf11d 100644
+--- a/libc-top-half/musl/src/regex/regerror.c
++++ b/libc-top-half/musl/src/regex/regerror.c
+@@ -30,7 +30,7 @@ static const char messages[] = {
+   "\0Unknown error"
+ };
+ 
+-size_t regerror(int e, const regex_t *restrict preg, char *restrict buf, size_t size)
++__attribute__((__weak__)) size_t regerror(int e, const regex_t *restrict preg, char *restrict buf, size_t size)
+ {
+ 	const char *s;
+ 	for (s=messages; e && *s; e--, s+=strlen(s)+1);
+diff --git a/libc-top-half/musl/src/regex/regexec.c b/libc-top-half/musl/src/regex/regexec.c
+index 9282731..aa6ae55 100644
+--- a/libc-top-half/musl/src/regex/regexec.c
++++ b/libc-top-half/musl/src/regex/regexec.c
+@@ -1051,7 +1051,7 @@ __regexec_at(const regex_t *preg, const char *string, size_t len, size_t from,
+   return regexec_from(preg, string, string + len, from, nmatch, pmatch, eflags);
+ }
+ 
+-int
++__attribute__((__weak__)) int
+ regexec(const regex_t *restrict preg, const char *restrict string,
+ 	  size_t nmatch, regmatch_t pmatch[restrict], int eflags)
+ {

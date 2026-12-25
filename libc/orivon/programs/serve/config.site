@@ -1,0 +1,5 @@
+# Read by ./configure in a cross build (CONFIG_SITE). A check that must run a program cannot run one here: these are the
+# answers it would get.
+# Tcl: these functions work, and its own copies would be defined twice.
+: ${tcl_cv_strstr_unbroken=ok}
+: ${tcl_cv_strtoul_unbroken=ok}

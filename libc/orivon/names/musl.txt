@@ -1,0 +1,20 @@
+# Text and errors
+legacy/err.c
+# The computer and its tables
+legacy/getdtablesize.c
+legacy/ulimit.c
+legacy/cuserid.c
+legacy/getusershell.c
+legacy/isastream.c
+stdio/gets.c
+# Names on the network
+network/ether.c
+network/herror.c
+network/dn_comp.c
+network/dn_expand.c
+network/dn_skipname.c
+network/ns_parse.c
+network/res_mkquery.c
+network/res_querydomain.c
+network/res_msend.c
+network/res_state.c

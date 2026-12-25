@@ -1,0 +1,20 @@
+Subject: [PATCH] Count signal 64 among the real-time signals
+
+The host holds a bit for each of the 64 signals, so SIGRTMAX is 64 as on Linux.
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigrtmax.c b/libc-top-half/musl/src/signal/sigrtmax.c
+index 280f182..44dc88f 100644
+--- a/libc-top-half/musl/src/signal/sigrtmax.c
++++ b/libc-top-half/musl/src/signal/sigrtmax.c
+@@ -2,10 +2,5 @@
+ 
+ int __libc_current_sigrtmax()
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return _NSIG-1;
+-#else
+-	/* A thread's pending signals are 64 bits, the first of them no signal: 63 is the last. */
+-	return _NSIG-2;
+-#endif
+ }

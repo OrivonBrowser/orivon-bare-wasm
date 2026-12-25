@@ -1,0 +1,28 @@
+--- a/libcxx/include/typeinfo	2026-12-23 16:58:15.979475949 +0000
++++ b/libcxx/include/typeinfo	2026-12-23 16:58:16.005433499 +0000
+@@ -212,6 +212,11 @@
+   };
+ 
+   struct __non_unique_impl : __string_impl_base {
++    // A type of an unnamed namespace, or of a static function, is another type in every file that declares one, whatever
++    // its name: only its address tells.
++    _LIBCPP_HIDE_FROM_ABI _LIBCPP_ALWAYS_INLINE static bool __own_of_its_file(__type_name_t __name) _NOEXCEPT {
++      return __builtin_strstr(__name, "_GLOBAL__N_") != nullptr || (__name[0] == 'Z' && __name[1] == 'L');
++    }
+     _LIBCPP_HIDE_FROM_ABI _LIBCPP_ALWAYS_INLINE static size_t __hash(__type_name_t __ptr) _NOEXCEPT {
+       size_t __hash = 5381;
+       while (unsigned char __c = static_cast<unsigned char>(*__ptr++))
+@@ -219,10 +224,11 @@
+       return __hash;
+     }
+     _LIBCPP_HIDE_FROM_ABI _LIBCPP_ALWAYS_INLINE static bool __eq(__type_name_t __lhs, __type_name_t __rhs) _NOEXCEPT {
+-      return __lhs == __rhs || __builtin_strcmp(__lhs, __rhs) == 0;
++      return __lhs == __rhs || (__builtin_strcmp(__lhs, __rhs) == 0 && !__own_of_its_file(__lhs));
+     }
+     _LIBCPP_HIDE_FROM_ABI _LIBCPP_ALWAYS_INLINE static bool __lt(__type_name_t __lhs, __type_name_t __rhs) _NOEXCEPT {
+-      return __builtin_strcmp(__lhs, __rhs) < 0;
++      int __order = __builtin_strcmp(__lhs, __rhs);
++      return __order < 0 || (__order == 0 && __lhs != __rhs && __own_of_its_file(__lhs) && __lhs < __rhs);
+     }
+   };
+ 

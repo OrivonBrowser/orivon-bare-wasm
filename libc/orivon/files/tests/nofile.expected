@@ -1,0 +1,4 @@
+set: 0
+refused: 1, highest number: 41
+dup2 past it: -1 1
+exit 0

@@ -1,0 +1,24 @@
+Subject: [PATCH] Answer sysinfo and getloadavg from the host
+
+---
+diff --git a/libc-bottom-half/sources/machine.c b/libc-bottom-half/sources/machine.c
+deleted file mode 100644
+index 42aa1dc..0000000
+--- a/libc-bottom-half/sources/machine.c
++++ /dev/null
+@@ -1,15 +0,0 @@
+-#define _GNU_SOURCE
+-#include <errno.h>
+-#include <stdlib.h>
+-#include <sys/sysinfo.h>
+-
+-// Nothing tells a program the computer's memory, load or uptime.
+-int sysinfo(struct sysinfo *info) {
+-  errno = ENOSYS;
+-  return -1;
+-}
+-
+-int getloadavg(double *averages, int count) {
+-  errno = ENOSYS;
+-  return -1;
+-}

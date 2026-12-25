@@ -1,0 +1,11 @@
+before: 0
+after shmat: 6
+after shmdt: 0
+mincore past the last address: ENOMEM
+getrandom with an unknown flag: EINVAL
+getrandom from both pools: EINVAL
+getcwd no buffer, too small: ERANGE
+getcwd no buffer, large: EFAULT
+getcwd no room: ERANGE
+getcwd whole: given
+exit 0

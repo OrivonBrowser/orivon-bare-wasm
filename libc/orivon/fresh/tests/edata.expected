@@ -1,0 +1,6 @@
+etext before edata: 1
+initialised data before edata: 1
+zeroed data from edata on: 1
+heap outside: 1
+stack outside: 1
+exit 0

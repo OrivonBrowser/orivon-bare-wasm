@@ -1,0 +1,141 @@
+A thread is a worker of the browser: some 15 MB, and tens of milliseconds to start. The four of the pool were all started, and waited for, at the first use. Now one is
+started when there is more work, waiting and running, than threads, so four pieces of work that wait for each other still run side by side.
+
+diff --git a/src/threadpool.c b/src/threadpool.c
+index e89761d..770bcb6 100644
+--- a/src/threadpool.c
++++ b/src/threadpool.c
+@@ -42,6 +42,15 @@ static struct uv__queue wq;
+ static struct uv__queue run_slow_work_message;
+ static struct uv__queue slow_io_pending_wq;
+ 
++#if defined(__wasi__)
++/* A thread here is a worker of the browser: some 15 MB, and tens of
++ * milliseconds to start. They are started when there is more work, waiting and
++ * running, than threads, so work never waits for a thread that could be there.
++ */
++static unsigned int started_threads;
++static unsigned int unfinished_work;
++#endif
++
+ static unsigned int slow_work_thread_threshold(void) {
+   return (nthreads + 1) / 2;
+ }
+@@ -60,7 +69,8 @@ static void worker(void* arg) {
+   int is_slow_work;
+ 
+   uv_thread_setname("libuv-worker");
+-  uv_sem_post((uv_sem_t*) arg);
++  if (arg != NULL)
++    uv_sem_post((uv_sem_t*) arg);
+   arg = NULL;
+ 
+   uv_mutex_lock(&mutex);
+@@ -122,6 +132,13 @@ static void worker(void* arg) {
+     w = uv__queue_data(q, struct uv__work, wq);
+     w->work(w);
+ 
++#if defined(__wasi__)
++    /* Before the loop hears of it: what it queues next is for this thread. */
++    uv_mutex_lock(&mutex);
++    unfinished_work--;
++    uv_mutex_unlock(&mutex);
++#endif
++
+     uv_mutex_lock(&w->loop->wq_mutex);
+     w->work = NULL;  /* Signal uv_cancel() that the work req is done
+                         executing. */
+@@ -140,8 +157,33 @@ static void worker(void* arg) {
+ }
+ 
+ 
++#if defined(__wasi__)
++/* Called with `mutex` locked. */
++static void start_thread(void) {
++  uv_thread_options_t config;
++
++  config.flags = UV_THREAD_HAS_STACK_SIZE;
++  config.stack_size = 8u << 20;  /* 8 MB */
++
++  if (uv_thread_create_ex(threads + started_threads, &config, worker, NULL)) {
++    /* The threads that are there do the work. */
++    if (started_threads == 0)
++      abort();
++    return;
++  }
++
++  started_threads++;
++}
++#endif
++
++
+ static void post(struct uv__queue* q, enum uv__work_kind kind) {
+   uv_mutex_lock(&mutex);
++#if defined(__wasi__)
++  if (q != &exit_message && ++unfinished_work > started_threads &&
++      started_threads < nthreads)
++    start_thread();
++#endif
+   if (kind == UV__WORK_SLOW_IO) {
+     /* Insert into a separate queue. */
+     uv__queue_insert_tail(&slow_io_pending_wq, q);
+@@ -176,6 +218,10 @@ void uv__threadpool_cleanup(void) {
+   post(&exit_message, UV__WORK_CPU);
+ #endif
+ 
++#if defined(__wasi__)
++  nthreads = started_threads;
++#endif
++
+   for (i = 0; i < nthreads; i++)
+     if (uv_thread_join(threads + i))
+       abort();
+@@ -192,15 +238,16 @@ void uv__threadpool_cleanup(void) {
+ 
+ 
+ static void init_threads(void) {
++#if !defined(__wasi__)
+   uv_thread_options_t config;
+   unsigned int i;
++  uv_sem_t sem;
++#endif
+   size_t buflen;
+   char buf[16];
+   const char* val;
+   int err;
+ 
+-  uv_sem_t sem;
+-
+   nthreads = ARRAY_SIZE(default_threads);
+ 
+   buflen = ARRAY_SIZE(buf);
+@@ -235,6 +282,10 @@ static void init_threads(void) {
+   uv__queue_init(&slow_io_pending_wq);
+   uv__queue_init(&run_slow_work_message);
+ 
++#if defined(__wasi__)
++  started_threads = 0;
++  unfinished_work = 0;
++#else
+   if (uv_sem_init(&sem, 0))
+     abort();
+ 
+@@ -249,6 +300,7 @@ static void init_threads(void) {
+     uv_sem_wait(&sem);
+ 
+   uv_sem_destroy(&sem);
++#endif
+ }
+ 
+ 
+@@ -299,6 +351,10 @@ static int uv__work_cancel(uv_loop_t* loop, uv_req_t* req, struct uv__work* w) {
+   cancelled = !uv__queue_empty(&w->wq) && w->work != NULL;
+   if (cancelled)
+     uv__queue_remove(&w->wq);
++#if defined(__wasi__)
++  if (cancelled)
++    unfinished_work--;
++#endif
+ 
+   uv_mutex_unlock(&w->loop->wq_mutex);
+   uv_mutex_unlock(&mutex);

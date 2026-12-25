@@ -1,0 +1,19 @@
+rmdir . EINVAL
+rmdir d/. EINVAL
+rmdir d/./ EINVAL
+rmdir f/. ENOTDIR
+rmdir missing/. ENOENT
+unlinkat d/. EINVAL
+open d O_CREAT EISDIR
+open d O_CREAT O_EXCL EEXIST
+rmdir d ok
+setrlimit ok
+F_DUPFD 39 ok
+F_DUPFD 39 again EMFILE
+F_DUPFD 40 EINVAL
+F_DUPFD_CLOEXEC 1000 EINVAL
+F_DUPFD -1 EINVAL
+dup2 40 EBADF
+child F_DUPFD 40 EINVAL
+after exec F_DUPFD 40 EINVAL
+exit 0

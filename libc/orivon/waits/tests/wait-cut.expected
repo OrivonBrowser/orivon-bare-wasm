@@ -1,0 +1,10 @@
+thread, waitpid of a child: -1 EINTR, handled 1
+thread, waitpid of any: -1 EINTR, handled 1
+thread, with WUNTRACED: -1 EINTR, handled 1
+alarm: -1 EINTR, handled 1
+setitimer: -1 EINTR, handled 1
+wait: -1 EINTR
+waitid: -1 EINTR
+restarted: 1 -, handled 1
+process: -1 EINTR, handled 1
+exit 0

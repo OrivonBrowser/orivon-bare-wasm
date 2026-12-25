@@ -1,0 +1,9 @@
+unlinkat .: EINVAL
+unlinkat of the folder's own .: EINVAL
+rmdir ./: EINVAL
+rmdir ..: ENOTEMPTY
+unlinkat a/.: EINVAL
+rmdir nothing/.: ENOENT
+still there: 0
+rmdir by name: 0
+exit 0

@@ -1,0 +1,7 @@
+made 1
+shared write mapped, errno 0
+sealed 0
+shared write EPERM
+shared read mapped
+private write mapped
+exit 0

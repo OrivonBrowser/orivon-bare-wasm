@@ -1,0 +1,110 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 12/18] Answer statfs and fstatfs
+
+With sys/statfs.h and sys/vfs.h, over orivon_32v1.syscall.
+---
+ Makefile                                |  4 ++--
+ Makefile-eh                             |  4 ++--
+ libc-bottom-half/sources/statfs.c       | 12 ++++++++++++
+ libc-top-half/musl/include/sys/statfs.h | 23 ++++++++---------------
+ 4 files changed, 24 insertions(+), 19 deletions(-)
+ create mode 100644 libc-bottom-half/sources/statfs.c
+
+diff --git a/Makefile b/Makefile
+index 5ad93b8..e97ad97 100644
+--- a/Makefile
++++ b/Makefile
+@@ -493,11 +493,11 @@ MUSL_OMIT_HEADERS += \
+     "sys/user.h" \
+     "sys/kd.h" "sys/vt.h" "sys/soundcard.h" "sys/sem.h" \
+     "sys/shm.h" "sys/msg.h" "sys/ipc.h" "sys/ptrace.h" \
+-    "sys/statfs.h" \
++ \
+     "bits/kd.h" "bits/vt.h" "bits/soundcard.h" "bits/sem.h" \
+     "bits/shm.h" "bits/msg.h" "bits/ipc.h" "bits/ptrace.h" \
+     "bits/statfs.h" \
+-    "sys/vfs.h" \
++ \
+     "sys/syslog.h" \
+     "ucontext.h" "sys/ucontext.h" \
+     "utmp.h" "utmpx.h" \
+diff --git a/Makefile-eh b/Makefile-eh
+index 81bc350..0ef2d5d 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -516,11 +516,11 @@ MUSL_OMIT_HEADERS += \
+     "sys/user.h" \
+     "sys/kd.h" "sys/vt.h" "sys/soundcard.h" "sys/sem.h" \
+     "sys/shm.h" "sys/msg.h" "sys/ipc.h" "sys/ptrace.h" \
+-    "sys/statfs.h" \
++ \
+     "bits/kd.h" "bits/vt.h" "bits/soundcard.h" "bits/sem.h" \
+     "bits/shm.h" "bits/msg.h" "bits/ipc.h" "bits/ptrace.h" \
+     "bits/statfs.h" \
+-    "sys/vfs.h" \
++ \
+     "sys/syslog.h" \
+     "ucontext.h" "sys/ucontext.h" \
+     "utmp.h" "utmpx.h" \
+diff --git a/libc-bottom-half/sources/statfs.c b/libc-bottom-half/sources/statfs.c
+new file mode 100644
+index 0000000..dfb9423
+--- /dev/null
++++ b/libc-bottom-half/sources/statfs.c
+@@ -0,0 +1,12 @@
++#include <sys/statfs.h>
++#include <orivon_syscall.h>
++
++_Static_assert(sizeof(struct statfs) == 120, "the host fills this many bytes");
++
++int statfs(const char *path, struct statfs *buffer) {
++  return __orivon_call(43, ORIVON_ADDRESS(path), ORIVON_ADDRESS(buffer), 0, 0, 0, 0);
++}
++
++int fstatfs(int fd, struct statfs *buffer) {
++  return __orivon_call(44, fd, ORIVON_ADDRESS(buffer), 0, 0, 0, 0);
++}
+diff --git a/libc-top-half/musl/include/sys/statfs.h b/libc-top-half/musl/include/sys/statfs.h
+index 6f4c623..add1fc3 100644
+--- a/libc-top-half/musl/include/sys/statfs.h
++++ b/libc-top-half/musl/include/sys/statfs.h
+@@ -1,5 +1,5 @@
+-#ifndef	_SYS_STATFS_H
+-#define	_SYS_STATFS_H
++#ifndef _SYS_STATFS_H
++#define _SYS_STATFS_H
+ 
+ #ifdef __cplusplus
+ extern "C" {
+@@ -7,23 +7,16 @@ extern "C" {
+ 
+ #include <features.h>
+ 
+-#include <sys/statvfs.h>
++struct statfs {
++	unsigned long long f_type, f_bsize, f_blocks, f_bfree, f_bavail, f_files, f_ffree, f_fsid, f_namelen, f_frsize, f_flags;
++	unsigned long long f_spare[4];
++};
+ 
+-typedef struct __fsid_t {
+-	int __val[2];
+-} fsid_t;
++int statfs(const char *, struct statfs *);
++int fstatfs(int, struct statfs *);
+ 
+-#include <bits/statfs.h>
+-
+-int statfs (const char *, struct statfs *);
+-int fstatfs (int, struct statfs *);
+-
+-#if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+ #define statfs64 statfs
+ #define fstatfs64 fstatfs
+-#define fsblkcnt64_t fsblkcnt_t
+-#define fsfilcnt64_t fsfilcnt_t
+-#endif
+ 
+ #ifdef __cplusplus
+ }

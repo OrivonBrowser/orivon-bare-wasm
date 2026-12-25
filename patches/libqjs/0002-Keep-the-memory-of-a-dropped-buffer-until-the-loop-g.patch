@@ -1,0 +1,113 @@
+QuickJS frees an ArrayBuffer with its last reference; the engine Bare is made for frees it some time later. Add-ons keep their native handles in buffers and touch
+one again after the call that dropped it (udx-native resets five references, the last of which holds the buffer it is in), which wrote over freed memory. What is dropped
+is now freed when the loop goes round, and at most 64 MB of it is kept. The header before the data grows to 16 bytes, so that the data is aligned.
+
+diff --git a/src/js.c b/src/js.c
+index 28f7b32..5a28949 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -265,6 +265,11 @@ struct js_arraybuffer_header_s {
+   atomic_int references;
+   size_t len;
+   uint8_t *data;
++#if defined(__wasi__)
++  // The next buffer that was dropped. It also makes the header 16 bytes, which
++  // keeps the data as aligned as `malloc()` left it.
++  js_arraybuffer_header_t *next;
++#endif
+ };
+ 
+ struct js_arraybuffer_backing_store_s {
+@@ -848,10 +853,18 @@ js__finish_call(js_env_t *env, bool threw) {
+   return threw;
+ }
+ 
++#if defined(__wasi__)
++static void
++js__free_dropped_arraybuffers(size_t keep);
++#endif
++
+ static void
+ js__on_prepare(uv_prepare_t *handle) {
+   // Nothing is queued on the loop's behalf, so there is nothing to run before
+   // it blocks.
++#if defined(__wasi__)
++  js__free_dropped_arraybuffers(0);
++#endif
+ }
+ 
+ static void
+@@ -960,12 +973,54 @@ js__on_arraybuffer_malloc(void *opaque, size_t len) {
+   return header->data;
+ }
+ 
++#if defined(__wasi__)
++// Addons keep their native handles in buffers, and touch a handle once more
++// after they called into, or let go of, the last thing that held on to it. That
++// is safe where a collector frees a buffer some time later, and here it is freed
++// with its last reference. The memory of a dropped buffer is therefore kept
++// until the loop goes round again, when no native function is left running. No
++// more than this is kept; past it, what was dropped first is freed first.
++#define JS_DROPPED_ARRAYBUFFERS_MAX (64 * 1024 * 1024)
++
++static _Thread_local struct {
++  js_arraybuffer_header_t *first;
++  js_arraybuffer_header_t *last;
++  size_t len;
++} js__dropped_arraybuffers;
++
++static void
++js__free_dropped_arraybuffers(size_t keep) {
++  while (js__dropped_arraybuffers.first && js__dropped_arraybuffers.len > keep) {
++    js_arraybuffer_header_t *header = js__dropped_arraybuffers.first;
++
++    js__dropped_arraybuffers.first = header->next;
++    js__dropped_arraybuffers.len -= sizeof(js_arraybuffer_header_t) + header->len;
++
++    free(header);
++  }
++
++  if (js__dropped_arraybuffers.first == NULL) js__dropped_arraybuffers.last = NULL;
++}
++#endif
++
+ static void
+ js__on_arraybuffer_free(void *opaque, void *ptr) {
+   js_arraybuffer_header_t *header = js__arraybuffer_header(ptr);
+ 
+   if (atomic_fetch_sub_explicit(&header->references, 1, memory_order_acq_rel) == 1) {
++#if defined(__wasi__)
++    header->next = NULL;
++
++    if (js__dropped_arraybuffers.last) js__dropped_arraybuffers.last->next = header;
++    else js__dropped_arraybuffers.first = header;
++
++    js__dropped_arraybuffers.last = header;
++    js__dropped_arraybuffers.len += sizeof(js_arraybuffer_header_t) + header->len;
++
++    js__free_dropped_arraybuffers(JS_DROPPED_ARRAYBUFFERS_MAX);
++#else
+     free(header);
++#endif
+   }
+ }
+ 
+@@ -1128,6 +1183,10 @@ js__dispose_env(js_env_t *env) {
+   // that were still alive, whose callbacks are not tracked as finalizers.
+   js__run_pending_finalizers(env);
+ 
++#if defined(__wasi__)
++  js__free_dropped_arraybuffers(0);
++#endif
++
+   free(env);
+ }
+ 
+@@ -7100,6 +7163,7 @@ js_add_deferred_teardown_callback(js_env_t *env, js_deferred_teardown_cb callbac
+       return js__error(env);
+     }
+   }
++#endif
+ 
+   js_teardown_task_t *task = malloc(sizeof(js_teardown_task_t));
+ 

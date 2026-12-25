@@ -1,0 +1,13 @@
+signal 6: signalled 1, the same 1, core 0
+waitid: dumped 0, killed 1, status 1
+core files allowed 1
+signal 6: signalled 1, the same 1, core 1
+signal 3: signalled 1, the same 1, core 1
+signal 11: signalled 1, the same 1, core 1
+signal 15: signalled 1, the same 1, core 0
+signal 9: signalled 1, the same 1, core 0
+signal 10: signalled 1, the same 1, core 0
+signal 25: signalled 1, the same 1, core 1
+waitid: dumped 1, killed 0, status 1
+waitid: dumped 0, killed 1, status 1
+exit 0

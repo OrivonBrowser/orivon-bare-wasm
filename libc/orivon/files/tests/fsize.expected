@@ -1,0 +1,12 @@
+limit: 0 ok
+copy_file_range: 4096 ok
+copy_file_range past: -1 File too large
+sendfile: 4096 ok
+sendfile past: -1 File too large
+splice: 50 ok
+splice past: -1 File too large
+fallocate: 0 ok
+fallocate past: -1 File too large
+fallocate keeping the size: 0 ok
+size: 4096 ok
+exit 0

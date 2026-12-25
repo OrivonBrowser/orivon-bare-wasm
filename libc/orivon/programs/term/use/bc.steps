@@ -1,0 +1,8 @@
+echo '2+3*4; 10/3; 2^100' | bc
+echo 'scale=30; 4*a(1); sqrt(2); e(1)' | bc -l
+printf 'define f(n) {\n  if (n < 2) return (1)\n  return (n * f(n-1))\n}\nf(30)\n' > f.bc; bc -q f.bc < /dev/null
+echo 'obase=16; 3000000000; ibase=16; FF' | bc
+echo '1/0' | bc
+echo 'for (i = 0; i < 5; i++) { x += i }; x; length(x); scale(1.250)' | bc
+echo '2 3 + p 100 v p 16 o 255 p' | dc
+printf '[la 1 + d sa 5 >x] sx 0 sa lxx la p' | dc

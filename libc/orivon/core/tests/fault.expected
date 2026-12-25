@@ -1,0 +1,8 @@
+read into null: -1 1
+write from null: -1 1
+write nothing from null: 0 0
+stat into null: -1 1
+fstat into null: -1 1
+uname: -1 1
+socketpair: -1 1
+exit 0

@@ -1,0 +1,17 @@
+rawmemchr 2
+canonicalize /tmp
+rpmatch 1 0 -1
+innetgr 0
+getprotobyname_r 0 17
+getprotobynumber_r 0 tcp
+unknown 0 1
+too small 1
+format 0: 4 0 3 1 5
+format 1: 6 0 0 0 1 1024 0
+format 2: 4 7 7 7 7
+format 3: 3 0 0 3
+format 4: 2 0 3
+format 5: 3 3 1 2048
+format 6: 0
+clockwait timed out 1
+exit 0

@@ -1,0 +1,29 @@
+Subject: [PATCH] A locale that asks for a character set other than UTF-8 is refused
+
+---
+diff --git a/libc-top-half/musl/src/locale/locale_map.c b/libc-top-half/musl/src/locale/locale_map.c
+index ebfb158..64744c6 100644
+--- a/libc-top-half/musl/src/locale/locale_map.c
++++ b/libc-top-half/musl/src/locale/locale_map.c
+@@ -4,6 +4,7 @@
+ #include <sys/mman.h>
+ #endif
+ #include <stdlib.h>
++#include <strings.h>
+ #include "locale_impl.h"
+ #include "libc.h"
+ #include "lock.h"
+@@ -64,6 +65,13 @@ const struct __locale_map *__get_locale(int cat, const char *val)
+ 		return 0;
+ 	}
+ 
++	/* Text is UTF-8 here and nothing else, so a name that asks for another
++	 * character set is refused, as Linux refuses a locale it has not got. */
++	const char *set = strchr(val, '.');
++	if (set && !(!strncasecmp(set+1, "utf", 3) && set[4+(set[4]=='-')]=='8'
++	    && (!set[5+(set[4]=='-')] || set[5+(set[4]=='-')]=='@')))
++		return LOC_MAP_FAILED;
++
+ 	for (p=loc_head; p; p=p->next)
+ 		if (!strcmp(val, p->name)) return p;
+ 

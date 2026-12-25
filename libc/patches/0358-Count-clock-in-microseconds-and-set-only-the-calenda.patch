@@ -1,0 +1,60 @@
+Subject: [PATCH] Count clock in microseconds and set only the calendar clock
+
+---
+diff --git a/libc-bottom-half/clocks/clock.c b/libc-bottom-half/clocks/clock.c
+index 9fe471d..3cc70e4 100644
+--- a/libc-bottom-half/clocks/clock.c
++++ b/libc-bottom-half/clocks/clock.c
+@@ -6,8 +6,8 @@
+ #include <common/time.h>
+ 
+ _Static_assert(
+-    CLOCKS_PER_SEC == NSEC_PER_SEC,
+-    "This implementation assumes that `clock` is in nanoseconds"
++    CLOCKS_PER_SEC == 1000000,
++    "This implementation assumes that `clock` is in microseconds"
+ );
+ 
+ // Snapshot of the monotonic clock at the start of the program.
+@@ -29,7 +29,7 @@ clock_t __clock(void) {
+     // the headers if `_WASI_EMULATED_PROCESS_CLOCKS` is defined.
+     __wasi_timestamp_t now = 0;
+     (void)__wasi_clock_time_get(__WASI_CLOCKID_MONOTONIC, 0, &now);
+-    return now - start;
++    return (now - start) / (NSEC_PER_SEC / CLOCKS_PER_SEC);
+ }
+ 
+ // Define a user-visible alias as a weak symbol.
+diff --git a/libc-bottom-half/cloudlibc/src/libc/time/clock_settime.c b/libc-bottom-half/cloudlibc/src/libc/time/clock_settime.c
+index 29c7a54..8103231 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/time/clock_settime.c
++++ b/libc-bottom-half/cloudlibc/src/libc/time/clock_settime.c
+@@ -8,6 +8,11 @@
+ 
+ int __clock_settime(clockid_t clock_id, const struct timespec *tp) {
+   __wasi_timestamp_t ts;
++  /* As on Linux, only the calendar clock can be set, whoever asks. */
++  if (clock_id != CLOCK_REALTIME) {
++    errno = EINVAL;
++    return -1;
++  }
+   if (!timespec_to_timestamp_exact(tp, &ts)) {
+     errno = EINVAL;
+     return -1;
+diff --git a/libc-bottom-half/headers/public/__header_time.h b/libc-bottom-half/headers/public/__header_time.h
+index 4eef7d8..dba7bb0 100644
+--- a/libc-bottom-half/headers/public/__header_time.h
++++ b/libc-bottom-half/headers/public/__header_time.h
+@@ -34,10 +34,7 @@
+  */
+ #define TIME_UTC 1
+ 
+-/*
+- * Note that XSI specifies CLOCKS_PER_SEC to be 1000000, rather than
+- * 1000000000; the clock API is providing more precision than XSI specifies.
+- */
+-#define CLOCKS_PER_SEC ((clock_t)1000000000)
++/* Microseconds, as XSI says and Linux counts: programs divide clock() by the number as well as by the name. */
++#define CLOCKS_PER_SEC ((clock_t)1000000)
+ 
+ #endif

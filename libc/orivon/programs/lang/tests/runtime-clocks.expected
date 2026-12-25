@@ -1,0 +1,5 @@
+a zone of the program's own: 3 XYZ
+its own clock: 0
+not the calling thread's constant: 1
+it reads and does not go back: 1
+exit 0

@@ -1,0 +1,5 @@
+d: dir
+f: file
+l: link
+/dev/null: device
+exit 0

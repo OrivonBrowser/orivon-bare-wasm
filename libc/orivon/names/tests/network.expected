@@ -1,0 +1,12 @@
+lnaof 66051 netof 10
+makeaddr 10.1.2.3
+network 49320 2130706433 1
+ether 0:1a:2b:3c:4d:5e
+ether_r ff:ff:ff:ff:ff:ff 1
+unlisted 1 1
+dn_comp 17 skip 17 expand 17 www.example.com
+mkquery 29 flags 1 count 1
+init 0 ninit set 1
+ninit 0
+query no-such-name.invalid. 1: none, h_errno 1
+exit 0

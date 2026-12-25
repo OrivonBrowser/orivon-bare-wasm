@@ -1,0 +1,15 @@
+kill, 1 threads: stopped 1 by 1
+kill, 1 threads: exited 1 with 7
+raise, 1 threads: stopped 1 by 1
+raise, 1 threads: exited 1 with 7
+pthread_kill, 1 threads: stopped 1 by 1
+pthread_kill, 1 threads: exited 1 with 7
+killpg, 1 threads: stopped 1 by 1
+killpg, 1 threads: exited 1 with 7
+kill, 2 threads: stopped 1 by 1
+kill, 2 threads: exited 1 with 7
+kill, 3 threads: stopped 1 by 1
+kill, 3 threads: exited 1 with 7
+raise, 3 threads: stopped 1 by 1
+raise, 3 threads: exited 1 with 7
+exit 0

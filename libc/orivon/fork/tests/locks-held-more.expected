@@ -1,0 +1,6 @@
+localtime: ok
+locale: ok
+random: ok
+syslog: ok
+atexit: ok
+exit 0

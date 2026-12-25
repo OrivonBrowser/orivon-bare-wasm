@@ -1,0 +1,37 @@
+Subject: [PATCH] Keep mmap and the memory calls beside it in the C library itself
+
+mlock, munlock, madvise and posix_madvise linked only with libwasi-emulated-mman, which a program built for Linux does not name.
+
+---
+diff --git a/Makefile b/Makefile
+index aa8a910..1f0567e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -72,8 +72,9 @@ LIBC_BOTTOM_HALF_ALL_SOURCES := $(filter-out $(LIBC_BOTTOM_HALF_SOURCES)/chdir.c
+ LIBC_BOTTOM_HALF_ALL_SOURCES := $(LIBC_BOTTOM_HALF_ALL_SOURCES) $(LIBC_BOTTOM_HALF_SOURCES)/chdir.c
+ 
+ # shm_open.c is included in the main libc.
+-LIBWASI_EMULATED_MMAN_SOURCES = \
+-    $(filter-out %/shm_open.c,$(sort $(shell find $(LIBC_BOTTOM_HALF_DIR)/mman -name \*.c)))
++# As on Linux, mmap and the calls beside it are in libc.a. The library that held them stays, empty, for programs that name it.
++LIBC_BOTTOM_HALF_ALL_SOURCES := $(filter-out %/shm_open.c,$(sort $(shell find $(LIBC_BOTTOM_HALF_DIR)/mman -name \*.c))) $(LIBC_BOTTOM_HALF_ALL_SOURCES)
++LIBWASI_EMULATED_MMAN_SOURCES =
+ LIBWASI_EMULATED_PROCESS_CLOCKS_SOURCES = \
+     $(sort $(shell find $(LIBC_BOTTOM_HALF_DIR)/clocks -name \*.c))
+ LIBWASI_EMULATED_GETPID_SOURCES = \
+diff --git a/Makefile-eh b/Makefile-eh
+index 3863668..8391d03 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -80,8 +80,9 @@ LIBC_BOTTOM_HALF_ALL_SOURCES := $(filter-out $(LIBC_BOTTOM_HALF_SOURCES)/chdir.c
+ LIBC_BOTTOM_HALF_ALL_SOURCES := $(LIBC_BOTTOM_HALF_ALL_SOURCES) $(LIBC_BOTTOM_HALF_SOURCES)/chdir.c
+ 
+ # shm_open.c is included in the main libc.
+-LIBWASI_EMULATED_MMAN_SOURCES = \
+-    $(filter-out %/shm_open.c,$(sort $(shell find $(LIBC_BOTTOM_HALF_DIR)/mman -name \*.c)))
++# As on Linux, mmap and the calls beside it are in libc.a. The library that held them stays, empty, for programs that name it.
++LIBC_BOTTOM_HALF_ALL_SOURCES := $(filter-out %/shm_open.c,$(sort $(shell find $(LIBC_BOTTOM_HALF_DIR)/mman -name \*.c))) $(LIBC_BOTTOM_HALF_ALL_SOURCES)
++LIBWASI_EMULATED_MMAN_SOURCES =
+ LIBWASI_EMULATED_PROCESS_CLOCKS_SOURCES = \
+     $(sort $(shell find $(LIBC_BOTTOM_HALF_DIR)/clocks -name \*.c))
+ LIBWASI_EMULATED_GETPID_SOURCES = \

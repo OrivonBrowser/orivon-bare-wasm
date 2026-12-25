@@ -1,0 +1,16 @@
+Subject: [PATCH] Name SOCK_RDM beside the other socket types
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_sys_socket.h b/libc-bottom-half/headers/public/__header_sys_socket.h
+index 81384ac..8b44b67 100644
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -45,6 +45,8 @@
+ #define SOCK_DGRAM __WASI_SOCK_TYPE_SOCKET_DGRAM
+ #define SOCK_STREAM __WASI_SOCK_TYPE_SOCKET_STREAM
+ #define SOCK_RAW __WASI_SOCK_TYPE_SOCKET_RAW
++/* Linux names it and no socket here is of it: socket() refuses it. No number of WASI's is this one. */
++#define SOCK_RDM 5
+ #define SOCK_SEQPACKET __WASI_SOCK_TYPE_SOCKET_SEQPACKET
+ 
+ #define SOCK_NONBLOCK (0x00004000)

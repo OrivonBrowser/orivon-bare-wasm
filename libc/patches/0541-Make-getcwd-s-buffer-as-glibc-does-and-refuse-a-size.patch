@@ -1,0 +1,54 @@
+Subject: [PATCH] Make getcwd's buffer as glibc does and refuse a size it cannot fill
+
+---
+diff --git a/libc-bottom-half/sources/getcwd.c b/libc-bottom-half/sources/getcwd.c
+index c39e0d8..25d7536 100644
+--- a/libc-bottom-half/sources/getcwd.c
++++ b/libc-bottom-half/sources/getcwd.c
+@@ -1,5 +1,6 @@
+ #include <unistd.h>
+ #include <errno.h>
++#include <limits.h>
+ #include <string.h>
+ #include <stdlib.h>
+ #include "lock.h"
+@@ -18,22 +19,26 @@ void __wasilibc_cwd_unlock(void) { UNLOCK(lock); }
+ // Weak: a program may bring its own, as bash does.
+ __attribute__((__weak__)) char *getcwd(char *buf, size_t size)
+ {
+-    __wasi_pointersize_t bufsize = size;
+-    __wasi_errno_t error = __wasi_getcwd((uint8_t *)buf, &bufsize);
+-    if (error == ERANGE && buf == NULL) {
+-        // The program frees it, so it comes from the program's allocator.
+-        buf = (char *)malloc(bufsize);
+-        if (buf == NULL) {
+-            return NULL;
+-        }
+-        error = __wasi_getcwd((uint8_t *)buf, &bufsize);
++    char found[PATH_MAX];
++    __wasi_pointersize_t room = sizeof found;
++    if (buf && !size) {
++        errno = EINVAL;
++        return NULL;
+     }
+-    
++    __wasi_errno_t error = __wasi_getcwd((uint8_t *)found, &room);
+     if (error != 0) {
+-      errno = error;
+-      return NULL;
++        errno = error;
++        return NULL;
+     }
+-    return buf;
++    size_t length = strlen(found) + 1;
++    // With no buffer one is made, of the size asked for, or else just large enough.
++    if (size && length > size) {
++        errno = ERANGE;
++        return NULL;
++    }
++    // The program frees it, so it comes from the program's allocator.
++    if (!buf && !(buf = (char *)malloc(size ? size : length))) return NULL;
++    return (char *)memcpy(buf, found, length);
+ }
+ 
+ char *getcwd_legacy(char *buf, size_t size)

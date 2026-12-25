@@ -1,0 +1,71 @@
+Subject: [PATCH] Write what is no conversion as it stands, and pass over a zone name
+
+---
+diff --git a/libc-top-half/musl/src/time/strftime.c b/libc-top-half/musl/src/time/strftime.c
+index a1db9cb..5857ee0 100644
+--- a/libc-top-half/musl/src/time/strftime.c
++++ b/libc-top-half/musl/src/time/strftime.c
+@@ -233,7 +233,7 @@ size_t __strftime_l(char *restrict s, size_t n, const char *restrict f, const st
+ 			s[l++] = *f;
+ 			continue;
+ 		}
+-		f++;
++		const char *from = f++;
+ 		pad = 0;
+ 		if (*f == '-' || *f == '_' || *f == '0') pad = *f++;
+ 		if ((plus = (*f == '+'))) f++;
+@@ -246,7 +246,12 @@ size_t __strftime_l(char *restrict s, size_t n, const char *restrict f, const st
+ 		f = p;
+ 		if (*f == 'E' || *f == 'O') f++;
+ 		t = __strftime_fmt_1(&buf, &k, *f, tm, loc, pad);
+-		if (!t) break;
++		if (!t) {
++			/* As glibc: what is no conversion is written as it stands, a lone % at the end too. */
++			if (!*f) f--;
++			for (; from <= f && l < n; from++) s[l++] = *from;
++			continue;
++		}
+ 		if (width) {
+ 			/* Trim off any sign and leading zeros, then
+ 			 * count remaining digits to determine behavior
+diff --git a/libc-top-half/musl/src/time/strptime.c b/libc-top-half/musl/src/time/strptime.c
+index 3afb553..0ec8f19 100644
+--- a/libc-top-half/musl/src/time/strptime.c
++++ b/libc-top-half/musl/src/time/strptime.c
+@@ -170,6 +170,10 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 			want_century = 0;
+ 			break;
+ 		}
++		case 'Z':
++			/* A zone's name is passed over and sets nothing, as in glibc. */
++			while (*s && !isspace(*s)) s++;
++			break;
+ 		case 'z': {
+ 			// +hh, +hhmm or +hh:mm, and Z for UTC, as glibc takes them.
+ 			long off;
+diff --git a/libc-top-half/musl/src/time/wcsftime.c b/libc-top-half/musl/src/time/wcsftime.c
+index 8e1437b..ca337ae 100644
+--- a/libc-top-half/musl/src/time/wcsftime.c
++++ b/libc-top-half/musl/src/time/wcsftime.c
+@@ -23,7 +23,7 @@ size_t __wcsftime_l(wchar_t *restrict s, size_t n, const wchar_t *restrict f, co
+ 			s[l++] = *f;
+ 			continue;
+ 		}
+-		f++;
++		const wchar_t *from = f++;
+ 		pad = 0;
+ 		if (*f == '-' || *f == '_' || *f == '0') pad = *f++;
+ 		if ((plus = (*f == '+'))) f++;
+@@ -36,7 +36,11 @@ size_t __wcsftime_l(wchar_t *restrict s, size_t n, const wchar_t *restrict f, co
+ 		f = p;
+ 		if (*f == 'E' || *f == 'O') f++;
+ 		t_mb = __strftime_fmt_1(&buf, &k, *f, tm, loc, pad);
+-		if (!t_mb) break;
++		if (!t_mb) {
++			if (!*f) f--;
++			for (; from <= f && l < n; from++) s[l++] = *from;
++			continue;
++		}
+ 		k = mbstowcs(wbuf, t_mb, sizeof wbuf / sizeof *wbuf);
+ 		if (k == (size_t)-1) return 0;
+ 		t = wbuf;

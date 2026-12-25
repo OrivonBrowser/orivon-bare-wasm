@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:20:46 +0100
+Subject: [PATCH 24/24] Say that the size of memory is not known
+
+sysconf answered -248 for _SC_PHYS_PAGES and _SC_AVPHYS_PAGES.
+---
+ libc-top-half/musl/src/conf/sysconf.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/libc-top-half/musl/src/conf/sysconf.c b/libc-top-half/musl/src/conf/sysconf.c
+index e8f3ca0..269ad58 100644
+--- a/libc-top-half/musl/src/conf/sysconf.c
++++ b/libc-top-half/musl/src/conf/sysconf.c
+@@ -267,6 +267,12 @@ long sysconf(int name)
+ 			return n_cpus;
+ 		}
+ #endif
++#ifndef __wasilibc_unmodified_upstream
++	// Nothing tells a program how much memory the computer has.
++	case JT_PHYS_PAGES & 255:
++	case JT_AVPHYS_PAGES & 255:
++		return -1;
++#endif
+ #ifdef __wasilibc_unmodified_upstream // WASI has no sysinfo
+ 	case JT_PHYS_PAGES & 255:
+ 	case JT_AVPHYS_PAGES & 255: ;

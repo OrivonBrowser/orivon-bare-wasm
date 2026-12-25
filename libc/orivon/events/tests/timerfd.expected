@@ -1,0 +1,29 @@
+made 1 cloexec 1
+read disarmed Resource temporarily unavailable
+arm ok
+old value zero 1
+left 1 interval 0
+read early Resource temporarily unavailable
+poll 1 in 1
+read 8 expired 1
+disarmed after 1
+overruns 1
+interval kept 10000000
+old interval 10000000
+disarmed poll 0
+absolute ok
+blocking read 8 1
+past 8
+absolute ok
+blocking read 8 1
+past 8
+epoll 1 1234567890abcdef
+edge again 0
+next expiry 0
+child read 1
+bad clock Invalid argument
+bad flags Invalid argument
+bad time Invalid argument
+not a timer Invalid argument
+short read Invalid argument
+exit 0

@@ -1,0 +1,16 @@
+Subject: [PATCH] Give the host an empty library path where the environment names none
+
+---
+diff --git a/libc-top-half/musl/src/ldso/dlopen.c b/libc-top-half/musl/src/ldso/dlopen.c
+index cb9914a..3c2a6f8 100644
+--- a/libc-top-half/musl/src/ldso/dlopen.c
++++ b/libc-top-half/musl/src/ldso/dlopen.c
+@@ -11,6 +11,8 @@ void *dlopen(const char *file, int mode)
+ 	err_buf[0] = '\0';
+ 
+ 	char *ld_library_path = getenv("LD_LIBRARY_PATH");
++	/* The host call takes a string, never a null pointer. */
++	if (!ld_library_path) ld_library_path = "";
+ 
+ 	int err = __wasi_dlopen(file, mode, (uint8_t *)err_buf, sizeof(err_buf), ld_library_path, &ret);
+ 

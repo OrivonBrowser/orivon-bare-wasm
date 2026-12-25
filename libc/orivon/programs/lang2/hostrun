@@ -1,0 +1,28 @@
+#!/bin/bash
+# hostrun <program> [args]: runs a program we built on the host, as a test harness's "exe wrapper". HOSTRUN_ROOT is the folder
+# the program sees as `/`; a path under it in the arguments or the environment is given as the program sees it. HOSTRUN_MB
+# (2048) is the memory past which the run is stopped, HOSTRUN_SECONDS (300) the time, HOSTRUN_NODE the node that runs it.
+: "${SHIM:?SHIM names a checkout of orivon-shim}" "${HOSTRUN_ROOT:?HOSTRUN_ROOT is the folder the program sees as /}"
+prog=$(readlink -f "$1"); shift
+here=$(pwd -P); case $here/ in "$HOSTRUN_ROOT"/*) here=${here#"$HOSTRUN_ROOT"} ;; *) here=/ ;; esac
+args=(); for a; do args+=("${a//$HOSTRUN_ROOT/}"); done
+env=(--env PATH=/usr/local/bin:/usr/bin:/bin)
+while IFS= read -r -d '' pair; do
+  case ${pair%%=*} in PATH|SHELL|OLDPWD|PWD|SHLVL|_|HOSTRUN_*|WASIXCC_*|BINARYEN*|BW_TOOLS|WASI_SDK_PATH|SHIM|MAKEFLAGS|MFLAGS|LD_*) ;; *) env+=(--env "${pair//$HOSTRUN_ROOT/}") ;; esac
+done < <(command env -0)
+"${HOSTRUN_NODE:-node}" --experimental-wasm-exnref "$SHIM/scripts/wasix-run.mjs" --dir "$HOSTRUN_ROOT" --cwd "${here:-/}" "${env[@]}" --argv0 "${HOSTRUN_ARGV0:-${prog#"$HOSTRUN_ROOT"}}" --path "${prog#"$HOSTRUN_ROOT"}" "$prog" "${args[@]}" <&0 &
+run=$!
+# A test stops a server it started by signalling this script, which hands that on: a shell alone would leave the program running.
+trap 'kill -TERM $run 2> /dev/null' INT TERM HUP
+( left=${HOSTRUN_SECONDS:-300}
+  while kill -0 $run 2> /dev/null; do
+    mb=$(($(ps -o rss= -p $run 2> /dev/null || echo 0) / 1024))
+    if [ "$mb" -gt "${HOSTRUN_MB:-2048}" ]; then echo "hostrun: stopped at $mb MB" >&2; kill -9 $run; break; fi
+    if [ $((left -= 1)) -lt 0 ]; then echo "hostrun: stopped after ${HOSTRUN_SECONDS:-300} s" >&2; kill -9 $run; break; fi
+    sleep 1
+  done ) > /dev/null &
+watch=$!
+wait $run; status=$?
+while kill -0 $run 2> /dev/null; do wait $run; status=$?; done
+kill $watch 2> /dev/null
+exit $status

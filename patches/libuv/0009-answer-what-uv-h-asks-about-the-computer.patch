@@ -1,0 +1,301 @@
+diff --git a/src/unix/fs.c b/src/unix/fs.c
+index 06a6986..a3c6efb 100644
+--- a/src/unix/fs.c
++++ b/src/unix/fs.c
+@@ -79,8 +79,9 @@
+       defined(__HAIKU__)  || \
+       defined(__QNX__)
+ # include <sys/statvfs.h>
+-#else
++#elif !defined(__wasi__) || __has_include(<sys/statfs.h>)
+ # include <sys/statfs.h>
++# define UV__HAVE_STATFS 1
+ #endif
+ 
+ #if defined(_AIX) && _XOPEN_SOURCE <= 600
+@@ -692,6 +695,10 @@ static int uv__fs_closedir(uv_fs_t* req) {
+ }
+ 
+ static int uv__fs_statfs(uv_fs_t* req) {
++#if defined(__wasi__) && !defined(UV__HAVE_STATFS)
++  errno = ENOSYS;
++  return -1;
++#else
+   uv_statfs_t* stat_fs;
+ #if defined(__sun)      || \
+     defined(__MVS__)    || \
+@@ -730,13 +737,14 @@ static int uv__fs_statfs(uv_fs_t* req) {
+   stat_fs->f_bavail = buf.f_bavail;
+   stat_fs->f_files = buf.f_files;
+   stat_fs->f_ffree = buf.f_ffree;
+-#if defined(__linux__)
++#if defined(__linux__) || defined(__wasi__)
+   stat_fs->f_frsize = buf.f_frsize;
+ #else
+   stat_fs->f_frsize = buf.f_bsize;
+ #endif
+   req->ptr = stat_fs;
+   return 0;
++#endif
+ }
+ 
+ static ssize_t uv__fs_pathmax_size(const char* path) {
+diff --git a/src/unix/getaddrinfo.c b/src/unix/getaddrinfo.c
+index 5d90c7a..59ecf99 100644
+--- a/src/unix/getaddrinfo.c
++++ b/src/unix/getaddrinfo.c
+@@ -229,6 +229,9 @@ void uv_freeaddrinfo(struct addrinfo* ai) {
+ 
+ 
+ int uv_if_indextoname(unsigned int ifindex, char* buffer, size_t* size) {
++#if defined(__wasi__) && !defined(UV_HAVE_IF_INDEXTONAME)
++  return UV_ENOSYS;
++#else
+   char ifname_buf[UV_IF_NAMESIZE];
+   size_t len;
+ 
+@@ -250,6 +253,7 @@ int uv_if_indextoname(unsigned int ifindex, char* buffer, size_t* size) {
+   *size = len;
+ 
+   return 0;
++#endif
+ }
+ 
+ int uv_if_indextoiid(unsigned int ifindex, char* buffer, size_t* size) {
+diff --git a/src/unix/tcp.c b/src/unix/tcp.c
+index aa81c16..fed8008 100644
+--- a/src/unix/tcp.c
++++ b/src/unix/tcp.c
+@@ -250,6 +250,8 @@ static int uv__ipv6_link_local_scope_id(void) {
+   uv_free_interface_addresses(interfaces, count);
+ 
+ #else
++
++#if !defined(__wasi__) || defined(UV_HAVE_GETIFADDRS)
+   struct ifaddrs* ifa;
+   struct ifaddrs* p;
+ 
+@@ -268,6 +270,8 @@ static int uv__ipv6_link_local_scope_id(void) {
+   }
+ 
+   freeifaddrs(ifa);
++#endif
++
+ #endif /* defined(_AIX) */
+ 
+   return rv;
+diff --git a/src/unix/wasix.c b/src/unix/wasix.c
+new file mode 100644
+index 0000000..4e014e7
+--- /dev/null
++++ b/src/unix/wasix.c
+@@ -0,0 +1,177 @@
++/* What uv.h asks about the computer, on WASIX. A program there is in a web page's sandbox: most of these have no answer,
++ * and say so (0 for "unknown", as uv.h documents, or UV_ENOSYS) rather than a number that was made up. */
++
++#include "uv.h"
++#include "internal.h"
++
++#include <errno.h>
++#include <limits.h>
++#include <string.h>
++#include <unistd.h>
++
++#ifdef UV_HAVE_GETIFADDRS
++# include <ifaddrs.h>
++# include <net/if.h>
++#endif
++
++
++int uv_exepath(char* buffer, size_t* size) {
++  ssize_t n;
++
++  if (buffer == NULL || size == NULL || *size == 0)
++    return UV_EINVAL;
++
++  n = *size - 1;
++  if (n > 0)  /* readlink refuses a length of 0; uv.h does not. */
++    n = readlink("/proc/self/exe", buffer, n);
++  if (n == -1)
++    return UV__ERR(errno);
++
++  buffer[n] = '\0';
++  *size = n;
++  return 0;
++}
++
++
++uint64_t uv_get_total_memory(void) {
++  return 0;  /* Unknown. */
++}
++
++
++uint64_t uv_get_free_memory(void) {
++  return 0;  /* Unknown. */
++}
++
++
++uint64_t uv_get_constrained_memory(void) {
++  return 0;  /* No constraint that is known. */
++}
++
++
++uint64_t uv_get_available_memory(void) {
++  return 0;  /* Unknown. */
++}
++
++
++/* The linear memory: what the program itself holds. Nothing tells what the host adds to it. */
++int uv_resident_set_memory(size_t* rss) {
++  *rss = __builtin_wasm_memory_size(0) * (size_t) 65536;
++  return 0;
++}
++
++
++void uv_loadavg(double avg[3]) {
++  avg[0] = 0;
++  avg[1] = 0;
++  avg[2] = 0;
++}
++
++
++/* CLOCK_MONOTONIC does not start when the computer does. */
++int uv_uptime(double* uptime) {
++  *uptime = 0;
++  return UV_ENOSYS;
++}
++
++
++/* How many processors there are is known; what they are and how busy is not. */
++int uv_cpu_info(uv_cpu_info_t** cpu_infos, int* count) {
++  unsigned int n;
++  unsigned int i;
++  uv_cpu_info_t* infos;
++
++  *cpu_infos = NULL;
++  *count = 0;
++
++  n = uv_available_parallelism();
++  infos = uv__calloc(n, sizeof(*infos));
++  if (infos == NULL)
++    return UV_ENOMEM;
++
++  for (i = 0; i < n; i++) {
++    infos[i].model = uv__strdup("unknown");
++    if (infos[i].model == NULL) {
++      uv_free_cpu_info(infos, i);
++      return UV_ENOMEM;
++    }
++  }
++
++  *cpu_infos = infos;
++  *count = n;
++  return 0;
++}
++
++
++#ifdef UV_HAVE_GETIFADDRS
++static int uv__ifaddr_wanted(const struct ifaddrs* ent) {
++  if (!(ent->ifa_flags & IFF_UP) || !(ent->ifa_flags & IFF_RUNNING))
++    return 0;
++  if (ent->ifa_addr == NULL)
++    return 0;
++  return ent->ifa_addr->sa_family == AF_INET ||
++         ent->ifa_addr->sa_family == AF_INET6;
++}
++#endif
++
++
++int uv_interface_addresses(uv_interface_address_t** addresses, int* count) {
++#ifdef UV_HAVE_GETIFADDRS
++  struct ifaddrs* all;
++  struct ifaddrs* ent;
++  uv_interface_address_t* address;
++  size_t len;
++  int n;
++
++  *addresses = NULL;
++  *count = 0;
++
++  if (getifaddrs(&all) != 0)
++    return UV__ERR(errno);
++
++  n = 0;
++  for (ent = all; ent != NULL; ent = ent->ifa_next)
++    n += uv__ifaddr_wanted(ent);
++
++  if (n == 0) {
++    freeifaddrs(all);
++    return 0;
++  }
++
++  *addresses = uv__calloc(n, sizeof(**addresses));
++  if (*addresses == NULL) {
++    freeifaddrs(all);
++    return UV_ENOMEM;
++  }
++
++  address = *addresses;
++  for (ent = all; ent != NULL; ent = ent->ifa_next) {
++    if (!uv__ifaddr_wanted(ent))
++      continue;
++
++    address->name = uv__strdup(ent->ifa_name);
++    if (address->name == NULL) {
++      uv_free_interface_addresses(*addresses, *count);
++      freeifaddrs(all);
++      *addresses = NULL;
++      *count = 0;
++      return UV_ENOMEM;
++    }
++
++    len = ent->ifa_addr->sa_family == AF_INET6 ? sizeof(struct sockaddr_in6)
++                                               : sizeof(struct sockaddr_in);
++    memcpy(&address->address, ent->ifa_addr, len);
++    if (ent->ifa_netmask != NULL)
++      memcpy(&address->netmask, ent->ifa_netmask, len);
++    address->is_internal = !!(ent->ifa_flags & IFF_LOOPBACK);
++    address++;
++    (*count)++;
++  }
++
++  freeifaddrs(all);
++  return 0;
++#else
++  *addresses = NULL;
++  *count = 0;
++  return 0;
++#endif
++}
+diff --git a/src/uv-common.c b/src/uv-common.c
+index 4538c15..ec4e3b6 100644
+--- a/src/uv-common.c
++++ b/src/uv-common.c
+@@ -294,7 +294,9 @@ int uv_ip6_addr(const char* ip, int port, struct sockaddr_in6* addr) {
+ #ifdef _WIN32
+     addr->sin6_scope_id = atoi(zone_index);
+ #else
++#if !defined(__wasi__) || defined(UV_HAVE_IF_NAMETOINDEX)
+     addr->sin6_scope_id = if_nametoindex(zone_index);
++#endif
+ #endif
+   }
+ 
+diff --git a/src/win/getaddrinfo.c b/src/win/getaddrinfo.c
+index 9404ccf..eba4b56 100644
+--- a/src/win/getaddrinfo.c
++++ b/src/win/getaddrinfo.c
+@@ -351,6 +351,8 @@ int uv_getaddrinfo(uv_loop_t* loop,
+   }
+ }
+ 
++// TODO: missing wasix entrypoint
++#ifndef __wasi__
+ int uv_if_indextoname(unsigned int ifindex, char* buffer, size_t* size) {
+   NET_LUID luid;
+   wchar_t wname[NDIS_IF_MAX_STRING_SIZE + 1]; /* Add one for the NUL. */
+@@ -391,3 +393,4 @@ int uv_if_indextoiid(unsigned int ifindex, char* buffer, size_t* size) {
+   *size = r;
+   return 0;
+ }
++#endif

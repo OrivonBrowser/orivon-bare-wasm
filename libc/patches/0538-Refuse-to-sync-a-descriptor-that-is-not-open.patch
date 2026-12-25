@@ -1,0 +1,16 @@
+Subject: [PATCH] Refuse to sync a descriptor that is not open
+
+---
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index f3ee783..8fdc05f 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -398,6 +398,8 @@ int aio_fsync(int op, struct aiocb *cb)
+ 		errno = EINVAL;
+ 		return -1;
+ 	}
++	/* Unlike a read or a write, this one is refused at once, as glibc refuses it. */
++	if (fcntl(cb->aio_fildes, F_GETFL) < 0) return -1;
+ 	return submit(cb, op);
+ }
+ 

@@ -1,0 +1,8 @@
+# program: bash-{kind}/bash --norc --noprofile -i
+< 5.3# 
+> read waiting\r
+> \x03
+> echo after $?\r
+< after 130
+> exit\r
+$

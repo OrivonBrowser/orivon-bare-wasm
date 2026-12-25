@@ -1,0 +1,48 @@
+reserve: 1
+commit part: done
+commit by fixed: 1
+guard page: done
+read only: done
+exec: done
+mprotect inside a page: EINVAL
+mprotect of a bad protection: EINVAL
+madvise dontneed: done
+dontneed zeroes: 1, the rest stays: 2
+madvise free: done
+madvise of no advice: EINVAL
+madvise inside a page: EINVAL
+posix_madvise: 0 0, bad 1
+dontneed by posix_madvise keeps: 1
+mincore: done
+mlock: done
+mlock2 onfault: done
+mlock2 of bad flags: EINVAL
+munlock: done
+mlockall of nothing: EINVAL
+munlockall: done
+unmap a middle part: done
+around the hole: 1 2
+madvise over the hole: ENOMEM
+mlock over the hole: ENOMEM
+noreplace into the hole: 1, fresh 1
+noreplace over a mapping: EEXIST
+a hint over a mapping is passed over: 1
+unmap all: done
+shared validate: 1
+shared validate of an unknown flag: EOPNOTSUPP
+shared validate without a file: EINVAL
+growsdown: 1
+32bit: 1
+huge pages: ENOMEM
+no type: EINVAL
+fixed inside a page: EINVAL
+more than there is: ENOMEM
+populate and locked: 1
+grow and move: 1, kept 5 5, new zero 1
+shrink in place: 1
+to a fixed place: 1, kept 5
+fixed without maymove: EINVAL
+mremap of nothing mapped: EFAULT
+wipe on fork: done
+the parent keeps it: 9
+exit 0

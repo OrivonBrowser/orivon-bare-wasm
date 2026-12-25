@@ -1,0 +1,4 @@
+sigpause out of range -1 1
+in the handler, pending 1
+then ended by it 1
+exit 0

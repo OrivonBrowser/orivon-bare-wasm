@@ -1,0 +1,95 @@
+Subject: [PATCH] Read a whole mode in IFTODT, a backslash in a bracket
+
+---
+diff --git a/libc-bottom-half/sources/__wasilibc_dt.c b/libc-bottom-half/sources/__wasilibc_dt.c
+index b06460f..d16b578 100644
+--- a/libc-bottom-half/sources/__wasilibc_dt.c
++++ b/libc-bottom-half/sources/__wasilibc_dt.c
+@@ -2,7 +2,8 @@
+ #include <__mode_t.h>
+ 
+ int __wasilibc_iftodt(int x) {
+-    switch (x) {
++    // IFTODT is handed a whole st_mode, permissions and all.
++    switch (x & S_IFMT) {
+         case S_IFDIR: return DT_DIR;
+         case S_IFCHR: return DT_CHR;
+         case S_IFBLK: return DT_BLK;
+diff --git a/libc-top-half/musl/src/regex/fnmatch.c b/libc-top-half/musl/src/regex/fnmatch.c
+index 978fff8..a3a9590 100644
+--- a/libc-top-half/musl/src/regex/fnmatch.c
++++ b/libc-top-half/musl/src/regex/fnmatch.c
+@@ -65,6 +65,10 @@ static int pat_next(const char *pat, size_t m, size_t *step, int flags)
+ 		if (k<m) if (pat[k] == '^' || pat[k] == '!') k++;
+ 		if (k<m) if (pat[k] == ']') k++;
+ 		for (; k<m && pat[k] && pat[k]!=']'; k++) {
++			if (k+1<m && pat[k]=='\\' && pat[k+1] && !(flags & FNM_NOESCAPE)) {
++				k++;
++				continue;
++			}
+ 			if (k+1<m && pat[k+1] && pat[k]=='[' && (pat[k+1]==':' || pat[k+1]=='.' || pat[k+1]=='=')) {
+ 				int z = pat[k+1];
+ 				k+=2;
+@@ -104,7 +108,7 @@ static int casefold(int k)
+ 	return c == k ? towlower(k) : c;
+ }
+ 
+-static int match_bracket(const char *p, int k, int kfold)
++static int match_bracket(const char *p, int k, int kfold, int flags)
+ {
+ 	wchar_t wc;
+ 	int inv = 0;
+@@ -121,9 +125,15 @@ static int match_bracket(const char *p, int k, int kfold)
+ 		p++;
+ 	}
+ 	wc = p[-1];
++	/* A backslash takes the meaning from what follows it, inside a
++	 * bracket too, as glibc reads it. */
++	int esc = !(flags & FNM_NOESCAPE);
+ 	for (; *p != ']'; p++) {
+-		if (p[0]=='-' && p[1]!=']') {
++		if (esc && p[0]=='\\' && p[1]) {
++			p++;
++		} else if (p[0]=='-' && p[1]!=']') {
+ 			wchar_t wc2;
++			if (esc && p[1]=='\\' && p[2]) p++;
+ 			int l = mbtowc(&wc2, p+1, 4);
+ 			if (l < 0) return 0;
+ 			if (wc <= wc2)
+@@ -132,8 +142,7 @@ static int match_bracket(const char *p, int k, int kfold)
+ 					return !inv;
+ 			p += l-1;
+ 			continue;
+-		}
+-		if (p[0]=='[' && (p[1]==':' || p[1]=='.' || p[1]=='=')) {
++		} else if (p[0]=='[' && (p[1]==':' || p[1]=='.' || p[1]=='=')) {
+ 			const char *p0 = p+2;
+ 			int z = p[1];
+ 			p+=3;
+@@ -187,7 +196,7 @@ static int fnmatch_internal(const char *pat, size_t m, const char *str, size_t n
+ 			n -= sinc;
+ 			kfold = flags & FNM_CASEFOLD ? casefold(k) : k;
+ 			if (c == BRACKET) {
+-				if (!match_bracket(pat, k, kfold))
++				if (!match_bracket(pat, k, kfold, flags))
+ 					return FNM_NOMATCH;
+ 			} else if (c != QUESTION && k != c && kfold != c) {
+ 				return FNM_NOMATCH;
+@@ -248,7 +257,7 @@ static int fnmatch_internal(const char *pat, size_t m, const char *str, size_t n
+ 		s += sinc;
+ 		kfold = flags & FNM_CASEFOLD ? casefold(k) : k;
+ 		if (c == BRACKET) {
+-			if (!match_bracket(p-pinc, k, kfold))
++			if (!match_bracket(p-pinc, k, kfold, flags))
+ 				return FNM_NOMATCH;
+ 		} else if (c != QUESTION && k != c && kfold != c) {
+ 			return FNM_NOMATCH;
+@@ -277,7 +286,7 @@ static int fnmatch_internal(const char *pat, size_t m, const char *str, size_t n
+ 				return FNM_NOMATCH;
+ 			kfold = flags & FNM_CASEFOLD ? casefold(k) : k;
+ 			if (c == BRACKET) {
+-				if (!match_bracket(p-pinc, k, kfold))
++				if (!match_bracket(p-pinc, k, kfold, flags))
+ 					break;
+ 			} else if (c != QUESTION && k != c && kfold != c) {
+ 				break;

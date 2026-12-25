@@ -1,0 +1,31 @@
+Subject: [PATCH] Run a queued signal's handler once for each time it was sent
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index b53b9c8..e0e41a7 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -306,9 +306,21 @@ static void dispatch_signal(int sig) {
+ 	int wants = sig >= 35 || (__eintr_handler_callbacks[sig].flags & SA_SIGINFO);
+ 	for (;;) {
+ 		memset(&si, 0, sizeof si);
+-		int more = wants ? __sig_take_info(sig, &si) : -1;
++		int more = -1;
++		if (wants) {
++			/* Asking is a call, where another signal may arrive: it waits for this one's handler. */
++			pthread_t self = __pthread_self();
++			sigset_t saved = self->sigmask, all;
++			sigfillset(&all);
++			__sigset_or(&self->sigmask, &all);
++			more = __sig_take_info(sig, &si);
++			self->sigmask = saved;
++		}
++		/* Every one the host delivers comes with its information, so one with none left was taken
++		 * by the round that ran while it arrived. */
++		if (wants && more < 0) return;
+ 		si.si_signo = sig;
+-		if (more < 0) si.si_code = SI_USER;
++		if (!wants) si.si_code = SI_USER;
+ 		deliver_one(sig, &si);
+ 		if (more <= 0) return;
+ 	}

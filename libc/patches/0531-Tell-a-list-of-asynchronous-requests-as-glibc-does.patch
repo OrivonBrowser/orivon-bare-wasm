@@ -1,0 +1,183 @@
+Subject: [PATCH] Tell a list of asynchronous requests as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index 689b128..9b91391 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -77,6 +77,8 @@ static pthread_rwlock_t maplock = PTHREAD_RWLOCK_INITIALIZER;
+ static struct aio_queue *****map;
+ static volatile int aio_fd_cnt;
+ volatile int __aio_fut;
++/* Signals of finished requests not sent yet: a list's own signal waits for them, so it comes last as on Linux. */
++volatile int __aio_telling;
+ 
+ static size_t io_thread_stack_size;
+ 
+@@ -170,6 +172,7 @@ static void cleanup(void *ctx)
+ 	 * considerations. Type 4 is notified later via a cond var. */
+ 
+ 	cb->__ret = at->ret;
++	if (sev.sigev_notify == SIGEV_SIGNAL) a_inc(&__aio_telling);
+ 	if (a_swap(&at->running, 0) < 0)
+ 		__wake(&at->running, -1, 1);
+ 	if (a_swap(&cb->__err, at->err) != EINPROGRESS)
+@@ -198,6 +201,8 @@ static void cleanup(void *ctx)
+ 		};
+ 		if (__syscall(SYS_rt_sigqueueinfo, si.si_pid, si.si_signo, &si) < 0)
+ 			kill(si.si_pid, si.si_signo);
++		a_dec(&__aio_telling);
++		__wake(&__aio_telling, -1, 1);
+ 	}
+ 	if (sev.sigev_notify == SIGEV_THREAD) {
+ 		a_store(&__pthread_self()->cancel, 0);
+@@ -276,18 +281,56 @@ static void *io_thread_func(void *ctx)
+ 	return 0;
+ }
+ 
++static void *refused_thread(void *ctx)
++{
++	struct sigevent sev = *(struct sigevent *)ctx;
++	free(ctx);
++	ORIVON_CALL("vp", sev.sigev_notify_function, ((long long[]){ORIVON_WORD(sev.sigev_value.sival_ptr)}), sev.sigev_value);
++	return 0;
++}
++
++/* A descriptor that is not open is told as glibc tells it: the request is taken, ends with the error and is notified. */
++static void refused(struct aiocb *cb, int error)
++{
++	struct sigevent sev = cb->aio_sigevent, *copy;
++	cb->__ret = -1;
++	a_store(&cb->__err, error);
++	if (a_swap(&__aio_fut, 0))
++		__wake(&__aio_fut, -1, 1);
++	if (sev.sigev_notify == SIGEV_SIGNAL) {
++		siginfo_t si = { .si_signo = sev.sigev_signo, .si_value = sev.sigev_value, .si_code = SI_ASYNCIO, .si_pid = getpid(), .si_uid = getuid() };
++		if (__syscall(SYS_rt_sigqueueinfo, si.si_pid, si.si_signo, &si) < 0)
++			kill(si.si_pid, si.si_signo);
++	} else if (sev.sigev_notify == SIGEV_THREAD && (copy = malloc(sizeof *copy))) {
++		pthread_t td;
++		*copy = sev;
++		if (pthread_create(&td, 0, refused_thread, copy)) free(copy);
++		else pthread_detach(td);
++	}
++}
++
+ static int submit(struct aiocb *cb, int op)
+ {
+ 	int ret = 0;
+ 	pthread_attr_t a;
+ 	sigset_t allmask, origmask;
+ 	pthread_t td;
++	/* The priorities glibc takes, up to its AIO_PRIO_DELTA_MAX. */
++	if ((op == LIO_READ || op == LIO_WRITE) && (unsigned)cb->aio_reqprio > 20) {
++		cb->__ret = -1;
++		cb->__err = errno = EINVAL;
++		return -1;
++	}
+ 	struct aio_queue *q = __aio_get_queue(cb->aio_fildes, 1);
+ 	struct aio_args args = { .cb = cb, .op = op, .q = q };
+ 	sem_init(&args.sem, 0, 0);
+ 
+ 	if (!q) {
+-		if (errno != EBADF) errno = EAGAIN;
++		if (errno == EBADF) {
++			refused(cb, EBADF);
++			return 0;
++		}
++		errno = EAGAIN;
+ 		cb->__ret = -1;
+ 		cb->__err = errno;
+ 		return -1;
+@@ -405,6 +448,7 @@ void __aio_atfork(int who)
+ 		pthread_rwlock_rdlock(&maplock);
+ 		return;
+ 	}
++	if (who>0) __aio_telling = 0;
+ 	if (who>0 && map) for (int a=0; a<(-1U/2+1)>>24; a++)
+ 		if (map[a]) for (int b=0; b<256; b++)
+ 			if (map[a][b]) for (int c=0; c<256; c++)
+diff --git a/libc-top-half/musl/src/aio/lio_listio.c b/libc-top-half/musl/src/aio/lio_listio.c
+index ab3af11..631e6dd 100644
+--- a/libc-top-half/musl/src/aio/lio_listio.c
++++ b/libc-top-half/musl/src/aio/lio_listio.c
+@@ -7,6 +7,8 @@
+ #include <string.h>
+ #include "pthread_impl.h"
+ 
++extern volatile int __aio_telling;
++
+ struct lio_state {
+ 	struct sigevent *sev;
+ 	int cnt;
+@@ -59,6 +61,8 @@ static void *wait_thread(void *p)
+ 	struct sigevent *sev = st->sev;
+ 	lio_wait(st);
+ 	free(st);
++	for (int telling; (telling = __aio_telling); )
++		__wait(&__aio_telling, 0, telling, 1);
+ 	switch (sev->sigev_notify) {
+ 	case SIGEV_SIGNAL:
+ 		notify_signal(sev);
+@@ -72,10 +76,10 @@ static void *wait_thread(void *p)
+ 
+ int lio_listio(int mode, struct aiocb *restrict const *restrict cbs, int cnt, struct sigevent *restrict sev)
+ {
+-	int i, ret;
++	int i, ret, invalid = 0;
+ 	struct lio_state *st=0;
+ 
+-	if (cnt < 0) {
++	if (cnt < 0 || (mode != LIO_WAIT && mode != LIO_NOWAIT)) {
+ 		errno = EINVAL;
+ 		return -1;
+ 	}
+@@ -99,7 +103,12 @@ int lio_listio(int mode, struct aiocb *restrict const *restrict cbs, int cnt, st
+ 		case LIO_WRITE:
+ 			ret = aio_write(cbs[i]);
+ 			break;
++		case LIO_NOP:
++			continue;
+ 		default:
++			cbs[i]->__ret = -1;
++			cbs[i]->__err = EINVAL;
++			invalid = 1;
+ 			continue;
+ 		}
+ 		if (ret) {
+@@ -112,6 +121,10 @@ int lio_listio(int mode, struct aiocb *restrict const *restrict cbs, int cnt, st
+ 	if (mode == LIO_WAIT) {
+ 		ret = lio_wait(st);
+ 		free(st);
++		if (!ret && invalid) {
++			errno = EIO;
++			return -1;
++		}
+ 		return ret;
+ 	}
+ 
+@@ -141,6 +154,11 @@ int lio_listio(int mode, struct aiocb *restrict const *restrict cbs, int cnt, st
+ 		pthread_sigmask(SIG_SETMASK, &set_old, 0);
+ 	}
+ 
++	if (invalid) {
++		errno = EIO;
++		return -1;
++	}
++
+ 	return 0;
+ }
+ 
+diff --git a/libc-top-half/musl/src/conf/sysconf.c b/libc-top-half/musl/src/conf/sysconf.c
+index 939b6fa..9b4c73e 100644
+--- a/libc-top-half/musl/src/conf/sysconf.c
++++ b/libc-top-half/musl/src/conf/sysconf.c
+@@ -134,7 +134,7 @@ long sysconf(int name)
+ 		[_SC_PRIORITY_SCHEDULING] = -1,
+ 		[_SC_TIMERS] = VER,
+ 		[_SC_ASYNCHRONOUS_IO] = VER,
+-		[_SC_PRIORITIZED_IO] = -1,
++		[_SC_PRIORITIZED_IO] = VER,
+ 		[_SC_SYNCHRONIZED_IO] = -1,
+ 		[_SC_FSYNC] = VER,
+ 		[_SC_MAPPED_FILES] = VER,

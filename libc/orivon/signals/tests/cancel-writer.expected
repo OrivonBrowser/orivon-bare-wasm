@@ -1,0 +1,4 @@
+cancel 0
+writer cancelled 1
+a new reader waits for ever
+exit 0

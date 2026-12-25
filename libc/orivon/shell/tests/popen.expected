@@ -1,0 +1,13 @@
+opened: 1 1
+cloexec: 0 1
+b: second
+a: first
+status: 4 0
+apple
+pear
+sort: 0
+env: reader
+sum: 2001000, status 0
+bad mode: 1
+missing command: 127
+exit 0

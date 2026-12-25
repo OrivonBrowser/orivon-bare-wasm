@@ -1,0 +1,40 @@
+A program starts another with descriptors opened for it in the starter, where other systems open them in the child: /dev/null for each that is ignored and a copy of each that
+is inherited. Nobody closed them, so some 330 children with none of the three ended the program at the host's 1,024.
+
+diff --git a/src/unix/process.c b/src/unix/process.c
+index cbd3df8..e37e8dd 100644
+--- a/src/unix/process.c
++++ b/src/unix/process.c
+@@ -1082,9 +1082,19 @@ static int uv__spawn_and_init_child_posix_spawn_wasi(
+     int (*pipes)[2],
+     pid_t* pid) {
+   int err;
++  int fd;
++  int* given;
+   posix_spawnattr_t attrs;
+   posix_spawn_file_actions_t actions;
+ 
++  /* The descriptors that are opened here for the child, /dev/null and copies,
++   * are open in this process: other systems open them in the child. */
++  given = uv__malloc(stdio_count * sizeof(*given));
++  if (given == NULL)
++    return UV_ENOMEM;
++  for (fd = 0; fd < stdio_count; fd++)
++    given[fd] = pipes[fd][1];
++
+   err = uv__spawn_set_posix_spawn_attrs_wasi(&attrs, options);
+   if (err != 0)
+     goto error;
+@@ -1104,6 +1114,12 @@ static int uv__spawn_and_init_child_posix_spawn_wasi(
+   (void) posix_spawnattr_destroy(&attrs);
+ 
+ error:
++  for (fd = 0; fd < stdio_count; fd++) {
++    if (pipes[fd][1] != given[fd] && pipes[fd][1] != -1)
++      uv__close_nocheckstdio(pipes[fd][1]);
++    pipes[fd][1] = given[fd];
++  }
++  uv__free(given);
+   return UV__ERR(err);
+ }
+ #endif

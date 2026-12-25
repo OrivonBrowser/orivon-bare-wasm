@@ -1,0 +1,14 @@
+printf 'pear\napple\nfig\napple\n' > f; sort f | uniq -c
+wc f; head -n 2 f; tail -n 1 f; tac f
+cut -c1-3 f | tr a-z A-Z | paste -s -d, -
+mkdir d && cp f d/g && mv d/g d/h && cat d/h && cmp f d/h
+ls -1 d
+cd d && ls -1; cd ..
+sha256sum f; md5sum f; base64 f
+seq 1 3 100 | tail -n 3; factor 360; expr 6 \* 7
+date -u -d @86400; touch -d @0 old; stat -c '%s %F' f old; stat -c %Y old
+ln -s f l; readlink l; cat l | head -n 1; test -h l; echo $?
+chmod 600 f; stat -c '%a' f; test -x f; echo $?
+split -l 2 f p; cat pab; join <(sort -u f) <(sort f)
+dd if=f bs=1 skip=2 count=4 status=none; echo; od -c f | head -n 3
+du -b f; truncate -s 100 f; stat -c %s f; timeout 1 sleep 5; echo $?

@@ -1,0 +1,58 @@
+Subject: [PATCH] Let a program declare errno itself, and give PIPE_BUF
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/errno/errno.c b/libc-bottom-half/cloudlibc/src/libc/errno/errno.c
+index 45f4303..1a91d59 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/errno/errno.c
++++ b/libc-bottom-half/cloudlibc/src/libc/errno/errno.c
+@@ -5,6 +5,8 @@
+ #include <assert.h>
+ #include <wasi/api.h>
+ #include <errno.h>
++
++#undef errno
+ #include <threads.h>
+ 
+ static_assert(E2BIG == __WASI_ERRNO_2BIG, "Value mismatch");
+diff --git a/libc-bottom-half/headers/public/__errno.h b/libc-bottom-half/headers/public/__errno.h
+index 22829e1..9075cb8 100644
+--- a/libc-bottom-half/headers/public/__errno.h
++++ b/libc-bottom-half/headers/public/__errno.h
+@@ -12,7 +12,9 @@ extern __thread int errno;
+ extern _Thread_local int errno;
+ #endif
+ 
+-#define errno errno
++/* A call, as on Linux: old programs declare `extern int errno;`, which this turns into the declaration of a function. */
++int *__errno_location(void);
++#define errno (*__errno_location())
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/libc-bottom-half/sources/__errno_location.c b/libc-bottom-half/sources/__errno_location.c
+index 5e6ef5e..21a42de 100644
+--- a/libc-bottom-half/sources/__errno_location.c
++++ b/libc-bottom-half/sources/__errno_location.c
+@@ -1,5 +1,8 @@
+ #include <errno.h>
+ 
++#undef errno
++extern _Thread_local int errno;
++
+ int *__errno_location(void) {
+     return &errno;
+ }
+diff --git a/libc-top-half/musl/include/limits.h b/libc-top-half/musl/include/limits.h
+index 19249a8..4715bb5 100644
+--- a/libc-top-half/musl/include/limits.h
++++ b/libc-top-half/musl/include/limits.h
+@@ -39,9 +39,7 @@
+ 
+ #include <bits/limits.h>
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no pipes */
+ #define PIPE_BUF 4096
+-#endif
+ #define FILESIZEBITS 64
+ #ifndef NAME_MAX
+ #define NAME_MAX 255

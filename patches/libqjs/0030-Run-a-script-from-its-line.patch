@@ -1,0 +1,21 @@
+The line a script starts at was not taken, and its own code was named <eval>.
+
+diff --git a/src/js.c b/src/js.c
+index b99ad49..d9b1bb0 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -2314,13 +2314,7 @@ js_run_script(js_env_t *env, const char *file, size_t len, int offset, js_value_
+ 
+   if (file == NULL) file = "";
+ 
+-  JSValue value = JS_Eval(
+-    env->context,
+-    str,
+-    str_len,
+-    file,
+-    JS_EVAL_TYPE_GLOBAL
+-  );
++  JSValue value = JS_RunScript(env->context, str, str_len, file, offset);
+ 
+   JS_FreeCString(env->context, str);
+ 

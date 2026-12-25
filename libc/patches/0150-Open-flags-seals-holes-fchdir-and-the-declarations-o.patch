@@ -1,0 +1,569 @@
+Subject: [PATCH] Open flags, seals, holes, fchdir and the declarations of files and folders
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+index aa17340..92c68b2 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+@@ -118,6 +118,8 @@ struct dirent *readdir(DIR *dirp) {
+       d_type = __wasilibc_iftodt(statbuf.st_mode & S_IFMT);
+     }
+     dirent->d_ino = d_ino;
++    dirent->d_off = entry.d_next;
++    dirent->d_reclen = (offsetof(struct dirent, d_name) + entry.d_namlen + 1 + 7) & ~7u;
+     dirent->d_type = d_type;
+ 
+     dirp->cookie = entry.d_next;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index 943c69c..4082e76 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -133,6 +133,15 @@ int fcntl(int fildes, int cmd, ...) {
+       int command = cmd == F_GETLK ? 5 : cmd == F_SETLK ? 6 : cmd == F_SETLKW ? 7 : cmd;
+       return __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
+     }
++    case F_ADD_SEALS:
++    case F_GET_SEALS:
++    case F_DUPFD_QUERY: {
++      va_list ap;
++      va_start(ap, cmd);
++      int argument = cmd == F_GET_SEALS ? 0 : va_arg(ap, int);
++      va_end(ap);
++      return __orivon_call(25, fildes, cmd, argument, 0, 0, 0);
++    }
+     default:
+       errno = EINVAL;
+       return -1;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
+index 8e469c6..87dade6 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
+@@ -8,6 +8,7 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <string.h>
++#include <orivon_syscall.h>
+ 
+ static_assert(O_APPEND == __WASI_FDFLAGS_APPEND, "Value mismatch");
+ static_assert(O_DSYNC == __WASI_FDFLAGS_DSYNC, "Value mismatch");
+@@ -23,6 +24,10 @@ static_assert(O_TRUNC >> 12 == __WASI_OFLAGS_TRUNC, "Value mismatch");
+ static_assert(O_CLOEXEC >> 30 == __WASI_FDFLAGSEXT_CLOEXEC, "Value mismatch");
+ 
+ int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
++  // What preview1 has no flags for, the host opens as Linux's openat does.
++  if (oflag & (O_PATH | __O_TMPFILE))
++    return __orivon_call(56, fd, ORIVON_ADDRESS(path), oflag, 0, 0, 0);
++
+   // Compute rights corresponding with the access modes provided.
+   // Attempt to obtain all rights, except the ones that contradict the
+   // access mode provided to openat().
+@@ -72,7 +77,7 @@ int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
+   __wasi_rights_t fs_rights_inheriting = fsb_cur.fs_rights_inheriting;
+   __wasi_fd_t newfd;
+   error = __wasi_path_open2(fd, lookup_flags, path,
+-                                 (oflag >> 12) & 0xfff,
++                                 (oflag >> 12) & 0xf,
+                                  fs_rights_base, fs_rights_inheriting, fs_flags,
+                                  fd_flags, &newfd);
+   if (error != 0) {
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendfile.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendfile.c
+index 93d7469..cab4b9c 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendfile.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendfile.c
+@@ -7,27 +7,9 @@
+ #include <wasi/api.h>
+ #include <errno.h>
+ #include <string.h>
++#include <orivon_syscall.h>
+ 
+-ssize_t sendfile(int socket, int in_fd, off_t *__ofs, size_t __count) {
+-  __wasi_errno_t error;
+-  uint64_t count = (uint64_t)__count;
+-  uint64_t ofs;
+-  if (__ofs != NULL) {
+-    ofs = (uint64_t)*__ofs;
+-  } else {
+-    error = __wasi_fd_tell(in_fd, &ofs);
+-    if (error != 0) {
+-      errno = error;
+-      return -1;
+-    }
+-  }
+-
+-  // Perform system call.
+-  uint64_t so_datalen = 0;
+-  error = __wasi_sock_send_file(socket, in_fd, ofs, count, &so_datalen);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return (ssize_t)so_datalen;
++// The host copies from any file to anything writable, which sock_send_file does only to a socket.
++ssize_t sendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
++  return __orivon_call(71, out_fd, in_fd, ORIVON_ADDRESS(offset), count, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+index c90b27e..6cd2a4d 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+@@ -67,6 +67,10 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
+     case __WASI_FILETYPE_SYMBOLIC_LINK:
+       out->st_mode |= S_IFLNK;
+       break;
++    // What the host gives no type is a pipe, named or not, as fstat says on Linux.
++    case __WASI_FILETYPE_UNKNOWN:
++      out->st_mode |= S_IFIFO;
++      break;
+   }
+ 
+   // WASI keeps no permission bits, and access() grants execute on whatever exists. Say the same here, so that
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c b/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c
+index 0b68dcd..8539d5d 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c
+@@ -6,12 +6,19 @@
+ #include <wasi/api.h>
+ #include <errno.h>
+ #include <unistd.h>
++#include <orivon_syscall.h>
+ 
+ static_assert(SEEK_CUR == __WASI_WHENCE_CUR, "Value mismatch");
+ static_assert(SEEK_END == __WASI_WHENCE_END, "Value mismatch");
+ static_assert(SEEK_SET == __WASI_WHENCE_SET, "Value mismatch");
+ 
+ off_t __lseek(int fildes, off_t offset, int whence) {
++  // SEEK_DATA and SEEK_HOLE: preview1 has neither.
++  if (whence == 3 || whence == 4) {
++    off_t found;
++    if (__orivon_call(62, fildes, offset, ORIVON_ADDRESS(&found), whence, 0, 0) < 0) return -1;
++    return found;
++  }
+   __wasi_filesize_t new_offset;
+   __wasi_errno_t error =
+       __wasi_fd_seek(fildes, offset, whence, &new_offset);
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index 1b6c300..3a94543 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -35,6 +35,14 @@
+ // Accepted by open and without effect: there is no cache to go round.
+ #define O_DIRECT   (0x20000000)
+ 
++// Flags the host is asked about with Linux's openat (O_PATH, O_TMPFILE), or that change nothing here.
++#define O_PATH     (0x00010000)
++#define __O_TMPFILE (0x00020000)
++#define O_TMPFILE  (__O_TMPFILE | O_DIRECTORY)
++#define O_NOATIME  (0x00040000)
++#define O_NDELAY   O_NONBLOCK
++#define O_LARGEFILE (0)
++
+ #define O_RDWR (O_RDONLY | O_WRONLY)
+ #define O_ACCMODE (O_EXEC | O_RDWR | O_SEARCH)
+ 
+@@ -64,8 +73,20 @@
+ #define F_WRLCK (1)
+ #define F_UNLCK (2)
+ 
++#define F_ADD_SEALS 1033
++#define F_GET_SEALS 1034
++#define F_SEAL_SEAL 0x0001
++#define F_SEAL_SHRINK 0x0002
++#define F_SEAL_GROW 0x0004
++#define F_SEAL_WRITE 0x0008
++#define F_SEAL_FUTURE_WRITE 0x0010
++#define F_DUPFD_QUERY 1027
++
+ #define FALLOC_FL_KEEP_SIZE 1
+ #define FALLOC_FL_PUNCH_HOLE 2
++#define FALLOC_FL_COLLAPSE_RANGE 8
++#define FALLOC_FL_ZERO_RANGE 16
++#define FALLOC_FL_INSERT_RANGE 32
+ 
+ #define FD_CLOEXEC (1)
+ 
+diff --git a/libc-bottom-half/headers/public/__seek.h b/libc-bottom-half/headers/public/__seek.h
+index 8824adb..a266424 100644
+--- a/libc-bottom-half/headers/public/__seek.h
++++ b/libc-bottom-half/headers/public/__seek.h
+@@ -6,5 +6,7 @@
+ #define SEEK_CUR __WASI_WHENCE_CUR
+ #define SEEK_END __WASI_WHENCE_END
+ #define SEEK_SET __WASI_WHENCE_SET
++#define SEEK_DATA 3
++#define SEEK_HOLE 4
+ 
+ #endif
+diff --git a/libc-bottom-half/headers/public/__struct_dirent.h b/libc-bottom-half/headers/public/__struct_dirent.h
+index 9d2ece8..4c8dd16 100644
+--- a/libc-bottom-half/headers/public/__struct_dirent.h
++++ b/libc-bottom-half/headers/public/__struct_dirent.h
+@@ -4,9 +4,13 @@
+ #include <__typedef_ino_t.h>
+ 
+ #define _DIRENT_HAVE_D_TYPE
++#define _DIRENT_HAVE_D_OFF
++#define _DIRENT_HAVE_D_RECLEN
+ 
+ struct dirent {
+     ino_t d_ino;
++    long long d_off;
++    unsigned short d_reclen;
+     unsigned char d_type;
+     char d_name[];
+ };
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 634472d..98522f6 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -209,3 +209,16 @@ int chdir(const char *path)
+     }
+     return 0;
+ }
++
++// Takes `path`, which the host says is the working folder now, as the text relative paths start from.
++int __orivon_keep_cwd(char *path) {
++    __wasilibc_cwd_lock();
++    char *prev_cwd = __wasilibc_cwd;
++    __wasilibc_cwd = path;
++    if (__wasilibc_cwd_mallocd)
++        free(prev_cwd);
++    __wasilibc_cwd_mallocd = 1;
++    __wasilibc_cwd_is_synced = 1;
++    __wasilibc_cwd_unlock();
++    return 0;
++}
+diff --git a/libc-bottom-half/sources/posix.c b/libc-bottom-half/sources/posix.c
+index 7087325..68db861 100644
+--- a/libc-bottom-half/sources/posix.c
++++ b/libc-bottom-half/sources/posix.c
+@@ -378,7 +378,7 @@ __wasilibc_link(const char *oldpath, const char *newpath, int flags)
+ {
+     char *old_relative_path;
+     char *new_relative_path;
+-    int old_dirfd = find_relpath(oldpath, &old_relative_path);
++    int old_dirfd = find_relpath_alt(oldpath, &old_relative_path);
+     int new_dirfd = find_relpath(newpath, &new_relative_path);
+ 
+     // If we can't find a preopen for it, fail as if we can't find the path.
+diff --git a/libc-top-half/musl/include/dirent.h b/libc-top-half/musl/include/dirent.h
+index 52a3b16..66e4cc2 100644
+--- a/libc-top-half/musl/include/dirent.h
++++ b/libc-top-half/musl/include/dirent.h
+@@ -15,6 +15,7 @@ extern "C" {
+ #define __NEED_off_t
+ #if defined(_BSD_SOURCE) || defined(_GNU_SOURCE)
+ #define __NEED_size_t
++#define __NEED_ssize_t
+ #endif
+ 
+ #include <bits/alltypes.h>
+@@ -33,9 +34,7 @@ int            closedir(DIR *);
+ DIR           *fdopendir(int);
+ DIR           *opendir(const char *);
+ struct dirent *readdir(DIR *);
+-#ifdef __wasilibc_unmodified_upstream /* readdir_r is obsolete */
+ int            readdir_r(DIR *__restrict, struct dirent *__restrict, struct dirent **__restrict);
+-#endif
+ void           rewinddir(DIR *);
+ int            dirfd(DIR *);
+ 
+@@ -62,6 +61,7 @@ long           telldir(DIR *);
+ #define DTTOIF(x) ((x)<<12)
+ #endif
+ int getdents(int, struct dirent *, size_t);
++ssize_t posix_getdents(int, void *, size_t, int);
+ #endif
+ 
+ #ifdef _GNU_SOURCE
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index d3e6e19..b6485ac 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -170,13 +170,11 @@ int lockf(int, int, off_t);
+ #define F_OWNER_PID 1
+ #define F_OWNER_PGRP 2
+ #define F_OWNER_GID 2
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no name_to_handle_at */
+ struct file_handle {
+ 	unsigned handle_bytes;
+ 	int handle_type;
+ 	unsigned char f_handle[];
+ };
+-#endif
+ struct f_owner_ex {
+ 	int type;
+ 	pid_t pid;
+@@ -217,37 +215,25 @@ struct f_owner_ex {
+ #define FALLOC_FL_KEEP_SIZE 1
+ #define FALLOC_FL_PUNCH_HOLE 2
+ #endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no name_to_handle_at */
+ #define MAX_HANDLE_SZ 128
+-#endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no syc_file_range */
+ #define SYNC_FILE_RANGE_WAIT_BEFORE 1
+ #define SYNC_FILE_RANGE_WRITE 2
+ #define SYNC_FILE_RANGE_WAIT_AFTER 4
+-#endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no splice */
+ #define SPLICE_F_MOVE 1
+ #define SPLICE_F_NONBLOCK 2
+ #define SPLICE_F_MORE 4
+ #define SPLICE_F_GIFT 8
+-#endif
+ int fallocate(int, int, off_t, off_t);
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no fallocate */
+ #define fallocate64 fallocate
+ #endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no name_to_handle_at */
+ int name_to_handle_at(int, const char *, struct file_handle *, int *, int);
+ int open_by_handle_at(int, struct file_handle *, int);
+-#endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no readahead */
+ ssize_t readahead(int, off_t, size_t);
+-#endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no splice, syc_file_range, or tee */
+ int sync_file_range(int, off_t, off_t, unsigned);
+ ssize_t vmsplice(int, const struct iovec *, size_t, unsigned);
+ ssize_t splice(int, off_t *, int, off_t *, size_t, unsigned);
+ ssize_t tee(int, int, size_t, unsigned);
+-#endif
+ #define loff_t off_t
+ #endif
+ 
+diff --git a/libc-top-half/musl/include/ftw.h b/libc-top-half/musl/include/ftw.h
+index 2b1b270..b15c062 100644
+--- a/libc-top-half/musl/include/ftw.h
++++ b/libc-top-half/musl/include/ftw.h
+@@ -26,15 +26,11 @@ struct FTW {
+ 	int level;
+ };
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
+ int ftw(const char *, int (*)(const char *, const struct stat *, int), int);
+-#endif
+ int nftw(const char *, int (*)(const char *, const struct stat *, int, struct FTW *), int, int);
+ 
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+-#ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
+ #define ftw64 ftw
+-#endif
+ #define nftw64 nftw
+ #endif
+ 
+diff --git a/libc-top-half/musl/include/stdio.h b/libc-top-half/musl/include/stdio.h
+index f991063..f1a10a6 100644
+--- a/libc-top-half/musl/include/stdio.h
++++ b/libc-top-half/musl/include/stdio.h
+@@ -59,7 +59,7 @@ extern "C" {
+ #define BUFSIZ 1024
+ #define FILENAME_MAX 4096
+ #define FOPEN_MAX 1000
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no temp directories */
++#if 1
+ #define TMP_MAX 10000
+ #define L_tmpnam 20
+ #endif
+@@ -143,7 +143,7 @@ void perror(const char *);
+ int setvbuf(FILE *__restrict, char *__restrict, int, size_t);
+ void setbuf(FILE *__restrict, char *__restrict);
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no temp directories */
++#if 1
+ char *tmpnam(char *);
+ FILE *tmpfile(void);
+ #else
+@@ -186,13 +186,11 @@ char *ctermid(char *);
+ #endif
+ 
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no temp directories */
+ #if defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+  || defined(_BSD_SOURCE)
+ #define P_tmpdir "/tmp"
+ char *tempnam(const char *, const char *);
+ #endif
+-#endif
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ #define L_cuserid 20
+diff --git a/libc-top-half/musl/include/sys/stat.h b/libc-top-half/musl/include/sys/stat.h
+index ab58591..824084d 100644
+--- a/libc-top-half/musl/include/sys/stat.h
++++ b/libc-top-half/musl/include/sys/stat.h
+@@ -83,20 +83,14 @@ int fchmod(int, mode_t);
+ int fchmodat(int, const char *, mode_t, int);
+ mode_t umask(mode_t);
+ int mkdir(const char *, mode_t);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no fifo */
+ int mkfifo(const char *, mode_t);
+-#endif
+ int mkdirat(int, const char *, mode_t);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no fifo */
+ int mkfifoat(int, const char *, mode_t);
+-#endif
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no mknod */
+ #if defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ int mknod(const char *, mode_t, dev_t);
+ int mknodat(int, const char *, mode_t, dev_t);
+ #endif
+-#endif
+ 
+ int futimens(int, const struct timespec [2]);
+ int utimensat(int, const char *, const struct timespec [2], int);
+diff --git a/libc-top-half/musl/include/sys/uio.h b/libc-top-half/musl/include/sys/uio.h
+index 00f73a2..d2e924e 100644
+--- a/libc-top-half/musl/include/sys/uio.h
++++ b/libc-top-half/musl/include/sys/uio.h
+@@ -29,6 +29,13 @@ ssize_t writev (int, const struct iovec *, int);
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ ssize_t preadv (int, const struct iovec *, int, off_t);
+ ssize_t pwritev (int, const struct iovec *, int, off_t);
++ssize_t preadv2 (int, const struct iovec *, int, off_t, int);
++ssize_t pwritev2 (int, const struct iovec *, int, off_t, int);
++#define RWF_HIPRI 0x00000001
++#define RWF_DSYNC 0x00000002
++#define RWF_SYNC 0x00000004
++#define RWF_NOWAIT 0x00000008
++#define RWF_APPEND 0x00000010
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+ #define preadv64 preadv
+ #define pwritev64 pwritev
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index e647f9c..d0432f7 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -122,9 +122,7 @@ int ftruncate(int, off_t);
+ int access(const char *, int);
+ int faccessat(int, const char *, int, int);
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no fchdir */
+ int fchdir(int);
+-#endif
+ int chdir(const char *);
+ char *getcwd(char *, size_t);
+ 
+@@ -207,10 +205,8 @@ int lockf(int, int, off_t);
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ #endif
+ long gethostid(void);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no nice or sync */
+ int nice(int);
+ void sync(void);
+-#endif
+ pid_t setpgrp(void);
+ char *crypt(const char *, const char *);
+ void encrypt(char *, int);
+@@ -246,8 +242,8 @@ extern pid_t __vfork_internal(int setjmp_result);
+ #endif
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no processes */
+ int vhangup(void);
+-int chroot(const char *);
+ #endif
++int chroot(const char *);
+ int getpagesize(void);
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no processes */
+ int getdtablesize(void);
+@@ -280,19 +276,13 @@ int setresgid(gid_t, gid_t, gid_t);
+ #endif
+ int getresuid(uid_t *, uid_t *, uid_t *);
+ int getresgid(gid_t *, gid_t *, gid_t *);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no cwd */
+ char *get_current_dir_name(void);
+-#endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no syncfs */
+ int syncfs(int);
+-#endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no eaccess */
+ int euidaccess(const char *, int);
+ int eaccess(const char *, int);
+ ssize_t copy_file_range(int, off_t *, int, off_t *, size_t, unsigned);
+ pid_t gettid(void);
+ #endif
+-#endif
+ 
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+ #define lseek64 lseek
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index a1a3e79..5bec7ff 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -4,6 +4,7 @@
+ #include <limits.h>
+ #include <errno.h>
+ #include <unistd.h>
++#include <signal.h>
+ #include <stdlib.h>
+ #include <sys/auxv.h>
+ #include "syscall.h"
+@@ -95,7 +96,7 @@ static struct aio_queue *__aio_get_queue(int fd, int need)
+ 		if (fcntl(fd, F_GETFD) < 0) return 0;
+ 		pthread_rwlock_wrlock(&maplock);
+ 		if (!io_thread_stack_size) {
+-			unsigned long val = __getauxval(AT_MINSIGSTKSZ);
++			unsigned long val = 0;
+ 			io_thread_stack_size = MAX(MINSIGSTKSZ+2048, val+512);
+ 		}
+ 		if (!map) map = calloc(sizeof *map, (-1U/2+1)>>24);
+@@ -194,7 +195,8 @@ static void cleanup(void *ctx)
+ 			.si_pid = getpid(),
+ 			.si_uid = getuid()
+ 		};
+-		__syscall(SYS_rt_sigqueueinfo, si.si_pid, si.si_signo, &si);
++		if (__syscall(SYS_rt_sigqueueinfo, si.si_pid, si.si_signo, &si) < 0)
++			kill(si.si_pid, si.si_signo);
+ 	}
+ 	if (sev.sigev_notify == SIGEV_THREAD) {
+ 		a_store(&__pthread_self()->cancel, 0);
+diff --git a/libc-top-half/musl/src/aio/lio_listio.c b/libc-top-half/musl/src/aio/lio_listio.c
+index 0799c15..4ac8fdc 100644
+--- a/libc-top-half/musl/src/aio/lio_listio.c
++++ b/libc-top-half/musl/src/aio/lio_listio.c
+@@ -1,6 +1,8 @@
+ #include <aio.h>
+ #include <errno.h>
+ #include <unistd.h>
++#include <signal.h>
++#include "syscall.h"
+ #include <string.h>
+ #include "pthread_impl.h"
+ 
+@@ -46,7 +48,8 @@ static void notify_signal(struct sigevent *sev)
+ 		.si_pid = getpid(),
+ 		.si_uid = getuid()
+ 	};
+-	__syscall(SYS_rt_sigqueueinfo, si.si_pid, si.si_signo, &si);
++	if (__syscall(SYS_rt_sigqueueinfo, si.si_pid, si.si_signo, &si) < 0)
++		kill(si.si_pid, si.si_signo);
+ }
+ 
+ static void *wait_thread(void *p)
+diff --git a/libc-top-half/musl/src/process/fexecve.c b/libc-top-half/musl/src/process/fexecve.c
+index 742f046..b99039e 100644
+--- a/libc-top-half/musl/src/process/fexecve.c
++++ b/libc-top-half/musl/src/process/fexecve.c
+@@ -2,6 +2,7 @@
+ #include <unistd.h>
+ #include <errno.h>
+ #include <fcntl.h>
++#include <stdio.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+ #endif
+@@ -17,7 +18,14 @@ int fexecve(int fd, char *const argv[], char *const envp[])
+ 	if (errno == ENOENT) errno = EBADF;
+ 	return -1;
+ #else
+-	errno = EINVAL;
++	char name[32];
++	if (fd < 0 || fcntl(fd, F_GETFD) < 0) {
++		errno = EBADF;
++		return -1;
++	}
++	snprintf(name, sizeof name, "/proc/self/fd/%d", fd);
++	execve(name, argv, envp);
++	if (errno == ENOENT) errno = EBADF;
+ 	return -1;
+ #endif
+ }

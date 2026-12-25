@@ -1,0 +1,13 @@
+ioperm on    -1 Operation not permitted
+ioperm off   0 
+ioperm far   -1 Invalid argument
+iopl 3       -1 Operation not permitted
+iopl 0       0 
+iopl 4       -1 Invalid argument
+getpid by number 1
+and 1 1
+or 3
+xor 2 equal 0 1
+cleared 0 1
+of a thousand 1 1
+exit 0

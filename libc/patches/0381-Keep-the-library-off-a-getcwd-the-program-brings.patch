@@ -1,0 +1,62 @@
+Subject: [PATCH] Keep the library off a getcwd the program brings
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index ae13502..3decba3 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -94,6 +94,13 @@
+ #define AT_SYMLINK_FOLLOW   (0x2)
+ #define AT_REMOVEDIR        (0x4)
+ #define AT_EMPTY_PATH       (0x1000)
++// Linux's, as statx takes them.
++#define AT_NO_AUTOMOUNT     (0x800)
++#define AT_STATX_SYNC_TYPE  (0x6000)
++#define AT_STATX_SYNC_AS_STAT (0x0000)
++#define AT_STATX_FORCE_SYNC (0x2000)
++#define AT_STATX_DONT_SYNC  (0x4000)
++#define AT_RECURSIVE        (0x8000)
+ 
+ #define AT_FDCWD (-2)
+ 
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 8416d12..dee3cf8 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -1,3 +1,4 @@
++#include <wasi/api.h>
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <limits.h>
+@@ -78,7 +79,9 @@ static const char *make_absolute(const char *path) {
+     // if the libc has not synced with the runtime yet, call into the runtime to get the cwd
+     if (!__wasilibc_cwd_is_synced) {
+         char cwd[256];
+-        if (getcwd(cwd, sizeof(cwd)) != NULL) {
++        // Not getcwd(), which a program may define itself, over opendir and so back here.
++        __wasi_pointersize_t size = sizeof(cwd);
++        if (__wasi_getcwd((uint8_t *)cwd, &size) == 0) {
+             char *new_cwd = malloc(strlen(cwd) + 1);
+             if (new_cwd != NULL) {
+                 strcpy(new_cwd, cwd);
+diff --git a/libc-bottom-half/sources/getcwd.c b/libc-bottom-half/sources/getcwd.c
+index 8a4a30f..c39e0d8 100644
+--- a/libc-bottom-half/sources/getcwd.c
++++ b/libc-bottom-half/sources/getcwd.c
+@@ -15,12 +15,14 @@ void __wasilibc_cwd_unlock(void) { UNLOCK(lock); }
+ #define __wasilibc_cwd_unlock() (void)0
+ #endif
+ 
+-char *getcwd(char *buf, size_t size)
++// Weak: a program may bring its own, as bash does.
++__attribute__((__weak__)) char *getcwd(char *buf, size_t size)
+ {
+     __wasi_pointersize_t bufsize = size;
+     __wasi_errno_t error = __wasi_getcwd((uint8_t *)buf, &bufsize);
+     if (error == ERANGE && buf == NULL) {
+-        buf = (char *)__libc_malloc(bufsize);
++        // The program frees it, so it comes from the program's allocator.
++        buf = (char *)malloc(bufsize);
+         if (buf == NULL) {
+             return NULL;
+         }

@@ -1,0 +1,29 @@
+nofile: 0 0
+has room: 1
+lower: 0 0
+then: up to 7, EMFILE
+dup2 past it: -1 EBADF
+dupfd past it: -1 EINVAL
+raise again: 0 0
+soft above hard: -1 EINVAL
+core: 0 0
+raise a ceiling: -1 EPERM
+bad resource: -1 EINVAL
+prlimit self: 0 0
+prlimit nobody: -1 ESRCH
+file size: 0
+write across: 10
+write past: -1 EFBIG
+signalled: 2
+truncate past: -1 EFBIG
+truncate within: 0
+kept by a child: 1
+out of processor time
+child ended: 5
+rusage self: 0 0
+has memory: 1
+rusage children: 0 0
+children used time: 1
+times answers: 1
+children in times: 1
+exit 0

@@ -1,0 +1,1558 @@
+Subject: [PATCH] Hand every socket call to the host and name what sockets lack
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c
+deleted file mode 100644
+index 7625405..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/accept.c
++++ /dev/null
+@@ -1,37 +0,0 @@
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <common/net.h>
+-
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-#include "sockopt_inet.h"
+-
+-int accept(int socket, struct sockaddr *restrict addr, socklen_t *restrict addrlen) {
+-  return accept4(socket, addr, addrlen, 0);
+-}
+-
+-int accept4(int socket, struct sockaddr *restrict addr, socklen_t *restrict addrlen, int flags) {
+-  int ret = -1;
+-  
+-  if (flags & ~(SOCK_NONBLOCK | SOCK_CLOEXEC)) {
+-    errno = EINVAL;
+-    return -1;
+-  }
+-
+-  __wasi_addr_port_t peer_addr;
+-  __wasi_errno_t error = __wasi_sock_accept_v2(socket, (flags & SOCK_NONBLOCK) ? __WASI_FDFLAGS_NONBLOCK : 0, &ret, &peer_addr);
+-
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  __wasilibc_sockopt_new_socket(ret);
+-  wasi_to_sockaddr(&peer_addr, addr, addrlen);  
+-  return ret;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/bind.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/bind.c
+deleted file mode 100644
+index e42bc54..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/bind.c
++++ /dev/null
+@@ -1,25 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-int bind(int socket, const struct sockaddr *restrict addr, socklen_t addrlen) {
+-  __wasi_addr_port_t peer_addr;
+-  __wasi_errno_t error = sockaddr_to_wasi(addr, addrlen, &peer_addr);
+-  if (error != 0) {
+-	errno = error;
+-    return -1;
+-  }
+-
+-  error = __wasi_sock_bind(socket, &peer_addr);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  return 0;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/connect.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/connect.c
+deleted file mode 100644
+index 3f448f8..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/connect.c
++++ /dev/null
+@@ -1,25 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-int connect(int socket, const struct sockaddr *restrict addr, socklen_t addrlen) {
+-  __wasi_addr_port_t peer_addr;
+-  __wasi_errno_t error = sockaddr_to_wasi(addr, addrlen, &peer_addr);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  error = __wasi_sock_connect(socket, &peer_addr);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  return 0;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getpeername.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/getpeername.c
+deleted file mode 100644
+index 2a9c4a4..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getpeername.c
++++ /dev/null
+@@ -1,20 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-int getpeername(int socket, struct sockaddr *restrict addr, socklen_t *restrict addrlen) {
+-  __wasi_addr_port_t peer_addr;
+-  __wasi_errno_t error = __wasi_sock_addr_peer(socket, &peer_addr);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  wasi_to_sockaddr(&peer_addr, addr, addrlen);
+-  return 0;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockname.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockname.c
+deleted file mode 100644
+index 770a76b..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockname.c
++++ /dev/null
+@@ -1,26 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-int getsockname(int socket, struct sockaddr *restrict addr, socklen_t *restrict addrlen) {
+-  __wasi_addr_port_t local_addr;
+-  __wasi_errno_t error = __wasi_sock_addr_local(socket, &local_addr);
+-  if (error == ENOTSOCK) {
+-    // in that case, return a AF_LOCAL type constant
+-    *addrlen = sizeof(addr->sa_family);
+-    addr->sa_family = AF_LOCAL;
+-    return 0;
+-  }
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  wasi_to_sockaddr(&local_addr, addr, addrlen);
+-  return 0;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c
+deleted file mode 100644
+index 37b8784..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/getsockopt.c
++++ /dev/null
+@@ -1,158 +0,0 @@
+-#include <sys/socket.h>
+-#include <__header_netinet_in.h>
+-
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-#include "sockopt_inet.h"
+-
+-int getsockopt(int socket, int level, int option_name,
+-               void *restrict option_value, socklen_t *restrict option_len) {
+-  if (level == IPPROTO_IPV6 && option_name == IPV6_V6ONLY) {
+-    level = SOL_SOCKET;
+-    option_name = SO_ONLYV6;
+-  }
+-  if (level == IPPROTO_TCP && option_name == TCP_NODELAY) {
+-    level = SOL_SOCKET;
+-    option_name = SO_NODELAY;
+-  }
+-
+-  int result;
+-  if (__wasilibc_getsockopt_inet(socket, level, option_name, option_value, option_len, &result))
+-    return result;
+-
+-  if (level != SOL_SOCKET) {
+-    errno = ENOPROTOOPT;
+-    return -1;
+-  }
+-
+-  switch (option_name) {
+-    case SO_ACCEPTCONN:
+-    case SO_BROADCAST:
+-    case SO_DONTROUTE:
+-    case SO_NODELAY:
+-    case SO_OOBINLINE:
+-    case SO_ONLYV6:
+-    case SO_REUSEPORT:
+-    case SO_REUSEADDR:
+-    case SO_MCASTLOOPV4:
+-    case SO_MCASTLOOPV6:
+-    case SO_KEEPALIVE: {
+-      __wasi_bool_t on = 0;
+-      __wasi_errno_t error = __wasi_sock_get_opt_flag(socket, option_name, &on);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      
+-      int value = on == __WASI_BOOL_TRUE ? 1 : 0;
+-      memcpy(option_value, &value, *option_len < sizeof(int) ? *option_len : sizeof(int));
+-      *option_len = sizeof(int);
+-      return 0;
+-    }
+-    case SO_ERROR: {
+-      __wasi_filesize_t fs;
+-      __wasi_errno_t error = __wasi_sock_get_opt_size(socket, option_name, &fs);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-
+-      int value = fs;
+-      memcpy(option_value, &value, *option_len < sizeof(int) ? *option_len : sizeof(int));
+-      *option_len = sizeof(int);
+-      return 0;
+-    }
+-    case SO_LINGER: {
+-      __wasi_option_timestamp_t tm;
+-      __wasi_errno_t error = __wasi_sock_get_opt_time(socket, option_name, &tm);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-
+-      struct linger linger;
+-      linger.l_onoff = tm.tag == __WASI_OPTION_SOME ? 1 : 0;
+-      linger.l_linger = tm.u.some / 1000000000ULL;
+-      memcpy(option_value, &linger, *option_len < sizeof(struct linger) ? *option_len : sizeof(struct linger));
+-      *option_len = sizeof(struct linger);
+-      return 0;
+-    }
+-    case SO_RCVTIMEO:
+-    case SO_SNDTIMEO:
+-    case SO_CONNTIMEO:
+-    case SO_ACCPTIMEO: {
+-      __wasi_option_timestamp_t tm;
+-      __wasi_errno_t error = __wasi_sock_get_opt_time(socket, option_name, &tm);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-
+-      struct timeval tv;
+-      memset(&tv, 0, sizeof(struct timeval));
+-      if (tm.tag == __WASI_OPTION_SOME) {
+-        tv.tv_sec = tm.u.some / 1000000000ULL;
+-        tv.tv_usec = (tm.u.some % 1000000000ULL) / 1000ULL;
+-      }
+-      memcpy(option_value, &tv, *option_len < sizeof(struct timeval) ? *option_len : sizeof(struct timeval));
+-      *option_len = sizeof(struct timeval);
+-      return 0;
+-    }
+-    case SO_RCVBUF:
+-    case SO_SNDBUF:
+-    case SO_TTL:
+-    case SO_MCASTTTLV4: {
+-      __wasi_filesize_t fs;
+-      __wasi_errno_t error = __wasi_sock_get_opt_size(socket, option_name, &fs);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      socklen_t len = fs;
+-      memcpy(option_value, &len, *option_len < sizeof(socklen_t ) ? *option_len : sizeof(socklen_t ));
+-      *option_len = sizeof(socklen_t );
+-      return 0;
+-    }
+-    case SO_PROTOCOL: {
+-      __wasi_filesize_t fs;
+-      __wasi_errno_t error = __wasi_sock_get_opt_size(socket, option_name, &fs);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      int value = 0;
+-      memcpy(option_value, &value, *option_len < sizeof(int) ? *option_len : sizeof(int));
+-      *option_len = sizeof(int);
+-      return 0;
+-    }
+-    case SO_TYPE: {
+-      __wasi_fdstat_t fsb;
+-      if (__wasi_fd_fdstat_get(socket, &fsb) != 0) {
+-        errno = EBADF;
+-        return -1;
+-      }
+-      if (fsb.fs_filetype != __WASI_FILETYPE_SOCKET_DGRAM &&
+-          fsb.fs_filetype != __WASI_FILETYPE_SOCKET_STREAM &&
+-          fsb.fs_filetype != __WASI_FILETYPE_SOCKET_SEQPACKET &&
+-          fsb.fs_filetype != __WASI_FILETYPE_SOCKET_RAW) {
+-        errno = ENOTSOCK;
+-        return -1;
+-      }
+-      int value = fsb.fs_filetype;
+-      switch(fsb.fs_filetype) {
+-        case __WASI_FILETYPE_SOCKET_DGRAM: value = SOCK_DGRAM; break;
+-        case __WASI_FILETYPE_SOCKET_STREAM: value = SOCK_STREAM; break;
+-        case __WASI_FILETYPE_SOCKET_SEQPACKET: value = SOCK_SEQPACKET; break;
+-        case __WASI_FILETYPE_SOCKET_RAW: value = SOCK_RAW; break;
+-      }
+-      memcpy(option_value, &value, *option_len < sizeof(int) ? *option_len : sizeof(int));
+-      *option_len = sizeof(int);
+-      return 0;
+-    }
+-  }
+-
+-  errno = ENOPROTOOPT;
+-  return -1;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/listen.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/listen.c
+deleted file mode 100644
+index 5cc8846..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/listen.c
++++ /dev/null
+@@ -1,18 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-int listen(int socket, int backlog) {
+-  __wasi_errno_t error = __wasi_sock_listen(socket, backlog);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  return 0;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/recv.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/recv.c
+deleted file mode 100644
+index e308b14..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/recv.c
++++ /dev/null
+@@ -1,37 +0,0 @@
+-// Copyright (c) 2015-2017 Nuxi, https://nuxi.nl/
+-//
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <errno.h>
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <stdint.h>
+-
+-ssize_t recv(int socket, void *restrict buffer, size_t length, int flags) {
+-  // Prepare input parameters.
+-  __wasi_iovec_t iov = {.buf = buffer, .buf_len = length};
+-  __wasi_iovec_t *ri_data = &iov;
+-  size_t ri_data_len = 1;
+-  __wasi_riflags_t ri_flags = 0;
+-
+-  if ((flags & MSG_PEEK) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_PEEK; }
+-  if ((flags & MSG_WAITALL) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_WAITALL; }
+-  if ((flags & MSG_TRUNC) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_DATA_TRUNCATED; }
+-  if ((flags & MSG_DONTWAIT) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_DONT_WAIT; }
+-
+-  // Perform system call.
+-  __wasi_size_t ro_datalen;
+-  __wasi_roflags_t ro_flags;
+-  __wasi_errno_t error = __wasi_sock_recv(socket,
+-                                          ri_data, ri_data_len, ri_flags,
+-                                          &ro_datalen,
+-                                          &ro_flags);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return ro_datalen;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/recvfrom.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/recvfrom.c
+deleted file mode 100644
+index c06e1e1..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/recvfrom.c
++++ /dev/null
+@@ -1,40 +0,0 @@
+-#include <common/net.h>
+-
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-#define MIN(a,b) ((a)<(b) ? (a) : (b))
+-
+-ssize_t recvfrom(int socket, void* buffer, size_t length, int flags, struct sockaddr *restrict addr, socklen_t *restrict addrlen) {
+-  // Prepare input parameters.
+-  __wasi_iovec_t iov = {.buf = buffer, .buf_len = length};
+-  __wasi_iovec_t *ri_data = &iov;
+-  size_t ri_data_len = 1;
+-  __wasi_riflags_t ri_flags = 0;
+-
+-  if ((flags & MSG_PEEK) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_PEEK; }
+-  if ((flags & MSG_WAITALL) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_WAITALL; }
+-  if ((flags & MSG_TRUNC) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_DATA_TRUNCATED; }
+-  if ((flags & MSG_DONTWAIT) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_DONT_WAIT; }
+-
+-  // Perform system call.
+-  __wasi_size_t ro_datalen;
+-  __wasi_roflags_t ro_flags;
+-  __wasi_addr_port_t peer_addr;
+-  __wasi_errno_t error = __wasi_sock_recv_from(socket,
+-                                               ri_data, ri_data_len, ri_flags,
+-                                               &ro_datalen,
+-                                               &ro_flags,
+-                                               &peer_addr);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  wasi_to_sockaddr(&peer_addr, addr, addrlen);
+-  return ro_datalen;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/recvmsg.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/recvmsg.c
+deleted file mode 100644
+index 74b404e..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/recvmsg.c
++++ /dev/null
+@@ -1,53 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-
+-#include <sys/socket.h>
+-#include <__struct_msghdr.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-ssize_t recvmsg(int socket, struct msghdr *restrict msg, int flags) {
+-  __wasi_iovec_t *ri_data = (__wasi_iovec_t *)msg->msg_iov;
+-  size_t ri_data_len = msg->msg_iovlen;
+-  __wasi_riflags_t ri_flags = 0;
+-
+-  if ((flags & MSG_PEEK) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_PEEK; }
+-  if ((flags & MSG_WAITALL) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_WAITALL; }
+-  if ((flags & MSG_TRUNC) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_DATA_TRUNCATED; }
+-  if ((flags & MSG_DONTWAIT) != 0) { ri_flags |= __WASI_RIFLAGS_RECV_DONT_WAIT; }
+-
+-  __wasi_size_t ro_datalen;
+-  __wasi_roflags_t ro_flags;
+-  __wasi_errno_t error;
+-  if (msg->msg_name == NULL) {
+-    error = __wasi_sock_recv(socket,
+-								ri_data, ri_data_len, ri_flags,
+-								&ro_datalen,
+-								&ro_flags);
+-  } else {
+-    __wasi_addr_port_t peer_addr;
+-    error = __wasi_sock_recv_from(socket,
+-								ri_data, ri_data_len, ri_flags,
+-								&ro_datalen,
+-								&ro_flags,
+-								&peer_addr);
+-    if (error != 0) {
+-      errno = error;
+-      return -1;
+-    }
+-    
+-    struct sockaddr *addr = (struct sockaddr *)msg->msg_name;
+-    socklen_t *addrlen = &msg->msg_namelen;
+-    error = wasi_to_sockaddr(&peer_addr, addr, addrlen);
+-  }
+-  msg->msg_flags = ro_flags;
+-  
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return ro_datalen;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/send.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/send.c
+deleted file mode 100644
+index 3a2b657..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/send.c
++++ /dev/null
+@@ -1,33 +0,0 @@
+-// Copyright (c) 2015-2017 Nuxi, https://nuxi.nl/
+-//
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-
+-ssize_t send(int socket, const void *buffer, size_t length, int flags) {
+-  if (buffer == NULL) {
+-	  errno = EINVAL;
+-	  return -1;
+-  }
+-
+-  // Prepare input parameters.
+-  __wasi_ciovec_t iov = {.buf = buffer, .buf_len = length};
+-  __wasi_ciovec_t *si_data = &iov;
+-  size_t si_data_len = 1;
+-  __wasi_siflags_t si_flags = 0;
+-
+-  if ((flags & MSG_DONTWAIT) != 0) { si_flags |= __WASI_SIFLAGS_SEND_DONT_WAIT; }
+-
+-  // Perform system call.
+-  __wasi_size_t so_datalen;
+-  __wasi_errno_t error = __wasi_sock_send(socket, si_data, si_data_len, si_flags, &so_datalen);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return so_datalen;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendmsg.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendmsg.c
+deleted file mode 100644
+index f161afe..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendmsg.c
++++ /dev/null
+@@ -1,46 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-
+-#include <sys/socket.h>
+-#include <__struct_msghdr.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-ssize_t sendmsg(int socket, const struct msghdr* msg, int flags) {
+-  if (msg->msg_iov == NULL) {
+-	errno = EINVAL;
+-	return -1;
+-  }
+-
+-  __wasi_ciovec_t *si_data = (__wasi_ciovec_t *)msg->msg_iov;
+-  size_t si_data_len = msg->msg_iovlen;
+-
+-  __wasi_size_t so_datalen;
+-  __wasi_siflags_t si_flags = 0;
+-  __wasi_errno_t error;
+-
+-  if ((flags & MSG_DONTWAIT) != 0) { si_flags |= __WASI_SIFLAGS_SEND_DONT_WAIT; }
+-
+-  if (msg->msg_name == NULL) {
+-    error = __wasi_sock_send(socket, si_data, si_data_len, si_flags, &so_datalen);
+-  } else {
+-    struct sockaddr *addr = (struct sockaddr *)msg->msg_name;
+-    socklen_t addrlen = msg->msg_namelen;
+-    __wasi_addr_port_t peer_addr;
+-    error = sockaddr_to_wasi(addr, addrlen, &peer_addr);
+-    if (error != 0) {
+-      errno = error;
+-      return -1;
+-    }
+-    error = __wasi_sock_send_to(socket, si_data, si_data_len, si_flags, &peer_addr, &so_datalen);
+-  }
+-
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return so_datalen;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendto.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendto.c
+deleted file mode 100644
+index 8b050d6..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sendto.c
++++ /dev/null
+@@ -1,40 +0,0 @@
+-#include <errno.h>
+-#include <common/net.h>
+-
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-ssize_t sendto(int socket, const void *restrict buffer, size_t length, int flags, const struct sockaddr *restrict addr, socklen_t addrlen) {
+-  if (buffer == NULL || addr == NULL) {
+-	  errno = EINVAL;
+-	  return -1;
+-  }
+-
+-  // Prepare input parameters.
+-  __wasi_ciovec_t iov = {.buf = buffer, .buf_len = length};
+-  __wasi_ciovec_t *si_data = &iov;
+-  size_t si_data_len = 1;
+-  __wasi_siflags_t si_flags = 0;
+-
+-  if ((flags & MSG_DONTWAIT) != 0) { si_flags |= __WASI_SIFLAGS_SEND_DONT_WAIT; }
+-
+-  __wasi_addr_port_t peer_addr;
+-  __wasi_errno_t error = sockaddr_to_wasi(addr, addrlen, &peer_addr);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  // Perform system call.
+-  __wasi_size_t so_datalen;
+-  error = __wasi_sock_send_to(socket, si_data, si_data_len, si_flags, &peer_addr, &so_datalen);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return so_datalen;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c
+deleted file mode 100644
+index 6b9b750..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/setsockopt.c
++++ /dev/null
+@@ -1,118 +0,0 @@
+-#include <sys/socket.h>
+-#include <__header_netinet_in.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-#include "sockopt_inet.h"
+-
+-int setsockopt(int socket, int level, int option_name, const void *restrict option_value, socklen_t option_len) {
+-  if (level == IPPROTO_IPV6 && option_name == IPV6_V6ONLY) {
+-    level = SOL_SOCKET;
+-    option_name = SO_ONLYV6;
+-  }
+-  if (level == IPPROTO_TCP && option_name == TCP_NODELAY) {
+-    level = SOL_SOCKET;
+-    option_name = SO_NODELAY;
+-  }
+-
+-  int result;
+-  if (__wasilibc_setsockopt_inet(socket, level, option_name, option_value, option_len, &result))
+-    return result;
+-
+-  if(level!=SOL_SOCKET) {
+-    errno = ENOPROTOOPT;
+-    return -1;
+-  }
+-
+-  switch (option_name) {
+-    case SO_ACCEPTCONN:
+-    case SO_BROADCAST:
+-    case SO_DONTROUTE:
+-    case SO_NODELAY:
+-    case SO_OOBINLINE:
+-    case SO_ONLYV6:
+-    case SO_REUSEPORT:
+-    case SO_REUSEADDR:
+-    case SO_MCASTLOOPV4:
+-    case SO_MCASTLOOPV6:
+-    case SO_KEEPALIVE: {
+-      __wasi_bool_t on = 0;
+-      if (option_len < sizeof(int)) {
+-        errno = EINVAL;
+-        return -1;
+-      }
+-      on = (*(const int *)option_value) != 0 ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE;
+-
+-      __wasi_errno_t error = __wasi_sock_set_opt_flag(socket, option_name, on);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      return 0;
+-    }
+-    case SO_LINGER: {
+-      __wasi_option_timestamp_t tm;
+-	  if (option_len >= sizeof(struct linger)) {
+-		struct linger *linger = (struct linger *)option_value;
+-		tm.tag = linger->l_onoff > 0 ? __WASI_OPTION_SOME : __WASI_OPTION_NONE;
+-		tm.u.some = linger->l_linger * 1000000000ULL;
+-	  } else {
+-		errno = EINVAL;
+-    	return -1;
+-	  }
+-      __wasi_errno_t error = __wasi_sock_set_opt_time(socket, option_name, &tm);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      return 0;
+-    }
+-    case SO_RCVTIMEO:
+-    case SO_SNDTIMEO:
+-    case SO_CONNTIMEO:
+-    case SO_ACCPTIMEO: {
+-	  __wasi_option_timestamp_t tm;
+-	  if (option_len >= sizeof(struct timeval)) {
+-		struct timeval *tv = (struct timeval *)option_value;
+-		tm.tag = tv->tv_sec > 0 || tv->tv_usec > 0 ? __WASI_OPTION_SOME : __WASI_OPTION_NONE;
+-		tm.u.some = (tv->tv_sec * 1000000000ULL) + (tv->tv_usec * 1000ULL);
+-	  } else {
+-		errno = EINVAL;
+-    	return -1;
+-	  }
+-
+-	  __wasi_errno_t error = __wasi_sock_set_opt_time(socket, option_name, &tm);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      return 0;
+-    }
+-    case SO_RCVBUF:
+-	case SO_SNDBUF:
+-	case SO_TTL:
+-	case SO_MCASTTTLV4: {
+-	  __wasi_filesize_t fs;
+-	  if (option_len >= sizeof(socklen_t)) {
+-		socklen_t *len = (socklen_t *)option_value;
+-		fs = *len;
+-	  } else {
+-		errno = EINVAL;
+-    	return -1;
+-	  }
+-      
+-      __wasi_errno_t error = __wasi_sock_set_opt_size(socket, option_name, fs);
+-      if (error != 0) {
+-        errno = error;
+-        return -1;
+-      }
+-      return 0;
+-    }
+-  }
+-
+-  errno = ENOPROTOOPT;
+-  return -1;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/shutdown.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/shutdown.c
+deleted file mode 100644
+index 261fcb8..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/shutdown.c
++++ /dev/null
+@@ -1,27 +0,0 @@
+-// Copyright (c) 2015-2016 Nuxi, https://nuxi.nl/
+-//
+-// SPDX-License-Identifier: BSD-2-Clause
+-
+-#include <sys/socket.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-
+-static_assert(SHUT_RD == __WASI_SDFLAGS_RD, "Value mismatch");
+-static_assert(SHUT_WR == __WASI_SDFLAGS_WR, "Value mismatch");
+-
+-int shutdown(int socket, int how) {
+-  // Validate shutdown flags.
+-  if (how != SHUT_RD && how != SHUT_WR && how != SHUT_RDWR) {
+-    errno = EINVAL;
+-    return -1;
+-  }
+-
+-  __wasi_errno_t error = __wasi_sock_shutdown(socket, how);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-  return error;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c
+deleted file mode 100644
+index 761f06d..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socket.c
++++ /dev/null
+@@ -1,60 +0,0 @@
+-#include <sys/socket.h>
+-#include <__header_netinet_in.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-#include <unistd.h>
+-
+-#include "sockopt_inet.h"
+-
+-int socket(int domain, int ty, int protocol) {
+-  int fd;
+-  int flags = ty & (SOCK_NONBLOCK | SOCK_CLOEXEC);
+-  int socktype = ty & ~(SOCK_NONBLOCK | SOCK_CLOEXEC);
+-
+-  if(!protocol) {
+-    switch (socktype)
+-    {
+-    case SOCK_STREAM:
+-      protocol = IPPROTO_TCP;
+-      break;
+-    case SOCK_DGRAM:
+-      protocol = IPPROTO_UDP;
+-      break;
+-    }
+-  }
+-  __wasi_errno_t error = __wasi_sock_open(domain, socktype, protocol, &fd);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  __wasilibc_sockopt_new_socket(fd);
+-
+-  if (flags & SOCK_NONBLOCK) {
+-    __wasi_fdstat_t fds;
+-    error = __wasi_fd_fdstat_get(fd, &fds);
+-    if (error == 0) {
+-      error = __wasi_fd_fdstat_set_flags(
+-          fd, fds.fs_flags | __WASI_FDFLAGS_NONBLOCK);
+-    }
+-    if (error != 0) {
+-      close(fd);
+-      errno = error;
+-      return -1;
+-    }
+-  }
+-
+-  if (flags & SOCK_CLOEXEC) {
+-    error = __wasi_fd_fdflags_set(fd, __WASI_FDFLAGSEXT_CLOEXEC);
+-    if (error != 0) {
+-      close(fd);
+-      errno = error;
+-      return -1;
+-    }
+-  }
+-
+-  return fd;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c
+deleted file mode 100644
+index 32a4df7..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/socketpair.c
++++ /dev/null
+@@ -1,73 +0,0 @@
+-#include <sys/socket.h>
+-#include <__header_netinet_in.h>
+-
+-#include <assert.h>
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-#include <unistd.h>
+-
+-#include "sockopt_inet.h"
+-
+-static __wasi_errno_t socketpair_set_flags(int fd, int flags) {
+-  __wasi_errno_t error;
+-
+-  if (flags & SOCK_NONBLOCK) {
+-    __wasi_fdstat_t fds;
+-    error = __wasi_fd_fdstat_get(fd, &fds);
+-    if (error != 0)
+-      return error;
+-    error = __wasi_fd_fdstat_set_flags(
+-        fd, fds.fs_flags | __WASI_FDFLAGS_NONBLOCK);
+-    if (error != 0)
+-      return error;
+-  }
+-
+-  if (flags & SOCK_CLOEXEC) {
+-    error = __wasi_fd_fdflags_set(fd, __WASI_FDFLAGSEXT_CLOEXEC);
+-    if (error != 0)
+-      return error;
+-  }
+-
+-  return 0;
+-}
+-
+-int socketpair(int domain, int ty, int protocol, int *restrict socket_vector) {
+-  int fd1, fd2;
+-  int flags = ty & (SOCK_NONBLOCK | SOCK_CLOEXEC);
+-  int socktype = ty & ~(SOCK_NONBLOCK | SOCK_CLOEXEC);
+-
+-  if(!protocol) {
+-    switch (socktype)
+-    {
+-    case SOCK_STREAM:
+-      protocol = IPPROTO_TCP;
+-      break;
+-    case SOCK_DGRAM:
+-      protocol = IPPROTO_UDP;
+-      break;
+-    }
+-  }
+-  __wasi_errno_t error = __wasi_sock_pair(domain, socktype, protocol, &fd1, &fd2);
+-  if (error != 0) {
+-    errno = error;
+-    return -1;
+-  }
+-
+-  __wasilibc_sockopt_new_socket(fd1);
+-  __wasilibc_sockopt_new_socket(fd2);
+-
+-  error = socketpair_set_flags(fd1, flags);
+-  if (error == 0)
+-    error = socketpair_set_flags(fd2, flags);
+-  if (error != 0) {
+-    close(fd1);
+-    close(fd2);
+-    errno = error;
+-    return -1;
+-  }
+-
+-  socket_vector[0] = fd1;
+-  socket_vector[1] = fd2;
+-  return 0;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c
+deleted file mode 100644
+index 76ae8f5..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.c
++++ /dev/null
+@@ -1,174 +0,0 @@
+-#include <sys/socket.h>
+-#include <netinet/in.h>
+-#include <netinet/tcp.h>
+-
+-#include <wasi/api.h>
+-#include <errno.h>
+-#include <string.h>
+-
+-#include "sockopt_inet.h"
+-
+-// WASIX has no keepalive timing, so what a program sets is kept here and read back; the host's own timing stands.
+-// Zero is "not set". A descriptor made by dup does not share the values.
+-#define KEPT_DESCRIPTORS 4096
+-static struct keepalive {
+-  unsigned short idle;
+-  unsigned short interval;
+-  unsigned char count;
+-} kept[KEPT_DESCRIPTORS];
+-
+-void __wasilibc_sockopt_new_socket(int fd) {
+-  if (fd >= 0 && fd < KEPT_DESCRIPTORS)
+-    memset(&kept[fd], 0, sizeof(kept[fd]));
+-}
+-
+-static int failed(int error) {
+-  errno = error;
+-  return -1;
+-}
+-
+-static int check_socket(int fd) {
+-  __wasi_fdstat_t stat;
+-  if (__wasi_fd_fdstat_get(fd, &stat) != 0)
+-    return EBADF;
+-  if (stat.fs_filetype != __WASI_FILETYPE_SOCKET_DGRAM && stat.fs_filetype != __WASI_FILETYPE_SOCKET_STREAM &&
+-      stat.fs_filetype != __WASI_FILETYPE_SOCKET_SEQPACKET && stat.fs_filetype != __WASI_FILETYPE_SOCKET_RAW)
+-    return ENOTSOCK;
+-  return 0;
+-}
+-
+-// An int option; IPv4 also takes it as one byte.
+-static int read_int(const void *value, socklen_t length, int byte_too, int *out) {
+-  if (length >= sizeof(int)) {
+-    memcpy(out, value, sizeof(int));
+-    return 0;
+-  }
+-  if (byte_too && length >= 1) {
+-    *out = *(const unsigned char *)value;
+-    return 0;
+-  }
+-  return EINVAL;
+-}
+-
+-static int write_int(void *value, socklen_t *length, int number) {
+-  if (*length > sizeof(int))
+-    *length = sizeof(int);
+-  memcpy(value, &number, *length);
+-  return 0;
+-}
+-
+-// Hop limits are kept by the host, where TTL and IPv6 unicast hops are one number.
+-static int set_hops(int fd, int option, int number, int lowest, int reset) {
+-  if (number == -1)
+-    number = reset;
+-  if (number < lowest || number > 255)
+-    return failed(EINVAL);
+-  __wasi_errno_t error = __wasi_sock_set_opt_size(fd, option, number);
+-  return error != 0 ? failed(error) : 0;
+-}
+-
+-static int get_hops(int fd, int option, void *value, socklen_t *length) {
+-  __wasi_filesize_t number;
+-  __wasi_errno_t error = __wasi_sock_get_opt_size(fd, option, &number);
+-  return error != 0 ? failed(error) : write_int(value, length, (int)number);
+-}
+-
+-static int set_loop(int fd, int option, int on) {
+-  __wasi_errno_t error = __wasi_sock_set_opt_flag(fd, option, on ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE);
+-  return error != 0 ? failed(error) : 0;
+-}
+-
+-static int get_loop(int fd, int option, void *value, socklen_t *length) {
+-  __wasi_bool_t on = __WASI_BOOL_FALSE;
+-  __wasi_errno_t error = __wasi_sock_get_opt_flag(fd, option, &on);
+-  return error != 0 ? failed(error) : write_int(value, length, on == __WASI_BOOL_TRUE);
+-}
+-
+-// Options that only tune speed: taken and left without effect.
+-static int only_tunes(int level, int name) {
+-  switch (level) {
+-    case SOL_SOCKET: return name == SO_PRIORITY || name == SO_BUSY_POLL;
+-    case IPPROTO_IP: return name == IP_TOS;
+-    case IPPROTO_IPV6: return name == IPV6_TCLASS;
+-    case IPPROTO_TCP:
+-      return name == TCP_CORK || name == TCP_QUICKACK || name == TCP_NOTSENT_LOWAT || name == TCP_CONGESTION;
+-  }
+-  return 0;
+-}
+-
+-static int is_keepalive(int level, int name) {
+-  return level == IPPROTO_TCP && (name == TCP_KEEPIDLE || name == TCP_KEEPINTVL || name == TCP_KEEPCNT);
+-}
+-
+-static int set_keepalive(int fd, int name, int number) {
+-  int highest = name == TCP_KEEPCNT ? 127 : 32767;
+-  if (number < 1 || number > highest)
+-    return failed(EINVAL);
+-  if (fd >= KEPT_DESCRIPTORS)
+-    return failed(ENOBUFS);
+-  if (name == TCP_KEEPIDLE)
+-    kept[fd].idle = number;
+-  else if (name == TCP_KEEPINTVL)
+-    kept[fd].interval = number;
+-  else
+-    kept[fd].count = number;
+-  return 0;
+-}
+-
+-static int get_keepalive(int fd, int name, void *value, socklen_t *length) {
+-  struct keepalive set = {0};
+-  if (fd < KEPT_DESCRIPTORS)
+-    set = kept[fd];
+-  // Linux's defaults.
+-  int number = name == TCP_KEEPIDLE ? (set.idle ? set.idle : 7200)
+-      : name == TCP_KEEPINTVL ? (set.interval ? set.interval : 75)
+-      : (set.count ? set.count : 9);
+-  return write_int(value, length, number);
+-}
+-
+-int __wasilibc_setsockopt_inet(int fd, int level, int name, const void *value, socklen_t length, int *result) {
+-  int hops = level == IPPROTO_IP && (name == IP_TTL || name == IP_MULTICAST_TTL);
+-  int hops6 = level == IPPROTO_IPV6 && (name == IPV6_UNICAST_HOPS || name == IPV6_MULTICAST_HOPS);
+-  int loop = (level == IPPROTO_IP && name == IP_MULTICAST_LOOP) || (level == IPPROTO_IPV6 && name == IPV6_MULTICAST_LOOP);
+-  if (!hops && !hops6 && !loop && !only_tunes(level, name) && !is_keepalive(level, name))
+-    return 0;
+-
+-  int error = check_socket(fd);
+-  int number = 0;
+-  if (error == 0 && !only_tunes(level, name))
+-    error = read_int(value, length, level == IPPROTO_IP, &number);
+-  if (error != 0)
+-    *result = failed(error);
+-  else if (only_tunes(level, name))
+-    *result = 0;
+-  else if (is_keepalive(level, name))
+-    *result = set_keepalive(fd, name, number);
+-  else if (loop)
+-    *result = set_loop(fd, level == IPPROTO_IP ? SO_MCASTLOOPV4 : SO_MCASTLOOPV6, number != 0);
+-  else if (name == (level == IPPROTO_IP ? IP_TTL : IPV6_UNICAST_HOPS))
+-    *result = set_hops(fd, SO_TTL, number, level == IPPROTO_IP ? 1 : 0, 64);
+-  else
+-    *result = set_hops(fd, SO_MCASTTTLV4, number, 0, 1);
+-  return 1;
+-}
+-
+-int __wasilibc_getsockopt_inet(int fd, int level, int name, void *value, socklen_t *length, int *result) {
+-  int unicast = (level == IPPROTO_IP && name == IP_TTL) || (level == IPPROTO_IPV6 && name == IPV6_UNICAST_HOPS);
+-  int multicast = (level == IPPROTO_IP && name == IP_MULTICAST_TTL) || (level == IPPROTO_IPV6 && name == IPV6_MULTICAST_HOPS);
+-  int loop = (level == IPPROTO_IP && name == IP_MULTICAST_LOOP) || (level == IPPROTO_IPV6 && name == IPV6_MULTICAST_LOOP);
+-  if (!unicast && !multicast && !loop && !is_keepalive(level, name))
+-    return 0;
+-
+-  int error = check_socket(fd);
+-  if (error != 0)
+-    *result = failed(error);
+-  else if (unicast)
+-    *result = get_hops(fd, SO_TTL, value, length);
+-  else if (multicast)
+-    *result = get_hops(fd, SO_MCASTTTLV4, value, length);
+-  else if (loop)
+-    *result = get_loop(fd, level == IPPROTO_IP ? SO_MCASTLOOPV4 : SO_MCASTLOOPV6, value, length);
+-  else
+-    *result = get_keepalive(fd, name, value, length);
+-  return 1;
+-}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h b/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h
+deleted file mode 100644
+index 2d92ad5..0000000
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/sockopt_inet.h
++++ /dev/null
+@@ -1,14 +0,0 @@
+-// The socket options of IPPROTO_IP, IPPROTO_IPV6 and IPPROTO_TCP, and those of SOL_SOCKET that WASIX has no number for.
+-#ifndef SYS_SOCKET_SOCKOPT_INET_H
+-#define SYS_SOCKET_SOCKOPT_INET_H
+-
+-#include <sys/socket.h>
+-
+-// Both answer 1 when the option is one of theirs, with *result as the call returns it (errno set), and 0 when it is not.
+-int __wasilibc_setsockopt_inet(int fd, int level, int name, const void *value, socklen_t length, int *result);
+-int __wasilibc_getsockopt_inet(int fd, int level, int name, void *value, socklen_t *length, int *result);
+-
+-// Forgets what is kept for a descriptor that now names a new socket.
+-void __wasilibc_sockopt_new_socket(int fd);
+-
+-#endif
+diff --git a/libc-bottom-half/headers/public/__header_sys_socket.h b/libc-bottom-half/headers/public/__header_sys_socket.h
+index af046f5..81384ac 100644
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -109,14 +109,50 @@
+ #define SO_MCASTTTLV4 __WASI_SOCK_OPTION_MULTICAST_TTL_V4
+ #define SO_TYPE __WASI_SOCK_OPTION_TYPE
+ #define SO_PROTOCOL __WASI_SOCK_OPTION_PROTO
+-// WASIX has no number for these two; they are above every one it has.
++// WASIX has no number for what follows: each is 0x10000 plus Linux's, above every one it has.
++#define SO_DEBUG 0x10001
++#define SO_NO_CHECK 0x1000b
+ #define SO_PRIORITY 0x1000c
++#define SO_BSDCOMPAT 0x1000e
++#define SO_PASSCRED 0x10010
++#define SO_PEERCRED 0x10011
++#define SO_BINDTODEVICE 0x10019
++#define SO_ATTACH_FILTER 0x1001a
++#define SO_DETACH_FILTER 0x1001b
++#define SO_PEERNAME 0x1001c
++#define SO_TIMESTAMP 0x1001d
++#define SO_PEERSEC 0x1001f
++#define SO_SNDBUFFORCE 0x10020
++#define SO_RCVBUFFORCE 0x10021
++#define SO_PASSSEC 0x10022
++#define SO_TIMESTAMPNS 0x10023
++#define SO_MARK 0x10024
++#define SO_TIMESTAMPING 0x10025
++#define SO_DOMAIN 0x10027
++#define SO_RXQ_OVFL 0x10028
++#define SO_WIFI_STATUS 0x10029
++#define SO_PEEK_OFF 0x1002a
++#define SO_NOFCS 0x1002b
++#define SO_LOCK_FILTER 0x1002c
++#define SO_SELECT_ERR_QUEUE 0x1002d
+ #define SO_BUSY_POLL 0x1002e
+-#define SO_MARK __WASI_SOCK_OPTION_NOOP
+-#define SO_BINDTODEVICE __WASI_SOCK_OPTION_NOOP
+-#define SO_INCOMING_CPU __WASI_SOCK_OPTION_NOOP
+-#define SO_ATTACH_FILTER __WASI_SOCK_OPTION_NOOP
+-#define SO_DETACH_FILTER __WASI_SOCK_OPTION_NOOP
++#define SO_MAX_PACING_RATE 0x1002f
++#define SO_BPF_EXTENSIONS 0x10030
++#define SO_INCOMING_CPU 0x10031
++#define SO_ATTACH_BPF 0x10032
++#define SO_ATTACH_REUSEPORT_CBPF 0x10033
++#define SO_ATTACH_REUSEPORT_EBPF 0x10034
++#define SO_CNX_ADVICE 0x10035
++#define SO_MEMINFO 0x10037
++#define SO_INCOMING_NAPI_ID 0x10038
++#define SO_COOKIE 0x10039
++#define SO_PEERGROUPS 0x1003b
++#define SO_ZEROCOPY 0x1003c
++#define SO_TXTIME 0x1003d
++#define SO_BINDTOIFINDEX 0x1003e
++#define SO_DETACH_REUSEPORT_BPF 0x10044
++#define SO_GET_FILTER SO_ATTACH_FILTER
++#define SO_DETACH_BPF SO_DETACH_FILTER
+ 
+ #define AF_UNSPEC __WASI_ADDRESS_FAMILY_UNSPEC
+ #define AF_INET __WASI_ADDRESS_FAMILY_INET4
+@@ -124,12 +160,123 @@
+ #define AF_UNIX __WASI_ADDRESS_FAMILY_UNIX
+ #define AF_LOCAL AF_UNIX
+ 
++#define AF_FILE AF_UNIX
++#define PF_FILE AF_UNIX
++#define PF_LOCAL AF_UNIX
++#define AF_AX25 259
++#define PF_AX25 AF_AX25
++#define AF_IPX 4
++#define PF_IPX AF_IPX
++#define AF_APPLETALK 5
++#define PF_APPLETALK AF_APPLETALK
++#define AF_NETROM 6
++#define PF_NETROM AF_NETROM
++#define AF_BRIDGE 7
++#define PF_BRIDGE AF_BRIDGE
++#define AF_ATMPVC 8
++#define PF_ATMPVC AF_ATMPVC
++#define AF_X25 9
++#define PF_X25 AF_X25
++#define AF_ROSE 11
++#define PF_ROSE AF_ROSE
++#define AF_DECnet 12
++#define PF_DECnet AF_DECnet
++#define AF_NETBEUI 13
++#define PF_NETBEUI AF_NETBEUI
++#define AF_SECURITY 14
++#define PF_SECURITY AF_SECURITY
++#define AF_KEY 15
++#define PF_KEY AF_KEY
++#define AF_NETLINK 16
++#define PF_NETLINK AF_NETLINK
++#define AF_PACKET 17
++#define PF_PACKET AF_PACKET
++#define AF_ASH 18
++#define PF_ASH AF_ASH
++#define AF_ECONET 19
++#define PF_ECONET AF_ECONET
++#define AF_ATMSVC 20
++#define PF_ATMSVC AF_ATMSVC
++#define AF_RDS 21
++#define PF_RDS AF_RDS
++#define AF_SNA 22
++#define PF_SNA AF_SNA
++#define AF_IRDA 23
++#define PF_IRDA AF_IRDA
++#define AF_PPPOX 24
++#define PF_PPPOX AF_PPPOX
++#define AF_WANPIPE 25
++#define PF_WANPIPE AF_WANPIPE
++#define AF_LLC 26
++#define PF_LLC AF_LLC
++#define AF_IB 27
++#define PF_IB AF_IB
++#define AF_MPLS 28
++#define PF_MPLS AF_MPLS
++#define AF_CAN 29
++#define PF_CAN AF_CAN
++#define AF_TIPC 30
++#define PF_TIPC AF_TIPC
++#define AF_BLUETOOTH 31
++#define PF_BLUETOOTH AF_BLUETOOTH
++#define AF_IUCV 32
++#define PF_IUCV AF_IUCV
++#define AF_RXRPC 33
++#define PF_RXRPC AF_RXRPC
++#define AF_ISDN 34
++#define PF_ISDN AF_ISDN
++#define AF_PHONET 35
++#define PF_PHONET AF_PHONET
++#define AF_IEEE802154 36
++#define PF_IEEE802154 AF_IEEE802154
++#define AF_CAIF 37
++#define PF_CAIF AF_CAIF
++#define AF_ALG 38
++#define PF_ALG AF_ALG
++#define AF_NFC 39
++#define PF_NFC AF_NFC
++#define AF_VSOCK 40
++#define PF_VSOCK AF_VSOCK
++#define AF_KCM 41
++#define PF_KCM AF_KCM
++#define AF_QIPCRTR 42
++#define PF_QIPCRTR AF_QIPCRTR
++#define AF_SMC 43
++#define PF_SMC AF_SMC
++#define AF_XDP 44
++#define PF_XDP AF_XDP
++#define AF_ROUTE AF_NETLINK
++#define PF_ROUTE AF_NETLINK
++#define AF_MAX 45
++#define PF_MAX AF_MAX
++
+ #define PF_UNSPEC       AF_UNSPEC
+ #define PF_INET         AF_INET
+ #define PF_UNIX         AF_UNIX
+ #define PF_INET6        AF_INET6
+ 
+-#define SOMAXCONN       128
++#define SOMAXCONN       4096
++
++// Control data: a row of struct cmsghdr, each followed by its data and padded to the size of a word.
++#define SCM_RIGHTS 1
++#define SCM_CREDENTIALS 2
++#define SCM_TIMESTAMP SO_TIMESTAMP
++#define SCM_TIMESTAMPNS SO_TIMESTAMPNS
++#define SCM_TIMESTAMPING SO_TIMESTAMPING
++
++#define CMSG_ALIGN(len) (((len) + sizeof(size_t) - 1) & (size_t)~(sizeof(size_t) - 1))
++#define CMSG_DATA(cmsg) ((unsigned char *)(((struct cmsghdr *)(cmsg)) + 1))
++#define CMSG_LEN(len) (CMSG_ALIGN(sizeof(struct cmsghdr)) + (len))
++#define CMSG_SPACE(len) (CMSG_ALIGN(len) + CMSG_ALIGN(sizeof(struct cmsghdr)))
++#define CMSG_FIRSTHDR(msg) \
++  ((size_t)(msg)->msg_controllen >= sizeof(struct cmsghdr) ? (struct cmsghdr *)(msg)->msg_control : (struct cmsghdr *)0)
++#define __CMSG_END(msg) ((unsigned char *)(msg)->msg_control + (msg)->msg_controllen)
++#define CMSG_NXTHDR(msg, cmsg)                                                                                      \
++  ((size_t)(cmsg)->cmsg_len < sizeof(struct cmsghdr) ||                                                             \
++           CMSG_ALIGN((size_t)(cmsg)->cmsg_len) + sizeof(struct cmsghdr) >                                          \
++               (size_t)(__CMSG_END(msg) - (unsigned char *)(cmsg))                                                  \
++       ? (struct cmsghdr *)0                                                                                        \
++       : (struct cmsghdr *)((unsigned char *)(cmsg) + CMSG_ALIGN((size_t)(cmsg)->cmsg_len)))
+ 
+ #ifdef __cplusplus
+ extern "C" {
+diff --git a/libc-bottom-half/headers/public/__struct_msghdr.h b/libc-bottom-half/headers/public/__struct_msghdr.h
+index 0c0877d..5e89ee7 100644
+--- a/libc-bottom-half/headers/public/__struct_msghdr.h
++++ b/libc-bottom-half/headers/public/__struct_msghdr.h
+@@ -13,4 +13,10 @@ struct msghdr {
+     int msg_flags;
+ };
+ 
++struct cmsghdr {
++    socklen_t cmsg_len;
++    int cmsg_level;
++    int cmsg_type;
++};
++
+ #endif
+diff --git a/libc-bottom-half/headers/public/__struct_sockaddr.h b/libc-bottom-half/headers/public/__struct_sockaddr.h
+index 2e14d95..024e1c1 100644
+--- a/libc-bottom-half/headers/public/__struct_sockaddr.h
++++ b/libc-bottom-half/headers/public/__struct_sockaddr.h
+@@ -4,8 +4,8 @@
+ #include <__typedef_sa_family_t.h>
+ 
+ struct sockaddr {
+-    __attribute__((aligned(__BIGGEST_ALIGNMENT__))) sa_family_t sa_family;
+-    char sa_data[0];
++    sa_family_t sa_family;
++    char sa_data[14];
+ };
+ 
+ #endif
+diff --git a/libc-bottom-half/headers/public/__struct_sockaddr_in.h b/libc-bottom-half/headers/public/__struct_sockaddr_in.h
+index e6e77c2..da012b7 100644
+--- a/libc-bottom-half/headers/public/__struct_sockaddr_in.h
++++ b/libc-bottom-half/headers/public/__struct_sockaddr_in.h
+@@ -6,7 +6,7 @@
+ #include <__struct_in_addr.h>
+ 
+ struct sockaddr_in {
+-    __attribute__((aligned(__BIGGEST_ALIGNMENT__))) sa_family_t sin_family;
++    sa_family_t sin_family;
+     in_port_t sin_port;
+     struct in_addr sin_addr;
+     uint8_t sin_zero[8];
+diff --git a/libc-bottom-half/headers/public/__struct_sockaddr_in6.h b/libc-bottom-half/headers/public/__struct_sockaddr_in6.h
+index 98703dc..aecd1a1 100644
+--- a/libc-bottom-half/headers/public/__struct_sockaddr_in6.h
++++ b/libc-bottom-half/headers/public/__struct_sockaddr_in6.h
+@@ -6,7 +6,7 @@
+ #include <__struct_in6_addr.h>
+ 
+ struct sockaddr_in6 {
+-    __attribute__((aligned(__BIGGEST_ALIGNMENT__))) sa_family_t sin6_family;
++    sa_family_t sin6_family;
+     in_port_t sin6_port;
+     unsigned sin6_flowinfo;
+     struct in6_addr sin6_addr;
+diff --git a/libc-bottom-half/headers/public/__struct_sockaddr_storage.h b/libc-bottom-half/headers/public/__struct_sockaddr_storage.h
+index b4ebad2..ef372a1 100644
+--- a/libc-bottom-half/headers/public/__struct_sockaddr_storage.h
++++ b/libc-bottom-half/headers/public/__struct_sockaddr_storage.h
+@@ -4,8 +4,8 @@
+ #include <__typedef_sa_family_t.h>
+ 
+ struct sockaddr_storage {
+-    __attribute__((aligned(__BIGGEST_ALIGNMENT__))) sa_family_t ss_family;
+-    char __ss_data[32];
++    _Alignas(4) sa_family_t ss_family;
++    char __ss_data[126];
+ };
+ 
+ #endif
+diff --git a/libc-bottom-half/headers/public/__struct_sockaddr_un.h b/libc-bottom-half/headers/public/__struct_sockaddr_un.h
+index 60634cf..a860165 100644
+--- a/libc-bottom-half/headers/public/__struct_sockaddr_un.h
++++ b/libc-bottom-half/headers/public/__struct_sockaddr_un.h
+@@ -4,7 +4,7 @@
+ #include <__typedef_sa_family_t.h>
+ 
+ struct sockaddr_un {
+-    __attribute__((aligned(__BIGGEST_ALIGNMENT__))) sa_family_t sun_family;
++    sa_family_t sun_family;
+     char sun_path[108];
+ };
+ 
+diff --git a/libc-top-half/sources/linux_syscall.c b/libc-top-half/sources/linux_syscall.c
+index f6c856b..8936b6b 100644
+--- a/libc-top-half/sources/linux_syscall.c
++++ b/libc-top-half/sources/linux_syscall.c
+@@ -4,6 +4,8 @@
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <sys/file.h>
++#include <sys/ioctl.h>
++#include <sys/socket.h>
+ #include <sys/statfs.h>
+ #include <sys/syscall.h>
+ #include <sys/xattr.h>
+@@ -15,6 +17,133 @@
+ 
+ static long dispatch(long number, va_list ap) {
+   switch (number) {
++    case SYS_socket: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      int c = NEXT(int);
++      return socket(a, b, c);
++    }
++    case SYS_socketpair: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      int c = NEXT(int);
++      int *d = NEXT(int *);
++      return socketpair(a, b, c, d);
++    }
++    case SYS_bind: {
++      int a = NEXT(int);
++      const struct sockaddr *b = NEXT(const struct sockaddr *);
++      socklen_t c = NEXT(socklen_t);
++      return bind(a, b, c);
++    }
++    case SYS_listen: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      return listen(a, b);
++    }
++    case SYS_accept: {
++      int a = NEXT(int);
++      struct sockaddr *b = NEXT(struct sockaddr *);
++      socklen_t *c = NEXT(socklen_t *);
++      return accept(a, b, c);
++    }
++    case SYS_accept4: {
++      int a = NEXT(int);
++      struct sockaddr *b = NEXT(struct sockaddr *);
++      socklen_t *c = NEXT(socklen_t *);
++      int d = NEXT(int);
++      return accept4(a, b, c, d);
++    }
++    case SYS_connect: {
++      int a = NEXT(int);
++      const struct sockaddr *b = NEXT(const struct sockaddr *);
++      socklen_t c = NEXT(socklen_t);
++      return connect(a, b, c);
++    }
++    case SYS_getsockname: {
++      int a = NEXT(int);
++      struct sockaddr *b = NEXT(struct sockaddr *);
++      socklen_t *c = NEXT(socklen_t *);
++      return getsockname(a, b, c);
++    }
++    case SYS_getpeername: {
++      int a = NEXT(int);
++      struct sockaddr *b = NEXT(struct sockaddr *);
++      socklen_t *c = NEXT(socklen_t *);
++      return getpeername(a, b, c);
++    }
++    case SYS_sendto: {
++      int a = NEXT(int);
++      const void *b = NEXT(const void *);
++      size_t c = NEXT(size_t);
++      int d = NEXT(int);
++      const struct sockaddr *e = NEXT(const struct sockaddr *);
++      socklen_t f = NEXT(socklen_t);
++      return sendto(a, b, c, d, e, f);
++    }
++    case SYS_recvfrom: {
++      int a = NEXT(int);
++      void *b = NEXT(void *);
++      size_t c = NEXT(size_t);
++      int d = NEXT(int);
++      struct sockaddr *e = NEXT(struct sockaddr *);
++      socklen_t *f = NEXT(socklen_t *);
++      return recvfrom(a, b, c, d, e, f);
++    }
++    case SYS_setsockopt: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      int c = NEXT(int);
++      const void *d = NEXT(const void *);
++      socklen_t e = NEXT(socklen_t);
++      return setsockopt(a, b, c, d, e);
++    }
++    case SYS_getsockopt: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      int c = NEXT(int);
++      void *d = NEXT(void *);
++      socklen_t *e = NEXT(socklen_t *);
++      return getsockopt(a, b, c, d, e);
++    }
++    case SYS_shutdown: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      return shutdown(a, b);
++    }
++    case SYS_sendmsg: {
++      int a = NEXT(int);
++      const struct msghdr *b = NEXT(const struct msghdr *);
++      int c = NEXT(int);
++      return sendmsg(a, b, c);
++    }
++    case SYS_recvmsg: {
++      int a = NEXT(int);
++      struct msghdr *b = NEXT(struct msghdr *);
++      int c = NEXT(int);
++      return recvmsg(a, b, c);
++    }
++    case SYS_sendmmsg: {
++      int a = NEXT(int);
++      struct mmsghdr *b = NEXT(struct mmsghdr *);
++      unsigned c = NEXT(unsigned);
++      unsigned d = NEXT(unsigned);
++      return sendmmsg(a, b, c, d);
++    }
++    case SYS_recvmmsg: {
++      int a = NEXT(int);
++      struct mmsghdr *b = NEXT(struct mmsghdr *);
++      unsigned c = NEXT(unsigned);
++      unsigned d = NEXT(unsigned);
++      struct timespec *e = NEXT(struct timespec *);
++      return recvmmsg(a, b, c, d, e);
++    }
++    case SYS_ioctl: {
++      int a = NEXT(int);
++      int b = NEXT(int);
++      void *c = NEXT(void *);
++      return ioctl(a, b, c);
++    }
+     case SYS_fcntl: {
+       int fd = NEXT(int), command = NEXT(int);
+       return fcntl(fd, command, NEXT(void *));

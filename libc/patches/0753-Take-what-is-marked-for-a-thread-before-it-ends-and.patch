@@ -1,0 +1,32 @@
+Subject: [PATCH] Take what is marked for a thread before it ends, and no more after
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index 2a5ecae..6089748 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -86,6 +86,10 @@ _Noreturn void __pthread_exit(void *result)
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ 	__block_app_sigs(&set);
++#else
++	/* Signals arrive here at calls to the host, and on Linux at any moment: a thread that only computed takes
++	 * what is marked for it before it ends, as a program that sends one and waits for its handler expects. */
++	(void)__wasi_sched_yield();
+ #endif
+ 
+ 	/* This atomic potentially competes with a concurrent pthread_detach
+@@ -126,6 +130,13 @@ _Noreturn void __pthread_exit(void *result)
+ 		exit(0);
+ 	}
+ 
++#ifndef __wasilibc_unmodified_upstream
++	/* As on Linux, a thread that is ending takes no more signals: the host is told, so that what is sent from
++	 * here on goes to a thread that goes on. */
++	sigfillset(&set);
++	__sig_tell_mask(&set);
++#endif
++
+ 	/* At this point we are committed to thread termination. */
+ 
+ 	/* After the kernel thread exits, its tid may be reused. Clear it

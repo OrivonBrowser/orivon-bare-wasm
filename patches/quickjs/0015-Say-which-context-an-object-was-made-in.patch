@@ -1,0 +1,122 @@
+V8 answers which context any object was made in, and bare-realm asks it: here the answer was null. The shape of an object now holds the number of the context that made
+it, and no two contexts share a shape, so an object costs no more memory. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 18c0f82..bbf4953 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -396,6 +396,7 @@ struct JSRuntime {
+     int shape_hash_count; /* number of hashed shapes */
+     JSShape **shape_hash;
+     void *user_opaque;
++    uint32_t last_realm; /* JSContext.realm of the last context made */
+     uint64_t buffers_size; /* bytes that the ArrayBuffers hold */
+ #ifndef NDEBUG
+     int gc_new_objects; /* since the last collection, for QJS_GC_EVERY */
+@@ -528,6 +529,7 @@ struct JSContext {
+     JSGCObjectHeader header; /* must come first */
+     JSRuntime *rt;
+     struct list_head link;
++    uint32_t realm; /* its number in the runtime, which no other context gets */
+ 
+     uint16_t binary_object_count;
+     int binary_object_size;
+@@ -1011,6 +1013,8 @@ struct JSShape {
+     int prop_count; /* include deleted properties */
+     int deleted_prop_count;
+     JSShape *shape_hash_next; /* in JSRuntime.shape_hash[h] list */
++    uint32_t realm; /* JSContext.realm of the context that its objects were made
++                       in. A number, so that it keeps nothing alive */
+     JSObject *proto;
+     uint32_t hash_table[]; /* prop_hash_mask + 1 elements */
+     /* followed by JSShapeProperty prop[prop_size]; */
+@@ -2763,6 +2767,7 @@ JSContext *JS_NewContextRaw(JSRuntime *rt)
+         return NULL;
+     }
+     ctx->rt = rt;
++    ctx->realm = ++rt->last_realm;
+     list_add_tail(&ctx->link, &rt->context_list);
+     for(i = 0; i < rt->class_count; i++)
+         ctx->class_proto[i] = JS_NULL;
+@@ -3007,6 +3012,21 @@ void JS_FreeContext(JSContext *ctx)
+     js_free_rt(ctx->rt, ctx);
+ }
+ 
++/* The context that 'obj' was made in, or NULL if it is no object or that
++   context is gone. */
++JSContext *JS_GetObjectRealm(JSContext *ctx, JSValueConst obj)
++{
++    struct list_head *el;
++    if (JS_VALUE_GET_TAG(obj) != JS_TAG_OBJECT)
++        return NULL;
++    list_for_each(el, &ctx->rt->context_list) {
++        JSContext *realm = list_entry(el, JSContext, link);
++        if (realm->realm == JS_VALUE_GET_OBJ(obj)->shape->realm)
++            return realm;
++    }
++    return NULL;
++}
++
+ JSRuntime *JS_GetRuntime(JSContext *ctx)
+ {
+     return ctx->rt;
+@@ -5483,6 +5503,7 @@ static inline JSShape *js_new_shape_nohash(JSContext *ctx, JSObject *proto,
+     if (proto)
+         JS_DupValue(ctx, JS_MKPTR(JS_TAG_OBJECT, proto));
+     sh->proto = proto;
++    sh->realm = ctx->realm;
+     memset(sh->hash_table, 0, sizeof(sh->hash_table[0]) * hash_size);
+     sh->prop_hash_mask = hash_size - 1;
+     sh->prop_size = prop_size;
+@@ -5767,10 +5788,11 @@ static int add_shape_property(JSContext *ctx, JSShape **psh,
+     return 0;
+ }
+ 
+-/* find a hashed empty shape matching the prototype. Return NULL if
+-   not found */
+-static JSShape *find_hashed_shape_proto(JSRuntime *rt, JSObject *proto)
++/* find a hashed empty shape matching the prototype and made in 'ctx'.
++   Return NULL if not found */
++static JSShape *find_hashed_shape_proto(JSContext *ctx, JSObject *proto)
+ {
++    JSRuntime *rt = ctx->rt;
+     JSShape *sh1;
+     uint32_t h, h1;
+ 
+@@ -5779,6 +5801,7 @@ static JSShape *find_hashed_shape_proto(JSRuntime *rt, JSObject *proto)
+     for(sh1 = rt->shape_hash[h1]; sh1 != NULL; sh1 = sh1->shape_hash_next) {
+         if (sh1->hash == h &&
+             sh1->proto == proto &&
++            sh1->realm == ctx->realm &&
+             sh1->prop_count == 0) {
+             return sh1;
+         }
+@@ -5803,6 +5826,7 @@ static JSShape *find_hashed_shape_prop(JSRuntime *rt, JSShape *sh,
+            shapes really match */
+         if (sh1->hash == h &&
+             sh1->proto == sh->proto &&
++            sh1->realm == sh->realm &&
+             sh1->prop_count == ((n = sh->prop_count) + 1)) {
+             JSShapeProperty *prop = get_shape_prop(sh);
+             JSShapeProperty *prop1 = get_shape_prop(sh1);
+@@ -6007,7 +6031,7 @@ JSValue JS_NewObjectProtoClass(JSContext *ctx, JSValueConst proto_val,
+     JSObject *proto;
+ 
+     proto = get_proto_obj(proto_val);
+-    sh = find_hashed_shape_proto(ctx->rt, proto);
++    sh = find_hashed_shape_proto(ctx, proto);
+     if (likely(sh)) {
+         sh = js_dup_shape(sh);
+     } else {
+diff --git a/quickjs.h b/quickjs.h
+index cdec66e..46152d7 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -407,6 +407,7 @@ JSContext *JS_DupContext(JSContext *ctx);
+ void *JS_GetContextOpaque(JSContext *ctx);
+ void JS_SetContextOpaque(JSContext *ctx, void *opaque);
+ JSRuntime *JS_GetRuntime(JSContext *ctx);
++JSContext *JS_GetObjectRealm(JSContext *ctx, JSValueConst obj);
+ void JS_SetClassProto(JSContext *ctx, JSClassID class_id, JSValue obj);
+ JSValue JS_GetClassProto(JSContext *ctx, JSClassID class_id);
+ 

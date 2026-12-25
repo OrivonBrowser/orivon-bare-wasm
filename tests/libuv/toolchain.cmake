@@ -1,0 +1,16 @@
+# CMake for WASIX with the pinned toolchain (source scripts/env.sh first).
+set(CMAKE_SYSTEM_NAME WASI)
+set(CMAKE_SYSTEM_VERSION 1)
+set(CMAKE_SYSTEM_PROCESSOR wasm32)
+set(CMAKE_C_COMPILER wasixcc)
+set(CMAKE_CXX_COMPILER wasix++)
+# As bare/cmake/wasix.cmake: these sources know this system by __wasi__ and their patches, not as a Linux.
+foreach(lang C CXX)
+  set(CMAKE_${lang}_FLAGS_INIT "-D__wasi__=1 -U__linux__ -U__linux -Ulinux")
+endforeach()
+set(CMAKE_AR "$ENV{BW_TOOLS}/bin/wasixar" CACHE FILEPATH "")
+set(CMAKE_RANLIB "$ENV{BW_TOOLS}/bin/wasixranlib" CACHE FILEPATH "")
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)

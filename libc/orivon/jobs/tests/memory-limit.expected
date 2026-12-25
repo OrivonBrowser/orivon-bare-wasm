@@ -1,0 +1,11 @@
+as set 0
+as malloc stops with ENOMEM 1
+as mmap refused 1
+as sbrk refused 1
+as lifted 1
+data set 0
+data malloc stops with ENOMEM 1
+data mmap refused 1
+data sbrk refused 1
+data lifted 1
+exit 0

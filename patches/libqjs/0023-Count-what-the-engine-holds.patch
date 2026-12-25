@@ -1,0 +1,105 @@
+QuickJS collects cycles once it holds half as much again as after the last time, and by a count of 0 it never held more: nothing that referred to itself was ever freed, no
+FinalizationRegistry was called and nothing left a WeakMap. The C library does not say how large an allocation is, so its length stands before it. The first collection is
+at 8 MB and not at 256 KB, or a start would have eight of them.
+
+diff --git a/src/js.c b/src/js.c
+index 21b6540..a55b9ae 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -1180,9 +1180,54 @@ js__on_check(uv_check_t *handle) {
+   uv_unref((uv_handle_t *) handle);
+ }
+ 
++#if defined(__wasi__)
++// The engine collects cycles by how much memory it holds, and the C library does
++// not say how large an allocation is. Its length therefore stands before it. The
++// engine asks for whole arenas and for what does not fit one, so there are few,
++// and 16 bytes leave what follows as aligned as `malloc()` made it.
++#define JS_ALLOCATION_HEADER 16
++
++// How much it holds when it collects for the first time. Bare holds 5.6 MB once
++// it has started, and from 256 KB, which is what the engine begins with, it
++// would have looked through that eight times over on the way.
++#define JS_FIRST_COLLECTION (8 * 1024 * 1024)
++
++static inline void *
++js__allocate(void *ptr, size_t len) {
++  if (len > SIZE_MAX - JS_ALLOCATION_HEADER) return NULL;
++
++  if (ptr) ptr = (char *) ptr - JS_ALLOCATION_HEADER;
++
++  size_t *header = realloc(ptr, JS_ALLOCATION_HEADER + len);
++
++  if (header == NULL) return NULL;
++
++  header[0] = len;
++
++  return (char *) header + JS_ALLOCATION_HEADER;
++}
++
++static inline void
++js__release(void *ptr) {
++  free((char *) ptr - JS_ALLOCATION_HEADER);
++}
++#else
++static inline void *
++js__allocate(void *ptr, size_t len) {
++  return ptr ? realloc(ptr, len) : malloc(len);
++}
++
++static inline void
++js__release(void *ptr) {
++  free(ptr);
++}
++#endif
++
+ static inline size_t
+ js__usable_size(const void *ptr) {
+-#if defined(__APPLE__)
++#if defined(__wasi__)
++  return *(const size_t *) ((const char *) ptr - JS_ALLOCATION_HEADER);
++#elif defined(__APPLE__)
+   return malloc_size(ptr);
+ #elif defined(_WIN32)
+   return _msize((void *) ptr);
+@@ -1195,7 +1240,7 @@ js__usable_size(const void *ptr) {
+ 
+ static void *
+ js__on_malloc(JSMallocState *s, size_t len) {
+-  void *ptr = malloc(len);
++  void *ptr = js__allocate(NULL, len);
+ 
+   if (ptr == NULL) return NULL;
+ 
+@@ -1212,7 +1257,7 @@ js__on_free(JSMallocState *s, void *ptr) {
+   s->malloc_count--;
+   s->malloc_size -= js__usable_size(ptr);
+ 
+-  free(ptr);
++  js__release(ptr);
+ }
+ 
+ static void *
+@@ -1229,12 +1274,12 @@ js__on_realloc(JSMallocState *s, void *ptr, size_t len) {
+     s->malloc_count--;
+     s->malloc_size -= old_size;
+ 
+-    free(ptr);
++    js__release(ptr);
+ 
+     return NULL;
+   }
+ 
+-  void *next = realloc(ptr, len);
++  void *next = js__allocate(ptr, len);
+ 
+   if (next == NULL) return NULL;
+ 
+@@ -1776,6 +1821,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   );
+ 
+ #if defined(__wasi__)
++  JS_SetGCThreshold(runtime, JS_FIRST_COLLECTION);
+   JS_SetMaxStackSize(runtime, js__max_stack_size());
+ #else
+   JS_SetMaxStackSize(runtime, 0);

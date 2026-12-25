@@ -1,0 +1,5 @@
+positions: new 0 dup 10
+read 0123, first still at 10
+write to the reader: -1
+size 12, first at 10
+exit 0

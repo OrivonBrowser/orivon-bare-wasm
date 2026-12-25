@@ -1,0 +1,39 @@
+http/tcp is 80/tcp
+https/tcp is 443/tcp
+ssh/tcp is 22/tcp
+domain/udp is 53/udp
+smtp/any is 25/tcp
+no-such-service/tcp unknown
+443 is https
+22 is ssh 0
+small buffer 1
+services 1, http among them 1
+getaddrinfo by service 0 80
+localhost listed 1
+localhost 127.0.0.1
+unknown network 1
+addmntent 0
+</dev/a b></mnt/x y><ext4><rw,noatime,size=1> 1 2
+<tmpfs></tmp><tmpfs><ro> 0 0
+<short></s><none><ro> 0 0
+noatime 1, atime 0, size 1, rw 1
+closed 1
+absent 1
+empty 1
+put 1
+put 1
+replaced 1
+7 p1 pts/1 ann
+8 p2 pts/2 
+line ann
+id pts/2
+records 3
+no file: 1 1
+me 1, root 65534 65534 /nonexistent, nobody 65534
+root by uid root, group root, nogroup
+listed 2
+own group listed 1
+unknown user 1 0
+login is the user or nothing 1
+a shell is listed 1
+exit 0

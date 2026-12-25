@@ -1,0 +1,34 @@
+# orivon-bare-wasm
+
+Builds [Bare](https://github.com/holepunchto/bare) and the native add-ons Pear apps use into one WebAssembly program, `dist/bare.wasm`, for Orivon's
+WASIX host. A site ships the file; the app's worker runs in it with the site's own permissions and nothing more. The npm package made from it,
+`orivon-bare-wasm`, is also the `orivon-sdk` plugin that finds an app's workers and puts them in the site.
+
+The engine is QuickJS through `libqjs`. Add-ons are linked in: Bare registers static add-ons by itself. No source is edited to behave differently: a patch
+only teaches it that WASIX exists, and each add-on's own test suite is the judge.
+
+| Path | What it is |
+|---|---|
+| `deps.json` | Every source, with its full commit |
+| `patches/<source>/NNNN-*.patch` | What is changed in it, applied in order |
+| `libc/` | The C library: patches on `wasix-libc`, its build, a C test for each change |
+| `bare/` | The program itself: the CMake toolchain and target, the list of what is linked in |
+| `scripts/` | `toolchain.sh` (the pinned compiler), `env.sh` (source it), `fetch.mjs <name>` (a source with its patches, into `src/`), `build.sh <target>`, `run.sh <program.wasm>` |
+| `tests/` | One script for each step of what "it works" means; each prints PASS or FAIL |
+| `plugin/` | The `orivon-sdk` plugin (`index.js`) and what it puts in the page (`runtime/`) |
+| `packaging/` | The npm package made from `dist/` and `plugin/`, with the licence texts of everything that is linked in, and how a release is made |
+| `INTERFACES.md` | What this repository, the host and the page agree on |
+
+```bash
+bash scripts/toolchain.sh
+. scripts/env.sh
+node scripts/fetch.mjs libuv libutf
+SHIM=<checkout of orivon-shim> scripts/run.sh dist/bare.wasm app.js
+```
+
+`src/`, `build/`, `dist/` and `tools/` are never committed.
+
+## Licence
+
+What this project wrote is MIT (`LICENSE`). Every source built into the program keeps its own licence, listed in a release's `THIRD-PARTY-NOTICES`. The
+headers in `libc/orivon/uapi/include` are Linux's user-space headers, under their own licences (the `LICENSE` there).

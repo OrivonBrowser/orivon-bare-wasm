@@ -1,0 +1,50 @@
+Subject: [PATCH] Let a program define its own malloc
+
+The allocator's public names are weak, so a program that brings its own malloc or free links, as on Linux.
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index e5055c9..7708125 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -74,32 +74,39 @@ static size_t dlmalloc_usable_size(void*);
+ #include "malloc.c"
+ #undef mallinfo
+ 
+-// Export the public names.
++// Export the public names, weak so that a program may define its own.
+ 
++__attribute__((weak))
+ void *malloc(size_t size) {
+     return dlmalloc(size);
+ }
+ 
++__attribute__((weak))
+ void free(void *ptr) {
+     dlfree(ptr);
+ }
+ 
++__attribute__((weak))
+ void *calloc(size_t nmemb, size_t size) {
+     return dlcalloc(nmemb, size);
+ }
+ 
++__attribute__((weak))
+ void *realloc(void *ptr, size_t size) {
+     return dlrealloc(ptr, size);
+ }
+ 
++__attribute__((weak))
+ int posix_memalign(void **memptr, size_t alignment, size_t size) {
+     return dlposix_memalign(memptr, alignment, size);
+ }
+ 
++__attribute__((weak))
+ void* aligned_alloc(size_t alignment, size_t bytes) {
+     return dlmemalign(alignment, bytes);
+ }
+ 
++__attribute__((weak))
+ size_t malloc_usable_size(void *ptr) {
+     return dlmalloc_usable_size(ptr);
+ }

@@ -1,0 +1,14 @@
+memalign and free for _mm_malloc, and what x86 code takes from a compiler's own headers.
+
+--- a/system/include/compat/xmmintrin.h
++++ b/system/include/compat/xmmintrin.h
+@@ -12,6 +12,9 @@
+ #include <limits.h>
+ #include <math.h>
+ #include <string.h>
++#include <malloc.h>
++#include <stdlib.h>
++#include <orivon-x86.h>
+ 
+ #ifndef __SSE__
+ #error "SSE instruction set not enabled"

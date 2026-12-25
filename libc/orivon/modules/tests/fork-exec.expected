@@ -1,0 +1,3 @@
+from the child, ended with 4
+exec that fails: 127
+exit 0

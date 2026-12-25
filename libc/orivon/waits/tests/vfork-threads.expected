@@ -1,0 +1,14 @@
+vfork 0: child ended 0
+a new thread: 0 1
+rwlock: 1
+signals handled: 3, atfork handlers run: 0
+vfork 1: child ended 0
+a new thread: 0 1
+rwlock: 1
+signals handled: 3, atfork handlers run: 0
+vfork 2: child ended 0
+a new thread: 0 1
+rwlock: 1
+signals handled: 3, atfork handlers run: 0
+worker joined: 1
+exit 0

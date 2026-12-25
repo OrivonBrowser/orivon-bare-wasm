@@ -1,0 +1,97 @@
+Where the program's folders are out of its sight, a program started with no stream at 3 found libuv's own epoll there, took it for the
+host's stream and never ended. /dev/null holds the number from before libuv opens anything, and no pipe is made on it.
+
+diff --git a/lib/runtime.c b/lib/runtime.c
+index 266ed5c..3eb7acf 100644
+--- a/lib/runtime.c
++++ b/lib/runtime.c
+@@ -8,6 +8,11 @@
+ #include <string.h>
+ #include <uv.h>
+ 
++#if defined(__wasi__)
++#include <fcntl.h>
++#include <unistd.h>
++#endif
++
+ #include "precompiled.h"
+ 
+ #include "runtime.bundle.h"
+@@ -62,6 +67,18 @@ main(int argc, char *argv[]) {
+   err = rlimit_set(rlimit_open_files, rlimit_infer);
+   assert(err == 0);
+ 
++#if defined(__wasi__)
++  // With nothing at descriptor 3, libuv's first loop takes the number and it would be read as the host's stream. /dev/null holds it for as
++  // long as the program runs, and runtime.js takes it for no stream.
++  if (fcntl(3, F_GETFD) < 0) {
++    int held = open("/dev/null", O_RDONLY);
++    if (held >= 0 && held != 3) {
++      dup2(held, 3);
++      close(held);
++    }
++  }
++#endif
++
+   uv_disable_stdio_inheritance();
+ 
+   argv = uv_setup_args(argc, argv);
+diff --git a/lib/runtime.js b/lib/runtime.js
+index 191f32b..c76559f 100644
+--- a/lib/runtime.js
++++ b/lib/runtime.js
+@@ -1,10 +1,17 @@
+ const Module = require('bare-module')
++const fs = require('bare-fs')
+ const Pipe = require('bare-pipe')
+ const url = require('bare-url')
+ const path = require('bare-path')
+ 
+ const { protocol } = module
+ 
++// On WASIX /dev/null at descriptor 3 means that whoever started the program gave it no stream there (lib/runtime.c).
++let hosted = true
++try {
++  hosted = !fs.fstatSync(3).isCharacterDevice()
++} catch {}
++
+ // On WASIX the addons are part of the program, and this names them.
+ if (Bare.argv[1] === '--linked') {
+   console.log(Bare.Addon.linked.sort().join('\n'))
+@@ -32,24 +39,27 @@ function entryOf(name) {
+ }
+ 
+ function run() {
++  if (hosted) connect()
++
++  const entry = entryOf(Bare.argv[1])
++
++  Bare.argv[1] = url.fileURLToPath(entry)
++
++  Module.loadSync(entry, { protocol })
++}
++
++function connect() {
+   // Ending our side once the host ends theirs lets the connection close, and
+   // the process with it, when the host goes away without closing it.
+   const ipc = new Pipe(3, { allowHalfOpen: false })
+ 
+   if (ipc.pending) {
+-    // On WASIX descriptor 3 is one of the program's own folders when whoever
+-    // started it gave it no stream there, and the pipe refuses it. The program
+-    // then runs without a host to talk to.
++    // A host that leaves the program's own folders at 3 and up has one of them
++    // there when it gave no stream, and the pipe refuses it.
+     ipc.on('error', () => {})
+   } else {
+     ipc.on('close', () => Bare.exit())
+ 
+     Bare.IPC = ipc
+   }
+-
+-  const entry = entryOf(Bare.argv[1])
+-
+-  Bare.argv[1] = url.fileURLToPath(entry)
+-
+-  Module.loadSync(entry, { protocol })
+ }

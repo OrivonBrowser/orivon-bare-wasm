@@ -1,0 +1,13 @@
+parent: square 4 tag 7
+a word too long to be kept inside the string object
+apple
+pear
+threads 10
+from the library's fork: child in library: kept by the library, built 1
+from the library's fork: 22
+child: square 4 tag 7
+child built 2, word apple
+parent built 1
+at() past the end: SIGABRT
+nothrow 0
+exit 0

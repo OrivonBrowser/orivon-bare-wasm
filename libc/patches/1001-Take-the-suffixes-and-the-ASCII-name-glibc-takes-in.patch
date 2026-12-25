@@ -1,0 +1,32 @@
+Subject: [PATCH] Take the suffixes and the ASCII name glibc takes in iconv_open
+
+---
+diff --git a/libc-top-half/musl/src/locale/iconv.c b/libc-top-half/musl/src/locale/iconv.c
+index 3047c27..00cb972 100644
+--- a/libc-top-half/musl/src/locale/iconv.c
++++ b/libc-top-half/musl/src/locale/iconv.c
+@@ -44,7 +44,7 @@ static const unsigned char charmaps[] =
+ "utf16le\0\0\301"
+ "ucs4be\0utf32be\0\0\300"
+ "ucs4le\0utf32le\0\0\303"
+-"ascii\0usascii\0iso646\0iso646us\0\0\307"
++"ascii\0usascii\0ansix341968\0iso646\0iso646us\0\0\307"
+ "utf16\0\0\312"
+ "ucs4\0utf32\0\0\313"
+ "ucs2\0\0\314"
+@@ -92,11 +92,12 @@ static const unsigned short rev_jis[] = {
+ 
+ static int fuzzycmp(const unsigned char *a, const unsigned char *b)
+ {
+-	for (; *a && *b; a++, b++) {
+-		while (*a && (*a|32U)-'a'>26 && *a-'0'>10U) a++;
++	for (; *a && *b && !(a[0]=='/' && a[1]=='/'); a++, b++) {
++		while (*a && (*a|32U)-'a'>26 && *a-'0'>10U && !(a[0]=='/' && a[1]=='/')) a++;
+ 		if ((*a|32U) != *b) return 1;
+ 	}
+-	return *a != *b;
++	/* glibc's //TRANSLIT and //IGNORE after a name ask how to convert, not what. */
++	return (a[0]=='/' && a[1]=='/' ? 0 : *a) != *b;
+ }
+ 
+ static size_t find_charmap(const void *name)

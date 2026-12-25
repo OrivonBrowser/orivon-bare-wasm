@@ -1,0 +1,25 @@
+Subject: [PATCH] Keep a member named unix in the headers a program includes
+
+---
+diff --git a/libc-bottom-half/headers/public/wasi/api_wasix.h b/libc-bottom-half/headers/public/wasi/api_wasix.h
+index e43aa20..ab594d3 100644
+--- a/libc-bottom-half/headers/public/wasi/api_wasix.h
++++ b/libc-bottom-half/headers/public/wasi/api_wasix.h
+@@ -17,6 +17,10 @@
+ #include <stddef.h>
+ #include <stdint.h>
+ 
++/* A program of a GNU dialect is told `unix` is 1, as on Linux; here it names members of the address unions. */
++#pragma push_macro("unix")
++#undef unix
++
+ _Static_assert(_Alignof(int8_t) == 1, "non-wasi data layout");
+ _Static_assert(_Alignof(uint8_t) == 1, "non-wasi data layout");
+ _Static_assert(_Alignof(int16_t) == 2, "non-wasi data layout");
+@@ -5384,4 +5388,6 @@ __wasi_errno_t __wasi_context_destroy(
+ }
+ #endif
+ 
++#pragma pop_macro("unix")
++
+ #endif

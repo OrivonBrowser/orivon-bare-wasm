@@ -1,0 +1,8 @@
+in use grows: 1
+the old one agrees: 1
+and falls: 1
+mallopt: 1 1
+trim answers 0 or 1: 1
+malloc_info: 0, xml 1
+malloc_info with options: 1 1
+exit 0

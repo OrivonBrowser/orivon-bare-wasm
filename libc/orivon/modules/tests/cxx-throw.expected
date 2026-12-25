@@ -1,0 +1,9 @@
+program>program: 1 2 9 4 7 5 6
+program>local: 1 2 9 4 7 5 11
+local>program: 1 2 9 4 7 5 11
+local>local2: 1 2 9 4 7 5 11
+program>global: 1 2 9 4 7 5 11
+global>program: 1 2 9 4 7 5 11
+global>global2: 1 2 9 4 7 5 11
+local>global: 1 2 9 4 7 5 11
+exit 0

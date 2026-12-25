@@ -1,0 +1,35 @@
+#!/bin/bash
+# wasixcc and wasix++ as a Linux compiler takes their arguments: -fPIC, which builds and libtool add to static objects, is
+# accepted and left out of a build that is not position independent, where wasixcc would refuse it.
+name=$(basename "$0")
+# The compiler is the next one in PATH that is not this folder, wherever in PATH this folder stands: a build that puts another
+# folder before it would else find this script again and start itself for ever.
+here=$(cd "$(dirname "$0")" && pwd) rest= IFS=:
+for dir in $PATH; do [ "$dir" -ef "$here" ] || rest=$rest${rest:+:}$dir; done
+unset IFS
+real=$(PATH=$rest command -v "$name") || { echo "$name: no compiler in PATH behind $here" >&2; exit 127; }
+# A link of configure's is never run, and wasm-opt refuses those that call a function by the wrong type, which would
+# answer "no such function"; it also takes minutes where the check links a whole interpreter.
+case " $* " in *" -o conftest "*) export WASIXCC_RUN_WASM_OPT=no ;; esac
+# meson takes the compiler's version from the first line, which is wasixcc's own.
+[ "$*" != --version ] || { "$real" --version | sed '/^wasixcc /d'; exit 0; }
+# wasixcc leaves the sysroot out when its input is "-", as in `echo ... | cc -E -`, so that input becomes a file.
+prev=; n=0
+for a; do
+  if [ "$a" = - ] && [ "$prev" != -o ]; then
+    dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; cat > "$dir/stdin.c"; set -- "${@:1:n}" "$dir/stdin.c" "${@:n+2}"
+    # The line markers of -E name the input as a compiler reading stdin does: Perl's makedepend reads them.
+    case " $* " in *" -E "*) "$0" "$@" | sed "s|\"$dir/stdin.c\"|\"<stdin>\"|g"; exit "${PIPESTATUS[0]}" ;; esac
+    "$0" "$@"; exit $?
+  fi
+  prev=$a n=$((n + 1))
+done
+# wasixcc hands the linker's options to a run that only preprocesses, which a probe for a flag under -Werror takes for the
+# flag's refusal: every such flag, -fwrapv among them, would else be left out of a build.
+for a; do [ "$a" != -E ] || { set -- "$@" -Wno-unused-command-line-argument; break; }; done
+if [ "${WASIXCC_PIC:-}" = no ]; then
+  args=()
+  for a; do case $a in -fPIC|-fpic|-fPIE|-fpie) ;; *) args+=("$a") ;; esac; done
+  exec "$real" "${args[@]}"
+fi
+exec "$real" "$@"

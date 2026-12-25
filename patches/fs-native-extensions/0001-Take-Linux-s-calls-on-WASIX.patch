@@ -1,0 +1,15 @@
+The C library has Linux's file locks, holes, rename flags and extended attributes, so src/linux.c is what WASIX compiles.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1389134..b3ea1e7 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -36,7 +36,7 @@ if(APPLE)
+   )
+ endif()
+ 
+-if(LINUX OR ANDROID)
++if(LINUX OR ANDROID OR WASIX)
+   target_sources(
+     fs_native_extensions
+     PRIVATE

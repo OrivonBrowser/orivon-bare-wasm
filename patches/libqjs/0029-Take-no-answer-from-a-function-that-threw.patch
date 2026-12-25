@@ -1,0 +1,37 @@
+What a native function returned was given back once more when it had thrown, on top of the scope that owns it. bare-realm returns a handle that is not set when a script
+throws, so whatever lay at that place was freed while in use: a script with a syntax error in a realm ended the program after a while. The object of a constructor that threw
+was returned as if it had not.
+
+diff --git a/src/js.c b/src/js.c
+index 098e60a..b99ad49 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -3243,15 +3243,12 @@ js__on_constructor_call(JSContext *context, JSValueConst new_target, int argc, J
+ 
+   js_value_t *result = callback->cb(env, &callback_info);
+ 
+-  JSValue value, error;
+-
+-  if (result == NULL) value = JS_UNDEFINED;
+-  else value = JS_DupValue(env->context, result->value);
++  (void) result;
+ 
+   if (JS_HasException(env->context)) {
+-    JS_FreeValue(env->context, value);
++    JS_FreeValue(env->context, receiver);
+ 
+-    value = JS_EXCEPTION;
++    receiver = JS_EXCEPTION;
+   }
+ 
+   err = js_close_handle_scope(env, scope);
+@@ -4263,8 +4260,8 @@ js__on_function_call(JSContext *context, JSValueConst receiver, int argc, JSValu
+ 
+   JSValue value;
+ 
++  // What a function that threw returns is nothing: often a handle that was never set.
+   if (JS_HasException(env->context)) {
+-    if (result) JS_FreeValue(env->context, result->value);
+     value = JS_EXCEPTION;
+   } else {
+     if (result) value = JS_DupValue(env->context, result->value);

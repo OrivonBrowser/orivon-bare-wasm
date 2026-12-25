@@ -1,0 +1,34 @@
+V8's global object has no Symbol.toStringTag, and QuickJS's says global: a script that asks String(globalThis) heard another name.
+
+diff --git a/src/js.c b/src/js.c
+index fddbaee..098e60a 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -437,13 +437,23 @@ static void
+ js__init_context(js_env_t *env, JSContext *context) {
+   JS_SetContextOpaque(context, env);
+ 
+-  if (env->platform->options.expose_garbage_collection) {
+-    JSValue global = JS_GetGlobalObject(context);
++  JSValue global = JS_GetGlobalObject(context);
+ 
++  if (env->platform->options.expose_garbage_collection) {
+     JS_DefinePropertyValueStr(context, global, "gc", JS_NewCFunction(context, js__on_gc, "gc", 0), JS_PROP_WRITABLE | JS_PROP_ENUMERABLE);
+-
+-    JS_FreeValue(context, global);
+   }
++
++  // String(globalThis) is [object Object] in V8, and [object global] in QuickJS.
++  JSValue symbol = JS_GetPropertyStr(context, global, "Symbol");
++  JSValue tag = JS_GetPropertyStr(context, symbol, "toStringTag");
++  JSAtom atom = JS_ValueToAtom(context, tag);
++
++  JS_DeleteProperty(context, global, atom, 0);
++
++  JS_FreeAtom(context, atom);
++  JS_FreeValue(context, tag);
++  JS_FreeValue(context, symbol);
++  JS_FreeValue(context, global);
+ }
+ 
+ static JSClassID js__external_class_id;

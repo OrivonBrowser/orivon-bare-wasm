@@ -1,0 +1,12 @@
+reboot: -1 EPERM
+sethostname: -1 EPERM
+setdomainname: -1 EPERM
+vhangup: -1 EPERM
+settimeofday: -1 EPERM
+adjtimex reads: 0 0
+adjtimex sets: -1 EPERM
+unshare files: 0 0
+unshare mounts: -1 EPERM
+setns on a bad descriptor: -1 EBADF
+personality asked: 0 0
+exit 0

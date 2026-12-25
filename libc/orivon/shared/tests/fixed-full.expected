@@ -1,0 +1,10 @@
+memory fills 1
+mapped 1
+decommitted in place 1
+recommitted zero 1
+a part of it too 1
+another 1
+moved onto the first 1
+unmapped 1
+malloc has it back 1
+exit 0

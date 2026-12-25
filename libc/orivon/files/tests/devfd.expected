@@ -1,0 +1,18 @@
+/dev/fd: link 1 readlink /proc/self/fd stat dir 1 chr 0 reg 0 fifo 0
+/dev/fd/: link 0 readlink no stat dir 1 chr 0 reg 0 fifo 0
+/dev/stdin: link 1 readlink /proc/self/fd/0
+/dev/stdout: link 1 readlink /proc/self/fd/1
+/dev/stderr: link 1 readlink /proc/self/fd/2
+/dev/fd/3: link 1 readlink  stat dir 0 chr 0 reg 1 fifo 0
+/proc/self/fd/3: link 1 readlink  stat dir 0 chr 0 reg 1 fifo 0
+/dev/fd/99: ENOENT
+entry stdin link 1
+entry fd link 1
+3 listed as a link 1
+through /dev/fd/3: hello
+nofollow /dev/fd: ELOOP
+nofollow /dev/stdin: ELOOP
+create /dev/stdout exclusive: EEXIST
+a pipe through /dev/fd: pipe
+walk 0 inside 0 links 4
+exit 0

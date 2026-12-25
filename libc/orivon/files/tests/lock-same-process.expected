@@ -1,0 +1,8 @@
+one file 1 1
+same after a write 1
+first 0 second 0
+held: child read -1 write -1
+downgrade 0
+shared: child read 0 write -1
+after one close: child read 0 write 0
+exit 0

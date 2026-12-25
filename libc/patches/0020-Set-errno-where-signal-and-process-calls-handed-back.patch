@@ -1,0 +1,131 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:20:46 +0100
+Subject: [PATCH 20/24] Set errno where signal and process calls handed back a
+ number
+
+kill, raise and epoll_ctl answered the WASIX errno as their result. getpgid and
+setpgid take the program's own process id, and answer ESRCH for any other.
+---
+ libc-top-half/musl/src/linux/epoll.c    | 15 +++++++++++++--
+ libc-top-half/musl/src/signal/kill.c    |  7 ++++++-
+ libc-top-half/musl/src/signal/raise.c   |  6 ++++++
+ libc-top-half/musl/src/unistd/getpgid.c |  4 ++--
+ libc-top-half/musl/src/unistd/setpgid.c |  4 ++--
+ 5 files changed, 29 insertions(+), 7 deletions(-)
+
+diff --git a/libc-top-half/musl/src/linux/epoll.c b/libc-top-half/musl/src/linux/epoll.c
+index 4780ce2..c5115d2 100644
+--- a/libc-top-half/musl/src/linux/epoll.c
++++ b/libc-top-half/musl/src/linux/epoll.c
+@@ -20,6 +20,17 @@ int epoll_create1(int flags)
+     return epoll_create(0);
+ }
+ 
++#ifndef __wasilibc_unmodified_upstream
++static int epoll_result(int error)
++{
++    if (error != 0) {
++        errno = error;
++        return -1;
++    }
++    return 0;
++}
++#endif
++
+ int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
+ {
+     if (ev)
+@@ -47,9 +58,9 @@ int epoll_ctl(int fd, int op, int fd2, struct epoll_event *ev)
+         ev2.data.fd = fd2;
+         ev2.data.data1 = ev->data.u32;
+         ev2.data.data2 = ev->data.u64;
+-        return __wasi_epoll_ctl(fd, op, fd2, &ev2);
++        return epoll_result(__wasi_epoll_ctl(fd, op, fd2, &ev2));
+     }
+-    return __wasi_epoll_ctl(fd, op, fd2, NULL);
++    return epoll_result(__wasi_epoll_ctl(fd, op, fd2, NULL));
+ }
+ 
+ int epoll_pwait(int fd, struct epoll_event *ev, int cnt, int to, const sigset_t *sigs)
+diff --git a/libc-top-half/musl/src/signal/kill.c b/libc-top-half/musl/src/signal/kill.c
+index ca43eb8..b51fdf8 100644
+--- a/libc-top-half/musl/src/signal/kill.c
++++ b/libc-top-half/musl/src/signal/kill.c
+@@ -1,4 +1,5 @@
+ #include <signal.h>
++#include <errno.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+ #else
+@@ -11,6 +12,10 @@ int kill(pid_t pid, int sig)
+ 	return syscall(SYS_kill, pid, sig);
+ #else
+ 	int r = __wasi_proc_signal(pid, (__wasi_signal_t)sig);
+-	return r;
++	if (r != 0) {
++		errno = r;
++		return -1;
++	}
++	return 0;
+ #endif
+ }
+\ No newline at end of file
+diff --git a/libc-top-half/musl/src/signal/raise.c b/libc-top-half/musl/src/signal/raise.c
+index 31ef921..ba6254f 100644
+--- a/libc-top-half/musl/src/signal/raise.c
++++ b/libc-top-half/musl/src/signal/raise.c
+@@ -1,4 +1,5 @@
+ #include <signal.h>
++#include <errno.h>
+ #include <stdint.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+@@ -20,6 +21,11 @@ int raise(int sig)
+ #endif
+ #ifdef __wasilibc_unmodified_upstream
+ 	__restore_sigs(&set);
++#else
++	if (ret != 0) {
++		errno = ret;
++		return -1;
++	}
+ #endif
+ 	return ret;
+ }
+\ No newline at end of file
+diff --git a/libc-top-half/musl/src/unistd/getpgid.c b/libc-top-half/musl/src/unistd/getpgid.c
+index 382f251..a26c4f5 100644
+--- a/libc-top-half/musl/src/unistd/getpgid.c
++++ b/libc-top-half/musl/src/unistd/getpgid.c
+@@ -14,10 +14,10 @@ pid_t getpgid(pid_t pid)
+ #ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_getpgid, pid);
+ #else
+-	if (pid == 0) {
++	if (pid == 0 || pid == getpid()) {
+ 		return __wasilibc_pgrp;
+ 	} else {
+-		errno = EINVAL;
++		errno = ESRCH;
+ 		return -1;
+ 	}
+ #endif
+diff --git a/libc-top-half/musl/src/unistd/setpgid.c b/libc-top-half/musl/src/unistd/setpgid.c
+index 2fa834f..f8ecde5 100644
+--- a/libc-top-half/musl/src/unistd/setpgid.c
++++ b/libc-top-half/musl/src/unistd/setpgid.c
+@@ -14,11 +14,11 @@ int setpgid(pid_t pid, pid_t pgid)
+ #ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_setpgid, pid, pgid);
+ #else
+-	if (pid == 0) {
++	if (pid == 0 || pid == getpid()) {
+ 		__wasilibc_pgrp = pgid;
+ 		return 0;
+ 	} else {
+-		errno = EINVAL;
++		errno = ESRCH;
+ 		return -1;
+ 	}
+ #endif

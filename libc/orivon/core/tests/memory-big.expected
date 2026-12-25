@@ -1,0 +1,9 @@
+malloc of 1 GiB: 3 or more 1, then ENOMEM, a small block 1
+mmap of just under 2 GiB: made
+both ends: 1
+malloc after mmap: 3 or more 1, then ENOMEM, a small block 1
+mmap after malloc: 2 or more 1, then ENOMEM, a small block 1
+malloc again: 3 or more 1, then ENOMEM, a small block 1
+mmap after threads: 2 or more 1, then ENOMEM, a small block 1
+done
+exit 0

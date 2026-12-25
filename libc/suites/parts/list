@@ -1,0 +1,18 @@
+open-posix 1 conformance/interfaces/aio_ conformance/interfaces/asctime/ conformance/interfaces/clock conformance/interfaces/ctime/ conformance/interfaces/difftime/ conformance/interfaces/fork/ conformance/interfaces/fsync/ conformance/interfaces/getpid/ conformance/interfaces/gmtime/ conformance/interfaces/kill conformance/interfaces/lio_ conformance/interfaces/localtime/
+open-posix 2 conformance/interfaces/mktime/ conformance/interfaces/mlock conformance/interfaces/mmap/ conformance/interfaces/mq_ conformance/interfaces/munlock conformance/interfaces/munmap/ conformance/interfaces/nanosleep/
+open-posix 3 conformance/interfaces/pthread_a conformance/interfaces/pthread_b conformance/interfaces/pthread_c
+open-posix 4 conformance/interfaces/pthread_d conformance/interfaces/pthread_e conformance/interfaces/pthread_g conformance/interfaces/pthread_j conformance/interfaces/pthread_k conformance/interfaces/pthread_m conformance/interfaces/pthread_o
+open-posix 5 conformance/interfaces/pthread_r conformance/interfaces/pthread_s conformance/interfaces/pthread_t
+open-posix 6 conformance/interfaces/raise/ conformance/interfaces/sched_ conformance/interfaces/sem_ conformance/interfaces/shm_
+open-posix 7 conformance/interfaces/sigaction/
+open-posix 8 conformance/interfaces/str conformance/interfaces/time
+open-posix 9 conformance/interfaces/sigaddset/ conformance/interfaces/sigaltstack/ conformance/interfaces/sigdelset/ conformance/interfaces/sigemptyset/ conformance/interfaces/sigfillset/ conformance/interfaces/sighold/ conformance/interfaces/sigignore/ conformance/interfaces/sigismember/ conformance/interfaces/signal/ conformance/interfaces/sigpause/ conformance/interfaces/sigpending/ conformance/interfaces/sigprocmask/ conformance/interfaces/sigqueue/ conformance/interfaces/sigrelse/ conformance/interfaces/sigset/ conformance/interfaces/sigsuspend/ conformance/interfaces/sigtimedwait/ conformance/interfaces/sigwait/
+ltp 1 testcases/kernel/syscalls/a testcases/kernel/syscalls/b
+ltp 2 testcases/kernel/syscalls/c
+ltp 3 testcases/kernel/syscalls/d testcases/kernel/syscalls/e testcases/kernel/syscalls/f
+ltp 4 testcases/kernel/syscalls/g testcases/kernel/syscalls/h testcases/kernel/syscalls/i testcases/kernel/syscalls/j testcases/kernel/syscalls/k testcases/kernel/syscalls/l
+ltp 5 testcases/kernel/syscalls/m testcases/kernel/syscalls/n testcases/kernel/syscalls/o
+ltp 6 testcases/kernel/syscalls/p testcases/kernel/syscalls/q testcases/kernel/syscalls/r
+ltp 7 testcases/kernel/syscalls/s
+ltp 8 testcases/kernel/syscalls/t testcases/kernel/syscalls/u testcases/kernel/syscalls/v testcases/kernel/syscalls/w testcases/kernel/syscalls/x testcases/kernel/syscalls/y testcases/kernel/syscalls/z
+ltp 9 testcases/kernel/syscalls/ipc testcases/kernel/ipc

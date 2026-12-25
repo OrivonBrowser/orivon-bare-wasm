@@ -1,0 +1,456 @@
+Subject: [PATCH] Ask terminals by ioctl and declare the pseudo terminal functions
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/ioctl/ioctl.c b/libc-bottom-half/cloudlibc/src/libc/sys/ioctl/ioctl.c
+index 2752f66..9be224e 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/ioctl/ioctl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/ioctl/ioctl.c
+@@ -7,54 +7,12 @@
+ #include <wasi/api.h>
+ #include <errno.h>
+ #include <stdarg.h>
+-#include <memory.h>
+-#include <termios.h>
+ #include "syscall.h"
+ 
+ int ioctl(int fildes, int request, ...) {
+   switch (request) {
+-    case TIOCGWINSZ: {
+-      va_list ap;
+-      va_start(ap, request);
+-      struct winsize *wsz = va_arg(ap, struct winsize *);
+-      va_end(ap);
+-
+-      __wasi_tty_t tty;
+-      int r = __wasi_tty_get(&tty);
+-      if (r != 0) {
+-        errno = r;
+-        return -1;
+-      }
+-
+-      memset(wsz, 0, sizeof(struct winsize));
+-      wsz->ws_col = tty.cols;
+-      wsz->ws_row = tty.rows;
+-      wsz->ws_xpixel = tty.width;
+-      wsz->ws_ypixel = tty.height;
+-      return 0;
+-    }
+-    case TIOCSWINSZ: {
+-      va_list ap;
+-      va_start(ap, request);
+-      const struct winsize *wsz = va_arg(ap, const struct winsize *);
+-      va_end(ap);
+-
+-      __wasi_tty_t tty;
+-      tty.cols = wsz->ws_col;
+-      tty.rows = wsz->ws_row;
+-      tty.width = wsz->ws_xpixel;
+-      tty.height = wsz->ws_ypixel;
+-      
+-      // Set the updated TTY settings
+-      int r = __wasi_tty_set(&tty);
+-      if (r != 0) {
+-        errno = r;
+-        return -1;
+-      }
+-      return 0;
+-    }
+     default: {
+-      // Every other request is the host's. The argument is a pointer or a number, and either fits a pointer.
++      // Every request is the host's, which knows what each open file is. The argument is a pointer or a number, and either fits a pointer.
+       va_list ap;
+       va_start(ap, request);
+       void *argument = va_arg(ap, void *);
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index e7c9892..b6a7964 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -135,10 +135,6 @@ void srandom (unsigned int);
+ char *initstate (unsigned int, char *, size_t);
+ char *setstate (char *);
+ int putenv (char *);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no pseudo-terminals */
+-int unlockpt (int);
+-char *ptsname (int);
+-#endif
+ int posix_openpt (int);
+ int grantpt (int);
+ char *l64a (long);
+@@ -174,9 +170,6 @@ void *reallocarray (void *, size_t, size_t);
+ #endif
+ 
+ #ifdef _GNU_SOURCE
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no pseudo-terminals */
+-int ptsname_r(int, char *, size_t);
+-#endif
+ char *ecvt(double, int, int *, int *);
+ char *fcvt(double, int, int *, int *);
+ char *gcvt(double, int, char *);
+@@ -216,6 +209,11 @@ void *memalign(size_t, size_t);
+ #endif
+ #endif
+ 
++/* Pseudo terminals are the host's. */
++int unlockpt (int);
++char *ptsname (int);
++int ptsname_r(int, char *, size_t);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 868706d..ce4fe48 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -591,6 +591,8 @@ void endusershell(void);
+ #endif
+ #endif
+ 
++int ttyslot(void);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/misc/forkpty.c b/libc-top-half/musl/src/misc/forkpty.c
+index caf13ad..00796b2 100644
+--- a/libc-top-half/musl/src/misc/forkpty.c
++++ b/libc-top-half/musl/src/misc/forkpty.c
+@@ -6,6 +6,14 @@
+ #include <sys/wait.h>
+ #include <pthread.h>
+ 
++// Only the build with fork has it; in the other it answers as a fork that fails.
++#ifdef __wasm_exception_handling__
++int forkpty(int *pm, char *name, const struct termios *tio, const struct winsize *ws)
++{
++	errno = ENOSYS;
++	return -1;
++}
++#else
+ int forkpty(int *pm, char *name, const struct termios *tio, const struct winsize *ws)
+ {
+ 	int m, s, ec=0, p[2], cs;
+@@ -55,3 +63,4 @@ out:
+ 
+ 	return pid;
+ }
++#endif
+diff --git a/libc-top-half/musl/src/termios/tcdrain.c b/libc-top-half/musl/src/termios/tcdrain.c
+index 0a39839..c0e542b 100644
+--- a/libc-top-half/musl/src/termios/tcdrain.c
++++ b/libc-top-half/musl/src/termios/tcdrain.c
+@@ -1,14 +1,8 @@
+ #include <termios.h>
+ #include <sys/ioctl.h>
+-#ifdef __wasilibc_unmodified_upstream	
+ #include "syscall.h"
+-#endif
+ 
+ int tcdrain(int fd)
+ {
+-#ifdef __wasilibc_unmodified_upstream	
+ 	return syscall_cp(SYS_ioctl, fd, TCSBRK, 1);
+-#else
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcflow.c b/libc-top-half/musl/src/termios/tcflow.c
+index 52b4cb4..c7fc3fe 100644
+--- a/libc-top-half/musl/src/termios/tcflow.c
++++ b/libc-top-half/musl/src/termios/tcflow.c
+@@ -1,13 +1,7 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream	
+ #include <sys/ioctl.h>
+-#endif
+ 
+ int tcflow(int fd, int action)
+ {
+-#ifdef __wasilibc_unmodified_upstream	
+ 	return ioctl(fd, TCXONC, action);
+-#else
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcflush.c b/libc-top-half/musl/src/termios/tcflush.c
+index f3d3f59..5022266 100644
+--- a/libc-top-half/musl/src/termios/tcflush.c
++++ b/libc-top-half/musl/src/termios/tcflush.c
+@@ -1,13 +1,7 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream	
+ #include <sys/ioctl.h>
+-#endif
+ 
+ int tcflush(int fd, int queue)
+ {
+-#ifdef __wasilibc_unmodified_upstream	
+ 	return ioctl(fd, TCFLSH, queue);
+-#else
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcgetattr.c b/libc-top-half/musl/src/termios/tcgetattr.c
+index 8296f9c..545a0bf 100644
+--- a/libc-top-half/musl/src/termios/tcgetattr.c
++++ b/libc-top-half/musl/src/termios/tcgetattr.c
+@@ -1,37 +1,9 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/ioctl.h>
+-#else
+-#include <errno.h>
+-#include <wasi/api.h>
+-#include <string.h>
+-#endif
+ 
+ int tcgetattr(int fd, struct termios *tio)
+ {
+-#ifdef __wasilibc_unmodified_upstream	
+ 	if (ioctl(fd, TCGETS, tio))
+ 		return -1;
+ 	return 0;
+-#else
+-	__wasi_tty_t tty;
+-	int r = __wasi_tty_get(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return -1;
+-	}
+-
+-	memset(tio, 0, sizeof(struct termios));
+-	tio->c_lflag = ISIG|IEXTEN;
+-	if (tty.echo == __WASI_BOOL_TRUE) {
+-		tio->c_lflag |= ECHO|ECHONL;
+-	}
+-	if (tty.line_buffered == __WASI_BOOL_TRUE) {
+-		tio->c_lflag |= ICANON;
+-	}
+-	if (tty.line_feeds == __WASI_BOOL_TRUE) {
+-		tio->c_lflag |= IGNCR;
+-	}
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcgetwinsize.c b/libc-top-half/musl/src/termios/tcgetwinsize.c
+index 9a50daf..9b3a65a 100644
+--- a/libc-top-half/musl/src/termios/tcgetwinsize.c
++++ b/libc-top-half/musl/src/termios/tcgetwinsize.c
+@@ -1,30 +1,8 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/ioctl.h>
+ #include "syscall.h"
+-#else
+-#include <errno.h>
+-#include <wasi/api.h>
+-#include <string.h>
+-#endif
+ 
+ int tcgetwinsize(int fd, struct winsize *wsz)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_ioctl, fd, TIOCGWINSZ, wsz);
+-#else
+-	__wasi_tty_t tty;
+-	int r = __wasi_tty_get(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return -1;
+-	}
+-
+-	memset(wsz, 0, sizeof(struct winsize));
+-	wsz->ws_col = tty.cols;
+-	wsz->ws_row = tty.rows;
+-	wsz->ws_xpixel = tty.width;
+-	wsz->ws_ypixel = tty.height;
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcsendbreak.c b/libc-top-half/musl/src/termios/tcsendbreak.c
+index afff8be..b6df0a2 100644
+--- a/libc-top-half/musl/src/termios/tcsendbreak.c
++++ b/libc-top-half/musl/src/termios/tcsendbreak.c
+@@ -1,14 +1,8 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/ioctl.h>
+-#endif
+ 
+ int tcsendbreak(int fd, int dur)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	/* nonzero duration is implementation-defined, so ignore it */
+ 	return ioctl(fd, TCSBRK, 0);
+-#else
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcsetattr.c b/libc-top-half/musl/src/termios/tcsetattr.c
+index e9d6f45..94df18f 100644
+--- a/libc-top-half/musl/src/termios/tcsetattr.c
++++ b/libc-top-half/musl/src/termios/tcsetattr.c
+@@ -1,11 +1,5 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/ioctl.h>
+-#else
+-#include <errno.h>
+-#include <wasi/api.h>
+-#include <string.h>
+-#endif
+ #include <errno.h>
+ 
+ int tcsetattr(int fd, int act, const struct termios *tio)
+@@ -14,40 +8,5 @@ int tcsetattr(int fd, int act, const struct termios *tio)
+ 		errno = EINVAL;
+ 		return -1;
+ 	}
+-#ifdef __wasilibc_unmodified_upstream	
+ 	return ioctl(fd, TCSETS+act, tio);
+-#else
+-	__wasi_tty_t tty;
+-	int r = __wasi_tty_get(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return -1;
+-	}
+-
+-	if ((tio->c_lflag & ECHO) != 0) {
+-		tty.echo = __WASI_BOOL_TRUE;
+-	} else {
+-		tty.echo = __WASI_BOOL_FALSE;
+-	}
+-
+-	if ((tio->c_lflag & ICANON) != 0) {
+-		tty.line_buffered = __WASI_BOOL_TRUE;
+-	} else {
+-		tty.line_buffered = __WASI_BOOL_FALSE;
+-	}
+-
+-	if ((tio->c_lflag & IGNCR) != 0) {
+-		tty.line_feeds = __WASI_BOOL_TRUE;
+-	} else {
+-		tty.line_feeds = __WASI_BOOL_FALSE;
+-	}
+-
+-	r = __wasi_tty_set(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return -1;
+-	}
+-
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/termios/tcsetwinsize.c b/libc-top-half/musl/src/termios/tcsetwinsize.c
+index 1b86524..e01d0e2 100644
+--- a/libc-top-half/musl/src/termios/tcsetwinsize.c
++++ b/libc-top-half/musl/src/termios/tcsetwinsize.c
+@@ -1,36 +1,8 @@
+ #include <termios.h>
+-#ifdef __wasilibc_unmodified_upstream
+ #include <sys/ioctl.h>
+ #include "syscall.h"
+-#else
+-#include <errno.h>
+-#include <wasi/api.h>
+-#include <string.h>
+-#endif
+ 
+ int tcsetwinsize(int fd, const struct winsize *wsz)
+ {
+-#ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_ioctl, fd, TIOCSWINSZ, wsz);
+-#else
+-	__wasi_tty_t tty;
+-	int r = __wasi_tty_get(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return -1;
+-	}
+-
+-	tty.cols = wsz->ws_col;
+-	tty.rows = wsz->ws_row;
+-	tty.width = wsz->ws_xpixel;
+-	tty.height = wsz->ws_ypixel;
+-
+-	r = __wasi_tty_set(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return -1;
+-	}
+-
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/unistd/ttyname_r.c b/libc-top-half/musl/src/unistd/ttyname_r.c
+index 48487bf..38ebeb0 100644
+--- a/libc-top-half/musl/src/unistd/ttyname_r.c
++++ b/libc-top-half/musl/src/unistd/ttyname_r.c
+@@ -1,55 +1,17 @@
+-#include <unistd.h>
+ #include <errno.h>
+-#include <sys/stat.h>
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no ttyname */
+-#include "syscall.h"
+-#else
+-#include <wasi/api.h>
+ #include <string.h>
+-#endif
++#include <sys/ioctl.h>
++#include <unistd.h>
++
++/* The host names a terminal's path, NUL ended, into 32 bytes. */
++#define ORIVON_TTYNAME 0x54f0
+ 
+ int ttyname_r(int fd, char *name, size_t size)
+ {
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no ttyname */
+-	struct stat st1, st2;
+-	char procname[sizeof "/proc/self/fd/" + 3*sizeof(int) + 2];
+-	ssize_t l;
+-
+-	if (!isatty(fd)) return errno;
+-
+-	__procfdname(procname, fd);
+-	l = readlink(procname, name, size);
+-
+-	if (l < 0) return errno;
+-	else if (l == size) return ERANGE;
+-
+-	name[l] = 0;
+-
+-	if (stat(name, &st1) || fstat(fd, &st2))
+-		return errno;
+-	if (st1.st_dev != st2.st_dev || st1.st_ino != st2.st_ino)
+-		return ENODEV;
+-
++	char path[32];
++	if (ioctl(fd, ORIVON_TTYNAME, path)) return errno;
++	size_t length = strlen(path);
++	if (length >= size) return ERANGE;
++	memcpy(name, path, length + 1);
+ 	return 0;
+-#else
+-	__wasi_tty_t tty;
+-	int r = __wasi_tty_get(&tty);
+-	if (r != 0) {
+-		errno = r;
+-		return 0;
+-	}
+-	if (fd == 0 && tty.stdin_tty == __WASI_BOOL_TRUE)  {
+-		strncpy(name, "/dev/stdin", size);
+-		return 0;
+-	}
+-	if (fd == 1 && tty.stdout_tty == __WASI_BOOL_TRUE)  {
+-		strncpy(name, "/dev/stdout", size);
+-		return 0;
+-	}
+-	if (fd == 2 && tty.stderr_tty == __WASI_BOOL_TRUE)  {
+-		strncpy(name, "/dev/stderr", size);
+-		return 0;
+-	}
+-	return ENOTTY;
+-#endif
+ }

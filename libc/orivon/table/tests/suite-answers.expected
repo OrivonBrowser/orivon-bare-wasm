@@ -1,0 +1,20 @@
+dup3 cloexec 9 1
+dup3 plain 8 0
+dup3 same -1 1
+dup3 flag -1 1
+ftruncate read-only -1 1
+linkat flag -1 1
+eventfd cloexec 1
+eventfd flag 1
+fpathconf pipe 4096
+getcwd buffer: a path
+getcwd buffer of none: EINVAL
+getcwd buffer of one: ERANGE
+getcwd made: a path
+getcwd made large: a path
+getcwd made of one: ERANGE
+gethostname 0
+gethostname short -1 1
+clock by its long number 0 1
+getrandom into nothing -1 1
+exit 0

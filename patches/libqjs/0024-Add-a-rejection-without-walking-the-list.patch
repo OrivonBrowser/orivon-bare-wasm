@@ -1,0 +1,86 @@
+Each rejection walked the list of those before it to its end: 10,000 in one turn took 0.2 s and 40,000 took 3.3, with the loop standing still. The end is kept. A rejection still
+there when the environment ends gives back its snapshot too. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index a55b9ae..c09002a 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -131,6 +131,7 @@ struct js_env_s {
+   bool closing;
+ 
+   js_promise_rejection_t *promise_rejections;
++  js_promise_rejection_t **promise_rejections_end;
+ 
+   js_teardown_queue_t teardown_queue;
+ 
+@@ -970,8 +971,11 @@ js__on_promise_rejection(JSContext *context, JSValueConst promise, JSValueConst
+       if (JS_VALUE_GET_PTR(next->promise) == JS_VALUE_GET_PTR(promise)) {
+         js__free_promise_rejection(context, next);
+ 
+-        if (prev) prev->next = next->next;
+-        else env->promise_rejections = next->next;
++        js_promise_rejection_t **link = prev ? &prev->next : &env->promise_rejections;
++
++        *link = next->next;
++
++        if (next->next == NULL) env->promise_rejections_end = link;
+ 
+         return free(next);
+       }
+@@ -988,11 +992,9 @@ js__on_promise_rejection(JSContext *context, JSValueConst promise, JSValueConst
+     node->next = NULL;
+ 
+     // Rejections are reported in the order they were made.
+-    js_promise_rejection_t **tail = &env->promise_rejections;
+-
+-    while (*tail) tail = &(*tail)->next;
++    *env->promise_rejections_end = node;
+ 
+-    *tail = node;
++    env->promise_rejections_end = &node->next;
+   }
+ }
+ 
+@@ -1070,7 +1072,10 @@ js__run_microtasks(js_env_t *env) {
+   js_promise_rejection_t *next = env->promise_rejections;
+   js_promise_rejection_t *prev = NULL;
+ 
++  js_promise_rejection_t **end = env->promise_rejections_end;
++
+   env->promise_rejections = NULL;
++  env->promise_rejections_end = &env->promise_rejections;
+ 
+   while (next) {
+     js__on_unhandled_rejection(env, next);
+@@ -1084,11 +1089,9 @@ js__run_microtasks(js_env_t *env) {
+     // rejections are left for the next checkpoint.
+     if (JS_HasException(env->context)) {
+       if (next) {
+-        prev = next;
+-
+-        while (prev->next) prev = prev->next;
++        *end = env->promise_rejections;
+ 
+-        prev->next = env->promise_rejections;
++        if (*end == NULL) env->promise_rejections_end = end;
+ 
+         env->promise_rejections = next;
+       }
+@@ -1598,8 +1601,7 @@ js__dispose_env(js_env_t *env) {
+ 
+     env->promise_rejections = next->next;
+ 
+-    JS_FreeValue(env->context, next->promise);
+-    JS_FreeValue(env->context, next->reason);
++    js__free_promise_rejection(env->context, next);
+ 
+     free(next);
+   }
+@@ -1890,6 +1892,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   env->closing = false;
+ 
+   env->promise_rejections = NULL;
++  env->promise_rejections_end = &env->promise_rejections;
+ 
+   intrusive_list_init(&env->deferreds);
+   intrusive_list_init(&env->references);

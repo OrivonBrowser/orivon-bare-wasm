@@ -1,0 +1,9 @@
+jump 1
+back 0
+jump 2
+back 1
+jump 3
+back 2
+done after 3
+back 3
+exit 0

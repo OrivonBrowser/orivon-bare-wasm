@@ -1,0 +1,38 @@
+Subject: [PATCH] Ask for the starting folders out of the program's sight
+
+A host that knows the number moves them there, so a program's first file is number 3; another answers EBADF and they are found from 3 as before.
+
+---
+diff --git a/libc-bottom-half/sources/preopens.c b/libc-bottom-half/sources/preopens.c
+index 991ed44..d0440ba 100644
+--- a/libc-bottom-half/sources/preopens.c
++++ b/libc-bottom-half/sources/preopens.c
+@@ -15,6 +15,9 @@
+ #include <wasi/libc-find-relpath.h>
+ #include <wasi/libc.h>
+ 
++/// The number the folders are asked for at, out of reach of any limit on descriptors.
++#define HIDDEN_FOLDERS 0x7fff0000
++
+ /// A name and file descriptor pair.
+ typedef struct preopen {
+     /// The path prefix associated with the file descriptor.
+@@ -231,9 +234,15 @@ static void __wasilibc_populate_preopens(void) {
+     if (__wasilibc_populate_preopens_init == 0) {
+         __wasilibc_populate_preopens_init = 1;
+ 
+-        // Skip stdin, stdout, and stderr, and count up until we reach an invalid
+-        // file descriptor.
+-        for (__wasi_fd_t fd = 3; fd != 0; ++fd) {
++        // A host that knows this number moves the folders there when it is asked for, so that 3 and up are
++        // the program's, as on Linux. Any other host answers EBADF and has them after stderr.
++        __wasi_prestat_t probe;
++        __wasi_fd_t first = 3;
++        if (__wasi_fd_prestat_get(HIDDEN_FOLDERS, &probe) == __WASI_ERRNO_SUCCESS)
++            first = HIDDEN_FOLDERS;
++
++        // Count up until we reach an invalid file descriptor.
++        for (__wasi_fd_t fd = first; fd != 0; ++fd) {
+             __wasi_prestat_t prestat;
+             __wasi_errno_t ret = __wasi_fd_prestat_get(fd, &prestat);
+             if (ret == __WASI_ERRNO_BADF)

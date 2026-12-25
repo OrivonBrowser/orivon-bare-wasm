@@ -1,0 +1,503 @@
+[aux.c]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [aux.c]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 5 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [aux.c]
+  mkdir ok chdir ok
+  cwd ends aux.c
+  out ok through ok rmdir ok
+[con]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [con]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [con]
+  mkdir ok chdir ok
+  cwd ends con
+  out ok through ok rmdir ok
+[NUL.txt]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [NUL.txt]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 7 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [NUL.txt]
+  mkdir ok chdir ok
+  cwd ends NUL.txt
+  out ok through ok rmdir ok
+[com1]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [com1]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 4 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [com1]
+  mkdir ok chdir ok
+  cwd ends com1
+  out ok through ok rmdir ok
+[lpt9.tar.gz]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [lpt9.tar.gz]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 11 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [lpt9.tar.gz]
+  mkdir ok chdir ok
+  cwd ends lpt9.tar.gz
+  out ok through ok rmdir ok
+[Prn]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [Prn]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [Prn]
+  mkdir ok chdir ok
+  cwd ends Prn
+  out ok through ok rmdir ok
+[con .h]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [con .h]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 6 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [con .h]
+  mkdir ok chdir ok
+  cwd ends con .h
+  out ok through ok rmdir ok
+[a\b]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [a\b]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [a\b]
+  mkdir ok chdir ok
+  cwd ends a\b
+  out ok through ok rmdir ok
+[\]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [\]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 1 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [\]
+  mkdir ok chdir ok
+  cwd ends \
+  out ok through ok rmdir ok
+[c:x]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [c:x]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [c:x]
+  mkdir ok chdir ok
+  cwd ends c:x
+  out ok through ok rmdir ok
+[Z:]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [Z:]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [Z:]
+  mkdir ok chdir ok
+  cwd ends Z:
+  out ok through ok rmdir ok
+[ ]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [ ]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 1 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [ ]
+  mkdir ok chdir ok
+  cwd ends  
+  out ok through ok rmdir ok
+[  ]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [  ]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [  ]
+  mkdir ok chdir ok
+  cwd ends   
+  out ok through ok rmdir ok
+[a.]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [a.]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [a.]
+  mkdir ok chdir ok
+  cwd ends a.
+  out ok through ok rmdir ok
+[a ]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [a ]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [a ]
+  mkdir ok chdir ok
+  cwd ends a 
+  out ok through ok rmdir ok
+[...]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [...]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [...]
+  mkdir ok chdir ok
+  cwd ends ...
+  out ok through ok rmdir ok
+[<>:"|?*]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [<>:"|?*]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 7 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [<>:"|?*]
+  mkdir ok chdir ok
+  cwd ends <>:"|?*
+  out ok through ok rmdir ok
+[q?]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [q?]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [q?]
+  mkdir ok chdir ok
+  cwd ends q?
+  out ok through ok rmdir ok
+[st*r]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [st*r]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 4 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [st*r]
+  mkdir ok chdir ok
+  cwd ends st*r
+  out ok through ok rmdir ok
+[%01%1f]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%01%1f]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%01%1f]
+  mkdir ok chdir ok
+  cwd ends %01%1f
+  out ok through ok rmdir ok
+[tab%09here]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [tab%09here]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 8 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [tab%09here]
+  mkdir ok chdir ok
+  cwd ends tab%09here
+  out ok through ok rmdir ok
+[new%0aline]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [new%0aline]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 8 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [new%0aline]
+  mkdir ok chdir ok
+  cwd ends new%0aline
+  out ok through ok rmdir ok
+[%ff%fe]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%ff%fe]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%ff%fe]
+  mkdir ok chdir ok
+  cwd ends %ff%fe
+  out ok through ok rmdir ok
+[x%80y]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [x%80y]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [x%80y]
+  mkdir ok chdir ok
+  cwd ends x%80y
+  out ok through ok rmdir ok
+[caf%c3%a9]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [caf%c3%a9]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 5 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [caf%c3%a9]
+  mkdir ok chdir ok
+  cwd ends caf%c3%a9
+  out ok through ok rmdir ok
+[cafe%cc%81]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [cafe%cc%81]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 6 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [cafe%cc%81]
+  mkdir ok chdir ok
+  cwd ends cafe%cc%81
+  out ok through ok rmdir ok
+[%ef%80%bf]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%ef%80%bf]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%ef%80%bf]
+  mkdir ok chdir ok
+  cwd ends %ef%80%bf
+  out ok through ok rmdir ok
+[%ef%81%9c]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%ef%81%9c]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%ef%81%9c]
+  mkdir ok chdir ok
+  cwd ends %ef%81%9c
+  out ok through ok rmdir ok
+[%ef%80%80z]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%ef%80%80z]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 4 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%ef%80%80z]
+  mkdir ok chdir ok
+  cwd ends %ef%80%80z
+  out ok through ok rmdir ok
+[%ef%83%bf]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%ef%83%bf]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%ef%83%bf]
+  mkdir ok chdir ok
+  cwd ends %ef%83%bf
+  out ok through ok rmdir ok
+[%e3%80%80]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%e3%80%80]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%e3%80%80]
+  mkdir ok chdir ok
+  cwd ends %e3%80%80
+  out ok through ok rmdir ok
+[%f0%9f%92%a9]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%f0%9f%92%a9]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 4 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%f0%9f%92%a9]
+  mkdir ok chdir ok
+  cwd ends %f0%9f%92%a9
+  out ok through ok rmdir ok
+[-n]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [-n]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 2 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [-n]
+  mkdir ok chdir ok
+  cwd ends -n
+  out ok through ok rmdir ok
+[~]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [~]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 1 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [~]
+  mkdir ok chdir ok
+  cwd ends ~
+  out ok through ok rmdir ok
+[%2541]
+  create ok
+  write 4
+  stat ok size 4
+  read ok 4
+  holds 1: [%2541]
+  rename away ok back ok
+  link ok unlink ok
+  symlink to ok reads 3 same 1 through ok
+  delete ok gone ENOENT
+  symlink named so ok  holds 1: [%2541]
+  mkdir ok chdir ok
+  cwd ends %2541
+  out ok through ok rmdir ok
+lengths
+  255 ok
+  256 ENAMETOOLONG
+two spellings
+  holds 4: [Name] [cafe%cc%81] [caf%c3%a9] [name]
+programs
+  child got aux
+  status 0
+  child got a\b.c
+  status 0
+  child got %ff prog
+  status 0
+exit 0

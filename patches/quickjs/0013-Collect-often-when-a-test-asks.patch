@@ -1,0 +1,90 @@
+In a program with asserts, QJS_GC_EVERY=n collects at every n-th new object and overwrites what is freed, so that a value that is held without a reference fails where it is
+used. Nothing changes in a program without asserts. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 72a479d..21fefb2 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -397,6 +397,9 @@ struct JSRuntime {
+     JSShape **shape_hash;
+     void *user_opaque;
+     uint64_t buffers_size; /* bytes that the ArrayBuffers hold */
++#ifndef NDEBUG
++    int gc_new_objects; /* since the last collection, for QJS_GC_EVERY */
++#endif
+ };
+ 
+ struct JSClass {
+@@ -1591,7 +1594,37 @@ static no_inline void *js_malloc_large(JSMallocContext *s, size_t size)
+     return b->header.user_data;
+ }
+ 
+-static void *__js_malloc(JSMallocContext *s, size_t size)
++#ifndef NDEBUG
++/* For the tests of the collector, in a program with asserts. QJS_GC_EVERY=n in
++   the environment collects at every n-th new object, and overwrites blocks
++   that are freed and blocks that are new: what uses one too long, or before it
++   is filled, fails there and not some time later. */
++static int js_gc_every(void)
++{
++    static int every = -1;
++    if (every < 0) {
++        const char *str = getenv("QJS_GC_EVERY");
++        every = str ? max_int(atoi(str), 0) : 0;
++    }
++    return every;
++}
++
++static size_t __js_malloc_usable_size(JSMallocContext *s, const char *ptr);
++
++static void js_overwrite_block(JSMallocContext *s, void *ptr, int byte)
++{
++    if (!ptr || !js_gc_every() || js_rc(ptr) == get_zero_size_block(s))
++        return;
++    /* freed twice? */
++    assert(byte != 0xdb || js_rc(ptr)->ref_count != (int)0xdbdbdbdb);
++    memset(&js_rc(ptr)->ref_count, byte, sizeof(int));
++    memset(ptr, byte, __js_malloc_usable_size(s, ptr));
++}
++#else
++#define js_overwrite_block(s, ptr, byte) do { } while (0)
++#endif
++
++static void *__js_malloc1(JSMallocContext *s, size_t size)
+ {
+     size_t total_size;
+     if (unlikely(size == 0)) {
+@@ -1637,12 +1670,20 @@ static void *__js_malloc(JSMallocContext *s, size_t size)
+     }
+ }
+ 
++static void *__js_malloc(JSMallocContext *s, size_t size)
++{
++    void *ptr = __js_malloc1(s, size);
++    js_overwrite_block(s, ptr, 0xab);
++    return ptr;
++}
++
+ static void __js_free(JSMallocContext *s, void *ptr)
+ {
+     JSMallocBlockHeader *b;
+ 
+     if (!ptr)
+         return;
++    js_overwrite_block(s, ptr, 0xdb);
+     b = container_of(ptr, JSMallocBlockHeader, user_data);
+     if (unlikely(b->u.block_idx == FREE_NIL)) {
+         /* large or zero size block */
+@@ -1841,6 +1882,12 @@ static void js_trigger_gc(JSRuntime *rt, size_t size)
+     force_gc = ((uint64_t)rt->malloc_ctx.malloc_state.malloc_size + size >
+                 rt->malloc_gc_threshold ||
+                 js_held_size(rt) + size > rt->held_gc_threshold);
++#endif
++#ifndef NDEBUG
++    if (js_gc_every() && ++rt->gc_new_objects >= js_gc_every()) {
++        rt->gc_new_objects = 0;
++        force_gc = TRUE;
++    }
+ #endif
+     if (force_gc) {
+ #ifdef DUMP_GC

@@ -1,0 +1,7 @@
+# program: less-{kind}/less script
+< keys
+> /keys\r
+< keys
+~ 60 12
+> q
+$

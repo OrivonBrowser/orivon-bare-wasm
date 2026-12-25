@@ -1,0 +1,92 @@
+Subject: [PATCH] Read a line of etc-ethers and declare sockatmark
+
+---
+diff --git a/libc-top-half/musl/include/sys/socket.h b/libc-top-half/musl/include/sys/socket.h
+index 4f9e763..a4611d2 100644
+--- a/libc-top-half/musl/include/sys/socket.h
++++ b/libc-top-half/musl/include/sys/socket.h
+@@ -420,9 +420,7 @@ ssize_t recvmsg (int, struct msghdr *, int);
+ int getsockopt (int, int, int, void *__restrict, socklen_t *__restrict);
+ int setsockopt (int, int, int, const void *, socklen_t);
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no sockatmark */
+ int sockatmark (int);
+-#endif
+ 
+ #if _REDIR_TIME64
+ #ifdef _GNU_SOURCE
+diff --git a/libc-top-half/musl/src/network/ether.c b/libc-top-half/musl/src/network/ether.c
+index 0821341..287c6b0 100644
+--- a/libc-top-half/musl/src/network/ether.c
++++ b/libc-top-half/musl/src/network/ether.c
+@@ -1,6 +1,9 @@
+ #include <stdlib.h>
+ #include <netinet/ether.h>
+ #include <stdio.h>
++#include <string.h>
++#include <strings.h>
++#include <ctype.h>
+ 
+ struct ether_addr *ether_aton_r (const char *x, struct ether_addr *p_a)
+ {
+@@ -42,17 +45,57 @@ char *ether_ntoa (const struct ether_addr *p_a) {
+ 	return ether_ntoa_r (p_a, x);
+ }
+ 
++/* An address, blanks, then the name, as a line of /etc/ethers has them. */
+ int ether_line(const char *l, struct ether_addr *e, char *hostname)
+ {
+-	return -1;
++	struct ether_addr a;
++	char *end;
++	for (int i = 0; i < 6; i++) {
++		unsigned long n;
++		if (!isxdigit((unsigned char)*l)) return -1;
++		n = strtoul(l, &end, 16);
++		if (n > 0xff || (i < 5 && *end != ':')) return -1;
++		a.ether_addr_octet[i] = n;
++		l = end + (i < 5);
++	}
++	if (*l != ' ' && *l != '\t') return -1;
++	while (*l == ' ' || *l == '\t') l++;
++	size_t length = strcspn(l, " \t\n#");
++	if (!length) return -1;
++	memcpy(hostname, l, length);
++	hostname[length] = 0;
++	*e = a;
++	return 0;
+ }
+ 
+ int ether_ntohost(char *hostname, const struct ether_addr *e)
+ {
+-	return -1;
++	char line[256], name[256];
++	struct ether_addr a;
++	FILE *f = fopen("/etc/ethers", "re");
++	if (!f) return -1;
++	int found = -1;
++	while (found && fgets(line, sizeof line, f))
++		if (!ether_line(line, &a, name) && !memcmp(&a, e, sizeof a)) {
++			strcpy(hostname, name);
++			found = 0;
++		}
++	fclose(f);
++	return found;
+ }
+ 
+ int ether_hostton(const char *hostname, struct ether_addr *e)
+ {
+-	return -1;
++	char line[256], name[256];
++	struct ether_addr a;
++	FILE *f = fopen("/etc/ethers", "re");
++	if (!f) return -1;
++	int found = -1;
++	while (found && fgets(line, sizeof line, f))
++		if (!ether_line(line, &a, name) && !strcasecmp(name, hostname)) {
++			*e = a;
++			found = 0;
++		}
++	fclose(f);
++	return found;
+ }

@@ -1,0 +1,34 @@
+uname(&u) == 0: yes
+sysname Linux
+u.release[0] >= '2' && u.release[0] <= '9' && strchr(u.release, '.') != 0: yes
+u.version[0] != 0 && u.machine[0] != 0 && u.nodename[0] != 0: yes
+gethostname(host, sizeof host) == 0 && !strcmp(host, u.nodename): yes
+sysinfo(&si) == 0: yes
+si.uptime > 0 && si.procs > 0 && si.mem_unit >= 1: yes
+si.totalram > 0 && si.freeram <= si.totalram: yes
+getloadavg(load, 3) == 3 && load[0] >= 0 && load[1] >= 0 && load[2] >= 0: yes
+getloadavg(load, 9) == 3: yes
+getloadavg(load, 1) == 1: yes
+page > 0: yes
+sysconf(_SC_PHYS_PAGES) > 0 && sysconf(_SC_AVPHYS_PAGES) > 0 && sysconf(_SC_AVPHYS_PAGES) <= sysconf(_SC_PHYS_PAGES): yes
+get_phys_pages() == sysconf(_SC_PHYS_PAGES) && get_avphys_pages() > 0: yes
+get_nprocs() >= 1 && get_nprocs_conf() >= get_nprocs() && sysconf(_SC_NPROCESSORS_ONLN) == get_nprocs(): yes
+sysconf(_SC_OPEN_MAX) >= 256: yes
+sysconf(_SC_CHILD_MAX) > 0: yes
+clk 100 posix 1 job 1 saved 1
+ngroups 65536 stream 1 line 2048
+bc 99 2048 99 1000
+sem -1 1 mqprio 32768 rtsig 32
+getpw 1024 getgr 1024 keys 1 iter 4
+sysconf(_SC_THREAD_STACK_MIN) > 0 && sysconf(_SC_ATEXIT_MAX) > 1000 && sysconf(_SC_PASS_MAX) > 0: yes
+sysconf(_SC_LEVEL1_DCACHE_LINESIZE) >= 0 && sysconf(_SC_LEVEL1_DCACHE_SIZE) >= 0: yes
+sysconf(100000) == -1 && errno == EINVAL: yes
+sysconf(-1) == -1 && errno == EINVAL: yes
+getauxval(AT_PAGESZ) == (unsigned long)page: yes
+clktck 100 secure 0
+r != 0 && (r[0] | r[1] | r[2] | r[3] | r[4] | r[5] | r[6] | r[7]): yes
+fn != 0 && strstr(fn, "program") != 0: yes
+getauxval(AT_UID) == getuid() && getauxval(AT_EGID) == getegid(): yes
+getauxval(123456) == 0 && errno == ENOENT: yes
+gethostid() == id: yes
+exit 0

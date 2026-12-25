@@ -1,0 +1,5 @@
+strdup 1, posix_memalign 1 1
+open 1
+getcwd 1
+frees 1, mallocs 1
+exit 0

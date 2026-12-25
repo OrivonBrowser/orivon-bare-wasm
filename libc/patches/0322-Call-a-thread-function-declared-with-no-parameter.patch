@@ -1,0 +1,27 @@
+Subject: [PATCH] Call a thread function declared with no parameter
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index 9d668be..f35c0d9 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -1,4 +1,5 @@
+ #define _GNU_SOURCE
++#include "orivon_any.h"
+ #include "pthread_impl.h"
+ #include "stdio_impl.h"
+ #include "libc.h"
+@@ -326,8 +327,11 @@ hidden void __wasi_thread_start_C(int tid, void *p)
+ 	// whichever thread (parent or child) reaches this point first can proceed
+ 	// without waiting.
+ 	atomic_store((atomic_int *) &(self->tid), tid);
+-	// Execute the user's start function.
+-	__pthread_exit(args->start_func(args->start_arg));
++	// Execute the user's start function, which may be declared with no parameter.
++	void *(*start)(void *) = args->start_func;
++	if (__orivon_takes((void (*)(void))start, 1))
++		__pthread_exit(start(args->start_arg));
++	__pthread_exit((void *)__orivon_call_any((void (*)(void))start, &args->start_arg, sizeof args->start_arg));
+ }
+ #endif
+ 

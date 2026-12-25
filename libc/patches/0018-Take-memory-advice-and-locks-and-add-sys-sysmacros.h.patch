@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 18/18] Take memory advice and locks, and add sys/sysmacros.h
+ and O_DIRECT
+
+madvise, posix_madvise, mlock and munlock answer 0. sysinfo and getloadavg
+answer ENOSYS. O_DIRECT is accepted by open.
+---
+ Makefile                                         |  2 +-
+ Makefile-eh                                      |  2 +-
+ libc-bottom-half/headers/public/__header_fcntl.h |  2 ++
+ libc-bottom-half/sources/machine.c               | 15 +++++++++++++++
+ libc-bottom-half/sources/memory_hints.c          |  8 ++++++++
+ libc-top-half/musl/include/stdlib.h              |  2 +-
+ 6 files changed, 28 insertions(+), 3 deletions(-)
+ create mode 100644 libc-bottom-half/sources/machine.c
+ create mode 100644 libc-bottom-half/sources/memory_hints.c
+
+diff --git a/Makefile b/Makefile
+index ea7834a..95f8cdf 100644
+--- a/Makefile
++++ b/Makefile
+@@ -535,7 +535,7 @@ MUSL_OMIT_HEADERS += \
+     "netinet/if_ether.h" \
+     "netinet/ether.h" \
+     "sys/timerfd.h" \
+-    "sys/sysmacros.h" \
++ \
+     "aio.h"
+ 
+ ifeq ($(THREAD_MODEL), single)
+diff --git a/Makefile-eh b/Makefile-eh
+index 6eaae89..537092a 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -558,7 +558,7 @@ MUSL_OMIT_HEADERS += \
+     "netinet/if_ether.h" \
+     "netinet/ether.h" \
+     "sys/timerfd.h" \
+-    "sys/sysmacros.h" \
++ \
+     "aio.h"
+ 
+ ifeq ($(PIC), no)
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index 270e7a0..5822a04 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -30,6 +30,8 @@
+ #define O_TTY_INIT (0)
+ 
+ #define O_NOCTTY   (0)
++// Accepted by open and without effect: there is no cache to go round.
++#define O_DIRECT   (0x20000000)
+ 
+ #define O_RDWR (O_RDONLY | O_WRONLY)
+ #define O_ACCMODE (O_EXEC | O_RDWR | O_SEARCH)
+diff --git a/libc-bottom-half/sources/machine.c b/libc-bottom-half/sources/machine.c
+new file mode 100644
+index 0000000..42aa1dc
+--- /dev/null
++++ b/libc-bottom-half/sources/machine.c
+@@ -0,0 +1,15 @@
++#define _GNU_SOURCE
++#include <errno.h>
++#include <stdlib.h>
++#include <sys/sysinfo.h>
++
++// Nothing tells a program the computer's memory, load or uptime.
++int sysinfo(struct sysinfo *info) {
++  errno = ENOSYS;
++  return -1;
++}
++
++int getloadavg(double *averages, int count) {
++  errno = ENOSYS;
++  return -1;
++}
+diff --git a/libc-bottom-half/sources/memory_hints.c b/libc-bottom-half/sources/memory_hints.c
+new file mode 100644
+index 0000000..a4bd513
+--- /dev/null
++++ b/libc-bottom-half/sources/memory_hints.c
+@@ -0,0 +1,8 @@
++#define _GNU_SOURCE
++#include <sys/mman.h>
++
++// The memory of a program is all in place and nothing pages it out: advice and locks have nothing to do.
++int madvise(void *address, size_t length, int advice) { return 0; }
++int posix_madvise(void *address, size_t length, int advice) { return 0; }
++int mlock(const void *address, size_t length) { return 0; }
++int munlock(const void *address, size_t length) { return 0; }
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index eb7db4a..b796cd1 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -160,10 +160,10 @@ void lcong48 (unsigned short [7]);
+ char *mktemp (char *);
+ int mkstemps (char *, int);
+ int mkostemps (char *, int, int);
++int getloadavg(double *, int);
+ #ifdef __wasilibc_unmodified_upstream /* WASI libc doesn't build the legacy functions */
+ void *valloc (size_t);
+ void *memalign(size_t, size_t);
+-int getloadavg(double *, int);
+ #endif
+ int clearenv(void);
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no wait */

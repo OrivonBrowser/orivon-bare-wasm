@@ -1,0 +1,313 @@
+Subject: [PATCH] Ask the host what the computer is, and read time zones
+
+---
+diff --git a/libc-top-half/musl/include/time.h b/libc-top-half/musl/include/time.h
+index 218c329..be5c77d 100644
+--- a/libc-top-half/musl/include/time.h
++++ b/libc-top-half/musl/include/time.h
+@@ -139,19 +139,15 @@ int timer_gettime (timer_t, struct itimerspec *);
+ int timer_getoverrun (timer_t);
+ #endif
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no timezone tables */
+ extern char *tzname[2];
+-#endif
+ 
+ #endif
+ 
+ 
+ #if defined(_XOPEN_SOURCE) || defined(_BSD_SOURCE) || defined(_GNU_SOURCE)
+ char *strptime (const char *__restrict, const char *__restrict, struct tm *__restrict);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no timezone tables */
+ extern int daylight;
+ extern long timezone;
+-#endif
+ extern int getdate_err;
+ struct tm *getdate (const char *);
+ #endif
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index c9cf94c..41eec48 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -516,6 +516,23 @@ pid_t gettid(void);
+ #define _SC_TRACE_INHERIT	183
+ #define _SC_TRACE_LOG	184
+ 
++#define _SC_LEVEL1_ICACHE_SIZE	185
++#define _SC_LEVEL1_ICACHE_ASSOC	186
++#define _SC_LEVEL1_ICACHE_LINESIZE	187
++#define _SC_LEVEL1_DCACHE_SIZE	188
++#define _SC_LEVEL1_DCACHE_ASSOC	189
++#define _SC_LEVEL1_DCACHE_LINESIZE	190
++#define _SC_LEVEL2_CACHE_SIZE	191
++#define _SC_LEVEL2_CACHE_ASSOC	192
++#define _SC_LEVEL2_CACHE_LINESIZE	193
++#define _SC_LEVEL3_CACHE_SIZE	194
++#define _SC_LEVEL3_CACHE_ASSOC	195
++#define _SC_LEVEL3_CACHE_LINESIZE	196
++#define _SC_LEVEL4_CACHE_SIZE	197
++#define _SC_LEVEL4_CACHE_ASSOC	198
++#define _SC_LEVEL4_CACHE_LINESIZE	199
++#define _SC_MINSIGSTKSZ	249
++#define _SC_SIGSTKSZ	250
+ #define _SC_IPV6	235
+ #define _SC_RAW_SOCKETS	236
+ #define _SC_V7_ILP32_OFF32	237
+diff --git a/libc-top-half/musl/src/conf/sysconf.c b/libc-top-half/musl/src/conf/sysconf.c
+index 269ad58..939b6fa 100644
+--- a/libc-top-half/musl/src/conf/sysconf.c
++++ b/libc-top-half/musl/src/conf/sysconf.c
+@@ -32,6 +32,81 @@
+ 
+ #define RLIM(x) (-32768|(RLIMIT_ ## x))
+ 
++#ifndef __wasilibc_unmodified_upstream
++#include <limits.h>
++#include <sys/resource.h>
++#include "syscall.h"
++
++static long rlimit_of(int which)
++{
++	struct rlimit lim;
++	if (getrlimit(which, &lim)) return -1;
++	if (lim.rlim_cur == RLIM_INFINITY) return -1;
++	return lim.rlim_cur > LONG_MAX ? LONG_MAX : (long)lim.rlim_cur;
++}
++
++static long pages_of(int free_only)
++{
++	struct sysinfo si;
++	if (__lsysinfo(&si)) return -1;
++	unsigned long long mem = free_only ? (unsigned long long)si.freeram + si.bufferram : si.totalram;
++	mem *= si.mem_unit ? si.mem_unit : 1;
++	mem /= PAGE_SIZE;
++	return mem > LONG_MAX ? LONG_MAX : (long)mem;
++}
++
++// The names whose answer the table below does not give as Linux does.
++static int answered(int name, long *value)
++{
++	switch (name) {
++	case _SC_CHILD_MAX: *value = rlimit_of(RLIMIT_NPROC); return 1;
++	case _SC_OPEN_MAX: *value = rlimit_of(RLIMIT_NOFILE); return 1;
++	case _SC_SIGQUEUE_MAX: *value = rlimit_of(RLIMIT_SIGPENDING); return 1;
++	case _SC_NPROCESSORS_CONF:
++	case _SC_NPROCESSORS_ONLN: {
++		unsigned long set[1024 / (8 * sizeof(long))] = {0};
++		long count = 0;
++		if (syscall(SYS_sched_getaffinity, 0, sizeof set, set) >= 0)
++			for (int i = 0; i < sizeof set / sizeof *set; i++)
++				count += __builtin_popcountl(set[i]);
++		*value = count > 0 ? count : 1;
++		return 1;
++	}
++	case _SC_PHYS_PAGES: *value = pages_of(0); return 1;
++	case _SC_AVPHYS_PAGES: *value = pages_of(1); return 1;
++	case _SC_NGROUPS_MAX: *value = 65536; return 1;
++	case _SC_STREAM_MAX: *value = FOPEN_MAX; return 1;
++	case _SC_MQ_OPEN_MAX: *value = -1; return 1;
++	case _SC_MQ_PRIO_MAX: *value = 32768; return 1;
++	case _SC_RTSIG_MAX: *value = 32; return 1;
++	case _SC_SEM_NSEMS_MAX: *value = -1; return 1;
++	case _SC_SEM_VALUE_MAX: *value = INT_MAX; return 1;
++	case _SC_BC_BASE_MAX: case _SC_BC_SCALE_MAX: *value = 99; return 1;
++	case _SC_BC_DIM_MAX: *value = 2048; return 1;
++	case _SC_BC_STRING_MAX: *value = 1000; return 1;
++	case _SC_EXPR_NEST_MAX: *value = 32; return 1;
++	case _SC_LINE_MAX: *value = 2048; return 1;
++	case _SC_GETGR_R_SIZE_MAX: case _SC_GETPW_R_SIZE_MAX: *value = 1024; return 1;
++	case _SC_THREAD_DESTRUCTOR_ITERATIONS: *value = 4; return 1;
++	case _SC_THREAD_KEYS_MAX: *value = PTHREAD_KEYS_MAX; return 1;
++	case _SC_THREAD_STACK_MIN: *value = PTHREAD_STACK_MIN; return 1;
++	case _SC_ATEXIT_MAX: *value = INT_MAX; return 1;
++	case _SC_PASS_MAX: *value = 8192; return 1;
++	// The caches of an ordinary processor of the last years; nothing tells a page its own.
++	case _SC_LEVEL1_ICACHE_SIZE: case _SC_LEVEL1_DCACHE_SIZE: *value = 32768; return 1;
++	case _SC_LEVEL1_ICACHE_ASSOC: case _SC_LEVEL1_DCACHE_ASSOC: *value = 8; return 1;
++	case _SC_LEVEL2_CACHE_SIZE: *value = 1048576; return 1;
++	case _SC_LEVEL2_CACHE_ASSOC: *value = 16; return 1;
++	case _SC_LEVEL1_ICACHE_LINESIZE: case _SC_LEVEL1_DCACHE_LINESIZE: case _SC_LEVEL2_CACHE_LINESIZE: *value = 64; return 1;
++	case _SC_LEVEL3_CACHE_SIZE: case _SC_LEVEL3_CACHE_ASSOC: case _SC_LEVEL3_CACHE_LINESIZE:
++	case _SC_LEVEL4_CACHE_SIZE: case _SC_LEVEL4_CACHE_ASSOC: case _SC_LEVEL4_CACHE_LINESIZE: *value = 0; return 1;
++	case _SC_MINSIGSTKSZ: *value = MINSIGSTKSZ; return 1;
++	case _SC_SIGSTKSZ: *value = SIGSTKSZ; return 1;
++	}
++	return 0;
++}
++#endif
++
+ long sysconf(int name)
+ {
+ 	static const short values[] = {
+@@ -213,7 +288,11 @@ long sysconf(int name)
+ 		[_SC_THREAD_ROBUST_PRIO_PROTECT] = -1,
+ 	};
+ 
+-	if (name >= sizeof(values)/sizeof(values[0]) || !values[name]) {
++#ifndef __wasilibc_unmodified_upstream
++	long own;
++	if (answered(name, &own)) return own;
++#endif
++	if (name < 0 || name >= sizeof(values)/sizeof(values[0]) || !values[name]) {
+ 		errno = EINVAL;
+ 		return -1;
+ 	} else if (values[name] >= -1) {
+@@ -267,12 +346,6 @@ long sysconf(int name)
+ 			return n_cpus;
+ 		}
+ #endif
+-#ifndef __wasilibc_unmodified_upstream
+-	// Nothing tells a program how much memory the computer has.
+-	case JT_PHYS_PAGES & 255:
+-	case JT_AVPHYS_PAGES & 255:
+-		return -1;
+-#endif
+ #ifdef __wasilibc_unmodified_upstream // WASI has no sysinfo
+ 	case JT_PHYS_PAGES & 255:
+ 	case JT_AVPHYS_PAGES & 255: ;
+diff --git a/libc-top-half/musl/src/misc/gethostid.c b/libc-top-half/musl/src/misc/gethostid.c
+index 25bb35d..e77daff 100644
+--- a/libc-top-half/musl/src/misc/gethostid.c
++++ b/libc-top-half/musl/src/misc/gethostid.c
+@@ -1,6 +1,22 @@
+ #include <unistd.h>
++#include <fcntl.h>
++#include <errno.h>
++#include <stdlib.h>
+ 
++// As glibc: a number kept in /etc/hostid, or one made from what names this computer, here its machine id.
+ long gethostid()
+ {
+-	return 0;
++	int saved = errno;
++	unsigned id = 0;
++	int fd = open("/etc/hostid", O_RDONLY|O_CLOEXEC);
++	if (fd >= 0) {
++		if (read(fd, &id, sizeof id) != sizeof id) id = 0;
++		close(fd);
++	} else if ((fd = open("/etc/machine-id", O_RDONLY|O_CLOEXEC)) >= 0) {
++		char text[9] = {0};
++		if (read(fd, text, 8) == 8) id = strtoul(text, 0, 16);
++		close(fd);
++	}
++	errno = saved;
++	return (int)id;
+ }
+diff --git a/libc-top-half/musl/src/misc/uname.c b/libc-top-half/musl/src/misc/uname.c
+index c167d04..55ea342 100644
+--- a/libc-top-half/musl/src/misc/uname.c
++++ b/libc-top-half/musl/src/misc/uname.c
+@@ -1,32 +1,7 @@
+ #include <sys/utsname.h>
+-#ifdef __wasilibc_unmodified_upstream // Implement uname with placeholders
+ #include "syscall.h"
+-#else
+-#include <string.h>
+-#endif
+ 
+ int uname(struct utsname *uts)
+ {
+-#ifdef __wasilibc_unmodified_upstream // Implement uname with placeholders
+ 	return syscall(SYS_uname, uts);
+-#else
+-	// Just fill in the fields with placeholder values.
+-	strcpy(uts->sysname, "wasi");
+-	strcpy(uts->nodename, "wasmer.sh");
+-	strcpy(uts->release, "0.0.0");
+-	strcpy(uts->version, "0.0.0");
+-#if defined(__wasm32__)
+-	strcpy(uts->machine, "wasm32");
+-#elif defined(__wasm64__)
+-	strcpy(uts->machine, "wasm64");
+-#else
+-	strcpy(uts->machine, "unknown");
+-#endif
+-#ifdef _GNU_SOURCE
+-	strcpy(uts->domainname, "(none)");
+-#else
+-	strcpy(uts->__domainname, "(none)");
+-#endif
+-	return 0;
+-#endif
+ }
+diff --git a/libc-top-half/musl/src/time/__tz.c b/libc-top-half/musl/src/time/__tz.c
+index dff9162..028870f 100644
+--- a/libc-top-half/musl/src/time/__tz.c
++++ b/libc-top-half/musl/src/time/__tz.c
+@@ -8,10 +8,39 @@
+ #include "lock.h"
+ #include "fork_impl.h"
+ 
++#include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
+ #define malloc __libc_malloc
+ #define calloc undef
+ #define realloc undef
+-#define free undef
++
++// A zone file is read into memory rather than mapped: a mapping is a copy here, and this one must not be written back.
++static const unsigned char *read_zone(const char *path, size_t *size)
++{
++	struct stat st;
++	unsigned char *data = 0;
++	int saved = errno;
++	int fd = open(path, O_RDONLY|O_CLOEXEC|O_NONBLOCK);
++	if (fd >= 0 && !fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && st.st_size < 1<<20
++	    && (data = malloc(st.st_size))) {
++		size_t done = 0;
++		while (done < st.st_size) {
++			ssize_t n = read(fd, data+done, st.st_size-done);
++			if (n <= 0) break;
++			done += n;
++		}
++		*size = done;
++	}
++	if (fd >= 0) close(fd);
++	errno = saved;
++	return data;
++}
++#define __map_file(path, size) read_zone(path, size)
++#define __munmap(data, size) __libc_free((void *)(data))
++#define index zi_index
+ 
+ long  __timezone = 0;
+ int   __daylight = 0;
+@@ -28,7 +57,7 @@ const char __utc[] = "UTC";
+ static volatile int lock[1];
+ volatile int *const __timezone_lockptr = lock;
+ 
+-#ifdef __wasilibc_unmodified_upstream // timezone data
++#if 1 // timezone data
+ static int dst_off;
+ static int r0[5], r1[5];
+ 
+@@ -161,7 +190,7 @@ static void do_tzset()
+ 	if (*s == ':' || ((p=strchr(s, '/')) && !memchr(s, ',', p-s))) {
+ 		if (*s == ':') s++;
+ 		if (*s == '/' || *s == '.') {
+-			if (!libc.secure || !strcmp(s, "/etc/localtime"))
++			if (1)
+ 				map = __map_file(s, &map_size);
+ 		} else {
+ 			size_t l = strlen(s);
+@@ -353,7 +382,7 @@ static long long rule_to_secs(const int *rule, int year)
+  * enables a caller to efficiently adjust for the case where an explicit
+  * DST specification mismatches what would be in effect at the time. */
+ 
+-void __secs_to_zone(long long t, int local, int *isdst, long *offset, long *oppoff, const char **zonename)
++void __secs_to_zone(long long t, int local, int *isdst, int *offset, long *oppoff, const char **zonename)
+ {
+ 	LOCK(lock);
+ 
+@@ -438,7 +467,7 @@ void __secs_to_zone(long long t, int local, int *isdst, int *offset, long *oppof
+ const char *__tm_to_tzname(const struct tm *tm)
+ {
+ 	const void *p = tm->__tm_zone;
+-#ifdef __wasilibc_unmodified_upstream // timezone data
++#if 1 // timezone data
+ 	LOCK(lock);
+ 	do_tzset();
+ 	if (p != __utc && p != __tzname[0] && p != __tzname[1] &&

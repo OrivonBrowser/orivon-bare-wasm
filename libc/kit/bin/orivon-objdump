@@ -1,0 +1,24 @@
+#!/bin/bash
+# orivon-objdump -t <object>...: the symbols of a WebAssembly object in the form objdump prints them for ELF, which is all a
+# configure reads it for (libgpg-error takes the size of a mutex from the fifth column). The toolchain has no objdump of its
+# own, and this computer's cannot read the object. Any other use is refused.
+. "$(dirname "$0")/../libexec/env.sh"
+need_toolchain
+files=() table=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -t|--syms) table=yes ;;
+    -j) shift ;;
+    -j*|--section=*) ;;
+    -*) die "only -t (the symbol table) is answered for a WebAssembly object, not $1" ;;
+    *) files+=("$1") ;;
+  esac
+  shift
+done
+[ -n "$table" ] && [ ${#files[@]} -gt 0 ] || die "use: orivon-objdump -t <object>..."
+for file in "${files[@]}"; do
+  "$KIT/toolchain/llvm/bin/llvm-nm" --format=posix --defined-only "$file" | while read -r name kind value size; do
+    case $kind in B|b) section=.bss ;; D|d) section=.data ;; R|r) section=.rodata ;; *) section=.text ;; esac
+    printf '%08x g     O %s\t%08x %s\n' "0x${value:-0}" "$section" "0x${size:-0}" "$name"
+  done
+done

@@ -1,0 +1,27 @@
+chown self ok ok ok
+chown other EPERM EPERM
+chown root EPERM
+fchown ok EPERM
+fchownat ok lchown ok
+chown missing ENOENT
+after chown: 755
+setuid ok EPERM
+seteuid ok EPERM
+setgid ok EPERM
+setegid ok EPERM
+setreuid ok ok EPERM
+setregid ok EPERM
+setresuid ok EPERM
+setresgid ok EPERM
+still 1
+fsuid 1 1
+fsgid 1
+setgroups EPERM
+initgroups EPERM
+issetugid 0
+capget ok
+none 1
+capset empty ok
+capset some EPERM
+old header EINVAL 20080522
+exit 0

@@ -1,0 +1,95 @@
+uv_os_getpriority and uv_os_setpriority, and the threads' two, do what they do on Linux where the C library has
+getpriority(). The host keeps one value for the whole program and schedules nothing by it.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f1bcabc..1b0002a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -290,7 +290,8 @@ if (CMAKE_SYSTEM_NAME STREQUAL "WASI")
+     list(APPEND uv_sources src/unix/no-fsevents.c)
+   endif()
+   check_function_exists(sysinfo UV_HAVE_SYSINFO)
+-  foreach(have UV_HAVE_SYSINFO UV_HAVE_INOTIFY UV_HAVE_GETIFADDRS UV_HAVE_IF_INDEXTONAME UV_HAVE_IF_NAMETOINDEX)
++  check_function_exists(getpriority UV_HAVE_GETPRIORITY)
++  foreach(have UV_HAVE_GETPRIORITY UV_HAVE_SYSINFO UV_HAVE_INOTIFY UV_HAVE_GETIFADDRS UV_HAVE_IF_INDEXTONAME UV_HAVE_IF_NAMETOINDEX)
+     if(${have})
+       list(APPEND uv_defines ${have})
+     endif()
+diff --git a/src/unix/core.c b/src/unix/core.c
+index 2ac8289..cf3d939 100644
+--- a/src/unix/core.c
++++ b/src/unix/core.c
+@@ -1714,7 +1714,7 @@ int uv_cpumask_size(void) {
+ }
+ 
+ int uv_os_getpriority(uv_pid_t pid, int* priority) {
+-#if defined(__wasi__)
++#if defined(__wasi__) && !defined(UV_HAVE_GETPRIORITY)
+   *priority = 0;
+   return 0;
+ #elif defined(__QNX__)
+@@ -1746,7 +1746,7 @@ int uv_os_setpriority(uv_pid_t pid, int priority) {
+   if (priority < UV_PRIORITY_HIGHEST || priority > UV_PRIORITY_LOW)
+     return UV_EINVAL;
+ 
+-#if !defined(__wasi__)
++#if !defined(__wasi__) || defined(UV_HAVE_GETPRIORITY)
+   if (setpriority(PRIO_PROCESS, (int) pid, priority) != 0)
+     return UV__ERR(errno);
+ #endif
+@@ -1762,11 +1762,11 @@ int uv_os_setpriority(uv_pid_t pid, int priority) {
+  * So the output parameter priority is actually the nice value.
+ */
+ int uv_thread_getpriority(uv_thread_t tid, int* priority) {
+-#ifndef __wasi__
++#if !defined(__wasi__) || defined(UV_HAVE_GETPRIORITY)
+   int r;
+   int policy;
+   struct sched_param param;
+-#ifdef __linux__
++#if defined(__linux__) || defined(UV_HAVE_GETPRIORITY)
+   pid_t pid = gettid();
+ #endif
+ 
+@@ -1777,7 +1777,7 @@ int uv_thread_getpriority(uv_thread_t tid, int* priority) {
+   if (r != 0)
+     return UV__ERR(r);
+ 
+-#ifdef __linux__
++#if defined(__linux__) || defined(UV_HAVE_GETPRIORITY)
+   if (SCHED_OTHER == policy && pthread_equal(tid, pthread_self())) {
+     errno = 0;
+     r = getpriority(PRIO_PROCESS, pid);
+@@ -1791,12 +1791,12 @@ int uv_thread_getpriority(uv_thread_t tid, int* priority) {
+   *priority = param.sched_priority;
+   return 0;
+ #else
+-  *priority = 0; /* WASIX does not support thread priority. */
++  *priority = 0; /* This C library keeps no priorities. */
+   return 0;
+ #endif
+ }
+ 
+-#ifdef __linux__
++#if defined(__linux__) || defined(UV_HAVE_GETPRIORITY)
+ static int set_nice_for_calling_thread(int priority) {
+   int r;
+   int nice;
+@@ -1818,7 +1818,7 @@ static int set_nice_for_calling_thread(int priority) {
+  * If the function fails, the return value is non-zero.
+ */
+ int uv_thread_setpriority(uv_thread_t tid, int priority) {
+-#if !defined(__GNU__) && !defined(__wasi__)
++#if !defined(__GNU__) && (!defined(__wasi__) || defined(UV_HAVE_GETPRIORITY))
+   int r;
+   int min;
+   int max;
+@@ -1834,7 +1834,7 @@ int uv_thread_setpriority(uv_thread_t tid, int priority) {
+   if (r != 0)
+     return UV__ERR(r);
+ 
+-#ifdef __linux__
++#if defined(__linux__) || defined(UV_HAVE_GETPRIORITY)
+ /**
+  * for Linux, when schedule policy is SCHED_OTHER (default), priority must be 0,
+  * we should set the nice value in this case.

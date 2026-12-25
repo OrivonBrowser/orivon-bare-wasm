@@ -1,0 +1,167 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:04:22 +0100
+Subject: [PATCH 11/18] Lock files
+
+fcntl's record locks, flock and lockf, over the call orivon_32v1.syscall. A host
+without it still loads the program and ends it only if it locks.
+---
+ Makefile                                          |  1 +
+ Makefile-eh                                       |  1 +
+ libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c | 15 +++++++++++++++
+ libc-bottom-half/headers/private/orivon_syscall.h | 14 ++++++++++++++
+ libc-bottom-half/headers/public/__header_fcntl.h  | 12 ++++++++++++
+ libc-bottom-half/sources/flock.c                  |  6 ++++++
+ libc-bottom-half/sources/orivon_syscall.c         | 14 ++++++++++++++
+ libc-top-half/musl/include/unistd.h               |  2 +-
+ 8 files changed, 64 insertions(+), 1 deletion(-)
+ create mode 100644 libc-bottom-half/headers/private/orivon_syscall.h
+ create mode 100644 libc-bottom-half/sources/flock.c
+ create mode 100644 libc-bottom-half/sources/orivon_syscall.c
+
+diff --git a/Makefile b/Makefile
+index bc92140..5ad93b8 100644
+--- a/Makefile
++++ b/Makefile
+@@ -104,6 +104,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         misc/getrlimit.c \
+         misc/setrlimit.c \
+         misc/getrusage.c \
++        misc/lockf.c \
+         misc/uname.c \
+         misc/nftw.c \
+ 	misc/realpath.c \
+diff --git a/Makefile-eh b/Makefile-eh
+index 8c1d75d..81bc350 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -112,6 +112,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         misc/getrlimit.c \
+         misc/setrlimit.c \
+         misc/getrusage.c \
++        misc/lockf.c \
+         misc/uname.c \
+         misc/nftw.c \
+ 	misc/realpath.c \
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index d1d232c..6093ff4 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -6,6 +6,7 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <stdarg.h>
++#include <orivon_syscall.h>
+ 
+ int fcntl(int fildes, int cmd, ...) {
+   switch (cmd) {
+@@ -89,6 +90,20 @@ int fcntl(int fildes, int cmd, ...) {
+       }
+       return fd;
+     }
++    case F_GETLK:
++    case F_SETLK:
++    case F_SETLKW:
++    case F_OFD_GETLK:
++    case F_OFD_SETLK:
++    case F_OFD_SETLKW: {
++      va_list ap;
++      va_start(ap, cmd);
++      struct flock *lock = va_arg(ap, struct flock *);
++      va_end(ap);
++
++      int command = cmd == F_GETLK ? 5 : cmd == F_SETLK ? 6 : cmd == F_SETLKW ? 7 : cmd;
++      return __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
++    }
+     default:
+       errno = EINVAL;
+       return -1;
+diff --git a/libc-bottom-half/headers/private/orivon_syscall.h b/libc-bottom-half/headers/private/orivon_syscall.h
+new file mode 100644
+index 0000000..b7784eb
+--- /dev/null
++++ b/libc-bottom-half/headers/private/orivon_syscall.h
+@@ -0,0 +1,14 @@
++// The call to the host beside WASIX's, for what WASIX has no function for. Numbers are Linux's asm-generic ones.
++#ifndef ORIVON_SYSCALL_H
++#define ORIVON_SYSCALL_H
++
++#include <stdint.h>
++
++// A pointer or unsigned value, widened with zeros.
++#define ORIVON_ADDRESS(pointer) ((long long)(uintptr_t)(pointer))
++
++// Answers what the host answers, or -1 with errno set. A host without the call ends the program here, and only here:
++// a program that never reaches one of these loads and runs on it.
++int __orivon_call(int number, long long a, long long b, long long c, long long d, long long e, long long f);
++
++#endif
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index 40ba106..fea921c 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -48,6 +48,18 @@
+ #define F_DUPFD (5)
+ #define F_DUPFD_CLOEXEC (6)
+ 
++// Record locks. 5 and 6 are taken by the two above, so these three have the numbers Linux gives them for 64-bit
++// offsets on 32-bit machines; the library hands the host Linux's generic ones.
++#define F_GETLK (12)
++#define F_SETLK (13)
++#define F_SETLKW (14)
++#define F_OFD_GETLK (36)
++#define F_OFD_SETLK (37)
++#define F_OFD_SETLKW (38)
++#define F_RDLCK (0)
++#define F_WRLCK (1)
++#define F_UNLCK (2)
++
+ #define FD_CLOEXEC (1)
+ 
+ #define AT_EACCESS          (0x0)
+diff --git a/libc-bottom-half/sources/flock.c b/libc-bottom-half/sources/flock.c
+new file mode 100644
+index 0000000..2ed8c93
+--- /dev/null
++++ b/libc-bottom-half/sources/flock.c
+@@ -0,0 +1,6 @@
++#include <sys/file.h>
++#include <orivon_syscall.h>
++
++int flock(int fd, int operation) {
++  return __orivon_call(32, fd, operation, 0, 0, 0, 0);
++}
+diff --git a/libc-bottom-half/sources/orivon_syscall.c b/libc-bottom-half/sources/orivon_syscall.c
+new file mode 100644
+index 0000000..0f9438f
+--- /dev/null
++++ b/libc-bottom-half/sources/orivon_syscall.c
+@@ -0,0 +1,14 @@
++#include <errno.h>
++#include <orivon_syscall.h>
++
++__attribute__((import_module("orivon_32v1"), import_name("syscall")))
++long long __imported_orivon_32v1_syscall(int number, long long a, long long b, long long c, long long d, long long e, long long f);
++
++int __orivon_call(int number, long long a, long long b, long long c, long long d, long long e, long long f) {
++  long long result = __imported_orivon_32v1_syscall(number, a, b, c, d, e, f);
++  if (result < 0) {
++    errno = (int)-result;
++    return -1;
++  }
++  return (int)result;
++}
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 95a3ee7..43bfb1a 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -199,8 +199,8 @@ size_t confstr(int, char *, size_t);
+ int setreuid(uid_t, uid_t);
+ int setregid(gid_t, gid_t);
+ #endif
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ int lockf(int, int, off_t);
++#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ #endif
+ long gethostid(void);
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no nice or sync */

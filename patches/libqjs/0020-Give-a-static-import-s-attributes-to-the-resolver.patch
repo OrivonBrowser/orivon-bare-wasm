@@ -1,0 +1,44 @@
+The resolver was given no attributes for a static import, only for import(), so `import x from "./data" with { type: "json" }` was asked for as if it named no type and
+the module was then refused as of another. The loader that QuickJS hands the attributes to is used.
+
+diff --git a/src/js.c b/src/js.c
+index bea81ba..52eda2f 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -591,7 +591,7 @@ js__on_normalize_module(JSContext *context, const char *base_name, const char *n
+ }
+ 
+ static JSModuleDef *
+-js__on_resolve_module(JSContext *context, const char *name, void *opaque) {
++js__on_resolve_module(JSContext *context, const char *name, void *opaque, JSValueConst attributes) {
+   int err;
+ 
+   js_env_t *env = (js_env_t *) JS_GetContextOpaque(context);
+@@ -610,8 +610,9 @@ js__on_resolve_module(JSContext *context, const char *name, void *opaque) {
+     .value = JS_NewString(env->context, separator ? separator + 1 : name),
+   };
+ 
++  // As for import(): the attributes of the statement, or an empty object.
+   js_value_t assertions = {
+-    .value = JS_NULL,
++    .value = JS_IsUndefined(attributes) ? JS_NewObjectProto(context, JS_NULL) : JS_DupValue(context, attributes),
+   };
+ 
+   JSModuleDef *definition = NULL;
+@@ -647,6 +648,7 @@ js__on_resolve_module(JSContext *context, const char *name, void *opaque) {
+ 
+ done:
+   JS_FreeValue(env->context, specifier.value);
++  JS_FreeValue(env->context, assertions.value);
+ 
+   err = js_close_handle_scope(env, scope);
+   assert(err == 0);
+@@ -1695,7 +1697,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   JS_SetMaxStackSize(runtime, 0);
+ #endif
+   JS_SetCanBlock(runtime, false);
+-  JS_SetModuleLoaderFunc(runtime, js__on_normalize_module, js__on_resolve_module, NULL);
++  JS_SetModuleLoaderFunc2(runtime, js__on_normalize_module, js__on_resolve_module, NULL, NULL);
+   JS_SetHostDynamicImportFunc(runtime, js__on_dynamic_import);
+   JS_SetHostImportMetaFunc(runtime, js__on_import_meta);
+   JS_SetHostPromiseRejectionTracker(runtime, js__on_promise_rejection, NULL);

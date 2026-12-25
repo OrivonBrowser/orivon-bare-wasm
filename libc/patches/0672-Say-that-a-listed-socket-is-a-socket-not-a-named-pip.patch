@@ -1,0 +1,30 @@
+Subject: [PATCH] Say that a listed socket is a socket, not a named pipe
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+index 2343d3a..b1a1a47 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+@@ -99,7 +99,8 @@ struct dirent *readdir(DIR *dirp) {
+     // the inode number is unknown. In that case, do an `fstatat` to get the
+     // inode number.
+     off_t d_ino = entry.d_ino;
+-    unsigned char d_type = entry.d_type;
++    // As mapped above: a socket's own WASI number is a named pipe's.
++    unsigned char d_type = dirent->d_type;
+     if (d_ino == 0 && strcmp(dirent->d_name, "..") != 0) {
+       struct stat statbuf;
+       if (fstatat(dirp->fd, dirent->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) != 0) {
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+index c867ff2..79650cf 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+@@ -102,6 +102,8 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+     // inode number.
+     off_t d_ino = entry.d_ino;
+     unsigned char d_type = entry.d_type;
++    // Every socket is DT_SOCK: the WASI number of one is a named pipe's.
++    if (d_type == __WASI_FILETYPE_SOCKET_DGRAM || d_type == __WASI_FILETYPE_SOCKET_STREAM) d_type = DT_SOCK;
+     if (d_ino == 0) {
+       if (fstatat(fd, dirent->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) != 0) {
+         return -1;

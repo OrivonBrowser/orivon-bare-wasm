@@ -1,0 +1,6 @@
+sys/ipc.h
+sys/sem.h
+sys/msg.h
+bits/ipc.h
+bits/sem.h
+bits/msg.h

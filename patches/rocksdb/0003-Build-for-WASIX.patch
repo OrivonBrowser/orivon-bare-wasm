@@ -1,0 +1,72 @@
+WASIX is a POSIX platform with 32-bit pointers and no cycle counter, and it is not Linux: no OS_LINUX.
+Read the clock where a processor's counter is read, take `major` from <sys/sysmacros.h>, say O_RDONLY where 0 was
+meant (it is not 0 here), skip in a file by a 64-bit offset, and do not pass x86 flags to the test for atomics.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c5607b4..31bc328 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -330,7 +330,7 @@ endif()
+ 
+ include(CheckCXXSourceCompiles)
+ set(OLD_CMAKE_REQUIRED_FLAGS ${CMAKE_REQUIRED_FLAGS})
+-if(NOT MSVC)
++if(NOT MSVC AND NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^wasm")
+   set(CMAKE_REQUIRED_FLAGS "-msse4.2 -mpclmul")
+ endif()
+ 
+diff --git a/env/fs_posix.cc b/env/fs_posix.cc
+index 21e2aca..b0cea1c 100644
+--- a/env/fs_posix.cc
++++ b/env/fs_posix.cc
+@@ -24,7 +24,7 @@
+ #include <cstdio>
+ #include <cstdlib>
+ #include <cstring>
+-#if defined(OS_LINUX) || defined(OS_SOLARIS) || defined(OS_ANDROID)
++#if defined(OS_LINUX) || defined(OS_SOLARIS) || defined(OS_ANDROID) || defined(__wasi__)
+ #include <sys/statfs.h>
+ #include <sys/sysmacros.h>
+ #endif
+@@ -650,7 +650,7 @@ class PosixFileSystem : public FileSystem {
+                         IODebugContext* /*dbg*/) override {
+     result->reset();
+     int fd;
+-    int flags = cloexec_flags(0, nullptr);
++    int flags = cloexec_flags(O_RDONLY, nullptr);  // Not 0 everywhere.
+     {
+       IOSTATS_TIMER_GUARD(open_nanos);
+       fd = open(name.c_str(), flags);
+diff --git a/env/io_posix.cc b/env/io_posix.cc
+index d60f785..8cf5dbb 100644
+--- a/env/io_posix.cc
++++ b/env/io_posix.cc
+@@ -324,7 +324,12 @@ IOStatus PosixSequentialFile::PositionedRead(uint64_t offset, size_t n,
+ }
+ 
+ IOStatus PosixSequentialFile::Skip(uint64_t n) {
++#if defined(__wasi__)
++  // A long is 32 bits here.
++  if (fseeko(file_, static_cast<off_t>(n), SEEK_CUR)) {
++#else
+   if (fseek(file_, static_cast<long int>(n), SEEK_CUR)) {
++#endif
+     return IOError("While fseek to skip " + std::to_string(n) + " bytes",
+                    filename_, errno);
+   }
+diff --git a/utilities/transactions/lock/range/range_tree/lib/portability/toku_time.h b/utilities/transactions/lock/range/range_tree/lib/portability/toku_time.h
+index 065c767..7badf32 100644
+--- a/utilities/transactions/lock/range/range_tree/lib/portability/toku_time.h
++++ b/utilities/transactions/lock/range/range_tree/lib/portability/toku_time.h
+@@ -163,6 +163,11 @@ static inline tokutime_t toku_time_now(void) {
+   unsigned long result;
+   asm volatile("rdtime.d\t%0,$r0" : "=r"(result));
+   return result;
++#elif defined(__wasi__)
++  // WebAssembly has no cycle counter.
++  struct timespec ts;
++  clock_gettime(CLOCK_MONOTONIC, &ts);
++  return (uint64_t)ts.tv_sec * 1000000000 + ts.tv_nsec;
+ #else
+ #error No timer implementation for this platform
+ #endif

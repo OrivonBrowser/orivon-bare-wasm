@@ -1,0 +1,576 @@
+Subject: [PATCH] Free the library's locks in a fork's child, and cancel nothing that holds mmap's
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 866d5d1..799be8f 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -85,6 +85,18 @@ static size_t dlmalloc_usable_size(void*);
+ #include "malloc.c"
+ #undef mallinfo
+ 
++#ifdef _REENTRANT
++/* fork: the heap is whole in the copy, and its lock free in the child. */
++void __malloc_atfork(int who) {
++    if (who < 0) ACQUIRE_LOCK(&gm->mutex);
++    else if (!who) RELEASE_LOCK(&gm->mutex);
++    else {
++        INITIAL_LOCK(&gm->mutex);
++        INITIAL_LOCK(&malloc_global_mutex);
++    }
++}
++#endif
++
+ // Export the public names, weak so that a program may define its own.
+ 
+ __attribute__((weak))
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 7d3ed84..823f9b6 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -79,6 +79,35 @@ struct region {
+ static pthread_mutex_t mman_lock = PTHREAD_MUTEX_INITIALIZER;
+ // A writeback writes to the file with the lock held, and that write comes back here to show itself in the views.
+ static __thread bool writing_back;
++
++// No thread is cancelled while it holds the lock: the reads and writes under it are cancellation points, and on Linux
++// mapping and unmapping are not.
++static __thread int held, cancel_state;
++
++static void hold(void) {
++    int old;
++    pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old);
++    pthread_mutex_lock(&mman_lock);
++    if (!held++) cancel_state = old;
++}
++
++static void release(void) {
++    int restore = !--held ? cancel_state : -1;
++    pthread_mutex_unlock(&mman_lock);
++    if (restore >= 0) pthread_setcancelstate(restore, 0);
++}
++
++#ifdef _REENTRANT
++void __orivon_mman_atfork(int who) {
++    if (who < 0) hold();
++    else if (!who) release();
++    else {
++        // The child's one thread is not the owner the word names, so the lock is made again.
++        mman_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
++        if (!--held) pthread_setcancelstate(cancel_state, 0);
++    }
++}
++#endif
+ // dlmalloc.c: whether malloc is the library's own, so that asking it for pages cannot come back here.
+ int __orivon_library_malloc(void);
+ 
+@@ -194,7 +223,7 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
+         (offset >= 0 || (offset = lseek(fd, 0, SEEK_CUR) - (off_t)length) >= 0)) {
+         bool held = writing_back;
+         if (!held)
+-            pthread_mutex_lock(&mman_lock);
++            hold();
+         for (size_t i = 0; i < nregs; i++) {
+             struct region *r = &regs[i];
+             if (r->kind != R_FILE || !r->fref || r->fref->device != about.st_dev || r->fref->file != about.st_ino)
+@@ -213,7 +242,7 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
+             }
+         }
+         if (!held)
+-            pthread_mutex_unlock(&mman_lock);
++            release();
+     }
+     errno = saved;
+ }
+@@ -658,7 +687,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         return MAP_FAILED;
+     }
+ 
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+ 
+     // A second view of a file range this program holds is that range, so that each sees what the other writes.
+     if (shared && !fixed && !anon) {
+@@ -678,7 +707,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+             r->prot |= prot;
+             r->views++;
+             void *view = (void *)(r->base + (uintptr_t)(offset - r->off));
+-            pthread_mutex_unlock(&mman_lock);
++            release();
+             return view;
+         }
+     }
+@@ -696,7 +725,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         failed = ENOMEM;
+     }
+     if (failed) {
+-        pthread_mutex_unlock(&mman_lock);
++        release();
+         errno = failed;
+         return MAP_FAILED;
+     }
+@@ -718,7 +747,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+                     continue;
+                 int saved = errno;
+                 unmap_range(base, base + len, false);
+-                pthread_mutex_unlock(&mman_lock);
++                release();
+                 errno = saved;
+                 return MAP_FAILED;
+             }
+@@ -737,7 +766,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+             if (!fref) {
+                 int saved = errno;
+                 unmap_range(base, base + len, false);
+-                pthread_mutex_unlock(&mman_lock);
++                release();
+                 errno = saved;
+                 return MAP_FAILED;
+             }
+@@ -747,7 +776,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         }
+     }
+ 
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+     return (void *)base;
+ }
+ 
+@@ -766,18 +795,20 @@ int munmap(void *addr, size_t length) {
+     if (SHARED(start))
+         return __orivon_unmap_shared(addr, len);
+ 
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+     if (reserve(2) != 0) {
+-        pthread_mutex_unlock(&mman_lock);
++        release();
+         errno = ENOMEM;
+         return -1;
+     }
+     unmap_range(start, start + len, false);
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+     return 0;
+ }
+ 
+ int msync(void *addr, size_t length, int flags) {
++    // A cancellation point on Linux, unlike the rest of this file; under the lock it is none.
++    pthread_testcancel();
+     uintptr_t start = (uintptr_t)addr;
+     if ((start & (PAGE - 1)) != 0 ||
+         ((flags & MS_ASYNC) != 0 && (flags & MS_SYNC) != 0) ||
+@@ -797,7 +828,7 @@ int msync(void *addr, size_t length, int flags) {
+     if (SHARED(start))
+         return __orivon_sync_shared(addr, len, flags);
+ 
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+ 
+     // The whole range must be covered by live mappings.
+     uintptr_t cursor = start;
+@@ -805,7 +836,7 @@ int msync(void *addr, size_t length, int flags) {
+     size_t begin = i;
+     while (cursor < end) {
+         if (i >= nregs || regs[i].kind == R_FREE || regs[i].base > cursor) {
+-            pthread_mutex_unlock(&mman_lock);
++            release();
+             errno = ENOMEM;
+             return -1;
+         }
+@@ -824,7 +855,7 @@ int msync(void *addr, size_t length, int flags) {
+             result = -1; // errno set by pwrite
+     }
+ 
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+     return result;
+ }
+ 
+@@ -856,10 +887,10 @@ static bool unmapped_in(uintptr_t start, uintptr_t end) {
+ static int checked_range(const void *address, size_t length, uintptr_t *start, size_t *len) {
+     int failed = pages(address, length, start, len);
+     if (!failed) {
+-        pthread_mutex_lock(&mman_lock);
++        hold();
+         if (unmapped_in(*start, *start + *len))
+             failed = ENOMEM;
+-        pthread_mutex_unlock(&mman_lock);
++        release();
+     }
+     return failed;
+ }
+@@ -911,7 +942,7 @@ static void wipe(void) {
+ 
+ static int wipe_on_fork(uintptr_t start, size_t len, bool keep) {
+     static bool hooked;
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+     for (int i = 0; i < WIPED; i++)
+         if (wiped[i].len && wiped[i].start >= start && wiped[i].start < start + len)
+             wiped[i].len = 0;
+@@ -925,14 +956,14 @@ static int wipe_on_fork(uintptr_t start, size_t len, bool keep) {
+             pthread_atfork(NULL, NULL, wipe);
+         hooked = true;
+     }
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+     return keep || slot < WIPED ? 0 : ENOMEM;
+ }
+ 
+ // Gives the range what a fresh mapping of it holds: zeros, or the file's bytes where a file is mapped. A shared mapping
+ // keeps what it has, which is what the file will be given.
+ static void discard(uintptr_t start, uintptr_t end) {
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+     uintptr_t cursor = start;
+     for (size_t i = first_overlap(start); cursor < end; i++) {
+         uintptr_t next = i < nregs && regs[i].base < end ? regs[i].base : end;
+@@ -947,7 +978,7 @@ static void discard(uintptr_t start, uintptr_t end) {
+             memset((void *)from, 0, to - from);
+         cursor = regs[i].base + regs[i].len;
+     }
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+ }
+ 
+ int madvise(void *address, size_t length, int advice) {
+@@ -1139,7 +1170,7 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
+     if (SHARED(start))
+         return flags & MREMAP_FIXED ? (errno = EINVAL, MAP_FAILED) : __orivon_remap_shared(address, old, len, flags);
+     void *result = address;
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+     if (reserve(6) != 0) {
+         errno = ENOMEM;
+         result = MAP_FAILED;
+@@ -1158,7 +1189,7 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
+             result = MAP_FAILED;
+         }
+     }
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+     return result;
+ }
+ 
+@@ -1167,7 +1198,7 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
+     uintptr_t start = (uintptr_t)address & ~(PAGE - 1);
+     size_t len = size & ~(PAGE - 1);
+     int failed = 0;
+-    pthread_mutex_lock(&mman_lock);
++    hold();
+     size_t i = region_of(start, len);
+     if (prot || !len || i == nregs || regs[i].kind != R_FILE || !(regs[i].flags & MAP_SHARED) || !regs[i].fref || reserve(4)) {
+         failed = EINVAL;
+@@ -1205,6 +1236,6 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
+         regs[i].off = (off_t)offset * PAGE;
+         regs[i].data_len = fill(fd, (char *)start, len, regs[i].off);
+     }
+-    pthread_mutex_unlock(&mman_lock);
++    release();
+     return set_errno(failed);
+ }
+diff --git a/libc-bottom-half/sources/getcwd.c b/libc-bottom-half/sources/getcwd.c
+index 0586afd..6bb3e3e 100644
+--- a/libc-bottom-half/sources/getcwd.c
++++ b/libc-bottom-half/sources/getcwd.c
+@@ -9,6 +9,7 @@ char *__wasilibc_cwd = "/";
+ 
+ #ifdef _REENTRANT
+ static volatile int lock[1];
++volatile int *const __cwd_lockptr = lock;
+ void __wasilibc_cwd_lock(void) { LOCK(lock); }
+ void __wasilibc_cwd_unlock(void) { UNLOCK(lock); }
+ #else
+diff --git a/libc-bottom-half/sources/preopens.c b/libc-bottom-half/sources/preopens.c
+index d0440ba..dc12486 100644
+--- a/libc-bottom-half/sources/preopens.c
++++ b/libc-bottom-half/sources/preopens.c
+@@ -36,6 +36,7 @@ static size_t preopen_capacity;
+ /// threads.
+ #ifdef _REENTRANT
+ static volatile int lock[1];
++volatile int *const __preopens_lockptr = lock;
+ #endif
+ 
+ #ifdef NDEBUG
+diff --git a/libc-bottom-half/sources/sbrk.c b/libc-bottom-half/sources/sbrk.c
+index 8de7609..4e4e8dc 100644
+--- a/libc-bottom-half/sources/sbrk.c
++++ b/libc-bottom-half/sources/sbrk.c
+@@ -77,6 +77,14 @@ static int move(intptr_t increment) {
+   return 0;
+ }
+ 
++#ifdef _REENTRANT
++void __orivon_sbrk_atfork(int who) {
++  if (who < 0) pthread_mutex_lock(&lock);
++  else if (!who) pthread_mutex_unlock(&lock);
++  else lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
++}
++#endif
++
+ void *sbrk(intptr_t increment) {
+   pthread_mutex_lock(&lock);
+   // A first call that asks for nothing still has to answer where the break is.
+diff --git a/libc-top-half/musl/src/misc/fmtmsg.c b/libc-top-half/musl/src/misc/fmtmsg.c
+index 3767cd6..868331a 100644
+--- a/libc-top-half/musl/src/misc/fmtmsg.c
++++ b/libc-top-half/musl/src/misc/fmtmsg.c
+@@ -28,6 +28,7 @@ static int _strcolcmp(const char *lstr, const char *bstr)
+ struct severity { struct severity *next; int level; const char *text; };
+ static struct severity *added;
+ static volatile int added_lock[1];
++volatile int *const __fmtmsg_lockptr = added_lock;
+ 
+ int addseverity(int severity, const char *string)
+ {
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index 8889cab..a486182 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -17,6 +17,11 @@ weak_alias(dummy_lockptr, __sem_open_lockptr);
+ weak_alias(dummy_lockptr, __stdio_ofl_lockptr);
+ weak_alias(dummy_lockptr, __syslog_lockptr);
+ weak_alias(dummy_lockptr, __timezone_lockptr);
++#ifndef __wasilibc_unmodified_upstream
++weak_alias(dummy_lockptr, __cwd_lockptr);
++weak_alias(dummy_lockptr, __preopens_lockptr);
++weak_alias(dummy_lockptr, __fmtmsg_lockptr);
++#endif
+ #ifdef __wasilibc_unmodified_upstream
+ weak_alias(dummy_lockptr, __vmlock_lockptr);
+ #else
+@@ -37,6 +42,11 @@ static volatile int *const *const atfork_locks[] = {
+ 	&__syslog_lockptr,
+ 	&__timezone_lockptr,
+ 	&__bump_lockptr,
++#ifndef __wasilibc_unmodified_upstream
++	&__cwd_lockptr,
++	&__preopens_lockptr,
++	&__fmtmsg_lockptr,
++#endif
+ };
+ 
+ static void dummy(int x) { }
+@@ -45,6 +55,21 @@ weak_alias(dummy, __fork_handler);
+ #endif
+ weak_alias(dummy, __malloc_atfork);
+ weak_alias(dummy, __ldso_atfork);
++#ifndef __wasilibc_unmodified_upstream
++/* The library's other locks, each with the file that owns it: taken before the copy, released in the parent and made
++ * new in the child (who < 0, 0 and > 0). */
++weak_alias(dummy, __orivon_modules_atfork);
++weak_alias(dummy, __orivon_protoent_atfork);
++weak_alias(dummy, __pthread_key_atfork);
++weak_alias(dummy, __orivon_mman_atfork);
++weak_alias(dummy, __orivon_sigaction_atfork);
++weak_alias(dummy, __orivon_sbrk_atfork);
++weak_alias(dummy, __orivon_atomic_atfork);
++static void dummy_files(int was, int is) { }
++weak_alias(dummy_files, __orivon_stdio_forked);
++/* Counts the forks this memory has come through, which is how pthread_once tells an initialiser that no thread here runs. */
++int __orivon_forks;
++#endif
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ static void dummy_0(void) { }
+@@ -72,15 +97,40 @@ pid_t _fork_internal(int copy_mem)
+ 	int need_locks = libc.need_locks > 0;
+ 	if (need_locks) {
+ 		__ldso_atfork(-1);
++#ifndef __wasilibc_unmodified_upstream
++		/* Before the streams and the allocator, which those two use while they hold their own. */
++		__orivon_modules_atfork(-1);
++		__orivon_protoent_atfork(-1);
++#endif
+ 		__inhibit_ptc();
+ 		for (int i=0; i<sizeof atfork_locks/sizeof *atfork_locks; i++)
+ 			if (*atfork_locks[i]) LOCK(*atfork_locks[i]);
++#ifndef __wasilibc_unmodified_upstream
++		__pthread_key_atfork(-1);
++		__orivon_sigaction_atfork(-1);
++		__orivon_sbrk_atfork(-1);
++		__orivon_atomic_atfork(-1);
++		/* mman allocates while it holds its lock, so it is taken first. */
++		__orivon_mman_atfork(-1);
++#endif
+ 		__malloc_atfork(-1);
+ 		__tl_lock();
+ 	}
+ 	pthread_t self=__pthread_self(), next=self->next;
++#ifndef __wasilibc_unmodified_upstream
++	int was = self->tid;
++#endif
+ 	pid_t ret = _Fork(copy_mem);
+ 	int errno_save = errno;
++#ifndef __wasilibc_unmodified_upstream
++	if (!ret) {
++		__orivon_forks++;
++		/* Another thread may have been signalling this one when the memory was copied. */
++		self->killlock[0] = 0;
++		/* glibc frees every stream another thread held, and keeps this thread's own under its new number. */
++		__orivon_stdio_forked(was, self->tid);
++	}
++#endif
+ 	if (need_locks) {
+ 		if (!ret) {
+ 			for (pthread_t td=next; td!=self; td=td->next)
+@@ -96,6 +146,15 @@ pid_t _fork_internal(int copy_mem)
+ 			if (*atfork_locks[i])
+ 				if (ret) UNLOCK(*atfork_locks[i]);
+ 				else **atfork_locks[i] = 0;
++#ifndef __wasilibc_unmodified_upstream
++		__orivon_atomic_atfork(!ret);
++		__orivon_sbrk_atfork(!ret);
++		__orivon_mman_atfork(!ret);
++		__orivon_sigaction_atfork(!ret);
++		__pthread_key_atfork(!ret);
++		__orivon_protoent_atfork(!ret);
++		__orivon_modules_atfork(!ret);
++#endif
+ 		__release_ptc();
+ 		__ldso_atfork(!ret);
+ 	}
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index e3879f2..582dff3 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -52,6 +52,13 @@ void __get_handler_set(sigset_t *set)
+ 
+ #ifndef __wasilibc_unmodified_upstream
+ void __orivon_tell_signals(void);
++
++void __orivon_sigaction_atfork(int who)
++{
++	if (who < 0) LOCK(__eintr_handler_lock);
++	else if (!who) UNLOCK(__eintr_handler_lock);
++	else __eintr_handler_lock[0] = 0;
++}
+ extern __thread unsigned long long __sig_own;
+ 
+ /* A default action reached from here (the signal waited while it was blocked, or a handler raised it again) ends the
+diff --git a/libc-top-half/musl/src/stdio/ofl.c b/libc-top-half/musl/src/stdio/ofl.c
+index 33a8aa5..87bf635 100644
+--- a/libc-top-half/musl/src/stdio/ofl.c
++++ b/libc-top-half/musl/src/stdio/ofl.c
+@@ -18,3 +18,33 @@ void __ofl_unlock()
+ {
+ 	UNLOCK(ofl_lock);
+ }
++
++#ifndef __wasilibc_unmodified_upstream
++static FILE *volatile no_file = 0;
++weak_alias(no_file, __stdin_used);
++weak_alias(no_file, __stdout_used);
++weak_alias(no_file, __stderr_used);
++
++static void forked(FILE *f, int was, int is)
++{
++	if (!f || f->lock <= 0) return;
++	if ((f->lock & ~MAYBE_WAITERS) == was) {
++		f->lock = is;
++		return;
++	}
++	f->lock = 0;
++	f->lockcount = 0;
++}
++
++/* In a fork's child: the streams other threads held are free, those the forking thread held are its own. */
++void __orivon_stdio_forked(int was, int is)
++{
++	extern FILE *volatile __stdin_used;
++	extern FILE *volatile __stdout_used;
++	extern FILE *volatile __stderr_used;
++	for (FILE *f = ofl_head; f; f = f->next) forked(f, was, is);
++	forked(__stdin_used, was, is);
++	forked(__stdout_used, was, is);
++	forked(__stderr_used, was, is);
++}
++#endif
+diff --git a/libc-top-half/musl/src/thread/pthread_key_create.c b/libc-top-half/musl/src/thread/pthread_key_create.c
+index 02f1a3b..f393ece 100644
+--- a/libc-top-half/musl/src/thread/pthread_key_create.c
++++ b/libc-top-half/musl/src/thread/pthread_key_create.c
+@@ -96,3 +96,12 @@ void __pthread_tsd_run_dtors()
+ 
+ weak_alias(__pthread_key_create, pthread_key_create);
+ weak_alias(__pthread_key_delete, pthread_key_delete);
++
++#ifndef __wasilibc_unmodified_upstream
++void __pthread_key_atfork(int who)
++{
++	if (who < 0) __pthread_rwlock_rdlock(&key_lock);
++	else if (!who) __pthread_rwlock_unlock(&key_lock);
++	else key_lock = (pthread_rwlock_t)PTHREAD_RWLOCK_INITIALIZER;
++}
++#endif
+diff --git a/libc-top-half/musl/src/thread/pthread_once.c b/libc-top-half/musl/src/thread/pthread_once.c
+index c2373c8..8f2eb2e 100644
+--- a/libc-top-half/musl/src/thread/pthread_once.c
++++ b/libc-top-half/musl/src/thread/pthread_once.c
+@@ -1,11 +1,20 @@
+ #include "orivon_any.h"
+ #include "pthread_impl.h"
+ 
++/* In the word: 2 once it has run; while one thread runs it, 1, or 3 where others wait, above the number of forks this
++ * memory had come through, so that a child of fork runs again what no thread of its own is running. */
++#ifdef __wasilibc_unmodified_upstream
++#define FORKS 0
++#else
++extern weak int __orivon_forks;
++#define FORKS (&__orivon_forks ? __orivon_forks << 2 : 0)
++#endif
++
+ static void undo(void *control)
+ {
+ 	/* Wake all waiters, since the waiter status is lost when
+ 	 * resetting control to the initial state. */
+-	if (a_swap(control, 0) == 3)
++	if ((a_swap(control, 0) & 3) == 3)
+ 		__wake(control, -1, 1);
+ }
+ 
+@@ -17,24 +26,26 @@ hidden int __pthread_once_full(pthread_once_t *control, void (*init)(void))
+ 	 *  2 - another thread finished running init; just return
+ 	 *  3 - another thread is running init, waiters present; wait */
+ 
+-	for (;;) switch (a_cas(control, 0, 1)) {
+-	case 0:
+-		pthread_cleanup_push(undo, control);
+-		(__orivon_is(ORIVON_ANY(init), "v") ? init() : (void)__orivon_call_as(ORIVON_ANY(init), "v", 0));
+-		pthread_cleanup_pop(0);
+-
+-		if (a_swap(control, 2) == 3)
+-			__wake(control, -1, 1);
+-		return 0;
+-	case 1:
++	for (;;) {
++		int running = FORKS | 1, waited = FORKS | 3;
++		int found = a_cas(control, 0, running);
++		if (found == 2) return 0;
++		if (!found) break;
++		if (found == running) a_cas(control, running, waited);
++		else if (found != waited) {
++			a_cas(control, found, 0);
++			continue;
++		}
+ 		/* If this fails, so will __wait. */
+-		a_cas(control, 1, 3);
+-	case 3:
+-		__wait(control, 0, 3, 1);
+-		continue;
+-	case 2:
+-		return 0;
++		__wait(control, 0, waited, 1);
+ 	}
++	pthread_cleanup_push(undo, control);
++	(__orivon_is(ORIVON_ANY(init), "v") ? init() : (void)__orivon_call_as(ORIVON_ANY(init), "v", 0));
++	pthread_cleanup_pop(0);
++
++	if ((a_swap(control, 2) & 3) == 3)
++		__wake(control, -1, 1);
++	return 0;
+ }
+ 
+ int __pthread_once(pthread_once_t *control, void (*init)(void))

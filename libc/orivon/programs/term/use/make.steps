@@ -1,0 +1,6 @@
+printf 'int = 1\nall: out\nout: a b\n\tcat a b > $@\n%%: %%.in\n\tcp $< $@\n' > Makefile; echo A > a.in; echo B > b.in; make
+cat out
+make
+sleep 1; echo C > b.in; make; cat out
+printf 'x:\n\t@echo $(shell echo sub) $$((2+3))\n' > m2; make -f m2
+printf 'all: p q\np q:\n\t@echo $@\n' > m3; make -j2 -f m3 | sort

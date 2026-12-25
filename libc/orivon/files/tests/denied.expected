@@ -1,0 +1,11 @@
+chroot EPERM
+chroot missing ENOENT
+mount EPERM
+umount EPERM
+umount2 EPERM
+umount2 bad EINVAL
+swapon EPERM
+swapoff EPERM
+acct EPERM
+handle EINVAL
+exit 0

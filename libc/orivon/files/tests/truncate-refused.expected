@@ -1,0 +1,4 @@
+read only -1 1
+folder -1 1
+shared memory read only -1 1
+exit 0

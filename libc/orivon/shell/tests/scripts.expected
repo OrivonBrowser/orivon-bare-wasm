@@ -1,0 +1,20 @@
+sh: a
+[exit 0]
+[exit 1]
+env: b
+[exit 0]
+sh: from-outer
+plain: ./plain from-outer
+[exit 0]
+sh: ./nested
+[exit 0]
+./missing: ENOENT
+./plain: ENOEXEC
+./plain: ENOEXEC
+plain: plain one two words
+[exit 0]
+execv: ENOEXEC 1
+[exit 8]
+A=1
+[exit 0]
+exit 0

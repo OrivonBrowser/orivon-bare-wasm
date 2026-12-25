@@ -1,0 +1,15 @@
+QuickJS has none. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index 390899d..2404885 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -8044,7 +8044,7 @@ int
+ js_create_inspector(js_env_t *env, js_inspector_t **result) {
+   int err;
+ 
+-  err = js_throw_error(env, NULL, "Unsupported operation");
++  err = js_throw_error(env, NULL, "Inspector is not supported");
+   assert(err == 0);
+ 
+   return js__error(env);

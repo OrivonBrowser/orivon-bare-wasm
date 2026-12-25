@@ -1,0 +1,25 @@
+Subject: [PATCH] Take a collating symbol or equivalence class of one character
+
+---
+diff --git a/libc-top-half/musl/src/regex/regcomp.c b/libc-top-half/musl/src/regex/regcomp.c
+index 69ac24c..b69a61b 100644
+--- a/libc-top-half/musl/src/regex/regcomp.c
++++ b/libc-top-half/musl/src/regex/regcomp.c
+@@ -549,9 +549,14 @@ static reg_errcode_t parse_bracket_terms(tre_parse_ctx_t *ctx, const char *s, st
+ 		    /* extension: [a-z--@] is accepted as [a-z]|[--@] */
+ 		    (s[1] != '-' || s[2] == ']'))
+ 			return REG_ERANGE;
+-		if (*s == '[' && (s[1] == '.' || s[1] == '='))
+-			/* collating symbols and equivalence classes are not supported */
+-			return REG_ECOLLATE;
++		if (*s == '[' && (s[1] == '.' || s[1] == '=')) {
++			/* a collating symbol or equivalence class of one character stands
++			   for it, as in the C locale; longer names are not known */
++			int n = mbtowc(&wc, s+2, -1);
++			if (n <= 0 || s[2+n] != s[1] || s[3+n] != ']')
++				return REG_ECOLLATE;
++			len = n+4;
++		}
+ 		if (*s == '[' && s[1] == ':') {
+ 			char tmp[CHARCLASS_NAME_MAX+1];
+ 			s += 2;

@@ -1,0 +1,13 @@
+one two  three -> 0 [one] [two] [three]
+$NAME -> 0 [two] [words]
+"$NAME" 'and $NAME' -> 0 [two words] [and $NAME]
+~/x -> 0 [/tmp/x]
+wx-*.txt -> 0 [wx-a.txt] [wx-b.txt]
+$((6*7)) -> 0 [42]
+$(echo sub) `echo back` -> 0 [sub] [back]
+$(echo no) -> CMDSUB
+a | b -> BADCHAR
+'unclosed -> SYNTAX
+kept here -> 0 [kept] [here]
+append: 3 c
+exit 0

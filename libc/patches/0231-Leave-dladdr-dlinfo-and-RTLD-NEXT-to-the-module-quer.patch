@@ -1,0 +1,60 @@
+Subject: [PATCH] Leave dladdr, dlinfo and RTLD_NEXT to the module queries
+
+---
+diff --git a/Makefile b/Makefile
+index fb995b1..aa8a910 100644
+--- a/Makefile
++++ b/Makefile
+@@ -217,7 +217,6 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         linux/setgroups.c \
+         ldso/dlclose.c \
+         ldso/dlerror.c \
+-        ldso/dlinfo.c \
+         ldso/dlopen.c \
+         ldso/dlsym.c \
+         stat/futimesat.c \
+diff --git a/Makefile-eh b/Makefile-eh
+index 006d88d..3863668 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -283,7 +283,6 @@ LIBC_TOP_HALF_MUSL_SOURCES += \
+     $(addprefix $(LIBC_TOP_HALF_MUSL_SRC_DIR)/, \
+         ldso/dlclose.c \
+         ldso/dlerror.c \
+-        ldso/dlinfo.c \
+         ldso/dlopen.c \
+         ldso/dlsym.c \
+     )
+diff --git a/libc-bottom-half/sources/dladdr.c b/libc-bottom-half/sources/dladdr.c
+deleted file mode 100644
+index 3b0ef4b..0000000
+--- a/libc-bottom-half/sources/dladdr.c
++++ /dev/null
+@@ -1,7 +0,0 @@
+-#define _GNU_SOURCE
+-#include <dlfcn.h>
+-
+-// No address can be traced to the module and symbol it came from: 0 is how dladdr says so.
+-int dladdr(const void *address, Dl_info *info) {
+-  return 0;
+-}
+diff --git a/libc-top-half/musl/src/ldso/dlsym.c b/libc-top-half/musl/src/ldso/dlsym.c
+index 976b8eb..e7812ed 100644
+--- a/libc-top-half/musl/src/ldso/dlsym.c
++++ b/libc-top-half/musl/src/ldso/dlsym.c
+@@ -2,9 +2,15 @@
+ #include "dynlink.h"
+ #include "wasi/api.h"
+ #include "string.h"
++#include "stdint.h"
++
++void *__orivon_dlsym_next(void *, const char *);
+ 
+ void *dlsym(void *restrict p, const char *restrict s)
+ {
++	// Past every handle the host hands out: RTLD_NEXT, which carries an address of the module that asked.
++	if ((uintptr_t)p > 0x10000) return __orivon_dlsym_next(p, s);
++
+ 	__wasi_size_t ret;
+ 	char err_buf[256];
+ 	err_buf[0] = '\0';

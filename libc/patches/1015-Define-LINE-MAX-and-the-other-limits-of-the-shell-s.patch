@@ -1,0 +1,18 @@
+Subject: [PATCH] Define LINE_MAX and the other limits of the shell's utilities
+
+---
+diff --git a/libc-top-half/musl/include/limits.h b/libc-top-half/musl/include/limits.h
+index 19249a8..1e99516 100644
+--- a/libc-top-half/musl/include/limits.h
++++ b/libc-top-half/musl/include/limits.h
+@@ -87,10 +87,8 @@
+ #endif
+ #define CHARCLASS_NAME_MAX 14
+ #define COLL_WEIGHTS_MAX 2
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no shell commands */
+ #define EXPR_NEST_MAX 32
+ #define LINE_MAX 4096
+-#endif
+ #define RE_DUP_MAX 255
+ 
+ #define NL_ARGMAX 9

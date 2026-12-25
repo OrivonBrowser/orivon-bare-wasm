@@ -1,0 +1,23 @@
+wait: 1 exited 7
+WNOHANG while running: 0
+stop: 1 stopped 19
+stop told once: 0
+cont: 1 continued
+tstp: 1 stopped 20
+kill ends a stopped one: 1 killed 9
+term waits for a stopped one: 0
+then: 1 killed 15
+waitid WNOWAIT: 0
+info: signo 1 code 1 status 3 pid 1 uid 1
+still there: 0
+gone: -1 ECHILD
+no event asked: -1 EINVAL
+waitid nothing yet: 0 0
+waitid stopped: code 5 status 19
+waitid continued: code 6 status 18
+waitid killed: code 2 status 9
+SA_NOCLDSTOP, told of a stop: 0
+told of the end: 1
+interrupted: -1 EINTR
+restarted: 1 killed 9
+exit 0

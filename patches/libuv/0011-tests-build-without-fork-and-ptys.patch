@@ -1,0 +1,69 @@
+diff --git a/test/runner.h b/test/runner.h
+index 23b7aa0..9aa7f8f 100644
+--- a/test/runner.h
++++ b/test/runner.h
+@@ -23,6 +23,10 @@
+ #define RUNNER_H_
+ 
+ #include <stdio.h> /* FILE */
++#include "uv.h"
++#ifdef __wasi__
++#include "wasi-compat.h"
++#endif
+ 
+ 
+ /*
+diff --git a/test/task.h b/test/task.h
+index deef284..21d7161 100644
+--- a/test/task.h
++++ b/test/task.h
+@@ -23,6 +23,9 @@
+ #define TASK_H_
+ 
+ #include "uv.h"
++#ifdef __wasi__
++#include "wasi-compat.h"
++#endif
+ 
+ #include <stdio.h>
+ #include <stddef.h>
+diff --git a/test/test-fs-copyfile.c b/test/test-fs-copyfile.c
+index 0cdf42a..b17fe8d 100644
+--- a/test/test-fs-copyfile.c
++++ b/test/test-fs-copyfile.c
+@@ -25,7 +25,7 @@
+ #if defined(__unix__) || defined(__POSIX__) || \
+     defined(__APPLE__) || defined(__sun) || \
+     defined(_AIX) || defined(__MVS__) || \
+-    defined(__HAIKU__) || defined(__QNX__)
++    defined(__HAIKU__) || defined(__QNX__) || defined(__wasi__)
+ #include <unistd.h> /* unlink, etc. */
+ #else
+ # include <direct.h>
+diff --git a/test/wasi-compat.h b/test/wasi-compat.h
+new file mode 100644
+index 0000000..9dfc965
+--- /dev/null
++++ b/test/wasi-compat.h
+@@ -0,0 +1,21 @@
++/* What the test sources call and WASIX does not have. Each answers that it is not there, so the test that needs it fails or
++ * skips by name; the library under test is not touched. */
++#ifndef TEST_WASI_COMPAT_H_
++#define TEST_WASI_COMPAT_H_
++#include <errno.h>
++#include <pthread.h>
++#include <sched.h>
++#include <sys/types.h>
++static inline pid_t uv_test__fork(void) { errno = ENOSYS; return -1; }
++#define fork uv_test__fork
++static inline int openpty(int* m, int* s, char* n, const void* t, const void* w) { errno = ENOSYS; return -1; }
++static inline int uv_test__getschedparam(pthread_t t, int* p, struct sched_param* s) { return ENOSYS; }
++#define pthread_getschedparam uv_test__getschedparam
++static inline int uv_test__sched_prio(int policy) { errno = ENOSYS; return -1; }
++#define sched_get_priority_min uv_test__sched_prio
++#define sched_get_priority_max uv_test__sched_prio
++#if UV_VERSION_MINOR < 53
++static inline int uv_if_indextoname(unsigned int i, char* b, size_t* s) { return UV_ENOSYS; }
++static inline int uv_if_indextoiid(unsigned int i, char* b, size_t* s) { return UV_ENOSYS; }
++#endif
++#endif

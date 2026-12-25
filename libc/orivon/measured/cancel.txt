@@ -1,0 +1,3 @@
+cancel of a sleeping thread | linux: cancel 0 joined canceled exit 0 | host: cancel 0 joined canceled exit 0 
+cancel of a waiting thread | linux: cancel 0 joined canceled exit 0 | host: cancel 0 joined canceled exit 0 
+cancel of a testing thread | linux: cancel 0 joined canceled exit 0 | host: cancel 0 joined canceled exit 0 

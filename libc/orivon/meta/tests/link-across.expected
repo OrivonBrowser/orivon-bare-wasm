@@ -1,0 +1,11 @@
+tmp to shm: EXDEV
+shm to tmp: EXDEV
+tmp to proc: ENOENT
+tmp to dev: EXDEV
+from proc: EXDEV
+within tmp: ok
+within shm: ok
+tmp to the working folder: ok
+over one that is there: EEXIST
+from what is not there: ENOENT
+exit 0

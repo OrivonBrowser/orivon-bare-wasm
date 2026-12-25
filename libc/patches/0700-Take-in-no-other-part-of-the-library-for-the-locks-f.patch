@@ -1,0 +1,30 @@
+Subject: [PATCH] Take in no other part of the library for the locks fork holds
+
+---
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index df38cf7..c7cc176 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -7,7 +7,8 @@
+ 
+ static volatile int *const dummy_lockptr = 0;
+ 
+-#ifdef __wasilibc_unmodified_upstream
++// Weak here as upstream, or every program with fork takes in all their files; one of them is shm_open, which makes the
++// program one that shares memory.
+ weak_alias(dummy_lockptr, __at_quick_exit_lockptr);
+ weak_alias(dummy_lockptr, __atexit_lockptr);
+ weak_alias(dummy_lockptr, __locale_lockptr);
+@@ -16,10 +17,10 @@ weak_alias(dummy_lockptr, __sem_open_lockptr);
+ weak_alias(dummy_lockptr, __stdio_ofl_lockptr);
+ weak_alias(dummy_lockptr, __syslog_lockptr);
+ weak_alias(dummy_lockptr, __timezone_lockptr);
+-
++#ifdef __wasilibc_unmodified_upstream
+ weak_alias(dummy_lockptr, __vmlock_lockptr);
+ #else
+-extern volatile int *const __gettext_lockptr;
++weak_alias(dummy_lockptr, __gettext_lockptr);
+ weak_alias(dummy_lockptr, __dlerror_lockptr);
+ weak_alias(dummy_lockptr, __bump_lockptr);
+ #endif

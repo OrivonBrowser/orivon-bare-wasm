@@ -1,0 +1,15 @@
+The source is put after a line of the binding's own, so every line in a stack was one too high. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index ad10c4b..d015b5b 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -3840,7 +3840,7 @@ js_compile_function_with_code_cache(js_env_t *env, const char *name, size_t name
+       buf,
+       buf_len,
+       file,
+-      JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY
++      JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY | JS_EVAL_FLAG_EXTRA_FIRST_LINE
+     );
+ 
+     free(buf);

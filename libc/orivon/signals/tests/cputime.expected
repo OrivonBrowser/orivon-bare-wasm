@@ -1,0 +1,8 @@
+sleeping: process 1, thread 1, clock 1, getrusage 1, times 1
+computing: process 1, thread 1, clock 1, getrusage 1, times 1
+waiting on a pipe: process 1, thread 1, clock 1, getrusage 1, times 1
+waiting on a condition: process 1, thread 1, clock 1, getrusage 1, times 1
+a thread computes: process counts it 1, the caller does not 1
+a thread sleeps: process 1, thread 1, clock 1, getrusage 1, times 1
+a child computed: children 1
+exit 0

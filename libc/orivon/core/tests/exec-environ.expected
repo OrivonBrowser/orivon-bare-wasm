@@ -1,0 +1,7 @@
+execv: SEEN=changed ADDED=since
+execl: SEEN=changed ADDED=since
+execve: SEEN=- ADDED=given
+execve NULL: SEEN=- ADDED=-
+execvp: SEEN=changed ADDED=since
+execv after clearenv: SEEN=- ADDED=-
+exit 0

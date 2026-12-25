@@ -1,0 +1,6 @@
+SIGKILL: SIG_ERR 1, -1 1, EINVAL 1
+no such signal: SIG_ERR 1, -1 1, EINVAL 1
+a first handler: SIG_DFL 1
+then: the handler 1
+then: SIG_IGN 1, not SIG_ERR 1
+exit 0

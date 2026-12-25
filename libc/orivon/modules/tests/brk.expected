@@ -1,0 +1,13 @@
+first is the break: 1
+one piece: 1
+the break goes on after malloc: 1
+malloc and the break do not share: 2 3
+down: 1
+up again reads zero: 1
+brk down: 0, now 1
+brk up: 0, now 1
+brk below the start: 0, unmoved 1
+too much: 0
+syscall up: 1 1
+syscall refused: 1, errno 0
+exit 0

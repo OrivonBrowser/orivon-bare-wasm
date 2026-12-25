@@ -1,0 +1,40 @@
+Subject: [PATCH] Keep UTIME_NOW and UTIME_OMIT, and start a program with errno 0
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+index b949058..314f2f1 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+@@ -105,10 +105,19 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
+   }
+ }
+ 
++// Linux does nothing at all, not even looking the file up, when both times are left alone.
++static inline bool utimens_omits_both(const struct timespec *times) {
++  return times != NULL && times[0].tv_nsec == UTIME_OMIT && times[1].tv_nsec == UTIME_OMIT;
++}
++
+ static inline bool utimens_get_timestamps(const struct timespec *times,
+                                           __wasi_timestamp_t *st_atim,
+                                           __wasi_timestamp_t *st_mtim,
+                                           __wasi_fstflags_t *flags) {
++  // The host gets both values even when a flag says to leave one alone, and an unset one there would let the
++  // compiler drop the UTIME_NOW and UTIME_OMIT branches.
++  *st_atim = 0;
++  *st_mtim = 0;
+   if (times == NULL) {
+     // Update both timestamps.
+     *flags = __WASI_FSTFLAGS_ATIM_NOW | __WASI_FSTFLAGS_MTIM_NOW;
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index aee5ace..c584cf9 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -608,5 +608,8 @@ void __wasi_init_signals() {
+ 	if (a_cas(&__eintr_callback_registered, 0, 1) == 0) {
+ 		__wasi_callback_signal("__wasm_signal");
+ 	}
++
++	// A program starts with errno 0, whatever the calls above answered.
++	errno = 0;
+ }
+ #endif

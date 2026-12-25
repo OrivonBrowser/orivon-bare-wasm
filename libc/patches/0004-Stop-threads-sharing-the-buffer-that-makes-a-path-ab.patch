@@ -1,0 +1,127 @@
+From af5316c2f2d2b07112edbed7318336a95ea99055 Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 22 Dec 2026 12:24:40 +0100
+Subject: [PATCH 4/5] Stop threads sharing the buffer that makes a path
+ absolute
+
+Relative paths were joined with the working directory in one static buffer,
+so a thread could resolve the path another thread had just written there.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ libc-bottom-half/sources/chdir.c | 57 ++++++++++++++++----------------
+ 1 file changed, 28 insertions(+), 29 deletions(-)
+
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index e62a634..634472d 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -21,8 +21,8 @@ static int __wasilibc_cwd_is_synced = 0;
+ 
+ int chdir_legacy(const char *path)
+ {
+-    static char *relative_buf = NULL;
+-    static size_t relative_buf_len = 0;
++    static __thread char *relative_buf = NULL;
++    static __thread size_t relative_buf_len = 0;
+     // Find a preopen'd directory as well as a relative path we're anchored
+     // from which we're changing directories to.
+     const char *abs;
+@@ -72,6 +72,8 @@ int chdir_legacy(const char *path)
+     return 0;
+ }
+ 
++// Returns `path` itself when it is absolute, and otherwise a new string which
++// the caller frees: another thread resolves its own paths at the same time.
+ static const char *make_absolute(const char *path) {
+     // if the libc has not synced with the runtime yet, call into the runtime to get the cwd
+     if (!__wasilibc_cwd_is_synced) {
+@@ -98,22 +100,11 @@ static const char *make_absolute(const char *path) {
+     }
+ 
+     
+-    static char *make_absolute_buf = NULL;
+-    static size_t make_absolute_len = 0;
+-
+     // If this path is absolute, then we return it as-is.
+     if (path[0] == '/') {
+         return path;
+     }
+ 
+-#ifndef _REENTRANT
+-    // If the path is empty, or points to the current directory, then return
+-    // the current directory.
+-    if (path[0] == 0 || !strcmp(path, ".") || !strcmp(path, "./")) {
+-        return __wasilibc_cwd;
+-    }
+-#endif
+-
+     // If the path starts with `./` then we won't be appending that to the cwd.
+     if (path[0] == '.' && path[1] == '/')
+         path += 2;
+@@ -125,31 +116,29 @@ static const char *make_absolute(const char *path) {
+     size_t cwd_len = strlen(__wasilibc_cwd);
+     size_t path_len = path ? strlen(path) : 0;
+     int need_slash = __wasilibc_cwd[cwd_len - 1] == '/' ? 0 : 1;
+-    size_t alloc_len = cwd_len + path_len + 1 + need_slash;
+-    if (alloc_len > make_absolute_len) {
+-        char *tmp = realloc(make_absolute_buf, alloc_len);
+-        if (tmp == NULL) {
+-            __wasilibc_cwd_unlock();
+-            return NULL;
+-        }
+-        make_absolute_buf = tmp;
+-        make_absolute_len = alloc_len;
++    char *abs = malloc(cwd_len + path_len + 1 + need_slash);
++    if (abs == NULL) {
++        __wasilibc_cwd_unlock();
++        return NULL;
+     }
+-    strcpy(make_absolute_buf, __wasilibc_cwd);
++    strcpy(abs, __wasilibc_cwd);
+     __wasilibc_cwd_unlock();
+ 
+-#ifdef _REENTRANT
++    // If the path is empty, or points to the current directory, that is all.
+     if (path[0] == 0 || !strcmp(path, ".") || !strcmp(path, "./")) {
+-        return make_absolute_buf;
++        return abs;
+     }
+-#endif
+ 
+     if (need_slash)
+-        strcpy(make_absolute_buf + cwd_len, "/");
+-    strcpy(make_absolute_buf + cwd_len + need_slash, path);
+-    return make_absolute_buf;
++        strcpy(abs + cwd_len, "/");
++    strcpy(abs + cwd_len + need_slash, path);
++    return abs;
+ }
+ 
++static int copy_relpath(const char *abspath, const char **abs_prefix,
++                        char **relative_buf, size_t *relative_buf_len,
++                        int can_realloc);
++
+ // Helper function defined only in this object file and weakly referenced from
+ // `preopens.c` and `posix.c` This function isn't necessary unless `chdir` is
+ // pulled in because all paths are otherwise absolute or relative to the root.
+@@ -167,6 +156,16 @@ int __wasilibc_find_relpath_alloc(
+         return -1;
+     }
+ 
++    int fd = copy_relpath(abspath, abs_prefix, relative_buf, relative_buf_len,
++                          can_realloc);
++    if (abspath != path)
++        free((char *)abspath);
++    return fd;
++}
++
++static int copy_relpath(const char *abspath, const char **abs_prefix,
++                        char **relative_buf, size_t *relative_buf_len,
++                        int can_realloc) {
+     // Next use our absolute path and split it. Find the preopened `fd` parent
+     // directory and set `abs_prefix`. Next up we'll be trying to fit `rel`
+     // into `relative_buf`.
+-- 
+2.43.0
+

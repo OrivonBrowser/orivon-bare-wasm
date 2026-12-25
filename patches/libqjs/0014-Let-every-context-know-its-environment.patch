@@ -1,0 +1,15 @@
+A context that an add-on made had none, so import() and an unhandled rejection in it read the memory at 0. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index daf6b6a..aeedfab 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -1999,6 +1999,8 @@ js_create_context(js_env_t *env, js_context_t **result) {
+ 
+   if (local == NULL) return js__error(env);
+ 
++  JS_SetContextOpaque(local, env);
++
+   js_context_t *context = malloc(sizeof(js_context_t));
+ 
+   context->context = local;

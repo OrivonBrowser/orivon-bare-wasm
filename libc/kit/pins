@@ -1,0 +1,10 @@
+# platform  tool  sha256  url. The versions are those of scripts/toolchain.sh; make.sh refuses a mismatch.
+linux-x64 wasixcc d39db81b6b76d9567e0f61955f390b8586d932ab683816989e23305f27099c2f https://github.com/wasix-org/wasixcc/releases/download/v0.4.7/wasixcc-x86_64-unknown-linux-gnu.tar.gz
+linux-x64 llvm 4066b52816c3382d10c5a7d7cfd6252a5f432459f007c143f07e23bf367c43ea https://github.com/wasix-org/llvm-project/releases/download/21.1.206/LLVM-Linux-x86_64.tar.gz
+linux-x64 binaryen 1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz
+darwin-arm64 wasixcc 23a422875195814aae5ac42036baa6a1c3d7f3a6413c7d59afa47705e62013a8 https://github.com/wasix-org/wasixcc/releases/download/v0.4.7/wasixcc-aarch64-apple-darwin.tar.gz
+darwin-arm64 llvm 0ca2393e0445928fd6614688625415063fdf7842cf41a29e22e68834e648539b https://github.com/wasix-org/llvm-project/releases/download/21.1.206/LLVM-MacOS-aarch64.tar.gz
+darwin-arm64 binaryen 59b85a599916ea2956cf2cd83d7daf26911b3aa695c2102bb1daf39b818d732c https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-arm64-macos.tar.gz
+darwin-x64 wasixcc e2911f3ceb2af5e64a69b8bc2fa192eea43f284789688580b7962dd47e8000ee https://github.com/wasix-org/wasixcc/releases/download/v0.4.7/wasixcc-x86_64-apple-darwin.tar.gz
+darwin-x64 llvm 2e15d3c975ad4dba202a58220cb59897598296c29c6935cfb3caa4560d33acad https://github.com/wasix-org/llvm-project/releases/download/21.1.206/LLVM-MacOS-x86_64.tar.gz
+darwin-x64 binaryen d79456af91d338282f04bce729445c84da569442b91fb1f0eab2c94175ed99ac https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-macos.tar.gz

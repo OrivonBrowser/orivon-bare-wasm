@@ -1,0 +1,5 @@
+connect 0
+sent 512
+one byte 1
+then -1 reset 1
+exit 0

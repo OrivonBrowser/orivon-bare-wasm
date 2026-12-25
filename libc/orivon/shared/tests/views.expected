@@ -1,0 +1,10 @@
+strcmp(a + 65536, "one file") == 0 1
+strcmp(c, "one file") == 0 1
+munmap(b, 200000) 0
+munmap(c, 4096) 0
+one file
+munmap(a, 200000) 0
+one file
+m[0] 5
+munmap(m, 4096) 0
+exit 0

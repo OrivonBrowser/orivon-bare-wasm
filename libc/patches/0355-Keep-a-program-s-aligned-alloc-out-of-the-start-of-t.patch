@@ -1,0 +1,36 @@
+Subject: [PATCH] Keep a program's aligned_alloc out of the start of the library
+
+The first thread's descriptor comes from the library's own allocator.
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index bb9e420..0f7a2a6 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -116,6 +116,11 @@ size_t malloc_usable_size(void *ptr) {
+ // Define these to satisfy musl references.
+ void *__libc_malloc(size_t) __attribute__((alias("malloc")));
+ 
++// For the library's own aligned allocations, whatever the program defines.
++void *__libc_memalign(size_t alignment, size_t bytes) {
++    return dlmemalign(alignment, bytes);
++}
++
+ struct mallinfo2 mallinfo2(void) {
+     return dlmallinfo();
+ }
+diff --git a/libc-top-half/musl/src/env/__init_tls.c b/libc-top-half/musl/src/env/__init_tls.c
+index 8310789..986e0e0 100644
+--- a/libc-top-half/musl/src/env/__init_tls.c
++++ b/libc-top-half/musl/src/env/__init_tls.c
+@@ -79,7 +79,9 @@ extern void __set_tp(uintptr_t p);
+ void __wasi_init_tp()
+ {
+ 	// See comments on start_args.pthread_self_ptr in pthread_create.c for how TLS is handled in WASIX threads.
+-	void *tp = aligned_alloc(_Alignof(struct pthread), sizeof(struct pthread));
++	// Not aligned_alloc: a program may define its own, which is not ready before main.
++	void *__libc_memalign(size_t, size_t);
++	void *tp = __libc_memalign(_Alignof(struct pthread), sizeof(struct pthread));
+ 	__set_tp((uintptr_t)tp);
+ 	__init_tp(tp);
+ }

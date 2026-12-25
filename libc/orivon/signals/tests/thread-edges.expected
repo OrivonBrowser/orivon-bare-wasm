@@ -1,0 +1,15 @@
+raise past the last 1 1
+kill past the last -1 1
+pthread_kill past the last 1
+smallest stack 0
+sixteen thousand 0
+too small 1
+thread on it 0 1
+join a detached one 1
+detach it again 1
+inherit 0 kept 1
+protect 0
+unknown policy 1
+unknown protocol 1
+locked 0 0
+exit 0

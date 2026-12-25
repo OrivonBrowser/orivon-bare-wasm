@@ -1,0 +1,13 @@
+getcwd(NULL, 4096): the folder
+getcwd(NULL, 0): the folder
+getcwd(NULL, 1): ERANGE
+getcwd(buffer, 0): EINVAL
+write to the reading end: EBADF
+read from the writing end: EBADF
+FIONREAD on the writing end: ok 3
+read of a file opened to write: EBADF
+write from memory that is not there: EFAULT
+writev from memory that is not there: EFAULT
+write to a file opened to read: EBADF
+unlinkat with a flag it has not: EINVAL
+exit 0

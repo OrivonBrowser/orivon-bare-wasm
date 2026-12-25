@@ -1,0 +1,45 @@
+Subject: [PATCH] Let vfork run no fork handler and change nothing the parent goes on with
+
+---
+diff --git a/libc-top-half/musl/src/process/vfork.c b/libc-top-half/musl/src/process/vfork.c
+index 9aef0cf..815dde6 100644
+--- a/libc-top-half/musl/src/process/vfork.c
++++ b/libc-top-half/musl/src/process/vfork.c
+@@ -4,6 +4,11 @@
+ #include <signal.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
++#elif !defined(__wasm_exception_handling__)
++#include <errno.h>
++#include <wasi/api.h>
++#include "pthread_impl.h"
++#include "orivon_signals.h"
+ #endif
+ 
+ #if defined(__wasilibc_unmodified_upstream) ||                                 \
+@@ -18,7 +23,24 @@ pid_t vfork(void) {
+   return syscall(SYS_clone, SIGCHLD, 0);
+ #endif
+ #else
+-  return _fork_internal(0);
++  /* The child borrows the parent's memory: nothing here may change what the
++   * parent goes on with. So, as on Linux, no handler of pthread_atfork runs
++   * and no lock of the library is taken or made anew. */
++  pthread_t self = __pthread_self();
++  int tid = self->tid;
++  __wasi_pid_t pid = -1;
++  int err = __wasi_proc_fork(0, &pid);
++  if (err != 0) {
++    errno = err;
++    return -1;
++  }
++  if (!pid) {
++    (void)!__wasi_thread_id(&self->tid);
++    __sig_register_callback();
++    return 0;
++  }
++  self->tid = tid;
++  return pid;
+ #endif
+ }
+ 

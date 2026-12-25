@@ -1,0 +1,8 @@
+pidfd_open 1, non-blocking 1
+pidfd_open with another flag -1, EINVAL 1
+queue 1
+set 0, old flags 0
+get 0, non-blocking 1, messages of 64
+receive -1, EAGAIN 1
+another flag -1, EINVAL 1
+exit 0

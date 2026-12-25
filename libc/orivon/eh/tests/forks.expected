@@ -1,0 +1,13 @@
+in the child
+child of a try 2
+child rethrows 5
+child of a catch 5
+destructor's child 4
+still 9
+round 0 child 10
+round 1 child 20
+round 2 child 30
+vfork 6
+after vfork 12
+grandchild 33
+exit 0

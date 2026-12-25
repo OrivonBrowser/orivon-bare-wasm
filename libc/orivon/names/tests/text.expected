@@ -1,0 +1,11 @@
+warning: cannot read x: No such file or directory
+warning: Permission denied
+warning: only 1
+2 11 13 30 52 57 51 | 52 57 51 30 11 13 2 
+memalign 1, valloc 1, pvalloc 1, a page given 1
+codeset before none
+set UTF-8
+after UTF-8
+table size 1
+errx ends with 3
+exit 0

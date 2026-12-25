@@ -1,0 +1,27 @@
+mntent.h
+resolv.h
+wordexp.h
+ulimit.h
+utmp.h
+utmpx.h
+lastlog.h
+sys/syslog.h
+sys/termios.h
+sys/cachectl.h
+sys/kd.h
+bits/kd.h
+sys/vt.h
+bits/vt.h
+sys/mtio.h
+sys/soundcard.h
+bits/soundcard.h
+sys/user.h
+sys/procfs.h
+netinet/ether.h
+scsi/scsi.h
+scsi/scsi_ioctl.h
+scsi/sg.h
+# netinet/ether.h includes these
+netinet/if_ether.h
+net/ethernet.h
+net/if_arp.h

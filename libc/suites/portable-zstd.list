@@ -1,0 +1,11 @@
+# zstd f8745da6ff1ad1e7bab384bd1f9d742439278e99: a file compressed and read back, with the x86 and the NEON headers.
+url https://codeload.github.com/facebook/zstd/tar.gz/f8745da6ff1ad1e7bab384bd1f9d742439278e99
+sum 4b0bd1f0cfb25e61b9103c35f27395530ff5b4c0d2513a00fd745849e85ea52c
+root .
+prepare libc/orivon/portable/suites/prepare.sh
+kind eh
+compare yes
+orivon/zstd-file*.c +lib/common/*.c +lib/compress/*.c +lib/decompress/*.c -O2 -Ilib -Iorivon -DZSTD_DISABLE_ASM
+orivon/zstd-file.c w=--config=%/x86.cfg
+orivon/zstd-file-avx2.c w=--config=%/x86-avx2.cfg
+orivon/zstd-file-neon.c w=--config=%/neon.cfg

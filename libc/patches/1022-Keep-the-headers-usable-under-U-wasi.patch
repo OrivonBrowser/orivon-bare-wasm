@@ -1,0 +1,17 @@
+Subject: [PATCH] Keep the headers usable under -U__wasi__
+
+---
+diff --git a/libc-bottom-half/headers/public/wasi/api_wasi.h b/libc-bottom-half/headers/public/wasi/api_wasi.h
+index f8a5d01..1b1d731 100644
+--- a/libc-bottom-half/headers/public/wasi/api_wasi.h
++++ b/libc-bottom-half/headers/public/wasi/api_wasi.h
+@@ -23,7 +23,8 @@
+ #ifndef __wasi_api_h
+ #define __wasi_api_h
+ 
+-#ifndef __wasi__
++/* A program whose WASI path is not the one it should take here is built with -U__wasi__, and still includes this. */
++#if !defined(__wasi__) && !defined(__wasm32__)
+ #error <wasi/api.h> is only supported on WASI platforms.
+ #endif
+ 

@@ -1,0 +1,39 @@
+Subject: [PATCH] Leave lseek a function, so a member of that name can be called
+
+---
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index a245657..e877938 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -56,30 +56,7 @@ off_t lseek(int, off_t, int);
+ #ifdef __wasilibc_unmodified_upstream /* Optimize the readonly case of lseek */
+ #else
+ off_t __wasilibc_tell(int);
+-
+-#ifndef __cplusplus
+-/*
+- * Optimize lseek in the case where it's just returning the current offset.
+- * This avoids importing `__wasi_fd_seek` altogether in many common cases.
+- *
+- * But don't do this for C++ because a simple macro wouldn't handle namespaces
+- * correctly:
+- *  - User code could qualify the `lseek` call with `::`.
+- *  - There may be another `lseek` in scope from a `using` declaration.
+- */
+-#define lseek(fd, offset, whence)      \
+-  ({                                   \
+-     off_t __f = (fd);                 \
+-     off_t __o = (offset);             \
+-     off_t __w = (whence);             \
+-     __builtin_constant_p((offset)) && \
+-     __builtin_constant_p((whence)) && \
+-     __o == 0 &&                       \
+-     __w == SEEK_CUR                   \
+-     ? __wasilibc_tell(__f)            \
+-     : lseek(__f, __o, __w);           \
+-  })
+-#endif
++/* lseek is a function and nothing more, as on Linux: a program may name a member of its own lseek. */
+ #endif
+ int fsync(int);
+ int fdatasync(int);

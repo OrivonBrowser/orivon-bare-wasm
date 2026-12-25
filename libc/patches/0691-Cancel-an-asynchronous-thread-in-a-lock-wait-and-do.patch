@@ -1,0 +1,69 @@
+Subject: [PATCH] Cancel an asynchronous thread in a lock wait and do not nest deliveries
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 826eeba..24b957f 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -260,9 +260,6 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 
+ 	pthread_t self = __pthread_self();
+ 	sigset_t saved = self->sigmask;
+-	/* The handler starts outside every lock of the library's: one delivered at a call made inside one stays nested. */
+-	int busy = __orivon_busy;
+-	__orivon_busy = 0;
+ 
+ 	/* The host holds what is blocked only when told. It must be where the handler's own mask holds
+ 	 * back a signal nothing here handles, or the host would take that one's default action at once. */
+@@ -289,8 +286,12 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 			 * arguments. On wasm the argument count is part of the
+ 			 * function type, so it is called through a matching one.
+ 			 * There is no machine context: `ucontext` is null. */
++			/* Only the handler itself may be interrupted at a loop, and it starts outside every lock. */
++			int busy = __orivon_busy;
++			__orivon_busy = 0;
+ 			__sig_run_handler(ksa.handler, !!(ksa.flags & SA_SIGINFO),
+ 				!!(ksa.flags & SA_ONSTACK), sig, info);
++			__orivon_busy = busy;
+ 		}
+ 	} else {
+ 		/* The default actions are not interruptible. sigfillset() covers
+@@ -307,7 +308,6 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		__sig_defaulting = defaulting;
+ 	}
+ 
+-	__orivon_busy = busy;
+ 	self->sigmask = saved;
+ 	if (told) __sig_tell_mask(&saved);
+ }
+@@ -430,8 +430,12 @@ void __wasm_signal(int sig) {
+ 		return;
+ 	}
+ 
++	/* A signal that arrives while this one is being delivered waits for its end, as on Linux, rather than nesting
++	 * ever deeper under a storm of them. */
++	__orivon_busy++;
+ 	dispatch_signal(sig);
+ 	__sig_deliver_pending();
++	__orivon_busy--;
+ }
+ #endif
+ 
+diff --git a/libc-top-half/musl/src/thread/__timedwait.c b/libc-top-half/musl/src/thread/__timedwait.c
+index ae36fb6..a79749c 100644
+--- a/libc-top-half/musl/src/thread/__timedwait.c
++++ b/libc-top-half/musl/src/thread/__timedwait.c
+@@ -89,7 +89,13 @@ int __timedwait(volatile int *addr, int val,
+ 	clockid_t clk, const struct timespec *at, int priv)
+ {
+ 	int cs, r;
++#ifndef __wasilibc_unmodified_upstream
++	/* A thread of the asynchronous type may be cancelled anywhere, a wait for a lock among them, as under glibc. */
++	__pthread_setcancelstate(__pthread_self()->cancelasync ? PTHREAD_CANCEL_ENABLE : PTHREAD_CANCEL_DISABLE, &cs);
++	if (__pthread_self()->cancelasync && cs == PTHREAD_CANCEL_DISABLE) __pthread_setcancelstate(cs, 0);
++#else
+ 	__pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
++#endif
+ 	r = __timedwait_cp(addr, val, clk, at, priv);
+ 	__pthread_setcancelstate(cs, 0);
+ 	return r;

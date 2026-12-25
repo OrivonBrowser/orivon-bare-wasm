@@ -1,0 +1,192 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sp3rick <davidemar2005@gmail.com>
+Date: Tue, 22 Dec 2026 14:37:42 +0100
+Subject: [PATCH] Run a SIGABRT handler again when it calls abort, and say
+ nothing of a signal the program raised itself
+
+abort unblocks SIGABRT before it raises it, as glibc does, so a handler that calls abort runs
+again. A handler that returns, or SIGABRT ignored, now ends the program by the signal (134)
+instead of exiting with 127. The default actions print nothing for a signal the program raised
+on itself; the exit status is the same.
+---
+ libc-top-half/musl/src/exit/abort.c       | 34 +++++++++++++++++++++--
+ libc-top-half/musl/src/signal/kill.c      |  4 +++
+ libc-top-half/musl/src/signal/raise.c     |  5 ++++
+ libc-top-half/musl/src/signal/sigaction.c | 23 +++++++++++++++
+ 4 files changed, 63 insertions(+), 3 deletions(-)
+
+diff --git a/libc-top-half/musl/src/exit/abort.c b/libc-top-half/musl/src/exit/abort.c
+index 18afe32..0452238 100644
+--- a/libc-top-half/musl/src/exit/abort.c
++++ b/libc-top-half/musl/src/exit/abort.c
+@@ -10,10 +10,33 @@
+ #include "lock.h"
+ #include "ksigaction.h"
+ 
++#ifndef __wasilibc_unmodified_upstream
++extern __thread unsigned long long __sig_own;
++extern __thread int __sig_defaulting;
++
++/* A handler of the program's runs even where SIGABRT is blocked, so one that calls abort runs
++ * again. Not inside a default action: every signal is blocked there, and unblocking this one
++ * would end in abort again. */
++static void unblock_abort(void)
++{
++	__sig_own |= 1ULL << (SIGABRT-1);
++	if (!__sig_defaulting) {
++		sigset_t abrt;
++		sigemptyset(&abrt);
++		sigaddset(&abrt, SIGABRT);
++		pthread_sigmask(SIG_UNBLOCK, &abrt, 0);
++	}
++}
++#endif
++
+ _Noreturn void abort(void)
+ {
++#ifndef __wasilibc_unmodified_upstream
++	unblock_abort();
++#endif
+ 	raise(SIGABRT);
+ 
++#ifdef __wasilibc_unmodified_upstream
+ 	/* If there was a SIGABRT handler installed and it returned, or if
+ 	 * SIGABRT was blocked or ignored, take an AS-safe lock to prevent
+ 	 * sigaction from installing a new SIGABRT handler, uninstall any
+@@ -21,15 +44,20 @@ _Noreturn void abort(void)
+ 	 * the default action of abnormal termination. */
+ 	__block_all_sigs(0);
+ 	LOCK(__abort_lock);
+-#ifdef __wasilibc_unmodified_upstream
+ 	__syscall(SYS_rt_sigaction, SIGABRT,
+ 		&(struct k_sigaction){.handler = SIG_DFL}, 0, _NSIG/8);
+ 	__syscall(SYS_tkill, __pthread_self()->tid, SIGABRT);
+ 	__syscall(SYS_rt_sigprocmask, SIG_UNBLOCK,
+ 		&(long[_NSIG/(8*sizeof(long))]){1UL<<(SIGABRT-1)}, 0, _NSIG/8);
+ #else
+-	int r;
+-	r = __wasi_thread_signal(__pthread_self()->tid, SIGABRT);
++	/* The handler returned, or SIGABRT is ignored: the default action is put back and the signal
++	 * raised again, so the program ends as one the signal ended. No lock is held, as that action
++	 * calls abort. */
++	struct sigaction dfl = { .sa_handler = SIG_DFL };
++	sigaction(SIGABRT, &dfl, 0);
++	unblock_abort();
++	int r = __wasi_thread_signal(__pthread_self()->tid, SIGABRT);
++	(void)r;
+ 	_Exit(127);
+ #endif
+ 
+diff --git a/libc-top-half/musl/src/signal/kill.c b/libc-top-half/musl/src/signal/kill.c
+index b51fdf8..ed5c17e 100644
+--- a/libc-top-half/musl/src/signal/kill.c
++++ b/libc-top-half/musl/src/signal/kill.c
+@@ -4,6 +4,9 @@
+ #include "syscall.h"
+ #else
+ #include <wasi/api.h>
++#include <unistd.h>
++
++extern __thread unsigned long long __sig_own;
+ #endif
+ 
+ int kill(pid_t pid, int sig)
+@@ -11,6 +14,7 @@ int kill(pid_t pid, int sig)
+ #ifdef __wasilibc_unmodified_upstream
+ 	return syscall(SYS_kill, pid, sig);
+ #else
++	if (pid == getpid() && sig-1U < 64) __sig_own |= 1ULL << (sig-1);
+ 	int r = __wasi_proc_signal(pid, (__wasi_signal_t)sig);
+ 	if (r != 0) {
+ 		errno = r;
+diff --git a/libc-top-half/musl/src/signal/raise.c b/libc-top-half/musl/src/signal/raise.c
+index ba6254f..5416cd7 100644
+--- a/libc-top-half/musl/src/signal/raise.c
++++ b/libc-top-half/musl/src/signal/raise.c
+@@ -8,6 +8,10 @@
+ #endif
+ #include "pthread_impl.h"
+ 
++#ifndef __wasilibc_unmodified_upstream
++extern __thread unsigned long long __sig_own;
++#endif
++
+ int raise(int sig)
+ {
+ 	sigset_t set;
+@@ -17,6 +21,7 @@ int raise(int sig)
+ #ifdef __wasilibc_unmodified_upstream
+ 	int ret = syscall(SYS_tkill, __pthread_self()->tid, sig);
+ #else
++	if (sig-1U < 64) __sig_own |= 1ULL << (sig-1);
+ 	int ret = __wasi_thread_signal(__pthread_self()->tid, (__wasi_signal_t)sig);
+ #endif
+ #ifdef __wasilibc_unmodified_upstream
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index a0fec40..f0e1a9c 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -18,6 +18,11 @@ static volatile struct k_sigaction __eintr_handler_callbacks[_NSIG];
+ volatile int __eintr_handler_lock[1];
+ /* How many times a handler of the program's has run on this thread: what sigsuspend waits on. */
+ __thread volatile int __sig_caught;
++/* Signals this thread raised on itself and has not yet taken, a bit each; and whether the one being
++ * delivered was one of them, and whether a default action is running. */
++__thread unsigned long long __sig_own;
++static __thread int __sig_quiet;
++__thread int __sig_defaulting;
+ /* Set by setitimer, to hear of each SIGALRM as it arrives, blocked or not. */
+ void (*__itimer_alarm)(void);
+ #endif
+@@ -29,18 +34,28 @@ void __get_handler_set(sigset_t *set)
+ 
+ _Noreturn
+ static void core_handler(int sig) {
++#ifndef __wasilibc_unmodified_upstream
++    /* Nothing is said of a signal the program raised itself, as by the C library of Linux. */
++    if (!__sig_quiet)
++#endif
+     fprintf(stderr, "Program recieved fatal signal: %s\n", strsignal(sig));
+     abort();
+ }
+ 
+ _Noreturn
+ static void terminate_handler(int sig) {
++#ifndef __wasilibc_unmodified_upstream
++    if (!__sig_quiet)
++#endif
+     fprintf(stderr, "Program recieved termination signal: %s\n", strsignal(sig));
+     abort();
+ }
+ 
+ _Noreturn
+ static void stop_handler(int sig) {
++#ifndef __wasilibc_unmodified_upstream
++    if (!__sig_quiet)
++#endif
+     fprintf(stderr, "Program recieved stop signal: %s\n", strsignal(sig));
+     abort();
+ }
+@@ -186,6 +201,9 @@ volatile int __eintr_valid_flag;
+ /* Runs one delivery of `sig`, with the handler's mask installed for the
+  * duration per POSIX: sa_mask, plus `sig` itself unless SA_NODEFER. */
+ static void dispatch_signal(int sig) {
++	unsigned long long own = __sig_own & 1ULL << (sig-1);
++	__sig_own &= ~own;
++
+ 	LOCK(__eintr_handler_lock);
+ 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
+ 	if (ksa.handler != 0 && (ksa.flags & SA_RESETHAND)) {
+@@ -246,7 +264,12 @@ static void dispatch_signal(int sig) {
+ 		sigset_t all;
+ 		sigfillset(&all);
+ 		__sigset_or(&self->sigmask, &all);
++		int quiet = __sig_quiet, defaulting = __sig_defaulting;
++		__sig_quiet = own != 0;
++		__sig_defaulting = 1;
+ 		default_handler(sig);
++		__sig_quiet = quiet;
++		__sig_defaulting = defaulting;
+ 	}
+ 
+ 	self->sigmask = saved;

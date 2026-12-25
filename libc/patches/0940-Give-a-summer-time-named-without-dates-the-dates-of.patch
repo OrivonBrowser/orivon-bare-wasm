@@ -1,0 +1,16 @@
+Subject: [PATCH] Give a summer time named without dates the dates of the United States
+
+---
+diff --git a/libc-top-half/musl/src/time/__tz.c b/libc-top-half/musl/src/time/__tz.c
+index b9abb01..92d5db0 100644
+--- a/libc-top-half/musl/src/time/__tz.c
++++ b/libc-top-half/musl/src/time/__tz.c
+@@ -271,6 +271,8 @@ static void do_tzset()
+ 		dst_off = __timezone;
+ 	}
+ 
++	/* A summer time named with no dates for it has those of the United States, as in glibc and tzcode. */
++	if (__daylight && *s != ',') s = ",M3.2.0,M11.1.0";
+ 	if (*s == ',') s++, getrule(&s, r0);
+ 	if (*s == ',') s++, getrule(&s, r1);
+ }

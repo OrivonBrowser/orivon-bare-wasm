@@ -1,0 +1,194 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: build <build@localhost>
+Date: Tue, 22 Dec 2026 14:08:38 +0100
+Subject: [PATCH] Define syscall for the numbers the host is asked for
+
+syscall() was declared and not defined, and sys/syscall.h was empty. It gives
+the numbers of orivon_32v1.syscall and syscall() makes the matching call.
+---
+ libc-top-half/musl/include/sys/syscall.h |  38 +++++++-
+ libc-top-half/musl/include/unistd.h      |   2 +-
+ libc-top-half/sources/linux_syscall.c    | 106 +++++++++++++++++++++++
+ 3 files changed, 144 insertions(+), 2 deletions(-)
+ create mode 100644 libc-top-half/sources/linux_syscall.c
+
+diff --git a/libc-top-half/musl/include/sys/syscall.h b/libc-top-half/musl/include/sys/syscall.h
+index ceed6b5..f93d38f 100644
+--- a/libc-top-half/musl/include/sys/syscall.h
++++ b/libc-top-half/musl/include/sys/syscall.h
+@@ -4,7 +4,43 @@
+ #ifdef __wasilibc_unmodified_upstream /* WASI has no syscall */
+ #include <bits/syscall.h>
+ #else
+-/* The generic syscall funtion is not yet implemented. */
++/* syscall() takes these and no other: Linux's asm-generic numbers for what the library passes to the host. */
++#define __NR_setxattr 5
++#define __NR_lsetxattr 6
++#define __NR_fsetxattr 7
++#define __NR_getxattr 8
++#define __NR_lgetxattr 9
++#define __NR_fgetxattr 10
++#define __NR_listxattr 11
++#define __NR_llistxattr 12
++#define __NR_flistxattr 13
++#define __NR_removexattr 14
++#define __NR_lremovexattr 15
++#define __NR_fremovexattr 16
++#define __NR_fcntl 25
++#define __NR_flock 32
++#define __NR_statfs 43
++#define __NR_fstatfs 44
++#define __NR_fallocate 47
++#define __NR_renameat2 276
++#define SYS_setxattr __NR_setxattr
++#define SYS_lsetxattr __NR_lsetxattr
++#define SYS_fsetxattr __NR_fsetxattr
++#define SYS_getxattr __NR_getxattr
++#define SYS_lgetxattr __NR_lgetxattr
++#define SYS_fgetxattr __NR_fgetxattr
++#define SYS_listxattr __NR_listxattr
++#define SYS_llistxattr __NR_llistxattr
++#define SYS_flistxattr __NR_flistxattr
++#define SYS_removexattr __NR_removexattr
++#define SYS_lremovexattr __NR_lremovexattr
++#define SYS_fremovexattr __NR_fremovexattr
++#define SYS_fcntl __NR_fcntl
++#define SYS_flock __NR_flock
++#define SYS_statfs __NR_statfs
++#define SYS_fstatfs __NR_fstatfs
++#define SYS_fallocate __NR_fallocate
++#define SYS_renameat2 __NR_renameat2
+ #endif
+ 
+ #endif
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 93630aa..df630b4 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -257,13 +257,13 @@ int setdomainname(const char *, size_t);
+ int setgroups(size_t, const gid_t *);
+ #endif
+ char *getpass(const char *);
++long syscall(long, ...);
+ #ifdef __wasilibc_unmodified_upstream
+ int daemon(int, int);
+ void setusershell(void);
+ void endusershell(void);
+ char *getusershell(void);
+ int acct(const char *);
+-long syscall(long, ...);
+ int execvpe(const char *, char *const [], char *const []);
+ int issetugid(void);
+ #endif
+diff --git a/libc-top-half/sources/linux_syscall.c b/libc-top-half/sources/linux_syscall.c
+new file mode 100644
+index 0000000..f6c856b
+--- /dev/null
++++ b/libc-top-half/sources/linux_syscall.c
+@@ -0,0 +1,106 @@
++#define _GNU_SOURCE
++#include <errno.h>
++#include <fcntl.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <sys/file.h>
++#include <sys/statfs.h>
++#include <sys/syscall.h>
++#include <sys/xattr.h>
++#include <unistd.h>
++
++// What a number takes can only be known number by number, so each one reads its own arguments and makes the library's
++// own call, which holds what the host is given. Any other number answers ENOSYS.
++#define NEXT(type) va_arg(ap, type)
++
++static long dispatch(long number, va_list ap) {
++  switch (number) {
++    case SYS_fcntl: {
++      int fd = NEXT(int), command = NEXT(int);
++      return fcntl(fd, command, NEXT(void *));
++    }
++    case SYS_flock: {
++      int fd = NEXT(int);
++      return flock(fd, NEXT(int));
++    }
++    case SYS_statfs: {
++      const char *path = NEXT(const char *);
++      return statfs(path, NEXT(struct statfs *));
++    }
++    case SYS_fstatfs: {
++      int fd = NEXT(int);
++      return fstatfs(fd, NEXT(struct statfs *));
++    }
++    case SYS_fallocate: {
++      int fd = NEXT(int), mode = NEXT(int);
++      off_t offset = NEXT(off_t);
++      return fallocate(fd, mode, offset, NEXT(off_t));
++    }
++    case SYS_renameat2: {
++      int olddirfd = NEXT(int);
++      const char *oldpath = NEXT(const char *);
++      int newdirfd = NEXT(int);
++      const char *newpath = NEXT(const char *);
++      return renameat2(olddirfd, oldpath, newdirfd, newpath, NEXT(unsigned));
++    }
++    case SYS_setxattr:
++    case SYS_lsetxattr: {
++      const char *path = NEXT(const char *), *name = NEXT(const char *);
++      const void *value = NEXT(const void *);
++      size_t size = NEXT(size_t);
++      int flags = NEXT(int);
++      return number == SYS_setxattr ? setxattr(path, name, value, size, flags) : lsetxattr(path, name, value, size, flags);
++    }
++    case SYS_fsetxattr: {
++      int fd = NEXT(int);
++      const char *name = NEXT(const char *);
++      const void *value = NEXT(const void *);
++      size_t size = NEXT(size_t);
++      return fsetxattr(fd, name, value, size, NEXT(int));
++    }
++    case SYS_getxattr:
++    case SYS_lgetxattr: {
++      const char *path = NEXT(const char *), *name = NEXT(const char *);
++      void *value = NEXT(void *);
++      size_t size = NEXT(size_t);
++      return number == SYS_getxattr ? getxattr(path, name, value, size) : lgetxattr(path, name, value, size);
++    }
++    case SYS_fgetxattr: {
++      int fd = NEXT(int);
++      const char *name = NEXT(const char *);
++      void *value = NEXT(void *);
++      return fgetxattr(fd, name, value, NEXT(size_t));
++    }
++    case SYS_listxattr:
++    case SYS_llistxattr: {
++      const char *path = NEXT(const char *);
++      char *list = NEXT(char *);
++      size_t size = NEXT(size_t);
++      return number == SYS_listxattr ? listxattr(path, list, size) : llistxattr(path, list, size);
++    }
++    case SYS_flistxattr: {
++      int fd = NEXT(int);
++      char *list = NEXT(char *);
++      return flistxattr(fd, list, NEXT(size_t));
++    }
++    case SYS_removexattr:
++    case SYS_lremovexattr: {
++      const char *path = NEXT(const char *), *name = NEXT(const char *);
++      return number == SYS_removexattr ? removexattr(path, name) : lremovexattr(path, name);
++    }
++    case SYS_fremovexattr: {
++      int fd = NEXT(int);
++      return fremovexattr(fd, NEXT(const char *));
++    }
++  }
++  errno = ENOSYS;
++  return -1;
++}
++
++long syscall(long number, ...) {
++  va_list ap;
++  va_start(ap, number);
++  long result = dispatch(number, ap);
++  va_end(ap);
++  return result;
++}

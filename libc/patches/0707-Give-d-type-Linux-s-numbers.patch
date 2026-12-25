@@ -1,0 +1,151 @@
+Subject: [PATCH] Give d_type Linux's numbers
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+index 0958714..37c67b4 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+@@ -17,13 +17,7 @@
+ 
+ #include "dirent_impl.h"
+ 
+-static_assert(DT_BLK == __WASI_FILETYPE_BLOCK_DEVICE, "Value mismatch");
+-static_assert(DT_CHR == __WASI_FILETYPE_CHARACTER_DEVICE, "Value mismatch");
+-static_assert(DT_DIR == __WASI_FILETYPE_DIRECTORY, "Value mismatch");
+-static_assert(DT_FIFO == __WASI_FILETYPE_SOCKET_STREAM, "Value mismatch");
+-static_assert(DT_LNK == __WASI_FILETYPE_SYMBOLIC_LINK, "Value mismatch");
+-static_assert(DT_REG == __WASI_FILETYPE_REGULAR_FILE, "Value mismatch");
+-static_assert(DT_UNKNOWN == __WASI_FILETYPE_UNKNOWN, "Value mismatch");
++int __orivon_filetype_dt(int type);
+ 
+ // Grows a buffer to be large enough to hold a certain amount of data.
+ #define GROW(buffer, buffer_size, target_size)      \
+@@ -81,16 +75,6 @@ struct dirent *readdir(DIR *dirp) {
+     size_t need = offsetof(struct dirent, d_name) + entry.d_namlen + 1;
+     GROW(dirp->dirent, dirp->dirent_size, need < sizeof(struct dirent) ? sizeof(struct dirent) : need);
+     struct dirent *dirent = dirp->dirent;
+-    switch (entry.d_type) {
+-      case __WASI_FILETYPE_SOCKET_DGRAM:
+-      case __WASI_FILETYPE_SOCKET_RAW:
+-      case __WASI_FILETYPE_SOCKET_SEQPACKET:
+-        dirent->d_type = DT_SOCK;
+-        break;
+-      default:
+-        dirent->d_type = entry.d_type;
+-        break;
+-    }
+     memcpy(dirent->d_name, name, entry.d_namlen);
+     dirent->d_name[entry.d_namlen] = '\0';
+ 
+@@ -98,8 +82,7 @@ struct dirent *readdir(DIR *dirp) {
+     // the inode number is unknown. In that case, do an `fstatat` to get the
+     // inode number.
+     off_t d_ino = entry.d_ino;
+-    // As mapped above: a socket's own WASI number is a named pipe's.
+-    unsigned char d_type = dirent->d_type;
++    unsigned char d_type = __orivon_filetype_dt(entry.d_type);
+     if (d_ino == 0 && strcmp(dirent->d_name, "..") != 0) {
+       struct stat statbuf;
+       if (fstatat(dirp->fd, dirent->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) != 0) {
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+index c0b0520..bb0c846 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+@@ -16,6 +16,10 @@
+ 
+ #include "dirent_impl.h"
+ 
++int __orivon_filetype_dt(int type);
++
++int __orivon_filetype_dt(int type);
++
+ static int sel_true(const struct dirent *de) {
+   return 1;
+ }
+@@ -97,7 +101,6 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+       dirent->d_off = entry.d_next;
+       dirent->d_reclen = sizeof *dirent;
+     }
+-    dirent->d_type = entry.d_type;
+     memcpy(dirent->d_name, name, entry.d_namlen);
+     dirent->d_name[entry.d_namlen] = '\0';
+ 
+@@ -105,9 +108,7 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+     // the inode number is unknown. In that case, do an `fstatat` to get the
+     // inode number.
+     off_t d_ino = entry.d_ino;
+-    unsigned char d_type = entry.d_type;
+-    // The host lists a socket as a datagram one: a stream socket's WASI number is DT_FIFO, which a named pipe has.
+-    if (d_type == __WASI_FILETYPE_SOCKET_DGRAM) d_type = DT_SOCK;
++    unsigned char d_type = __orivon_filetype_dt(entry.d_type);
+     if (d_ino == 0) {
+       if (fstatat(fd, dirent->d_name, &statbuf, AT_SYMLINK_NOFOLLOW) != 0) {
+         return -1;
+diff --git a/libc-bottom-half/headers/public/__header_dirent.h b/libc-bottom-half/headers/public/__header_dirent.h
+index 44550e2..658832d 100644
+--- a/libc-bottom-half/headers/public/__header_dirent.h
++++ b/libc-bottom-half/headers/public/__header_dirent.h
+@@ -1,20 +1,20 @@
+ #ifndef __wasilibc___header_dirent_h
+ #define __wasilibc___header_dirent_h
+ 
+-// The values are WASI's file types, written as numbers: <dirent.h> brings none of WASI's own names, which a configure
+-// script that reads the preprocessed header for a member such as d_namlen would take for the structure's.
++/* Linux's numbers: programs compare them as numbers, and `st_mode >> 12` is the type. None of WASI's own names come with
++ * them, which a configure script that reads the preprocessed header for a member such as d_namlen would take for one. */
+ #define DT_UNKNOWN 0
+-#define DT_BLK 1
++#define DT_FIFO 1
+ #define DT_CHR 2
+-#define DT_DIR 3
+-#define DT_REG 4
+-#define DT_FIFO 6
+-#define DT_LNK 7
+-// WASI(X) has more than one socket filetype, so sockets have a value of their own.
+-#define DT_SOCK 255
+-
+-#define IFTODT(x) (__wasilibc_iftodt(x))
+-#define DTTOIF(x) (__wasilibc_dttoif(x))
++#define DT_DIR 4
++#define DT_BLK 6
++#define DT_REG 8
++#define DT_LNK 10
++#define DT_SOCK 12
++#define DT_WHT 14
++
++#define IFTODT(x) (((x) & 0170000) >> 12)
++#define DTTOIF(x) ((x) << 12)
+ 
+ #include <__struct_dirent.h>
+ #include <__typedef_DIR.h>
+diff --git a/libc-bottom-half/sources/__wasilibc_dt.c b/libc-bottom-half/sources/__wasilibc_dt.c
+index d16b578..7b3e26a 100644
+--- a/libc-bottom-half/sources/__wasilibc_dt.c
++++ b/libc-bottom-half/sources/__wasilibc_dt.c
+@@ -1,5 +1,6 @@
+ #include <__header_dirent.h>
+ #include <__mode_t.h>
++#include <wasi/api.h>
+ 
+ int __wasilibc_iftodt(int x) {
+     // IFTODT is handed a whole st_mode, permissions and all.
+@@ -33,3 +34,19 @@ int __wasilibc_dttoif(int x) {
+ 	    return S_IFSOCK;
+     }
+ }
++
++// The type WASI's fd_readdir names, as <dirent.h> numbers it.
++int __orivon_filetype_dt(int type) {
++    switch (type) {
++        case __WASI_FILETYPE_BLOCK_DEVICE: return DT_BLK;
++        case __WASI_FILETYPE_CHARACTER_DEVICE: return DT_CHR;
++        case __WASI_FILETYPE_DIRECTORY: return DT_DIR;
++        case __WASI_FILETYPE_REGULAR_FILE: return DT_REG;
++        case __WASI_FILETYPE_SYMBOLIC_LINK: return DT_LNK;
++        // The host lists a named pipe as a stream socket and a socket as a datagram one.
++        case __WASI_FILETYPE_SOCKET_STREAM: return DT_FIFO;
++        case __WASI_FILETYPE_SOCKET_DGRAM: case __WASI_FILETYPE_SOCKET_RAW:
++        case __WASI_FILETYPE_SOCKET_SEQPACKET: return DT_SOCK;
++        default: return DT_UNKNOWN;
++    }
++}

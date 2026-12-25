@@ -1,0 +1,28 @@
+default kind 0, DEFAULT_NP 0
+set 3: EINVAL
+kind 0
+  tryrdlock beside a waiting writer: taken
+  a second reader has read: yes
+  wrote 1, second reader before the writer
+kind 1
+  tryrdlock beside a waiting writer: taken
+  a second reader has read: yes
+  wrote 1, second reader before the writer
+kind 2
+  tryrdlock beside a waiting writer: EBUSY
+  a second reader has read: no
+  wrote 1, second reader after the writer
+static writer initializer
+  tryrdlock beside a waiting writer: EBUSY
+  a second reader has read: no
+  wrote 1, second reader after the writer
+writer with a deadline
+  tryrdlock beside a waiting writer: EBUSY
+  a second reader has read: no
+  writer gives up: ETIMEDOUT
+  and after the writer gave up: yes
+ceiling get 0, 1
+set 0: 1, set 100: 1
+set 30: 0, reads 30
+lock 0 unlock 0
+exit 0

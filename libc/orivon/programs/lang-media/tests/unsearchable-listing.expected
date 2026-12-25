@@ -1,0 +1,6 @@
+. folder
+.. folder
+file file
+folder folder
+inside: Permission denied
+exit 0

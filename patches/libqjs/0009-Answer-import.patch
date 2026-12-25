@@ -1,0 +1,293 @@
+js_on_dynamic_import() and the ones for a script, a module and a function did nothing or were never asked, so every import() was refused. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index baf7b8c..cdbf3df 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -43,6 +43,7 @@ typedef struct js_finalizer_s js_finalizer_t;
+ typedef struct js_finalizer_list_s js_finalizer_list_t;
+ typedef struct js_delegate_s js_delegate_t;
+ typedef struct js_module_resolver_s js_module_resolver_t;
++typedef struct js_dynamic_import_handler_s js_dynamic_import_handler_t;
+ typedef struct js_arraybuffer_header_s js_arraybuffer_header_t;
+ typedef struct js_promise_rejection_s js_promise_rejection_t;
+ typedef struct js_threadsafe_queue_s js_threadsafe_queue_t;
+@@ -108,6 +109,10 @@ struct js_env_s {
+   JSAtom function_id_key;
+   JSAtom function_bytecode_key;
+ 
++  js_dynamic_import_handler_t *dynamic_import_handlers;
++  size_t dynamic_import_handlers_len;
++  size_t dynamic_import_handlers_capacity;
++
+   int64_t external_memory;
+ 
+   js_module_resolver_t *resolvers;
+@@ -186,6 +191,7 @@ struct js_module_s {
+ };
+ 
+ struct js_script_s {
++  JSContext *context;
+   JSValue bytecode;
+   JSValue id;
+   char *name;
+@@ -197,6 +203,14 @@ struct js_code_cache_s {
+   void *data;
+ };
+ 
++// A handler for the `import()` of a script, module or function. The unit is
++// known by its identifier, which the engine keeps for each of its functions.
++struct js_dynamic_import_handler_s {
++  JSValue id;
++  js_dynamic_import_cb cb;
++  void *data;
++};
++
+ struct js_module_resolver_s {
+   js_module_t *module;
+   js_module_resolve_cb cb;
+@@ -610,6 +624,111 @@ done:
+   return definition;
+ }
+ 
++static inline JSValue
++js__default_module_id(js_env_t *env);
++
++static JSValue
++js__on_dynamic_import(JSContext *context, JSValueConst id, JSValueConst referrer, JSValueConst specifier, JSValueConst attributes) {
++  int err;
++
++  js_env_t *env = (js_env_t *) JS_GetContextOpaque(context);
++
++  js_dynamic_import_cb cb = env->callbacks.dynamic_import;
++  void *data = env->callbacks.dynamic_import_data;
++
++  if (JS_IsSymbol(id)) {
++    // The latest first, as code mostly imports when it is first run.
++    for (size_t i = env->dynamic_import_handlers_len; i-- > 0;) {
++      js_dynamic_import_handler_t *handler = &env->dynamic_import_handlers[i];
++
++      if (JS_VALUE_GET_PTR(handler->id) != JS_VALUE_GET_PTR(id)) continue;
++
++      cb = handler->cb;
++      data = handler->data;
++
++      break;
++    }
++  } else {
++    id = js__default_module_id(env);
++  }
++
++  if (cb == NULL) {
++    err = js_throw_error(env, NULL, "Dynamic import() is not supported");
++    assert(err == 0);
++
++    return JS_EXCEPTION;
++  }
++
++  js_handle_scope_t *scope;
++  err = js_open_handle_scope(env, &scope);
++  assert(err == 0);
++
++  JSValue assertions = JS_IsUndefined(attributes) ? JS_NewObjectProto(context, JS_NULL) : JS_DupValue(context, attributes);
++
++  js_value_t *result = cb(
++    env,
++    &(js_value_t){specifier},
++    &(js_value_t){assertions},
++    &(js_value_t){referrer},
++    &(js_value_t){id},
++    data
++  );
++
++  JSValue value = result ? JS_DupValue(context, result->value) : JS_UNDEFINED;
++
++  JS_FreeValue(context, assertions);
++
++  err = js_close_handle_scope(env, scope);
++  assert(err == 0);
++
++  if (JS_HasException(context)) {
++    JS_FreeValue(context, value);
++
++    return JS_EXCEPTION;
++  }
++
++  return value;
++}
++
++// Registers a handler for one unit. A handler is write-once, so that a unit
++// cannot be taken over by whoever reaches it second.
++static int
++js__add_dynamic_import_handler(js_env_t *env, JSValueConst id, js_dynamic_import_cb cb, void *data) {
++  int err;
++
++  for (size_t i = env->dynamic_import_handlers_len; i-- > 0;) {
++    if (JS_VALUE_GET_PTR(env->dynamic_import_handlers[i].id) != JS_VALUE_GET_PTR(id)) continue;
++
++    err = js_throw_error(env, NULL, "Dynamic import handler has already been registered");
++    assert(err == 0);
++
++    return js__error(env);
++  }
++
++  if (env->dynamic_import_handlers_len == env->dynamic_import_handlers_capacity) {
++    size_t capacity = env->dynamic_import_handlers_capacity ? env->dynamic_import_handlers_capacity * 2 : 64;
++
++    js_dynamic_import_handler_t *handlers = realloc(env->dynamic_import_handlers, capacity * sizeof(js_dynamic_import_handler_t));
++
++    if (handlers == NULL) {
++      JS_ThrowOutOfMemory(env->context);
++
++      return js__error(env);
++    }
++
++    env->dynamic_import_handlers = handlers;
++    env->dynamic_import_handlers_capacity = capacity;
++  }
++
++  env->dynamic_import_handlers[env->dynamic_import_handlers_len++] = (js_dynamic_import_handler_t){
++    .id = JS_DupValue(env->context, id),
++    .cb = cb,
++    .data = data,
++  };
++
++  return 0;
++}
++
+ static inline void
+ js__uncaught_exception(js_env_t *env, JSValue error) {
+   int err;
+@@ -1205,6 +1324,12 @@ js__dispose_env(js_env_t *env) {
+   JS_FreeValue(env->context, env->default_module_id);
+   JS_FreeAtom(env->context, env->function_id_key);
+   JS_FreeAtom(env->context, env->function_bytecode_key);
++
++  for (size_t i = 0; i < env->dynamic_import_handlers_len; i++) {
++    JS_FreeValue(env->context, env->dynamic_import_handlers[i].id);
++  }
++
++  free(env->dynamic_import_handlers);
+   JS_FreeValue(env->context, env->bindings);
+   while (env->continuation_scope) {
+     js__close_continuation_scope(env, env->continuation_scope);
+@@ -1397,6 +1522,7 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+ #endif
+   JS_SetCanBlock(runtime, false);
+   JS_SetModuleLoaderFunc(runtime, js__on_normalize_module, js__on_resolve_module, NULL);
++  JS_SetHostDynamicImportFunc(runtime, js__on_dynamic_import);
+   JS_SetHostPromiseRejectionTracker(runtime, js__on_promise_rejection, NULL);
+ 
+   if (options && options->memory_limit) {
+@@ -1433,6 +1559,9 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+   env->continuation_scope = NULL;
+ 
+   env->default_module_id = JS_NULL;
++  env->dynamic_import_handlers = NULL;
++  env->dynamic_import_handlers_len = 0;
++  env->dynamic_import_handlers_capacity = 0;
+ 
+   JSValue function_id_key = JS_NewSymbol(env->context, "__function_id", false);
+ 
+@@ -1894,6 +2023,10 @@ js_prepare_script_with_code_cache(js_env_t *env, const char *file, size_t len, i
+ 
+   script->id = JS_NewSymbol(env->context, name, false);
+ 
++  script->context = JS_DupContext(env->context);
++
++  JS_SetHostUnit(env->context, script->bytecode, script->id);
++
+   *result = script;
+ 
+   return 0;
+@@ -1983,6 +2116,7 @@ js_delete_script(js_env_t *env, js_script_t *script) {
+ 
+   JS_FreeValue(env->context, script->bytecode);
+   JS_FreeValue(env->context, script->id);
++  JS_FreeContext(script->context);
+ 
+   free(script->name);
+   free(script);
+@@ -2024,7 +2158,9 @@ js_get_script_by_id(js_env_t *env, js_value_t *id, js_script_t **result) {
+ 
+ int
+ js_on_script_dynamic_import(js_env_t *env, js_script_t *script, js_dynamic_import_cb cb, void *data) {
+-  return 0;
++  if (JS_HasException(env->context)) return js__error(env);
++
++  return js__add_dynamic_import_handler(env, script->id, cb, data);
+ }
+ 
+ int
+@@ -2117,6 +2253,8 @@ js_create_module_with_code_cache(js_env_t *env, const char *name, size_t len, in
+ 
+   module->id = JS_NewSymbol(env->context, module->name, false);
+ 
++  JS_SetHostUnit(env->context, module->bytecode, module->id);
++
+   *result = module;
+ 
+   return 0;
+@@ -2326,7 +2464,21 @@ js_get_default_module_id(js_env_t *env, js_value_t **result) {
+ 
+ int
+ js_on_module_dynamic_import(js_env_t *env, js_module_t *module, js_dynamic_import_cb cb, void *data) {
+-  return 0;
++  if (JS_HasException(env->context)) return js__error(env);
++
++  int err;
++
++  // Synthetic modules have no source and so can never be the referrer of a
++  // dynamic import().
++
++  if (module->synthetic) {
++    err = js_throw_error(env, NULL, "Cannot register a dynamic import handler for a synthetic module");
++    assert(err == 0);
++
++    return js__error(env);
++  }
++
++  return js__add_dynamic_import_handler(env, module->id, cb, data);
+ }
+ 
+ int
+@@ -3918,6 +4070,8 @@ js_compile_function_with_code_cache(js_env_t *env, const char *name, size_t name
+ 
+   JSValue id = JS_NewSymbol(env->context, file, false);
+ 
++  JS_SetHostUnit(env->context, bytecode, id);
++
+   JS_DefinePropertyValue(env->context, function, env->function_id_key, id, 0);
+ 
+   // Stash the program template so `js_create_function_code_cache()` can
+@@ -3980,7 +4134,29 @@ js_create_function_with_source(js_env_t *env, const char *name, size_t name_len,
+ 
+ int
+ js_on_function_dynamic_import(js_env_t *env, js_value_t *function, js_dynamic_import_cb cb, void *data) {
+-  return 0;
++  if (JS_HasException(env->context)) return js__error(env);
++
++  int err;
++
++  JSValue id = JS_GetProperty(env->context, function->value, env->function_id_key);
++
++  // Only a function compiled with `js_compile_function()` has an identifier of
++  // its own to register a handler for.
++
++  if (!JS_IsSymbol(id)) {
++    JS_FreeValue(env->context, id);
++
++    err = js_throw_error(env, NULL, "Cannot register a dynamic import handler for a function without source");
++    assert(err == 0);
++
++    return js__error(env);
++  }
++
++  err = js__add_dynamic_import_handler(env, id, cb, data);
++
++  JS_FreeValue(env->context, id);
++
++  return err;
+ }
+ 
+ int

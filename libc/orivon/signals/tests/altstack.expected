@@ -1,0 +1,16 @@
+first 1
+small -1 1
+flags -1 1
+set 0
+read back 1 65536 0
+on alt 1 flags 1
+change while on -1 1
+on alt 1 flags 1
+change while on -1 1
+on alt 0 flags 0
+change while on 0 0
+info on alt 1 1
+left the handler
+off the stack 0
+disable 0
+exit 0

@@ -1,0 +1,221 @@
+js_create_external_sharedarraybuffer(). The memory has no header to count in, so whoever shares it is counted by its address. It is finalized when the loop goes round,
+as an add-on may touch it once more after it let go of it. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index cdbf3df..07a5532 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -1012,10 +1012,14 @@ static void
+ js__free_dropped_arraybuffers(size_t keep);
+ #endif
+ 
++static void
++js__finalize_dropped_sharedarraybuffers(void);
++
+ static void
+ js__on_prepare(uv_prepare_t *handle) {
+   // Nothing is queued on the loop's behalf, so there is nothing to run before
+   // it blocks.
++  js__finalize_dropped_sharedarraybuffers();
+ #if defined(__wasi__)
+   js__free_dropped_arraybuffers(0);
+ #endif
+@@ -1185,6 +1189,125 @@ js__on_arraybuffer_dup(void *opaque, void *ptr) {
+   atomic_fetch_add_explicit(&header->references, 1, memory_order_acq_rel);
+ }
+ 
++// The memory of a shared buffer that somebody else owns has no header before it.
++// Whoever shares it, on any thread, is counted here, by where the memory is.
++typedef struct js_external_sharedarraybuffer_s js_external_sharedarraybuffer_t;
++
++struct js_external_sharedarraybuffer_s {
++  void *data;
++  int references;
++  js_finalize_cb finalize_cb;
++  void *finalize_hint;
++  js_external_sharedarraybuffer_t *next;
++};
++
++static js_external_sharedarraybuffer_t *js__external_sharedarraybuffers;
++static atomic_int js__external_sharedarraybuffers_len;
++static uv_mutex_t js__external_sharedarraybuffers_lock;
++static uv_once_t js__external_sharedarraybuffers_guard = UV_ONCE_INIT;
++
++// Those that nobody shares any more. As with other buffers, a native function
++// may still be about to touch the memory when it lets go of it, so they are
++// finalized when the loop goes round.
++static _Thread_local js_external_sharedarraybuffer_t *js__dropped_sharedarraybuffers;
++
++static void
++js__on_external_sharedarraybuffers_init(void) {
++  int err;
++
++  err = uv_mutex_init(&js__external_sharedarraybuffers_lock);
++  assert(err == 0);
++}
++
++static int
++js__add_external_sharedarraybuffer(void *data, js_finalize_cb finalize_cb, void *finalize_hint) {
++  js_external_sharedarraybuffer_t *external = malloc(sizeof(js_external_sharedarraybuffer_t));
++
++  if (external == NULL) return -1;
++
++  external->data = data;
++  external->references = 0;
++  external->finalize_cb = finalize_cb;
++  external->finalize_hint = finalize_hint;
++
++  uv_once(&js__external_sharedarraybuffers_guard, js__on_external_sharedarraybuffers_init);
++
++  uv_mutex_lock(&js__external_sharedarraybuffers_lock);
++
++  external->next = js__external_sharedarraybuffers;
++
++  js__external_sharedarraybuffers = external;
++
++  atomic_fetch_add(&js__external_sharedarraybuffers_len, 1);
++
++  uv_mutex_unlock(&js__external_sharedarraybuffers_lock);
++
++  return 0;
++}
++
++static void
++js__finalize_dropped_sharedarraybuffers(void) {
++  while (js__dropped_sharedarraybuffers) {
++    js_external_sharedarraybuffer_t *external = js__dropped_sharedarraybuffers;
++
++    js__dropped_sharedarraybuffers = external->next;
++
++    if (external->finalize_cb) external->finalize_cb(NULL, external->data, external->finalize_hint);
++
++    free(external);
++  }
++}
++
++// Counts one more or one less for memory that is external. Returns false when it
++// is not. Whoever lets go last calls the finalizer, on its own thread.
++static bool
++js__count_external_sharedarraybuffer(void *data, int change) {
++  if (atomic_load(&js__external_sharedarraybuffers_len) == 0) return false;
++
++  uv_mutex_lock(&js__external_sharedarraybuffers_lock);
++
++  js_external_sharedarraybuffer_t **previous = &js__external_sharedarraybuffers;
++
++  while (*previous && (*previous)->data != data) previous = &(*previous)->next;
++
++  js_external_sharedarraybuffer_t *external = *previous;
++
++  bool found = external != NULL;
++
++  if (found) external->references += change;
++
++  if (found && external->references > 0) external = NULL;
++  else if (found) {
++    *previous = external->next;
++
++    atomic_fetch_sub(&js__external_sharedarraybuffers_len, 1);
++  }
++
++  uv_mutex_unlock(&js__external_sharedarraybuffers_lock);
++
++  if (external) {
++    external->next = js__dropped_sharedarraybuffers;
++
++    js__dropped_sharedarraybuffers = external;
++  }
++
++  return found;
++}
++
++static void
++js__on_sharedarraybuffer_free(void *opaque, void *ptr) {
++  if (js__count_external_sharedarraybuffer(ptr, -1)) return;
++
++  js__on_arraybuffer_free(opaque, ptr);
++}
++
++static void
++js__on_sharedarraybuffer_dup(void *opaque, void *ptr) {
++  if (js__count_external_sharedarraybuffer(ptr, 1)) return;
++
++  js__on_arraybuffer_dup(opaque, ptr);
++}
++
+ static void *
+ js__on_arraybuffer_realloc(void *opaque, void *ptr, size_t len) {
+   js_arraybuffer_header_t *header = js__arraybuffer_header(ptr);
+@@ -1369,6 +1492,7 @@ js__dispose_env(js_env_t *env) {
+   // that were still alive, whose callbacks are not tracked as finalizers.
+   js__run_pending_finalizers(env);
+ 
++  js__finalize_dropped_sharedarraybuffers();
+ #if defined(__wasi__)
+   js__free_dropped_arraybuffers(0);
+ #endif
+@@ -1499,8 +1623,8 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+     runtime,
+     &(JSSharedArrayBufferFunctions){
+       .sab_alloc = js__on_arraybuffer_malloc,
+-      .sab_free = js__on_arraybuffer_free,
+-      .sab_dup = js__on_arraybuffer_dup,
++      .sab_free = js__on_sharedarraybuffer_free,
++      .sab_dup = js__on_sharedarraybuffer_dup,
+       .sab_opaque = NULL,
+     }
+   );
+@@ -4573,7 +4697,7 @@ js__release_backing_store(js_env_t *env, js_arraybuffer_backing_store_t *backing
+       backing_store->finalize_cb(env, backing_store->data, backing_store->finalize_hint);
+     }
+   } else if (backing_store->data) {
+-    js__on_arraybuffer_free(NULL, backing_store->data);
++    js__on_sharedarraybuffer_free(NULL, backing_store->data);
+   }
+ 
+   free(backing_store);
+@@ -4772,12 +4896,31 @@ js_create_sharedarraybuffer(js_env_t *env, size_t len, void **data, js_value_t *
+ 
+ int
+ js_create_external_sharedarraybuffer(js_env_t *env, void *data, size_t len, js_finalize_cb finalize_cb, void *finalize_hint, js_value_t **result) {
+-  int err;
++  if (JS_HasException(env->context)) return js__error(env);
+ 
+-  err = js_throw_error(env, NULL, "Unsupported operation");
+-  assert(err == 0);
++  assert(data != NULL || len == 0);
+ 
+-  return js__error(env);
++  // With no memory there is nothing for the buffer to keep alive.
++  if (data == NULL) {
++    if (finalize_cb) finalize_cb(NULL, data, finalize_hint);
++
++    return js_create_sharedarraybuffer(env, 0, NULL, result);
++  }
++
++  if (js__add_external_sharedarraybuffer(data, finalize_cb, finalize_hint) < 0) {
++    JS_ThrowOutOfMemory(env->context);
++
++    return js__error(env);
++  }
++
++  js_value_t *wrapper = js__create_handle(env, env->scope);
++
++  // The buffer counts itself.
++  wrapper->value = JS_NewArrayBuffer(env->context, data, len, NULL, NULL, true);
++
++  *result = wrapper;
++
++  return 0;
+ }
+ 
+ int
+@@ -4838,7 +4981,7 @@ js_get_sharedarraybuffer_backing_store(js_env_t *env, js_value_t *sharedarraybuf
+ 
+   backing_store->data = JS_GetArrayBuffer(env->context, &backing_store->len, sharedarraybuffer->value);
+ 
+-  js__on_arraybuffer_dup(NULL, backing_store->data);
++  js__on_sharedarraybuffer_dup(NULL, backing_store->data);
+ 
+   *result = backing_store;
+ 

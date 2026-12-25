@@ -1,0 +1,22 @@
+stat ok
+mine 1 1
+links 1 size 5000
+blocks cover 1 whole 1
+block size 1
+times 1 1
+same file 1 1
+another device 1
+null chr 1 rdev 1 owner 0
+ctime moves 1 mtime stays 1
+fstatat empty ok
+empty path ENOENT
+missing ENOENT under file ENOTDIR
+slash ENOTDIR
+statx ok
+basic 1 size 5000 mode 600 regular 1
+born 1
+statx fd ok 5000
+statx missing ENOENT
+link 1 size 1
+pipe 1 mode 600
+exit 0

@@ -1,0 +1,28 @@
+data 3 hole 10
+position 3
+data past ENXIO
+hole past ENXIO
+negative ENXIO
+keep size ok
+zero ok
+space 10:ab...fghij
+zero keep ok
+space 10:ab...fgh..
+zero past ok
+space 12:ab...fgh....
+extend ok
+space 14:ab...fgh......
+bad EINVAL EOPNOTSUPP
+exchange ok
+one 6:second
+two 5:first
+exchange missing ENOENT
+one 6:second
+noreplace EEXIST
+statfs ok names 255 blocks 1 free 1
+statvfs ok namemax 255 bsize 1
+fstatvfs ok
+proc 9fa0
+shm 1021994
+missing ENOENT
+exit 0

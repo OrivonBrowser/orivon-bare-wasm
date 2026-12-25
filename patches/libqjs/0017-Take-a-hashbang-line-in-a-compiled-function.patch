@@ -1,0 +1,34 @@
+V8 compiles a function whose source starts with a hashbang line, which a CommonJS module may. Here the source is wrapped in a function before QuickJS reads it, so
+the line became a syntax error. It is made a comment of the same length.
+
+diff --git a/src/js.c b/src/js.c
+index 4a716b2..94bbe43 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -4095,6 +4095,15 @@ js__function_source(js_env_t *env, const char *name, size_t name_len, js_value_t
+   size_t source_len;
+   const char *source_str = JS_ToCStringLen(env->context, &source_len, source->value);
+ 
++  // V8 takes a hashbang line at the start of a function's source. The text is wrapped in a function here, so it becomes a comment of the same length.
++  char *plain = NULL;
++
++  if (source_len >= 2 && source_str[0] == '#' && source_str[1] == '!') {
++    plain = malloc(source_len + 1);
++    memcpy(plain, source_str, source_len + 1);
++    plain[0] = plain[1] = '/';
++  }
++
+   size_t *arg_lens = malloc(args_len * sizeof(size_t));
+   const char **arg_strs = malloc(args_len * sizeof(char *));
+ 
+@@ -4102,7 +4111,9 @@ js__function_source(js_env_t *env, const char *name, size_t name_len, js_value_t
+     arg_strs[i] = JS_ToCStringLen(env->context, &arg_lens[i], args[i]->value);
+   }
+ 
+-  char *buf = js_function_text(name, name_len, arg_strs, arg_lens, args_len, source_str, source_len, result_len);
++  char *buf = js_function_text(name, name_len, arg_strs, arg_lens, args_len, plain ? plain : source_str, source_len, result_len);
++
++  free(plain);
+ 
+   for (size_t i = 0; i < args_len; i++) {
+     JS_FreeCString(env->context, arg_strs[i]);

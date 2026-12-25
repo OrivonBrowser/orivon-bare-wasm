@@ -1,0 +1,18 @@
+ns_get 1234 1020304
+ns_name_uncompress 8
+name www.io
+ns_skiprr 17
+res_mkquery 1
+res_send answers 1
+res_querydomain 1
+res_search 1
+getnetent answers
+getnetbyaddr of nothing 1
+ether_line 0 pal ca
+pututline 1
+getutid someone
+getutline someone
+updwtmp added 1
+getlogin_r and cuserid return
+shells listed
+exit 0

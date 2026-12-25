@@ -1,0 +1,19 @@
+link ok
+same 1
+b: links 2 mode 640 one
+a: links 2 mode 640 one two
+a: links 2 mode 600 one two
+rename onto itself ok
+a: links 2 mode 600 one two
+b: links 2 mode 600 one two
+exists EEXIST
+missing ENOENT
+folder EPERM
+other mount EXDEV
+linkat ok
+d/c: links 3 mode 600 one two
+unlink ok
+b: links 2 mode 600 one two
+a: ENOENT
+b: links 1 mode 600 one two
+exit 0

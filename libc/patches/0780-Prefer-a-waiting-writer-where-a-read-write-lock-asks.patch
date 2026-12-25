@@ -1,0 +1,126 @@
+Subject: [PATCH] Prefer a waiting writer where a read-write lock asks to
+
+---
+diff --git a/libc-top-half/musl/include/pthread.h b/libc-top-half/musl/include/pthread.h
+index 35021b1..94f6808 100644
+--- a/libc-top-half/musl/include/pthread.h
++++ b/libc-top-half/musl/include/pthread.h
+@@ -196,6 +196,13 @@ int pthread_rwlockattr_init(pthread_rwlockattr_t *);
+ int pthread_rwlockattr_destroy(pthread_rwlockattr_t *);
+ int pthread_rwlockattr_setpshared(pthread_rwlockattr_t *, int);
+ int pthread_rwlockattr_getpshared(const pthread_rwlockattr_t *__restrict, int *__restrict);
++int pthread_rwlockattr_setkind_np(pthread_rwlockattr_t *, int);
++int pthread_rwlockattr_getkind_np(const pthread_rwlockattr_t *__restrict, int *__restrict);
++#define PTHREAD_RWLOCK_PREFER_READER_NP 0
++#define PTHREAD_RWLOCK_PREFER_WRITER_NP 1
++#define PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP 2
++#define PTHREAD_RWLOCK_DEFAULT_NP PTHREAD_RWLOCK_PREFER_READER_NP
++#define PTHREAD_RWLOCK_WRITER_NONRECURSIVE_INITIALIZER_NP {{{0,0,0,0,1}}}
+ 
+ int pthread_barrierattr_destroy(pthread_barrierattr_t *);
+ int pthread_barrierattr_getpshared(const pthread_barrierattr_t *__restrict, int *__restrict);
+diff --git a/libc-top-half/musl/src/internal/pthread_impl.h b/libc-top-half/musl/src/internal/pthread_impl.h
+index 769e9c4..5254a51 100644
+--- a/libc-top-half/musl/src/internal/pthread_impl.h
++++ b/libc-top-half/musl/src/internal/pthread_impl.h
+@@ -121,6 +121,9 @@ enum {
+ #define _rw_lock __u.__vi[0]
+ #define _rw_waiters __u.__vi[1]
+ #define _rw_shared __u.__i[2]
++/* Writers waiting, counted only where new readers give way to them. */
++#define _rw_writers __u.__vi[3]
++#define _rw_prefer_writer __u.__i[4]
+ #define _b_lock __u.__vi[0]
+ #define _b_waiters __u.__vi[1]
+ #define _b_limit __u.__i[2]
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlock_init.c b/libc-top-half/musl/src/thread/pthread_rwlock_init.c
+index a2c0b47..b6d2997 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlock_init.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlock_init.c
+@@ -3,6 +3,9 @@
+ int pthread_rwlock_init(pthread_rwlock_t *restrict rw, const pthread_rwlockattr_t *restrict a)
+ {
+ 	*rw = (pthread_rwlock_t){0};
+-	if (a) rw->_rw_shared = a->__attr[0]*128;
++	if (a) {
++		rw->_rw_shared = a->__attr[0]*128;
++		rw->_rw_prefer_writer = a->__attr[1] == PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP;
++	}
+ 	return 0;
+ }
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c b/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c
+index 8cdd8ec..bce26c9 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c
+@@ -11,6 +11,11 @@ int __pthread_rwlock_timedrdlock(pthread_rwlock_t *restrict rw, const struct tim
+ 	while (spins-- && rw->_rw_lock && !rw->_rw_waiters) a_spin();
+ 
+ 	while ((r=__pthread_rwlock_tryrdlock(rw))==EBUSY) {
++		if ((t = rw->_rw_writers)) {
++			r = __timedwait(&rw->_rw_writers, t, CLOCK_REALTIME, at, rw->_rw_shared^128);
++			if (r && r != EINTR) return r;
++			continue;
++		}
+ 		if (!(r=rw->_rw_lock) || (r&0x7fffffff)!=0x7fffffff) continue;
+ 		t = r | 0x80000000;
+ 		a_inc(&rw->_rw_waiters);
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c b/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c
+index d77706e..b3e64e5 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c
+@@ -10,6 +10,9 @@ int __pthread_rwlock_timedwrlock(pthread_rwlock_t *restrict rw, const struct tim
+ 	int spins = 100;
+ 	while (spins-- && rw->_rw_lock && !rw->_rw_waiters) a_spin();
+ 
++	int held_back = rw->_rw_prefer_writer;
++	if (held_back) a_inc(&rw->_rw_writers);
++
+ 	while ((r=__pthread_rwlock_trywrlock(rw))==EBUSY) {
+ 		if (!(r=rw->_rw_lock)) continue;
+ 		t = r | 0x80000000;
+@@ -17,8 +20,10 @@ int __pthread_rwlock_timedwrlock(pthread_rwlock_t *restrict rw, const struct tim
+ 		a_cas(&rw->_rw_lock, r, t);
+ 		r = __timedwait(&rw->_rw_lock, t, CLOCK_REALTIME, at, rw->_rw_shared^128);
+ 		a_dec(&rw->_rw_waiters);
+-		if (r && r != EINTR) return r;
++		if (r && r != EINTR) break;
+ 	}
++	/* The readers held back go on once no writer waits: they queue on the lock, or take it. */
++	if (held_back && a_fetch_add(&rw->_rw_writers, -1) == 1) __wake(&rw->_rw_writers, -1, rw->_rw_shared^128);
+ 	return r;
+ }
+ 
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlock_tryrdlock.c b/libc-top-half/musl/src/thread/pthread_rwlock_tryrdlock.c
+index c13bc9c..0172f3b 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlock_tryrdlock.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlock_tryrdlock.c
+@@ -3,6 +3,7 @@
+ int __pthread_rwlock_tryrdlock(pthread_rwlock_t *rw)
+ {
+ 	int val, cnt;
++	if (rw->_rw_writers) return EBUSY;
+ 	do {
+ 		val = rw->_rw_lock;
+ 		cnt = val & 0x7fffffff;
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlockattr_setpshared.c b/libc-top-half/musl/src/thread/pthread_rwlockattr_setpshared.c
+index e706197..d264685 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlockattr_setpshared.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlockattr_setpshared.c
+@@ -6,3 +6,17 @@ int pthread_rwlockattr_setpshared(pthread_rwlockattr_t *a, int pshared)
+ 	a->__attr[0] = pshared;
+ 	return 0;
+ }
++
++/* As in glibc, only the non-recursive writer preference holds readers back; the other two let them in. */
++int pthread_rwlockattr_setkind_np(pthread_rwlockattr_t *a, int kind)
++{
++	if (kind < 0 || kind > PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP) return EINVAL;
++	a->__attr[1] = kind;
++	return 0;
++}
++
++int pthread_rwlockattr_getkind_np(const pthread_rwlockattr_t *restrict a, int *restrict kind)
++{
++	*kind = a->__attr[1];
++	return 0;
++}

@@ -1,0 +1,11 @@
+not root: 1
+effective is real: 1
+getresuid: 1
+getresgid: 1
+getgroups: 1
+own group among them: 1
+getgroups of -1: -1 1
+umask: 022 then 027
+child: umask 027, same user 1
+parent's mask kept: 027
+exit 0

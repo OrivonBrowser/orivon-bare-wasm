@@ -1,0 +1,16 @@
+came back 3 times
+ping begins with 20 22, on its own stack: 1
+ping 0
+pong 0
+ping 1
+pong 1
+ping 2
+pong 2
+ping ends, locals kept: 42
+back in main after uc_link
+switched 1000 times
+mask of the new context: 1
+mask back in main: 0
+jumped out of a made context: 1
+mask of the new context: 0
+exit 0

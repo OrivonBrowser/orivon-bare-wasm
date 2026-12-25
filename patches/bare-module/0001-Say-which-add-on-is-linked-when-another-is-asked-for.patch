@@ -1,0 +1,38 @@
+On WASIX add-ons are part of the program, so a missing one is not a missing file: the error names the version that is linked.
+
+diff --git a/lib/loader.js b/lib/loader.js
+index ddcde3d..49ae3c0 100644
+--- a/lib/loader.js
++++ b/lib/loader.js
+@@ -1293,6 +1293,22 @@ async function drive(generator, protocol, driveLink, semaphore, answers = null)
+   return next.value
+ }
+ 
++// On WASIX addons are linked into the program, and one of another version than
++// the package's is not it.
++function linkedInstead(candidates) {
++  const names = candidates.map((url) => {
++    return /\/([^/]+?)(@[^/@]*)?\.bare$/.exec(url.pathname)?.[1]
++  })
++
++  const linked = Bare.Addon.linked.filter((addon) => {
++    return names.includes(addon.slice(0, addon.lastIndexOf('@')))
++  })
++
++  return linked.length > 0
++    ? `\nLinked into this program is ${linked.join(', ')}: the package has to be installed at that version`
++    : '\nIt is not linked into this program'
++}
++
+ function notFound(condition, specifier, parentURL, candidates = []) {
+   const kind = condition === 'addon' || condition === 'asset' ? condition : 'module'
+ 
+@@ -1303,6 +1319,8 @@ function notFound(condition, specifier, parentURL, candidates = []) {
+     message += '\n' + candidates.map((url) => '- ' + url.href).join('\n')
+   }
+ 
++  if (condition === 'addon' && Bare.Addon.host.startsWith('wasix-')) message += linkedInstead(candidates)
++
+   switch (condition) {
+     case 'addon':
+       return errors.ADDON_NOT_FOUND(message, specifier, parentURL, candidates)

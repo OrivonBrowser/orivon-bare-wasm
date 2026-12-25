@@ -1,0 +1,16 @@
+Where a buffer has no room for the whole of a character, V8 stops before it, and the length it reports says so. The text was cut in the middle of the character.
+
+diff --git a/src/js.c b/src/js.c
+index 00ee481..21b6540 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -6224,6 +6224,9 @@ js_get_value_string_utf8(js_env_t *env, js_value_t *value, utf8_t *str, size_t l
+   } else if (len != 0) {
+     size_t written = cstr_len < len ? cstr_len : len;
+ 
++    // As V8, a character that does not fit whole is not written at all.
++    while (written < cstr_len && written > 0 && ((uint8_t) cstr[written] & 0xc0) == 0x80) written--;
++
+     memcpy(str, cstr, written);
+ 
+     if (written < len) str[written] = '\0';

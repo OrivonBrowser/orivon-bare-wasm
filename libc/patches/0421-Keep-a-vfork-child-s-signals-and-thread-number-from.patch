@@ -1,0 +1,134 @@
+Subject: [PATCH] Keep a vfork child's signals and thread number from its parent
+
+---
+diff --git a/libc-top-half/musl/src/process/_Fork.c b/libc-top-half/musl/src/process/_Fork.c
+index 7c2fd0e..a90f4c6 100644
+--- a/libc-top-half/musl/src/process/_Fork.c
++++ b/libc-top-half/musl/src/process/_Fork.c
+@@ -13,6 +13,10 @@
+ 
+ #if defined(__wasilibc_unmodified_upstream) || !defined(__wasm_exception_handling__)
+ 
++#ifndef __wasilibc_unmodified_upstream
++void __orivon_vfork_save(void);
++void __orivon_vfork_restore(void);
++#endif
+ static void dummy(int x) { }
+ weak_alias(dummy, __aio_atfork);
+ 
+@@ -20,6 +24,10 @@ pid_t _Fork(int copy_mem)
+ {
+ 	pid_t ret;
+ 	sigset_t set;
++#ifndef __wasilibc_unmodified_upstream
++	/* Without a copy of the memory this is vfork(). */
++	if (!copy_mem) __orivon_vfork_save();
++#endif
+ 	__block_all_sigs(&set);
+ 	__aio_atfork(-1);
+ 	LOCK(__abort_lock);
+@@ -70,6 +78,9 @@ pid_t _Fork(int copy_mem)
+ 	UNLOCK(__abort_lock);
+ 	__aio_atfork(!ret);
+ 	__restore_sigs(&set);
++#ifndef __wasilibc_unmodified_upstream
++	if (!copy_mem && ret > 0) __orivon_vfork_restore();
++#endif
+ 	return __syscall_ret(ret);
+ }
+ 
+diff --git a/libc-top-half/musl/src/process/vfork.c b/libc-top-half/musl/src/process/vfork.c
+index 9aef0cf..1187c7f 100644
+--- a/libc-top-half/musl/src/process/vfork.c
++++ b/libc-top-half/musl/src/process/vfork.c
+@@ -53,8 +53,12 @@ static _Thread_local pid_t __child_pid;
+ // proc_exit and proc_exec both return in the parent process after the child has
+ // exited or execed, so we need to longjmp back to the original context in those
+ // cases.
++void __orivon_vfork_save(void);
++void __orivon_vfork_restore(void);
++
+ pid_t __vfork_internal(int setjmp_result) {
+   if (setjmp_result == 0) {
++    __orivon_vfork_save();
+     // Swaps our env with a shallow clone
+     int ret = __wasi_proc_fork_env(&__child_pid);
+     if (ret != 0) {
+@@ -72,6 +76,7 @@ pid_t __vfork_internal(int setjmp_result) {
+     return (pid_t)0;
+   } else {
+     // In the parent vfork returns the child pid
++    __orivon_vfork_restore();
+     return __child_pid;
+   }
+ }
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index b53b9c8..78ec679 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -213,11 +213,64 @@ static sighandler_t handlers[_NSIG];
+ volatile int __eintr_valid_flag;
+ 
+ #ifndef __wasilibc_unmodified_upstream
++static unsigned long long told[3] = { ~0ULL, 0, 0 };
++
++/* A vfork child shares this memory and, on Linux, none of what follows: signal actions, the mask and the thread's own
++ * number are kept by the kernel there. They are put aside while the child runs and taken back by the parent. */
++static __thread struct {
++	struct k_sigaction actions[_NSIG];
++	unsigned long handler_set[_NSIG/(8*sizeof(long))];
++	sigset_t mask;
++	int tid, robust_off, threads_minus_1, need_locks, list_lock;
++	void *robust_pending;
++	pthread_t next, prev;
++} vfork_parent;
++
++void __orivon_tell_signals(void);
++
++void __orivon_vfork_save(void)
++{
++	pthread_t self = __pthread_self();
++	LOCK(__eintr_handler_lock);
++	memcpy(vfork_parent.actions, (void *)__eintr_handler_callbacks, sizeof vfork_parent.actions);
++	UNLOCK(__eintr_handler_lock);
++	memcpy(vfork_parent.handler_set, handler_set, sizeof handler_set);
++	vfork_parent.mask = self->sigmask;
++	vfork_parent.tid = self->tid;
++	vfork_parent.robust_off = self->robust_list.off;
++	vfork_parent.robust_pending = (void *)self->robust_list.pending;
++	vfork_parent.next = self->next;
++	vfork_parent.prev = self->prev;
++	vfork_parent.threads_minus_1 = libc.threads_minus_1;
++	vfork_parent.need_locks = libc.need_locks;
++	vfork_parent.list_lock = __thread_list_lock;
++}
++
++void __orivon_vfork_restore(void)
++{
++	pthread_t self = __pthread_self();
++	self->tid = vfork_parent.tid;
++	self->robust_list.off = vfork_parent.robust_off;
++	self->robust_list.pending = vfork_parent.robust_pending;
++	self->next = vfork_parent.next;
++	self->prev = vfork_parent.prev;
++	libc.threads_minus_1 = vfork_parent.threads_minus_1;
++	libc.need_locks = vfork_parent.need_locks;
++	__thread_list_lock = vfork_parent.list_lock;
++	LOCK(__eintr_handler_lock);
++	memcpy((void *)__eintr_handler_callbacks, vfork_parent.actions, sizeof vfork_parent.actions);
++	UNLOCK(__eintr_handler_lock);
++	memcpy(handler_set, vfork_parent.handler_set, sizeof handler_set);
++	self->sigmask = vfork_parent.mask;
++	/* The host was told what the child did with this thread's mask. */
++	told[0] = ~0ULL;
++	__orivon_tell_signals();
++}
++
+ /* The host acts on a stop or a job signal itself where the program neither handles nor blocks it, so it is told which
+  * those are, each time they change. */
+ void __orivon_tell_signals(void)
+ {
+-	static unsigned long long told[3] = { ~0ULL, 0, 0 };
+ 	unsigned ignored = 0, handled = 0, flags = 0;
+ 	LOCK(__eintr_handler_lock);
+ 	for (int sig = 1; sig < 32; sig++) {

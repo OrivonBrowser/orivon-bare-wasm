@@ -1,0 +1,18 @@
+Subject: [PATCH] Say that executable memory cannot run only at a terminal
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 280cc94..c537840 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -421,6 +421,10 @@ static void say_not_runnable(int prot) {
+     if ((prot & (PROT_WRITE | PROT_EXEC)) != (PROT_WRITE | PROT_EXEC) || said)
+         return;
+     said = true;
++    /* Many programs ask and never run code there, and what they print is compared, piped or parsed: the line is for a
++     * person at a terminal. */
++    if (!isatty(2))
++        return;
+     static const char line[] = "orivon: memory asked for as executable cannot be run: WebAssembly runs no code made at run time\n";
+     write(2, line, sizeof line - 1);
+ }

@@ -1,0 +1,16 @@
+Subject: [PATCH] Tell the host again what a vfork parent wants of its children
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 077d54c..03db4c7 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -265,6 +265,8 @@ void __orivon_vfork_restore(void)
+ 	/* The host was told what the child did with this thread's mask. */
+ 	told[0] = ~0ULL;
+ 	__orivon_tell_signals();
++	void __sig_tell_child(int ignored, unsigned long flags);
++	__sig_tell_child(__eintr_handler_callbacks[SIGCHLD].handler == SIG_IGN, __eintr_handler_callbacks[SIGCHLD].flags);
+ }
+ 
+ /* The host acts on a stop or a job signal itself where the program neither handles nor blocks it, so it is told which

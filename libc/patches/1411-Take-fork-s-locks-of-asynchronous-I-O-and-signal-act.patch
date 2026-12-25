@@ -1,0 +1,168 @@
+Subject: [PATCH] Take fork's locks of asynchronous I/O and signal actions in the order others do, and run no handler under the mappings' lock
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 823f9b6..88597c3 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -15,6 +15,7 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <pthread.h>
++#include <signal.h>
+ #include <stdbool.h>
+ #include <stdarg.h>
+ #include <stdint.h>
+@@ -84,17 +85,31 @@ static __thread bool writing_back;
+ // mapping and unmapping are not.
+ static __thread int held, cancel_state;
+ 
++// No handler runs while it is held either: one that forks would wait for the lock its own thread has.
++void __block_app_sigs(void *);
++void __restore_sigs(void *);
++static __thread sigset_t mask_before;
++
+ static void hold(void) {
+     int old;
+     pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old);
++    sigset_t mask;
++    __block_app_sigs(&mask);
+     pthread_mutex_lock(&mman_lock);
+-    if (!held++) cancel_state = old;
++    if (!held++) {
++        cancel_state = old;
++        mask_before = mask;
++    }
+ }
+ 
+ static void release(void) {
+-    int restore = !--held ? cancel_state : -1;
++    int last = !--held, restore = cancel_state;
++    sigset_t mask = mask_before;
+     pthread_mutex_unlock(&mman_lock);
+-    if (restore >= 0) pthread_setcancelstate(restore, 0);
++    if (last) {
++        pthread_setcancelstate(restore, 0);
++        __restore_sigs(&mask);
++    }
+ }
+ 
+ #ifdef _REENTRANT
+@@ -104,7 +119,10 @@ void __orivon_mman_atfork(int who) {
+     else {
+         // The child's one thread is not the owner the word names, so the lock is made again.
+         mman_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
+-        if (!--held) pthread_setcancelstate(cancel_state, 0);
++        if (!--held) {
++            pthread_setcancelstate(cancel_state, 0);
++            __restore_sigs(&mask_before);
++        }
+     }
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index 8fdc05f..7ffb543 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -478,7 +478,7 @@ void __aio_atfork(int who)
+ 			if (map[a][b]) for (int c=0; c<256; c++)
+ 				if (map[a][b][c]) for (int d=0; d<256; d++)
+ 					map[a][b][c][d] = 0;
+-	pthread_rwlock_unlock(&maplock);
++	if (who<2) pthread_rwlock_unlock(&maplock);
+ }
+ 
+ weak_alias(aio_cancel, aio_cancel64);
+diff --git a/libc-top-half/musl/src/process/_Fork.c b/libc-top-half/musl/src/process/_Fork.c
+index 1d6bf49..cab131d 100644
+--- a/libc-top-half/musl/src/process/_Fork.c
++++ b/libc-top-half/musl/src/process/_Fork.c
+@@ -19,6 +19,9 @@ void __orivon_vfork_restore(void);
+ #endif
+ static void dummy(int x) { }
+ weak_alias(dummy, __aio_atfork);
++#ifndef __wasilibc_unmodified_upstream
++weak_alias(dummy, __orivon_sigaction_atfork);
++#endif
+ 
+ pid_t _Fork(int copy_mem)
+ {
+@@ -29,8 +32,11 @@ pid_t _Fork(int copy_mem)
+ 	if (!copy_mem) __orivon_vfork_save();
+ #endif
+ 	__block_all_sigs(&set);
+-	__aio_atfork(-1);
+ 	LOCK(__abort_lock);
++#ifndef __wasilibc_unmodified_upstream
++	/* After the lock of abort(), as sigaction() and abort() take the two. */
++	if (copy_mem) __orivon_sigaction_atfork(-1);
++#endif
+ #ifdef __wasilibc_unmodified_upstream
+ #ifdef SYS_fork
+ 	ret = __syscall(SYS_fork);
+@@ -79,8 +85,12 @@ pid_t _Fork(int copy_mem)
+ 		memset(&self->sigpending, 0, sizeof self->sigpending);
+ #endif
+ 	}
++#ifndef __wasilibc_unmodified_upstream
++	if (copy_mem) __orivon_sigaction_atfork(!ret);
++#endif
+ 	UNLOCK(__abort_lock);
+-	__aio_atfork(!ret);
++	/* fork() holds the lock of the requests itself; a child only forgets the parent's, whose threads it has not. */
++	if (!ret && copy_mem) __aio_atfork(2);
+ 	__restore_sigs(&set);
+ #ifndef __wasilibc_unmodified_upstream
+ 	if (!copy_mem && ret > 0) __orivon_vfork_restore();
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index dcccb1e..978ca1c 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -56,6 +56,7 @@ weak_alias(dummy, __fork_handler);
+ #endif
+ weak_alias(dummy, __malloc_atfork);
+ weak_alias(dummy, __ldso_atfork);
++weak_alias(dummy, __aio_atfork);
+ #ifndef __wasilibc_unmodified_upstream
+ /* The library's other locks, each with the file that owns it: taken before the copy, released in the parent and made
+  * new in the child (who < 0, 0 and > 0). */
+@@ -63,7 +64,6 @@ weak_alias(dummy, __orivon_modules_atfork);
+ weak_alias(dummy, __orivon_protoent_atfork);
+ weak_alias(dummy, __pthread_key_atfork);
+ weak_alias(dummy, __orivon_mman_atfork);
+-weak_alias(dummy, __orivon_sigaction_atfork);
+ weak_alias(dummy, __orivon_sbrk_atfork);
+ weak_alias(dummy, __orivon_atomic_atfork);
+ static void dummy_files(int was, int is) { }
+@@ -97,6 +97,8 @@ pid_t _fork_internal(int copy_mem)
+ 	__block_app_sigs(&set);
+ 	int need_locks = libc.need_locks > 0;
+ 	if (need_locks) {
++		/* Its lock is held by whoever asks for memory to start a request: taken before the allocator's. */
++		__aio_atfork(-1);
+ 		__ldso_atfork(-1);
+ #ifndef __wasilibc_unmodified_upstream
+ 		/* Before the streams and the allocator, which those two use while they hold their own. */
+@@ -108,7 +110,6 @@ pid_t _fork_internal(int copy_mem)
+ 			if (*atfork_locks[i]) LOCK(*atfork_locks[i]);
+ #ifndef __wasilibc_unmodified_upstream
+ 		__pthread_key_atfork(-1);
+-		__orivon_sigaction_atfork(-1);
+ 		__orivon_sbrk_atfork(-1);
+ 		__orivon_atomic_atfork(-1);
+ 		/* mman allocates while it holds its lock, so it is taken first. */
+@@ -151,13 +152,13 @@ pid_t _fork_internal(int copy_mem)
+ 		__orivon_atomic_atfork(!ret);
+ 		__orivon_sbrk_atfork(!ret);
+ 		__orivon_mman_atfork(!ret);
+-		__orivon_sigaction_atfork(!ret);
+ 		__pthread_key_atfork(!ret);
+ 		__orivon_protoent_atfork(!ret);
+ 		__orivon_modules_atfork(!ret);
+ #endif
+ 		__release_ptc();
+ 		__ldso_atfork(!ret);
++		__aio_atfork(!ret);
+ 	}
+ 	__orivon_busy = busy;
+ 	__restore_sigs(&set);

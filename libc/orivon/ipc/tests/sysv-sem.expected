@@ -1,0 +1,50 @@
+ftok: 1
+ftok absent: ENOENT
+get absent: ENOENT
+get none: EINVAL
+create: 1
+create again: EEXIST
+same: 1
+too many: EINVAL
+stat: 0
+nsems 3 mode 600 mine 1 otime 0 ctime 1
+setall: 0
+getall: 0
+values 1 2 0
+setval too big: ERANGE
+bad num: EINVAL
+bad id: EINVAL
+group blocked: EAGAIN
+first untouched: 1
+in order: 0
+pid: 1
+no ops: EINVAL
+out of set: EFBIG
+timed: EAGAIN
+bad time: EINVAL
+ncnt: 1
+child takes: 0
+post: 0
+zcnt: 1
+child waits for zero: 0
+setval: 0
+zcnt after: 0
+child left 0
+undone: 2
+undone after kill: 2
+undo stops at zero: 0
+interrupted: EINTR
+waiter: EIDRM
+rmid: 0
+gone: EINVAL
+private: 1
+read only get: 0
+read only post: EACCES
+read only zero: 0
+set mode: 0
+post now: 0
+info: 1
+semmsl 32000 semopm 500 semvmx 32767
+sem info: 1
+sets at least one 1
+exit 0

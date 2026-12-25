@@ -1,0 +1,16 @@
+from qsort
+once threw 11
+once ran
+thread 0 caught 500
+thread 1 caught 500
+thread 2 caught 500
+thread 3 caught 500
+in the other thread
+jumped 5
+then threw 6
+nobody catches: signal 6
+noexcept: signal 6
+thread: signal 6
+terminate handler
+set_terminate: exit 3
+exit 0

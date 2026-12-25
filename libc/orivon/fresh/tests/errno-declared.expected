@@ -1,0 +1,4 @@
+closed badly: EBADF
+thread's own 1, mine kept 1, same place 1
+PIPE_BUF 4096
+exit 0

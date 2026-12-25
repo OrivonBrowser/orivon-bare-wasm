@@ -1,0 +1,7 @@
+buffer: /getcwd-folder
+small buffer: ERANGE
+buffer of 0: EINVAL
+no buffer, 0: /getcwd-folder
+no buffer, 4096: /getcwd-folder
+no buffer, 4: ERANGE
+exit 0

@@ -1,0 +1,88 @@
+Subject: [PATCH] Keep a vfork child's signal actions in a table of its own, and ask the host for the folder
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 582dff3..8b4ab3a 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -1,6 +1,7 @@
+ #include <signal.h>
+ #include <errno.h>
+ #include <string.h>
++#include <limits.h>
+ #include <sysexits.h>
+ #include "syscall.h"
+ #include "pthread_impl.h"
+@@ -18,7 +19,11 @@ static unsigned long handler_set[_NSIG/(8*sizeof(long))];
+ #ifdef __wasilibc_unmodified_upstream
+ #else
+ static volatile int __eintr_callback_registered = 0;
+-static volatile struct k_sigaction __eintr_handler_callbacks[_NSIG];
++static volatile struct k_sigaction shared_actions[_NSIG];
++/* A vfork child shares the memory and, on Linux, not the actions: the thread that runs one reads and writes a table of
++ * its own until the parent goes on, so that the parent's other threads keep theirs. */
++static __thread volatile struct k_sigaction *own_actions;
++#define __eintr_handler_callbacks (own_actions ? own_actions : shared_actions)
+ volatile int __eintr_handler_lock[1];
+ /* How many times a handler of the program's has run on this thread: what sigsuspend waits on. */
+ long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+@@ -247,7 +252,6 @@ static unsigned long long told[3] = { ~0ULL, 0, 0 };
+  * number are kept by the kernel there. They are put aside while the child runs and taken back by the parent. */
+ static __thread struct {
+ 	struct k_sigaction actions[_NSIG];
+-	unsigned long handler_set[_NSIG/(8*sizeof(long))];
+ 	sigset_t mask, pending;
+ 	int tid, robust_off;
+ 	void *robust_pending;
+@@ -267,7 +271,7 @@ void __orivon_vfork_save(void)
+ 	LOCK(__eintr_handler_lock);
+ 	memcpy(vfork_parent.actions, (void *)__eintr_handler_callbacks, sizeof vfork_parent.actions);
+ 	UNLOCK(__eintr_handler_lock);
+-	memcpy(vfork_parent.handler_set, handler_set, sizeof handler_set);
++	own_actions = vfork_parent.actions;
+ 	vfork_parent.mask = self->sigmask;
+ 	/* The child starts with nothing pending, as under Linux, and the parent's stays its own. */
+ 	vfork_parent.pending = self->sigpending;
+@@ -285,10 +289,7 @@ void __orivon_vfork_restore(void)
+ 	self->tid = vfork_parent.tid;
+ 	self->robust_list.off = vfork_parent.robust_off;
+ 	self->robust_list.pending = vfork_parent.robust_pending;
+-	LOCK(__eintr_handler_lock);
+-	memcpy((void *)__eintr_handler_callbacks, vfork_parent.actions, sizeof vfork_parent.actions);
+-	UNLOCK(__eintr_handler_lock);
+-	memcpy(handler_set, vfork_parent.handler_set, sizeof handler_set);
++	own_actions = 0;
+ 	self->sigmask = vfork_parent.mask;
+ 	self->sigpending = vfork_parent.pending;
+ 	/* The host was told what the child did with this thread's mask. */
+@@ -309,13 +310,17 @@ void __orivon_tell_signals(void)
+ 		if (handler == SIG_IGN) ignored |= 1u << (sig-1);
+ 		else if (handler != SIG_DFL) handled |= 1u << (sig-1);
+ 	}
+-	/* 2: this library tells the host again once a vfork's parent has its own back, so it may hold what is sent meanwhile. */
+-	flags = 2 | !!(__eintr_handler_callbacks[SIGCHLD].flags & SA_NOCLDSTOP);
++	/* 2: this library tells the host again once a vfork's parent has its own back, so it may hold what is sent meanwhile.
++	 * 4: a vfork child's actions are its own, so a signal for another of the parent's threads need not wait. */
++	flags = 6 | !!(__eintr_handler_callbacks[SIGCHLD].flags & SA_NOCLDSTOP);
+ 	UNLOCK(__eintr_handler_lock);
+ 	unsigned blocked = __pthread_self()->sigmask.__bits[0];
+ 	unsigned long long now = (unsigned long long)ignored << 32 | handled;
+-	if (told[0] == now && told[1] == blocked && told[2] == flags) return;
+-	told[0] = now; told[1] = blocked; told[2] = flags;
++	/* A vfork child's are not what this memory's process last told the host, and are told each time. */
++	if (!own_actions) {
++		if (told[0] == now && told[1] == blocked && told[2] == flags) return;
++		told[0] = now; told[1] = blocked; told[2] = flags;
++	}
+ 	__orivon_raw(10002, (int)ignored, (int)handled, (int)blocked, flags, 0, 0);
+ }
+ #endif
+@@ -544,7 +549,7 @@ int __libc_sigaction(int sig, const struct sigaction *restrict sa, struct sigact
+ 	struct k_sigaction ksa, ksa_old;
+ 	if (sa) {
+ 		if ((uintptr_t)sa->sa_handler > 1UL) {
+-			a_or_l(handler_set+(sig-1)/(8*sizeof(long)),
++			if (!own_actions) a_or_l(handler_set+(sig-1)/(8*sizeof(long)),
+ 				1UL<<(sig-1)%(8*sizeof(long)));
+ 
+ 			/* If pthread_create has not yet been called,

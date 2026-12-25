@@ -1,0 +1,59 @@
+Subject: [PATCH] Let a program bring its own environment functions
+
+---
+diff --git a/libc-top-half/musl/src/env/getenv.c b/libc-top-half/musl/src/env/getenv.c
+index 346c333..460d2a4 100644
+--- a/libc-top-half/musl/src/env/getenv.c
++++ b/libc-top-half/musl/src/env/getenv.c
+@@ -2,7 +2,8 @@
+ #include <string.h>
+ #include <unistd.h>
+ 
+-char *getenv(const char *name)
++// Weak: a program may bring its own environment functions, as shells do.
++__attribute__((__weak__)) char *getenv(const char *name)
+ {
+ #ifdef __wasilibc_unmodified_upstream // Lazy environment variable init.
+ #else
+diff --git a/libc-top-half/musl/src/env/putenv.c b/libc-top-half/musl/src/env/putenv.c
+index 9b4932f..cbafc3d 100644
+--- a/libc-top-half/musl/src/env/putenv.c
++++ b/libc-top-half/musl/src/env/putenv.c
+@@ -47,7 +47,8 @@ oom:
+ 	return -1;
+ }
+ 
+-int putenv(char *s)
++// Weak: a program may bring its own environment functions, as shells do.
++__attribute__((__weak__)) int putenv(char *s)
+ {
+ 	size_t l = __strchrnul(s, '=') - s;
+ 	if (!l || !s[l]) return unsetenv(s);
+diff --git a/libc-top-half/musl/src/env/setenv.c b/libc-top-half/musl/src/env/setenv.c
+index c5226b6..4dc3243 100644
+--- a/libc-top-half/musl/src/env/setenv.c
++++ b/libc-top-half/musl/src/env/setenv.c
+@@ -21,7 +21,8 @@ void __env_rm_add(char *old, char *new)
+ 	(env_alloced = t)[env_alloced_n++] = new;
+ }
+ 
+-int setenv(const char *var, const char *value, int overwrite)
++// Weak: a program may bring its own environment functions, as shells do.
++__attribute__((__weak__)) int setenv(const char *var, const char *value, int overwrite)
+ {
+ 	char *s;
+ 	size_t l1, l2;
+diff --git a/libc-top-half/musl/src/env/unsetenv.c b/libc-top-half/musl/src/env/unsetenv.c
+index a9335e4..e452464 100644
+--- a/libc-top-half/musl/src/env/unsetenv.c
++++ b/libc-top-half/musl/src/env/unsetenv.c
+@@ -8,7 +8,8 @@ static void dummy(char *old, char *new) {}
+ weak_alias(dummy, __env_rm_add);
+ #endif
+ 
+-int unsetenv(const char *name)
++// Weak: a program may bring its own environment functions, as shells do.
++__attribute__((__weak__)) int unsetenv(const char *name)
+ {
+ 	size_t l = __strchrnul(name, '=') - name;
+ 	if (!l || name[l]) {

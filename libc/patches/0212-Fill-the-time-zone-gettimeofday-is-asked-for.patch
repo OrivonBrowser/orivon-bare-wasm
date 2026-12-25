@@ -1,0 +1,21 @@
+Subject: [PATCH] Fill the time zone gettimeofday is asked for
+
+---
+diff --git a/libc-top-half/musl/src/time/gettimeofday.c b/libc-top-half/musl/src/time/gettimeofday.c
+index 691f8e9..3229ec5 100644
+--- a/libc-top-half/musl/src/time/gettimeofday.c
++++ b/libc-top-half/musl/src/time/gettimeofday.c
+@@ -1,10 +1,13 @@
+ #include <time.h>
+ #include <sys/time.h>
++#include <string.h>
+ #include "syscall.h"
+ 
+ int gettimeofday(struct timeval *restrict tv, void *restrict tz)
+ {
+ 	struct timespec ts;
++	// Linux fills the zone too, with the zeros its kernel holds unless an administrator set one; programs read it.
++	if (tz) memset(tz, 0, 2 * sizeof(int));
+ 	if (!tv) return 0;
+ 	clock_gettime(CLOCK_REALTIME, &ts);
+ 	tv->tv_sec = ts.tv_sec;

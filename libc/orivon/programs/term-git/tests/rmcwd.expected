@@ -1,0 +1,9 @@
+a made
+unlink a 0
+rmdir 0
+b made
+./c made
+dots /e
+link /e/f
+up /e
+exit 0

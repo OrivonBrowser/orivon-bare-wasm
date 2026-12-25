@@ -1,0 +1,65 @@
+Subject: [PATCH] vfork takes none of fork's locks and leaves the thread list alone
+
+---
+diff --git a/libc-top-half/musl/src/process/_Fork.c b/libc-top-half/musl/src/process/_Fork.c
+index a90f4c6..1d6bf49 100644
+--- a/libc-top-half/musl/src/process/_Fork.c
++++ b/libc-top-half/musl/src/process/_Fork.c
+@@ -61,10 +61,14 @@ pid_t _Fork(int copy_mem)
+ #endif
+ 		self->robust_list.off = 0;
+ 		self->robust_list.pending = 0;
+-		self->next = self->prev = self;
+-		__thread_list_lock = 0;
+-		libc.threads_minus_1 = 0;
+-		if (libc.need_locks) libc.need_locks = -1;
++		/* A child with a copy of the memory has this thread alone. A vfork child has
++		 * the parent's memory and its threads go on: their list is not to be touched. */
++		if (copy_mem) {
++			self->next = self->prev = self;
++			__thread_list_lock = 0;
++			libc.threads_minus_1 = 0;
++			if (libc.need_locks) libc.need_locks = -1;
++		}
+ #ifndef __wasilibc_unmodified_upstream
+ 		/* The child is a fresh instance as far as the host is concerned, so
+ 		 * it has no signal callback registered even though the guest-side
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 077d54c..6e25e40 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -221,9 +221,8 @@ static __thread struct {
+ 	struct k_sigaction actions[_NSIG];
+ 	unsigned long handler_set[_NSIG/(8*sizeof(long))];
+ 	sigset_t mask;
+-	int tid, robust_off, threads_minus_1, need_locks, list_lock;
++	int tid, robust_off;
+ 	void *robust_pending;
+-	pthread_t next, prev;
+ } vfork_parent;
+ 
+ void __orivon_tell_signals(void);
+@@ -239,11 +238,6 @@ void __orivon_vfork_save(void)
+ 	vfork_parent.tid = self->tid;
+ 	vfork_parent.robust_off = self->robust_list.off;
+ 	vfork_parent.robust_pending = (void *)self->robust_list.pending;
+-	vfork_parent.next = self->next;
+-	vfork_parent.prev = self->prev;
+-	vfork_parent.threads_minus_1 = libc.threads_minus_1;
+-	vfork_parent.need_locks = libc.need_locks;
+-	vfork_parent.list_lock = __thread_list_lock;
+ }
+ 
+ void __orivon_vfork_restore(void)
+@@ -252,11 +246,6 @@ void __orivon_vfork_restore(void)
+ 	self->tid = vfork_parent.tid;
+ 	self->robust_list.off = vfork_parent.robust_off;
+ 	self->robust_list.pending = vfork_parent.robust_pending;
+-	self->next = vfork_parent.next;
+-	self->prev = vfork_parent.prev;
+-	libc.threads_minus_1 = vfork_parent.threads_minus_1;
+-	libc.need_locks = vfork_parent.need_locks;
+-	__thread_list_lock = vfork_parent.list_lock;
+ 	LOCK(__eintr_handler_lock);
+ 	memcpy((void *)__eintr_handler_callbacks, vfork_parent.actions, sizeof vfork_parent.actions);
+ 	UNLOCK(__eintr_handler_lock);

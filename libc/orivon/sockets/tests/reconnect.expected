@@ -1,0 +1,15 @@
+connect EINPROGRESS
+events 15
+again ECONNREFUSED
+so_error after 0
+third EINPROGRESS
+events 15
+so_error 1
+after it was read ECONNABORTED
+events 10
+so_error 0
+blocking ECONNREFUSED
+so_error 0
+blocking again ECONNREFUSED
+blocking third ECONNREFUSED
+exit 0

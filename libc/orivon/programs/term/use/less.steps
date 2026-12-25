@@ -1,0 +1,3 @@
+seq 1 200 > f; less f | md5sum
+less -F -X <<< short
+less -N -F -X <<< numbered

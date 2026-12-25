@@ -1,0 +1,98 @@
+An error that nothing catches, which is how execution is terminated, passes through
+async functions, promise jobs and executors instead of rejecting their promise, so that
+exit() inside one ends the program as it does with V8. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index bb4097c..0e32989 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -22077,7 +22077,8 @@ static int js_async_function_resolve_create(JSContext *ctx,
+     return 0;
+ }
+ 
+-static void js_async_function_resume(JSContext *ctx, JSAsyncFunctionState *s)
++/* -1 with the exception pending where it is one that nothing catches */
++static int js_async_function_resume(JSContext *ctx, JSAsyncFunctionState *s)
+ {
+     JSValue func_ret, ret2;
+ 
+@@ -22087,6 +22088,10 @@ static void js_async_function_resume(JSContext *ctx, JSAsyncFunctionState *s)
+             JSValue error;
+         fail:
+             error = JS_GetException(ctx);
++            if (JS_IsUncatchableError(error)) {
++                JS_Throw(ctx, error);
++                return -1;
++            }
+             ret2 = JS_Call(ctx, s->resolving_funcs[1], JS_UNDEFINED,
+                            1, (JSValueConst *)&error);
+             JS_FreeValue(ctx, error);
+@@ -22130,6 +22135,7 @@ static void js_async_function_resume(JSContext *ctx, JSAsyncFunctionState *s)
+         if (res)
+             goto fail;
+     }
++    return 0;
+ }
+ 
+ static JSValue js_async_function_resolve_call(JSContext *ctx,
+@@ -22154,7 +22160,8 @@ static JSValue js_async_function_resolve_call(JSContext *ctx,
+         /* return value of await */
+         s->frame.cur_sp[-1] = JS_DupValue(ctx, arg);
+     }
+-    js_async_function_resume(ctx, s);
++    if (js_async_function_resume(ctx, s))
++        return JS_EXCEPTION;
+     return JS_UNDEFINED;
+ }
+ 
+@@ -22175,7 +22182,10 @@ static JSValue js_async_function_call(JSContext *ctx, JSValueConst func_obj,
+         return JS_EXCEPTION;
+     }
+ 
+-    js_async_function_resume(ctx, s);
++    if (js_async_function_resume(ctx, s)) {
++        JS_FreeValue(ctx, promise);
++        promise = JS_EXCEPTION;
++    }
+ 
+     async_func_free(ctx->rt, s);
+ 
+@@ -57156,8 +57166,11 @@ static JSValue promise_reaction_job(JSContext *ctx, int argc,
+         res = JS_Call(ctx, handler, JS_UNDEFINED, 1, &arg);
+     }
+     is_reject = JS_IsException(res);
+-    if (is_reject)
++    if (is_reject) {
+         res = JS_GetException(ctx);
++        if (JS_IsUncatchableError(res))
++            return JS_Throw(ctx, res);
++    }
+     func = argv[is_reject];
+     /* as an extension, we support undefined as value to avoid
+        creating a dummy promise in the 'await' implementation of async
+@@ -57247,8 +57260,12 @@ static JSValue js_promise_resolve_thenable_job(JSContext *ctx,
+     res = JS_Call(ctx, then, thenable, 2, (JSValueConst *)args);
+     if (JS_IsException(res)) {
+         JSValue error = JS_GetException(ctx);
+-        res = JS_Call(ctx, args[1], JS_UNDEFINED, 1, (JSValueConst *)&error);
+-        JS_FreeValue(ctx, error);
++        if (JS_IsUncatchableError(error)) {
++            res = JS_Throw(ctx, error);
++        } else {
++            res = JS_Call(ctx, args[1], JS_UNDEFINED, 1, (JSValueConst *)&error);
++            JS_FreeValue(ctx, error);
++        }
+     }
+     JS_FreeValue(ctx, args[0]);
+     JS_FreeValue(ctx, args[1]);
+@@ -57447,6 +57464,10 @@ static JSValue js_promise_constructor(JSContext *ctx, JSValueConst new_target,
+     if (JS_IsException(ret)) {
+         JSValue ret2, error;
+         error = JS_GetException(ctx);
++        if (JS_IsUncatchableError(error)) {
++            JS_Throw(ctx, error);
++            goto fail1;
++        }
+         ret2 = JS_Call(ctx, args[1], JS_UNDEFINED, 1, (JSValueConst *)&error);
+         JS_FreeValue(ctx, error);
+         if (JS_IsException(ret2))

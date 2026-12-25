@@ -1,0 +1,43 @@
+Subject: [PATCH] Ask the host for Linux's file types by a mark an earlier program does not pass
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c
+index e406ae4..34e8f3f 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstat.c
+@@ -6,6 +6,8 @@
+ 
+ #include <orivon_syscall.h>
+ 
++// The argument after a call's last asks the host for Linux's S_IF numbers, which this library's headers give. A program of
++// an earlier library passes 0 there and is told a named pipe and a socket by that library's numbers.
+ int fstat(int fildes, struct stat *buf) {
+-  return __orivon_call(80, fildes, ORIVON_ADDRESS(buf), 0, 0, 0, 0);
++  return __orivon_call(80, fildes, ORIVON_ADDRESS(buf), __ORIVON_LINUX_TYPES, 0, 0, 0);
+ }
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c
+index 23ba408..4411a70 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/fstatat.c
+@@ -9,5 +9,5 @@
+ // The host fills `struct stat`: WASI's filestat has no mode, owner or block counts.
+ int __wasilibc_nocwd_fstatat(int fd, const char *restrict path, struct stat *restrict buf,
+                              int flag) {
+-  return __orivon_call(79, fd, ORIVON_ADDRESS(path), ORIVON_ADDRESS(buf), flag, 0, 0);
++  return __orivon_call(79, fd, ORIVON_ADDRESS(path), ORIVON_ADDRESS(buf), flag, __ORIVON_LINUX_TYPES, 0);
+ }
+diff --git a/libc-bottom-half/headers/private/orivon_syscall.h b/libc-bottom-half/headers/private/orivon_syscall.h
+index 861e321..2ece39f 100644
+--- a/libc-bottom-half/headers/private/orivon_syscall.h
++++ b/libc-bottom-half/headers/private/orivon_syscall.h
+@@ -7,6 +7,10 @@
+ // A pointer or unsigned value, widened with zeros.
+ #define ORIVON_ADDRESS(pointer) ((long long)(uintptr_t)(pointer))
+ 
++// Passed after the last argument of a call that reads or writes a file's type: the numbers are Linux's S_IF*. A program of
++// an earlier library passes nothing there, and the host keeps to that library's numbers for it.
++#define __ORIVON_LINUX_TYPES 1
++
+ // Answers what the host answers, or -1 with errno set. A host without the call ends the program here, and only here:
+ // a program that never reaches one of these loads and runs on it.
+ int __orivon_call(int number, long long a, long long b, long long c, long long d, long long e, long long f);

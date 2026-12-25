@@ -1,0 +1,6 @@
+signalfd reads 1, handler ran 0
+handler ran 1
+child exited 1, pending TERM 1 USR1 1
+then handled 2
+exec'd child ended normally 1
+exit 0

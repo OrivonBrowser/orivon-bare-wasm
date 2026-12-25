@@ -1,0 +1,40 @@
+# Answers to the checks a configure cannot make when it cannot run what it builds. Each is what a program sees in our library
+# on the host; a configure for Linux finds the same by running its test.
+# bash
+: ${bash_cv_getcwd_malloc=yes}
+: ${bash_cv_func_sigsetjmp=present}
+: ${bash_cv_sys_named_pipes=present}
+: ${bash_cv_unusable_rtsigs=no}
+: ${bash_cv_func_strcoll_broken=no}
+: ${bash_cv_func_snprintf=yes}
+: ${bash_cv_func_vsnprintf=yes}
+: ${bash_cv_printf_a_format=yes}
+: ${bash_cv_wexitstatus_offset=8}
+: ${bash_cv_wcontinued_broken=no}
+: ${bash_cv_opendir_not_robust=no}
+: ${bash_cv_must_reinstall_sighandlers=no}
+# autoconf and gnulib
+: ${ac_cv_func_chown_works=yes}
+: ${ac_cv_func_working_mktime=yes}
+: ${ac_cv_func_strcoll_works=yes}
+: ${gl_cv_func_strchrnul_works=yes}
+# gnulib would else put its own error() in place, which ignores a name the program sets (tar (child): ...).
+: ${gl_cv_func_working_error=yes}
+# diffutils 3.12 gives this check no answer of its own for a cross build.
+: ${gl_cv_func_strcasecmp_works=yes}
+# gnulib knows no stack direction for wasm32, and once a program knows it is on Linux its stack-overflow code needs one (grep,
+# diffutils). The stack grows downward.
+: ${sv_cv_stack_direction=-1}
+: ${sv_cv_stack_direction_msg=grows down}
+
+# zsh, whose checks of its number types run a program: a site has 64-bit long long, off_t and ino_t.
+: ${zsh_cv_64_bit_type=long long}
+: ${zsh_cv_64_bit_utype=unsigned long long}
+: ${zsh_cv_off_t_is_64_bit=yes}
+: ${zsh_cv_ino_t_is_64_bit=yes}
+: ${zsh_cv_printf_has_lld=yes}
+# gnulib guesses these from the name of the system; each is what its own test finds on the host, as on Linux. With the
+# guess "no", cp -a of a link calls lchmod on it and fails.
+: ${gl_cv_func_chown_ctime_works=yes}
+: ${gl_cv_func_chown_slash_works=yes}
+: ${gl_cv_func_fchownat_nofollow_works=yes}

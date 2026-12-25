@@ -1,0 +1,10 @@
+# libwebp a4d7a715337ded4451fec90ff8ce79728e04126c: a picture decoded and encoded. -DEMSCRIPTEN is its own switch for a processor that cannot be asked.
+url https://codeload.github.com/webmproject/libwebp/tar.gz/a4d7a715337ded4451fec90ff8ce79728e04126c
+sum e3a6189054f81e06a5fbadb0d5c5a4678018c6df6d37e17bd99a86f66c650a97
+root .
+prepare libc/orivon/portable/suites/webp.sh
+kind eh
+compare yes
+orivon/webp-image*.c +src/dec/*.c +src/enc/*.c +src/dsp/*.c +src/utils/*.c +sharpyuv/*.c -O2 -I. -Isrc -Iorivon -DWEBP_USE_THREAD=0
+orivon/webp-image.c w=--config=%/x86.cfg w=-DEMSCRIPTEN
+orivon/webp-image-neon.c w=--config=%/neon.cfg

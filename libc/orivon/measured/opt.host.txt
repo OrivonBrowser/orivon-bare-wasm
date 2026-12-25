@@ -1,0 +1,559 @@
+SOL_SOCKET SO_ACCEPTCONN get:ok set:Protocol not available
+SOL_SOCKET SO_ATTACH_BPF get:Protocol not available set:Operation not permitted
+SOL_SOCKET SO_ATTACH_FILTER get:ok set:Protocol not available
+SOL_SOCKET SO_ATTACH_REUSEPORT_CBPF get:Protocol not available set:Protocol not available
+SOL_SOCKET SO_ATTACH_REUSEPORT_EBPF get:Protocol not available set:Operation not permitted
+SOL_SOCKET SO_BINDTODEVICE get:ok set:ok
+SOL_SOCKET SO_BINDTOIFINDEX get:ok set:ok
+SOL_SOCKET SO_BPF_EXTENSIONS get:ok set:Protocol not available
+SOL_SOCKET SO_BROADCAST get:ok set:ok
+SOL_SOCKET SO_BSDCOMPAT get:ok set:ok
+SOL_SOCKET SO_BUSY_POLL get:ok set:ok
+SOL_SOCKET SO_CNX_ADVICE get:Protocol not available set:ok
+SOL_SOCKET SO_COOKIE get:ok set:Protocol not available
+SOL_SOCKET SO_DEBUG get:ok set:Permission denied
+SOL_SOCKET SO_DETACH_BPF get:Protocol not available set:No such file or directory
+SOL_SOCKET SO_DETACH_FILTER get:Protocol not available set:No such file or directory
+SOL_SOCKET SO_DETACH_REUSEPORT_BPF get:Protocol not available set:No such file or directory
+SOL_SOCKET SO_DOMAIN get:ok set:Protocol not available
+SOL_SOCKET SO_DONTROUTE get:ok set:ok
+SOL_SOCKET SO_ERROR get:ok set:Protocol not available
+SOL_SOCKET SO_GET_FILTER get:ok set:Protocol not available
+SOL_SOCKET SO_INCOMING_CPU get:ok set:Protocol not available
+SOL_SOCKET SO_INCOMING_NAPI_ID get:ok set:Protocol not available
+SOL_SOCKET SO_KEEPALIVE get:ok set:ok
+SOL_SOCKET SO_LINGER get:ok set:ok
+SOL_SOCKET SO_LOCK_FILTER get:ok set:ok
+SOL_SOCKET SO_MARK get:ok set:ok
+SOL_SOCKET SO_MAX_PACING_RATE get:ok set:ok
+SOL_SOCKET SO_MEMINFO get:ok set:Protocol not available
+SOL_SOCKET SO_NOFCS get:ok set:ok
+SOL_SOCKET SO_NO_CHECK get:ok set:ok
+SOL_SOCKET SO_OOBINLINE get:ok set:ok
+SOL_SOCKET SO_PASSCRED get:Not supported set:Not supported
+SOL_SOCKET SO_PASSSEC get:Not supported set:Not supported
+SOL_SOCKET SO_PEEK_OFF get:ok set:ok
+SOL_SOCKET SO_PEERCRED get:ok set:Protocol not available
+SOL_SOCKET SO_PEERGROUPS get:Not supported set:Not supported
+SOL_SOCKET SO_PEERNAME get:Protocol not available set:Protocol not available
+SOL_SOCKET SO_PEERSEC get:Protocol not available set:Protocol not available
+SOL_SOCKET SO_PRIORITY get:ok set:ok
+SOL_SOCKET SO_PROTOCOL get:ok set:Protocol not available
+SOL_SOCKET SO_RCVBUF get:ok set:ok
+SOL_SOCKET SO_RCVBUFFORCE get:ok set:ok
+SOL_SOCKET SO_RCVLOWAT get:ok set:ok
+SOL_SOCKET SO_RCVTIMEO get:ok set:ok
+SOL_SOCKET SO_REUSEADDR get:ok set:ok
+SOL_SOCKET SO_REUSEPORT get:ok set:ok
+SOL_SOCKET SO_RXQ_OVFL get:ok set:ok
+SOL_SOCKET SO_SECURITY_AUTHENTICATION no-constant
+SOL_SOCKET SO_SECURITY_ENCRYPTION_NETWORK no-constant
+SOL_SOCKET SO_SECURITY_ENCRYPTION_TRANSPORT no-constant
+SOL_SOCKET SO_SELECT_ERR_QUEUE get:ok set:ok
+SOL_SOCKET SO_SNDBUF get:ok set:ok
+SOL_SOCKET SO_SNDBUFFORCE get:ok set:ok
+SOL_SOCKET SO_SNDLOWAT get:ok set:Protocol not available
+SOL_SOCKET SO_SNDTIMEO get:ok set:ok
+SOL_SOCKET SO_TIMESTAMP get:ok set:ok
+SOL_SOCKET SO_TIMESTAMPING get:ok set:ok
+SOL_SOCKET SO_TIMESTAMPNS get:ok set:ok
+SOL_SOCKET SO_TXTIME get:ok set:Invalid argument
+SOL_SOCKET SO_TYPE get:ok set:Protocol not available
+SOL_SOCKET SO_WIFI_STATUS get:ok set:ok
+SOL_SOCKET SO_ZEROCOPY get:ok set:ok
+IP IP_ADD_MEMBERSHIP get:Protocol not available set:No such device
+IP IP_ADD_SOURCE_MEMBERSHIP get:Protocol not available set:No such device
+IP IP_BIND_ADDRESS_NO_PORT get:ok set:ok
+IP IP_BLOCK_SOURCE get:Protocol not available set:Address not available
+IP IP_CHECKSUM get:ok set:ok
+IP IP_DROP_MEMBERSHIP get:Protocol not available set:Address not available
+IP IP_DROP_SOURCE_MEMBERSHIP get:Protocol not available set:Address not available
+IP IP_FREEBIND get:ok set:ok
+IP IP_HDRINCL get:ok set:Protocol not available
+IP IP_IPSEC_POLICY get:Protocol not available set:Protocol not available
+IP IP_MINTTL get:ok set:ok
+IP IP_MSFILTER get:Protocol not available set:Address not available
+IP IP_MTU get:Socket not connected set:Protocol not available
+IP IP_MTU_DISCOVER get:ok set:ok
+IP IP_MULTICAST_ALL get:ok set:ok
+IP IP_MULTICAST_IF get:ok set:ok
+IP IP_MULTICAST_LOOP get:ok set:ok
+IP IP_MULTICAST_TTL get:ok set:ok
+IP IP_NODEFRAG get:ok set:Protocol not available
+IP IP_OPTIONS get:ok set:ok
+IP IP_ORIGDSTADDR get:ok set:ok
+IP IP_PASSSEC get:ok set:ok
+IP IP_PKTINFO get:ok set:ok
+IP IP_PKTOPTIONS get:Protocol not available set:Protocol not available
+IP IP_RECVERR get:ok set:ok
+IP IP_RECVERR_RFC4884 get:ok set:ok
+IP IP_RECVFRAGSIZE get:ok set:ok
+IP IP_RECVOPTS get:ok set:ok
+IP IP_RECVORIGDSTADDR get:ok set:ok
+IP IP_RECVRETOPTS get:ok set:ok
+IP IP_RECVTOS get:ok set:ok
+IP IP_RECVTTL get:ok set:ok
+IP IP_RETOPTS get:ok set:ok
+IP IP_ROUTER_ALERT get:ok set:Invalid argument
+IP IP_TOS get:ok set:ok
+IP IP_TRANSPARENT get:ok set:ok
+IP IP_TTL get:ok set:ok
+IP IP_UNBLOCK_SOURCE get:Protocol not available set:Address not available
+IP IP_UNICAST_IF get:ok set:ok
+IP IP_XFRM_POLICY get:Protocol not available set:Protocol not available
+IPV6 IPV6_2292DSTOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_2292HOPLIMIT get:Protocol not available set:Protocol not available
+IPV6 IPV6_2292HOPOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_2292PKTINFO get:Protocol not available set:Protocol not available
+IPV6 IPV6_2292PKTOPTIONS get:Protocol not available set:Protocol not available
+IPV6 IPV6_2292RTHDR get:Protocol not available set:Protocol not available
+IPV6 IPV6_ADDRFORM get:Protocol not available set:Protocol not available
+IPV6 IPV6_ADDR_PREFERENCES get:ok set:ok
+IPV6 IPV6_ADD_MEMBERSHIP get:Protocol not available set:No such device
+IPV6 IPV6_AUTHHDR get:Protocol not available set:Protocol not available
+IPV6 IPV6_AUTOFLOWLABEL get:ok set:ok
+IPV6 IPV6_CHECKSUM get:ok set:Protocol not available
+IPV6 IPV6_DONTFRAG get:ok set:ok
+IPV6 IPV6_DROP_MEMBERSHIP get:Protocol not available set:Address not available
+IPV6 IPV6_DSTOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_FREEBIND get:ok set:ok
+IPV6 IPV6_HDRINCL get:ok set:Protocol not available
+IPV6 IPV6_HOPLIMIT get:Protocol not available set:Protocol not available
+IPV6 IPV6_HOPOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_IPSEC_POLICY get:Protocol not available set:Protocol not available
+IPV6 IPV6_JOIN_ANYCAST get:Protocol not available set:Protocol not available
+IPV6 IPV6_JOIN_GROUP get:Protocol not available set:No such device
+IPV6 IPV6_LEAVE_ANYCAST get:Protocol not available set:Protocol not available
+IPV6 IPV6_LEAVE_GROUP get:Protocol not available set:Address not available
+IPV6 IPV6_MINHOPCOUNT get:ok set:ok
+IPV6 IPV6_MTU get:Socket not connected set:Protocol not available
+IPV6 IPV6_MTU_DISCOVER get:ok set:ok
+IPV6 IPV6_MULTICAST_ALL get:Protocol not available set:Protocol not available
+IPV6 IPV6_MULTICAST_HOPS get:ok set:ok
+IPV6 IPV6_MULTICAST_IF get:ok set:ok
+IPV6 IPV6_MULTICAST_LOOP get:ok set:ok
+IPV6 IPV6_NEXTHOP get:Protocol not available set:Protocol not available
+IPV6 IPV6_ORIGDSTADDR get:ok set:ok
+IPV6 IPV6_PATHMTU get:Protocol not available set:Protocol not available
+IPV6 IPV6_PKTINFO get:Protocol not available set:Protocol not available
+IPV6 IPV6_RECVDSTOPTS get:ok set:ok
+IPV6 IPV6_RECVERR get:ok set:ok
+IPV6 IPV6_RECVFRAGSIZE get:ok set:ok
+IPV6 IPV6_RECVHOPLIMIT get:ok set:ok
+IPV6 IPV6_RECVHOPOPTS get:ok set:ok
+IPV6 IPV6_RECVORIGDSTADDR get:ok set:ok
+IPV6 IPV6_RECVPATHMTU get:ok set:ok
+IPV6 IPV6_RECVPKTINFO get:ok set:ok
+IPV6 IPV6_RECVRTHDR get:ok set:ok
+IPV6 IPV6_RECVTCLASS get:ok set:ok
+IPV6 IPV6_ROUTER_ALERT get:ok set:ok
+IPV6 IPV6_ROUTER_ALERT_ISOLATE get:Protocol not available set:Protocol not available
+IPV6 IPV6_RTHDR get:Protocol not available set:Protocol not available
+IPV6 IPV6_RTHDRDSTOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_RXDSTOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_RXHOPOPTS get:Protocol not available set:Protocol not available
+IPV6 IPV6_TCLASS get:ok set:ok
+IPV6 IPV6_TRANSPARENT get:ok set:ok
+IPV6 IPV6_UNICAST_HOPS get:ok set:ok
+IPV6 IPV6_UNICAST_IF get:ok set:ok
+IPV6 IPV6_V6ONLY get:ok set:ok
+IPV6 IPV6_XFRM_POLICY get:Protocol not available set:Protocol not available
+TCP TCP_CC_INFO get:ok set:Protocol not available
+TCP TCP_CM_INQ get:ok set:ok
+TCP TCP_CONGESTION get:ok set:ok
+TCP TCP_CORK get:ok set:ok
+TCP TCP_DEFER_ACCEPT get:ok set:ok
+TCP TCP_FASTOPEN get:ok set:ok
+TCP TCP_FASTOPEN_CONNECT get:ok set:ok
+TCP TCP_FASTOPEN_KEY get:ok set:Invalid argument
+TCP TCP_FASTOPEN_NO_COOKIE get:ok set:ok
+TCP TCP_INFO get:ok set:Protocol not available
+TCP TCP_INQ get:ok set:ok
+TCP TCP_KEEPCNT get:ok set:ok
+TCP TCP_KEEPIDLE get:ok set:ok
+TCP TCP_KEEPINTVL get:ok set:ok
+TCP TCP_LINGER2 get:ok set:ok
+TCP TCP_MAXSEG get:ok set:ok
+TCP TCP_MD5SIG get:Protocol not available set:Protocol not available
+TCP TCP_NODELAY get:ok set:ok
+TCP TCP_NOTSENT_LOWAT get:ok set:ok
+TCP TCP_QUEUE_SEQ get:Protocol not available set:Protocol not available
+TCP TCP_QUICKACK get:ok set:ok
+TCP TCP_REPAIR get:ok set:ok
+TCP TCP_REPAIR_QUEUE get:Protocol not available set:Protocol not available
+TCP TCP_SAVED_SYN get:ok set:Protocol not available
+TCP TCP_SAVE_SYN get:ok set:ok
+TCP TCP_THIN_DUPACK get:ok set:ok
+TCP TCP_THIN_LINEAR_TIMEOUTS get:ok set:ok
+TCP TCP_TIMESTAMP get:ok set:Operation not permitted
+TCP TCP_TX_DELAY get:ok set:ok
+TCP TCP_ULP get:ok set:No such file or directory
+TCP TCP_USER_TIMEOUT get:ok set:ok
+TCP TCP_WINDOW_CLAMP get:ok set:ok
+TCP TCP_ZEROCOPY_RECEIVE get:Invalid argument set:Protocol not available
+UDP UDP_CORK get:ok set:ok
+UDP UDP_ENCAP get:Protocol not available set:Protocol not available
+UDP UDP_GRO get:ok set:ok
+UDP UDP_NO_CHECK6_RX get:ok set:ok
+UDP UDP_NO_CHECK6_TX get:ok set:ok
+UDP UDP_SEGMENT get:ok set:ok
+fcntl F_ADD_SEALS Invalid argument
+fcntl F_CANCELLK no-constant
+fcntl F_DUPFD ok
+fcntl F_DUPFD_CLOEXEC ok
+fcntl F_GETFD ok
+fcntl F_GETFL ok
+fcntl F_GETLEASE ok
+fcntl F_GETLK ok
+fcntl F_GETOWN ok
+fcntl F_GETOWNER_UIDS no-constant
+fcntl F_GETOWN_EX ok
+fcntl F_GETPIPE_SZ Bad file descriptor
+fcntl F_GETSIG ok
+fcntl F_GET_FILE_RW_HINT Invalid argument
+fcntl F_GET_RW_HINT ok
+fcntl F_GET_SEALS Invalid argument
+fcntl F_NOTIFY Not a directory
+fcntl F_OFD_GETLK ok
+fcntl F_OFD_SETLK ok
+fcntl F_OFD_SETLKW ok
+fcntl F_SETFD ok
+fcntl F_SETFL ok
+fcntl F_SETLEASE Resource temporarily unavailable
+fcntl F_SETLK ok
+fcntl F_SETLKW ok
+fcntl F_SETOWN ok
+fcntl F_SETOWN_EX ok
+fcntl F_SETPIPE_SZ Bad file descriptor
+fcntl F_SETSIG ok
+fcntl F_SET_FILE_RW_HINT Invalid argument
+fcntl F_SET_RW_HINT ok
+open O_APPEND ok
+open O_ASYNC ok
+open O_CLOEXEC ok
+open O_CREAT ok
+open O_DIRECT ok
+open O_DIRECTORY ok
+open O_DSYNC ok
+open O_EXCL ok
+open O_LARGEFILE ok
+open O_NDELAY ok
+open O_NOATIME ok
+open O_NOCTTY ok
+open O_NOFOLLOW ok
+open O_NONBLOCK ok
+open O_PATH ok
+open O_RDONLY ok
+open O_RDWR ok
+open O_RSYNC ok
+open O_SYNC ok
+open O_TMPFILE ok
+open O_TRUNC ok
+open O_WRONLY ok
+mmap MAP_32BIT ok
+mmap MAP_ANON ok
+mmap MAP_ANONYMOUS ok
+mmap MAP_DENYWRITE ok
+mmap MAP_EXECUTABLE ok
+mmap MAP_GROWSDOWN ok
+mmap MAP_HUGETLB Out of memory
+mmap MAP_LOCKED ok
+mmap MAP_NONBLOCK ok
+mmap MAP_NORESERVE ok
+mmap MAP_POPULATE ok
+mmap MAP_PRIVATE ok
+mmap MAP_SHARED ok
+mmap MAP_SHARED_VALIDATE ok
+mmap MAP_STACK ok
+mmap MAP_SYNC ok
+mmap PROT_EXEC ok
+mmap PROT_NONE ok
+mmap shared-two-views ok
+mmap shared-seen-by-read-before-msync ok
+mmap shared-seen-after-msync ok
+clock CLOCK_BOOTTIME ok
+clock CLOCK_BOOTTIME_ALARM ok
+clock CLOCK_MONOTONIC ok
+clock CLOCK_MONOTONIC_COARSE ok
+clock CLOCK_MONOTONIC_RAW ok
+clock CLOCK_PROCESS_CPUTIME_ID ok
+clock CLOCK_REALTIME ok
+clock CLOCK_REALTIME_ALARM ok
+clock CLOCK_REALTIME_COARSE ok
+clock CLOCK_SGI_CYCLE Invalid argument
+clock CLOCK_TAI ok
+clock CLOCK_THREAD_CPUTIME_ID ok
+family AF_ALG Address family not supported by protocol
+family AF_APPLETALK Address family not supported by protocol
+family AF_ASH Address family not supported by protocol
+family AF_ATMPVC Address family not supported by protocol
+family AF_ATMSVC Address family not supported by protocol
+family AF_AX25 Address family not supported by protocol
+family AF_BLUETOOTH Address family not supported by protocol
+family AF_BRIDGE Address family not supported by protocol
+family AF_CAIF Address family not supported by protocol
+family AF_CAN Address family not supported by protocol
+family AF_ECONET Address family not supported by protocol
+family AF_FILE ok
+family AF_IB Address family not supported by protocol
+family AF_IEEE802154 Address family not supported by protocol
+family AF_INET ok
+family AF_INET6 ok
+family AF_IPX Address family not supported by protocol
+family AF_IRDA Address family not supported by protocol
+family AF_ISDN Address family not supported by protocol
+family AF_IUCV Address family not supported by protocol
+family AF_KCM Address family not supported by protocol
+family AF_KEY Address family not supported by protocol
+family AF_LLC Address family not supported by protocol
+family AF_LOCAL ok
+family AF_MAX Address family not supported by protocol
+family AF_MPLS Address family not supported by protocol
+family AF_NETBEUI Address family not supported by protocol
+family AF_NETLINK ok
+family AF_NETROM Address family not supported by protocol
+family AF_NFC Address family not supported by protocol
+family AF_PACKET Address family not supported by protocol
+family AF_PHONET Address family not supported by protocol
+family AF_PPPOX Address family not supported by protocol
+family AF_QIPCRTR Address family not supported by protocol
+family AF_RDS Address family not supported by protocol
+family AF_ROSE Address family not supported by protocol
+family AF_ROUTE ok
+family AF_RXRPC Address family not supported by protocol
+family AF_SECURITY Address family not supported by protocol
+family AF_SMC Address family not supported by protocol
+family AF_SNA Address family not supported by protocol
+family AF_TIPC Address family not supported by protocol
+family AF_UNIX ok
+family AF_UNSPEC Address family not supported by protocol
+family AF_VSOCK Address family not supported by protocol
+family AF_WANPIPE Address family not supported by protocol
+family AF_X25 Address family not supported by protocol
+family AF_XDP Address family not supported by protocol
+socktype SOCK_RAW Operation not permitted
+socktype AF_UNIX-SEQPACKET ok
+socktype socketpair-UNIX-STREAM ok
+socktype socketpair-UNIX-DGRAM ok
+msg-flag-recv MSG_BATCH ok
+msg-flag-send MSG_BATCH ok
+msg-flag-recv MSG_CMSG_CLOEXEC ok
+msg-flag-send MSG_CMSG_CLOEXEC ok
+msg-flag-recv MSG_CONFIRM ok
+msg-flag-send MSG_CONFIRM ok
+msg-flag-recv MSG_CTRUNC ok
+msg-flag-send MSG_CTRUNC ok
+msg-flag-recv MSG_DONTROUTE ok
+msg-flag-send MSG_DONTROUTE ok
+msg-flag-recv MSG_DONTWAIT ok
+msg-flag-send MSG_DONTWAIT ok
+msg-flag-recv MSG_EOR ok
+msg-flag-send MSG_EOR ok
+msg-flag-recv MSG_FASTOPEN ok
+msg-flag-send MSG_FASTOPEN ok
+msg-flag-recv MSG_FIN ok
+msg-flag-send MSG_FIN ok
+msg-flag-recv MSG_MORE ok
+msg-flag-send MSG_MORE ok
+msg-flag-recv MSG_NOSIGNAL ok
+msg-flag-send MSG_NOSIGNAL ok
+msg-flag-recv MSG_PEEK ok
+msg-flag-peek leaves-data ok
+msg-flag-send MSG_PEEK ok
+msg-flag-recv MSG_PROXY ok
+msg-flag-send MSG_PROXY ok
+msg-flag-recv MSG_RST ok
+msg-flag-send MSG_RST ok
+msg-flag-recv MSG_SYN ok
+msg-flag-send MSG_SYN ok
+msg-flag-recv MSG_TRUNC ok
+msg-flag-send MSG_TRUNC ok
+msg-flag-recv MSG_WAITALL ok
+msg-flag-send MSG_WAITALL ok
+msg-flag-recv MSG_WAITFORONE ok
+msg-flag-send MSG_WAITFORONE ok
+msg-flag-recv MSG_ZEROCOPY ok
+msg-flag-send MSG_ZEROCOPY ok
+epoll EPOLLERR ok
+epoll EPOLLET ok
+epoll EPOLLEXCLUSIVE ok
+epoll EPOLLHUP ok
+epoll EPOLLIN ok
+epoll EPOLLMSG ok
+epoll EPOLLNVAL ok
+epoll EPOLLONESHOT ok
+epoll EPOLLOUT ok
+epoll EPOLLPRI ok
+epoll EPOLLRDBAND ok
+epoll EPOLLRDHUP ok
+epoll EPOLLRDNORM ok
+epoll EPOLLWAKEUP ok
+epoll EPOLLWRBAND ok
+epoll EPOLLWRNORM ok
+signal SIGABRT ok
+signal SIGALRM ok
+signal SIGBUS ok
+signal SIGCHLD ok
+signal SIGCONT ok
+signal SIGFPE ok
+signal SIGHUP ok
+signal SIGILL ok
+signal SIGINT ok
+signal SIGIO ok
+signal SIGIOT ok
+signal SIGPIPE ok
+signal SIGPOLL ok
+signal SIGPROF ok
+signal SIGPWR ok
+signal SIGQUIT ok
+signal SIGSEGV ok
+signal SIGSTKFLT ok
+signal SIGSYS ok
+signal SIGTERM ok
+signal SIGTRAP ok
+signal SIGTSTP ok
+signal SIGTTIN ok
+signal SIGTTOU ok
+signal SIGURG ok
+signal SIGUSR1 ok
+signal SIGUSR2 ok
+signal SIGVTALRM ok
+signal SIGWINCH ok
+signal SIGXCPU ok
+signal SIGXFSZ ok
+sigaction-flag SA_NOCLDSTOP ok
+sigaction-flag SA_NOCLDWAIT ok
+sigaction-flag SA_NODEFER ok
+sigaction-flag SA_NOMASK ok
+sigaction-flag SA_ONESHOT ok
+sigaction-flag SA_ONSTACK ok
+sigaction-flag SA_RESETHAND ok
+sigaction-flag SA_RESTART ok
+sigaction-flag SA_RESTORER ok
+sigaction-flag SA_SIGINFO ok
+ioctl FIOASYNC ok
+ioctl FIOCLEX ok
+ioctl FIOGETOWN ok
+ioctl FIONBIO ok
+ioctl FIONCLEX ok
+ioctl FIONREAD ok
+ioctl FIOQSIZE Not a tty
+ioctl FIOSETOWN ok
+ioctl SIOCADDDLCI Not a tty
+ioctl SIOCADDMULTI Not a tty
+ioctl SIOCADDRT Operation not permitted
+ioctl SIOCATMARK Not a tty
+ioctl SIOCDARP Not a tty
+ioctl SIOCDELDLCI Not a tty
+ioctl SIOCDELMULTI Not a tty
+ioctl SIOCDELRT Operation not permitted
+ioctl SIOCDEVPRIVATE Not a tty
+ioctl SIOCDIFADDR Not a tty
+ioctl SIOCDRARP Not a tty
+ioctl SIOCGARP Not a tty
+ioctl SIOCGIFADDR No such device
+ioctl SIOCGIFBR Success
+ioctl SIOCGIFBRDADDR No such device
+ioctl SIOCGIFCONF ok
+ioctl SIOCGIFCOUNT Not a tty
+ioctl SIOCGIFDSTADDR No such device
+ioctl SIOCGIFENCAP Not a tty
+ioctl SIOCGIFFLAGS No such device
+ioctl SIOCGIFHWADDR No such device
+ioctl SIOCGIFINDEX No such device
+ioctl SIOCGIFMAP Not a tty
+ioctl SIOCGIFMEM Not a tty
+ioctl SIOCGIFMETRIC No such device
+ioctl SIOCGIFMTU No such device
+ioctl SIOCGIFNAME No such device
+ioctl SIOCGIFNETMASK No such device
+ioctl SIOCGIFPFLAGS Not a tty
+ioctl SIOCGIFSLAVE Not a tty
+ioctl SIOCGIFTXQLEN No such device
+ioctl SIOCGPGRP ok
+ioctl SIOCGRARP Not a tty
+ioctl SIOCGSTAMP Not a tty
+ioctl SIOCGSTAMPNS Not a tty
+ioctl SIOCPROTOPRIVATE Not a tty
+ioctl SIOCRTMSG Not a tty
+ioctl SIOCSARP Not a tty
+ioctl SIOCSIFADDR Operation not permitted
+ioctl SIOCSIFBR Not a tty
+ioctl SIOCSIFBRDADDR Operation not permitted
+ioctl SIOCSIFDSTADDR Operation not permitted
+ioctl SIOCSIFENCAP Not a tty
+ioctl SIOCSIFFLAGS Operation not permitted
+ioctl SIOCSIFHWADDR Operation not permitted
+ioctl SIOCSIFHWBROADCAST Not a tty
+ioctl SIOCSIFLINK Not a tty
+ioctl SIOCSIFMAP Not a tty
+ioctl SIOCSIFMEM Not a tty
+ioctl SIOCSIFMETRIC Operation not permitted
+ioctl SIOCSIFMTU Operation not permitted
+ioctl SIOCSIFNAME Not a tty
+ioctl SIOCSIFNETMASK Operation not permitted
+ioctl SIOCSIFPFLAGS Not a tty
+ioctl SIOCSIFSLAVE Not a tty
+ioctl SIOCSIFTXQLEN Operation not permitted
+ioctl SIOCSPGRP ok
+ioctl SIOCSRARP Not a tty
+ioctl TCFLSH Not a tty
+ioctl TCGETA Not a tty
+ioctl TCGETS Not a tty
+ioctl TCGETX Not a tty
+ioctl TCSBRK Not a tty
+ioctl TCSBRKP Not a tty
+ioctl TCSETA Not a tty
+ioctl TCSETAF Not a tty
+ioctl TCSETAW Not a tty
+ioctl TCSETS Not a tty
+ioctl TCSETSF Not a tty
+ioctl TCSETSW Not a tty
+ioctl TCSETX Not a tty
+ioctl TCSETXF Not a tty
+ioctl TCSETXW Not a tty
+ioctl TCXONC Not a tty
+ioctl TIOCCBRK Not a tty
+ioctl TIOCEXCL Not a tty
+ioctl TIOCGDEV Not a tty
+ioctl TIOCGETD Not a tty
+ioctl TIOCGEXCL Not a tty
+ioctl TIOCGICOUNT Not a tty
+ioctl TIOCGLCKTRMIOS Not a tty
+ioctl TIOCGPGRP Not a tty
+ioctl TIOCGPKT Not a tty
+ioctl TIOCGPTLCK Not a tty
+ioctl TIOCGPTN Not a tty
+ioctl TIOCGPTPEER Not a tty
+ioctl TIOCGRS485 Not a tty
+ioctl TIOCGSERIAL Not a tty
+ioctl TIOCGSID Not a tty
+ioctl TIOCGSOFTCAR Not a tty
+ioctl TIOCGWINSZ Not a tty
+ioctl TIOCINQ ok
+ioctl TIOCLINUX Not a tty
+ioctl TIOCMBIC Not a tty
+ioctl TIOCMBIS Not a tty
+ioctl TIOCMGET Not a tty
+ioctl TIOCMIWAIT Not a tty
+ioctl TIOCMSET Not a tty
+ioctl TIOCNOTTY Not a tty
+ioctl TIOCNXCL Not a tty
+ioctl TIOCOUTQ Not a tty
+ioctl TIOCPKT Not a tty
+ioctl TIOCSBRK Not a tty
+ioctl TIOCSERCONFIG Not a tty
+ioctl TIOCSERGETLSR Not a tty
+ioctl TIOCSERGETMULTI Not a tty
+ioctl TIOCSERGSTRUCT Not a tty
+ioctl TIOCSERGWILD Not a tty
+ioctl TIOCSERSETMULTI Not a tty
+ioctl TIOCSERSWILD Not a tty
+ioctl TIOCSETD Not a tty
+ioctl TIOCSIG Not a tty
+ioctl TIOCSLCKTRMIOS Not a tty
+ioctl TIOCSPTLCK Not a tty
+ioctl TIOCSRS485 Not a tty
+ioctl TIOCSSERIAL Not a tty
+ioctl TIOCSSOFTCAR Not a tty
+ioctl TIOCSWINSZ Not a tty

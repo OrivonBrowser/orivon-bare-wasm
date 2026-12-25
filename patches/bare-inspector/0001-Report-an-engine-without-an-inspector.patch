@@ -1,0 +1,17 @@
+QuickJS has no inspector and says so with an exception. Creating one now throws it, where a program with asserts ended.
+
+diff --git a/binding.c b/binding.c
+index 6ea99bb..3e5d83b 100644
+--- a/binding.c
++++ b/binding.c
+@@ -94,8 +94,9 @@ bare_inspector_create(js_env_t *env, js_callback_info_t *info) {
+   err = js_create_arraybuffer(env, sizeof(bare_inspector_t), (void **) &inspector, &handle);
+   assert(err == 0);
+ 
++  // An engine without an inspector says so with an exception.
+   err = js_create_inspector(env, &inspector->handle);
+-  assert(err == 0);
++  if (err < 0) return NULL;
+ 
+   err = js_on_inspector_response(env, inspector->handle, bare_inspector__on_response, (void *) inspector);
+   assert(err == 0);

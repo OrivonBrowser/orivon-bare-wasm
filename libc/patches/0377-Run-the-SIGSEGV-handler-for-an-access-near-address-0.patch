@@ -1,0 +1,21 @@
+Subject: [PATCH] Run the SIGSEGV handler for an access near address 0
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index c584cf9..b53b9c8 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -376,6 +376,13 @@ int __orivon_crash(int sig) {
+ 	return 1;
+ }
+ 
++/* A read or write near address 0, in a program the host was asked to check for them: the handler runs once and may
++ * leave by a jump, and one that returns ends the program by the signal, as Linux would fault again for ever. */
++__attribute__((export_name("__orivon_fault")))
++void __orivon_fault(void) {
++	if (__orivon_crash(SIGSEGV)) __eintr_handler_callbacks[SIGSEGV].handler = SIG_DFL;
++}
++
+ __attribute__((export_name("__wasm_signal")))
+ void __wasm_signal(int sig) {
+ 	if (sig == SIGCANCEL) {

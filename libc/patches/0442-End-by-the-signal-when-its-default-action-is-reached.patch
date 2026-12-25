@@ -1,0 +1,49 @@
+Subject: [PATCH] End by the signal when its default action is reached through the library
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index b53b9c8..643286c 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -50,6 +50,21 @@ void __get_handler_set(sigset_t *set)
+ 	memcpy(set, handler_set, sizeof handler_set);
+ }
+ 
++#ifndef __wasilibc_unmodified_upstream
++void __orivon_tell_signals(void);
++extern __thread unsigned long long __sig_own;
++
++/* A default action reached from here (the signal waited while it was blocked, or a handler raised it again) ends the
++ * program by that signal, so that whoever waits for it sees which: unblock it, tell the host, and raise it again. */
++static void end_by(int sig) {
++    __pthread_self()->sigmask.__bits[(sig-1)/(8*sizeof(long))] &= ~(1UL << (sig-1) % (8*sizeof(long)));
++    __orivon_tell_signals();
++    __sig_own |= 1ULL << (sig-1);
++    int sent = __wasi_thread_signal(__pthread_self()->tid, (__wasi_signal_t)sig);
++    (void)sent;
++}
++#endif
++
+ _Noreturn
+ static void core_handler(int sig) {
+ #ifndef __wasilibc_unmodified_upstream
+@@ -57,6 +72,9 @@ static void core_handler(int sig) {
+     if (!__sig_quiet)
+ #endif
+     fprintf(stderr, "Program recieved fatal signal: %s\n", strsignal(sig));
++#ifndef __wasilibc_unmodified_upstream
++    end_by(sig);
++#endif
+     abort();
+ }
+ 
+@@ -66,6 +84,9 @@ static void terminate_handler(int sig) {
+     if (!__sig_quiet)
+ #endif
+     fprintf(stderr, "Program recieved termination signal: %s\n", strsignal(sig));
++#ifndef __wasilibc_unmodified_upstream
++    end_by(sig);
++#endif
+     abort();
+ }
+ 

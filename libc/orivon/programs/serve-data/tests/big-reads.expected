@@ -1,0 +1,7 @@
+write 1
+pread 1
+same 1
+read 1
+pwrite 1
+preadv 1
+exit 0

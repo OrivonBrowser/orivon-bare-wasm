@@ -1,0 +1,9 @@
+# stb 31c1ad37456438565541f4919958214b6e762fb4: a JPEG picture decoded with stb_image's NEON path.
+url https://codeload.github.com/nothings/stb/tar.gz/31c1ad37456438565541f4919958214b6e762fb4
+sum e4e3bba9c572a4a4148373a914d88ea0f0d11de8cc2c66739926e7eca0223319
+root .
+prepare libc/orivon/portable/suites/prepare.sh
+kind eh
+compare yes
+orivon/jpeg-image*.c -O2 -I. -Iorivon
+orivon/jpeg-image.c w=--config=%/neon.cfg

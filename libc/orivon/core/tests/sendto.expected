@@ -1,0 +1,10 @@
+stream: 3 ok
+stream with a length: 2 ok
+read 5 abcde
+nothing at NULL of a length: -1 EFAULT
+datagram before connect: -1 EDESTADDRREQ
+datagram: 4 ok
+empty datagram: 0 ok
+received 4
+received 0
+exit 0

@@ -1,0 +1,16 @@
+alone: killed by 2
+alone: killed by 2
+alone: exit 3
+alone: aio 4 read
+alone: stdio 1, memory 1
+alone: exit 4
+handlers 2
+timer 0
+threaded: killed by 2
+threaded: killed by 2
+threaded: exit 3
+threaded: aio 4 read
+threaded: stdio 1, memory 1
+threaded: exit 4
+handlers 4
+exit 0

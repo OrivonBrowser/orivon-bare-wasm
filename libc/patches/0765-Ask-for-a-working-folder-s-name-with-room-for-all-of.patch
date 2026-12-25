@@ -1,0 +1,16 @@
+Subject: [PATCH] Ask for a working folder's name with room for all of it
+
+---
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 309a115..593f5ee 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -97,7 +97,7 @@ static const char *make_absolute(const char *path) {
+     }
+     if (!__wasilibc_cwd_is_synced) {
+         tell_of_cwd();
+-        char cwd[256];
++        char cwd[4096];
+         // Not getcwd(), which a program may define itself, over opendir and so back here.
+         __wasi_pointersize_t size = sizeof(cwd);
+         if (__wasi_getcwd((uint8_t *)cwd, &size) == 0) {

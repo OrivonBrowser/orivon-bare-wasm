@@ -1,0 +1,16 @@
+get 0: size 1 policy 0 nice 0 priority 0 flags 0
+small -1 EINVAL
+flags -1 EINVAL
+null -1 EINVAL
+nobody -1 ESRCH
+set nice 0 none
+read back 0: nice 5
+set batch 0 none
+policy 3 nice 5
+priority on batch -1 EINVAL
+no such policy -1 EINVAL
+size 12 -1 E2BIG
+set flags -1 EINVAL
+set null -1 EINVAL
+lower nice -1 EPERM
+exit 0

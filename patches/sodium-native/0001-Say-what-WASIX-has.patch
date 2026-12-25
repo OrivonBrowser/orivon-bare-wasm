@@ -1,0 +1,37 @@
+libsodium is built without its own configure step, so its CMakeLists.txt says what each system has. WASIX has what Linux has here, less guard pages: nothing there can protect a page, so sodium_malloc() gives memory without them. mlock() succeeds and locks nothing.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 155579f..9ea7a3a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -139,6 +139,30 @@ if(target MATCHES "linux")
+   )
+ endif()
+ 
++if(target MATCHES "wasix")
++  target_compile_definitions(
++    sodium
++    PRIVATE
++      ASM_HIDE_SYMBOL=.hidden
++      TLS=_Thread_local
++      HAVE_CATCHABLE_ABRT=1
++      HAVE_CLOCK_GETTIME=1
++      HAVE_GETENTROPY=1
++      HAVE_GETPID=1
++      HAVE_MLOCK=1
++      HAVE_NANOSLEEP=1
++      HAVE_POSIX_MEMALIGN=1
++      HAVE_PTHREAD=1
++      HAVE_PTHREAD_PRIO_INHERIT=1
++      HAVE_RAISE=1
++      HAVE_SYSCONF=1
++      HAVE_SYS_MMAN_H=1
++      HAVE_SYS_PARAM_H=1
++      HAVE_SYS_RANDOM_H=1
++      HAVE_WEAK_SYMBOLS=1
++  )
++endif()
++
+ if(target MATCHES "win32")
+   target_compile_definitions(
+     sodium

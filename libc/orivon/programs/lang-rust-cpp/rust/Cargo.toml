@@ -1,0 +1,20 @@
+[package]
+name = "rt"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+libc = "0.2"
+mio = { version = "=1.0.3", features = ["os-poll", "os-ext", "net"] }
+tokio = { version = "=1.47.0", features = ["rt", "rt-multi-thread", "macros", "process", "signal", "net", "time", "io-util", "sync", "fs"] }
+
+[patch.crates-io]
+libc = { git = "https://github.com/wasix-org/libc", branch = "wasix-0.2.186" }
+mio = { git = "https://github.com/wasix-org/mio", branch = "wasix-1.0.3" }
+socket2 = { git = "https://github.com/wasix-org/socket2", branch = "wasix-0.6.0" }
+tokio = { git = "https://github.com/wasix-org/tokio", branch = "wasix-1.47.0" }
+
+[features]
+fork = []
+[profile.release]
+panic = "abort"

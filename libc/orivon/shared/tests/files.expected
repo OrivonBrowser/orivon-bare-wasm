@@ -1,0 +1,59 @@
+--- file
+a != MAP_FAILED 1
+mapped: in the file
+second view: through memory
+read before msync: through memory
+memory after write: through a write
+parent: from the child
+ftruncate(fd, 100000) 0
+msync(a, 8192, MS_SYNC) 0
+after msync: from the child
+ftruncate(fd, 4) 0
+a[0] == 'f' && a[4] == 0 1
+st.st_size 4
+munmap(a, 8192) 0
+munmap(b, 8192) 0
+shm >= 0 1
+--- shm_open
+a != MAP_FAILED 1
+mapped: in the file
+second view: through memory
+read before msync: through memory
+memory after write: through a write
+parent: from the child
+ftruncate(fd, 100000) 0
+msync(a, 8192, MS_SYNC) 0
+after msync: from the child
+ftruncate(fd, 4) 0
+a[0] == 'f' && a[4] == 0 1
+st.st_size 4
+munmap(a, 8192) 0
+munmap(b, 8192) 0
+shm_unlink("/orivon-test") 0
+--- memfd
+a != MAP_FAILED 1
+mapped: in the file
+second view: through memory
+read before msync: through memory
+memory after write: through a write
+parent: from the child
+ftruncate(fd, 100000) 0
+msync(a, 8192, MS_SYNC) 0
+after msync: from the child
+ftruncate(fd, 4) 0
+a[0] == 'f' && a[4] == 0 1
+st.st_size 4
+munmap(a, 8192) 0
+munmap(b, 8192) 0
+after close: written by a gone child
+file after munmap: written by a gon
+mmap(NULL, 4096, PROT_WRITE, MAP_SHARED, fd, 0) == MAP_FAILED && errno == EACCES 1
+fcntl(sealed, F_ADD_SEALS, seal) 0
+mmap(NULL, 4096, PROT_WRITE, MAP_SHARED, sealed, 0) == MAP_FAILED && errno == EPERM 1
+mmap(NULL, 4096, PROT_READ, MAP_SHARED, sealed, 0) != MAP_FAILED 1
+mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE, sealed, 0) != MAP_FAILED 1
+fcntl(sealed, F_ADD_SEALS, seal) 0
+mmap(NULL, 4096, PROT_WRITE, MAP_SHARED, sealed, 0) == MAP_FAILED && errno == EPERM 1
+mmap(NULL, 4096, PROT_READ, MAP_SHARED, sealed, 0) != MAP_FAILED 1
+mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE, sealed, 0) != MAP_FAILED 1
+exit 0

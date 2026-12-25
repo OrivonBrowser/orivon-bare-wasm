@@ -1,0 +1,15 @@
+symlink Success
+readdir 4
+iter 2 Success
+empty 0
+  t/d1
+  t/d1/d2
+  t/d1/f1
+  t/link
+rec 4
+canonical d1 Success
+relative d1/f1 Success
+weakly 1 Success
+realpath ok
+remove_all 5 Success
+exit 0

@@ -1,0 +1,151 @@
+Subject: [PATCH] Count the library's own locks and give each thread a word to look at
+
+---
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 9c1bf5a..7b2b042 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -2749,8 +2749,9 @@ static int has_segment_link(mstate m, msegmentptr ss) {
+ */
+ 
+ #if USE_LOCKS
+-#define PREACTION(M)  ((use_lock(M))? ACQUIRE_LOCK(&(M)->mutex) : 0)
+-#define POSTACTION(M) { if (use_lock(M)) RELEASE_LOCK(&(M)->mutex); }
++extern __thread int __orivon_busy;
++#define PREACTION(M)  (__orivon_busy++, (use_lock(M))? ACQUIRE_LOCK(&(M)->mutex) : 0)
++#define POSTACTION(M) { if (use_lock(M)) RELEASE_LOCK(&(M)->mutex); __orivon_busy--; }
+ #else /* USE_LOCKS */
+ 
+ #ifndef PREACTION
+diff --git a/libc-top-half/musl/src/internal/orivon_signals.h b/libc-top-half/musl/src/internal/orivon_signals.h
+index 03e93a2..d5baf78 100644
+--- a/libc-top-half/musl/src/internal/orivon_signals.h
++++ b/libc-top-half/musl/src/internal/orivon_signals.h
+@@ -4,6 +4,9 @@
+ #include "features.h"
+ 
+ extern __thread volatile int __sig_caught;
++/* Above zero inside a lock of the library's own, where a computing thread takes no signal (orivon/signals). */
++extern __thread int __orivon_busy;
++void __orivon_preempt_arm(void);
+ extern __thread stack_t __sig_altstack;
+ hidden int __sig_on_altstack(void);
+ 
+diff --git a/libc-top-half/musl/src/internal/stdio_impl.h b/libc-top-half/musl/src/internal/stdio_impl.h
+index c547686..a5d91be 100644
+--- a/libc-top-half/musl/src/internal/stdio_impl.h
++++ b/libc-top-half/musl/src/internal/stdio_impl.h
+@@ -10,8 +10,10 @@
+ 
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ #define FFINALLOCK(f) ((f)->lock>=0 ? __lockfile((f)) : 0)
+-#define FLOCK(f) int __need_unlock = ((f)->lock>=0 ? __lockfile((f)) : 0)
+-#define FUNLOCK(f) do { if (__need_unlock) __unlockfile((f)); } while (0)
++/* Counted also where no lock is taken: a stream being written is never a place to run a handler. */
++extern __thread int __orivon_busy;
++#define FLOCK(f) int __need_unlock = (__orivon_busy++, (f)->lock>=0 ? __lockfile((f)) : 0)
++#define FUNLOCK(f) do { if (__need_unlock) __unlockfile((f)); __orivon_busy--; } while (0)
+ #else
+ // No locking needed.
+ #define FFINALLOCK(f) ((void)(f))
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index df38cf7..916b7b6 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -62,6 +62,9 @@ pid_t _fork_internal(int copy_mem)
+ {
+ 	sigset_t set;
+ 	__fork_handler(-1);
++	/* The child resets the locks without releasing them, so the count is put back instead. */
++	extern __thread int __orivon_busy;
++	int busy = __orivon_busy;
+ #ifdef __wasilibc_unmodified_upstream
+ 	__block_app_sigs(&set);
+ #endif
+@@ -98,6 +101,7 @@ pid_t _fork_internal(int copy_mem)
+ #ifdef __wasilibc_unmodified_upstream
+ 	__restore_sigs(&set);
+ #endif
++	__orivon_busy = busy;
+ 	__fork_handler(!ret);
+ 	if (ret<0) errno = errno_save;
+ 	return ret;
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index ae641fe..826eeba 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -260,6 +260,9 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 
+ 	pthread_t self = __pthread_self();
+ 	sigset_t saved = self->sigmask;
++	/* The handler starts outside every lock of the library's: one delivered at a call made inside one stays nested. */
++	int busy = __orivon_busy;
++	__orivon_busy = 0;
+ 
+ 	/* The host holds what is blocked only when told. It must be where the handler's own mask holds
+ 	 * back a signal nothing here handles, or the host would take that one's default action at once. */
+@@ -304,6 +307,7 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		__sig_defaulting = defaulting;
+ 	}
+ 
++	__orivon_busy = busy;
+ 	self->sigmask = saved;
+ 	if (told) __sig_tell_mask(&saved);
+ }
+@@ -637,6 +641,8 @@ void __wasi_init_signals() {
+ 		__wasi_callback_signal("__wasm_signal");
+ 	}
+ 
++	__orivon_preempt_arm();
++
+ 	// A program starts with errno 0, whatever the calls above answered.
+ 	errno = 0;
+ }
+diff --git a/libc-top-half/musl/src/thread/__lock.c b/libc-top-half/musl/src/thread/__lock.c
+index 60eece4..5c4711b 100644
+--- a/libc-top-half/musl/src/thread/__lock.c
++++ b/libc-top-half/musl/src/thread/__lock.c
+@@ -1,4 +1,5 @@
+ #include "pthread_impl.h"
++#include "orivon_signals.h"
+ 
+ /* This lock primitive combines a flag (in the sign bit) and a
+  * congestion count (= threads inside the critical section, CS) in a
+@@ -18,6 +19,7 @@
+ 
+ void __lock(volatile int *l)
+ {
++	__orivon_busy++;
+ 	int need_locks = libc.need_locks;
+ 	if (!need_locks) return;
+ 	/* fast path: INT_MIN for the lock, +1 for the congestion */
+@@ -53,6 +55,7 @@ void __lock(volatile int *l)
+ 
+ void __unlock(volatile int *l)
+ {
++	if (__orivon_busy) __orivon_busy--;
+ 	/* Check l[0] to see if we are multi-threaded. */
+ 	if (l[0] < 0) {
+ 		if (a_fetch_add(l, -(INT_MIN + 1)) != (INT_MIN + 1)) {
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index c8f7885..2a5ecae 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -1,6 +1,9 @@
+ #define _GNU_SOURCE
+ #include "orivon_any.h"
+ #include "pthread_impl.h"
++#ifndef __wasilibc_unmodified_upstream
++#include "orivon_signals.h"
++#endif
+ #include "stdio_impl.h"
+ #include "libc.h"
+ #include "lock.h"
+@@ -327,6 +330,7 @@ hidden void __wasi_thread_start_C(int tid, void *p)
+ 	// whichever thread (parent or child) reaches this point first can proceed
+ 	// without waiting.
+ 	atomic_store((atomic_int *) &(self->tid), tid);
++	__orivon_preempt_arm();
+ 	// Execute the user's start function, which may be declared with no parameter.
+ 	void *(*start)(void *) = args->start_func;
+ 	__pthread_exit(ORIVON_CALL("pp", start, ((long long[]){ORIVON_WORD(args->start_arg)}), args->start_arg));

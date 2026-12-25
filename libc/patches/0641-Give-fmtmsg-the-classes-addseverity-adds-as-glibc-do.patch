@@ -1,0 +1,117 @@
+Subject: [PATCH] Give fmtmsg the classes addseverity adds, as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/fmtmsg.h b/libc-top-half/musl/include/fmtmsg.h
+index d944b06..ebba1e9 100644
+--- a/libc-top-half/musl/include/fmtmsg.h
++++ b/libc-top-half/musl/include/fmtmsg.h
+@@ -38,6 +38,7 @@ extern "C" {
+ #define MM_NULLTAG	((char*)0)
+ #define MM_NULLSEV	0
+ 
++int addseverity(int, const char *);
+ int fmtmsg(long, const char *, int, const char *, const char *, const char *);
+ 
+ #ifdef __cplusplus
+diff --git a/libc-top-half/musl/src/misc/fmtmsg.c b/libc-top-half/musl/src/misc/fmtmsg.c
+index 0c66076..78724bf 100644
+--- a/libc-top-half/musl/src/misc/fmtmsg.c
++++ b/libc-top-half/musl/src/misc/fmtmsg.c
+@@ -7,6 +7,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <stdlib.h>
++#include "lock.h"
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ #include <pthread.h>
+ #endif
+@@ -23,6 +24,44 @@ static int _strcolcmp(const char *lstr, const char *bstr)
+ 	return 0;
+ }
+ 
++// The classes addseverity gives beside the five fmtmsg has. The text is the caller's, not copied, as in glibc.
++struct severity { struct severity *next; int level; const char *text; };
++static struct severity *added;
++static volatile int added_lock[1];
++
++int addseverity(int severity, const char *string)
++{
++	int result = MM_OK;
++	if (severity <= MM_INFO) return MM_NOTOK;
++	LOCK(added_lock);
++	struct severity **at = &added, *found;
++	while (*at && (*at)->level != severity) at = &(*at)->next;
++	found = *at;
++	if (!string) {
++		if (found) { *at = found->next; free(found); }
++		else result = MM_NOTOK;
++	} else if (found) {
++		found->text = string;
++	} else if ((found = malloc(sizeof *found))) {
++		*found = (struct severity){ added, severity, string };
++		added = found;
++	} else {
++		result = MM_NOTOK;
++	}
++	UNLOCK(added_lock);
++	return result;
++}
++
++static const char *added_text(int severity)
++{
++	const char *text = 0;
++	LOCK(added_lock);
++	for (struct severity *at = added; at; at = at->next)
++		if (at->level == severity) text = at->text;
++	UNLOCK(added_lock);
++	return text;
++}
++
+ int fmtmsg(long classification, const char *label, int severity,
+            const char *text, const char *action, const char *tag)
+ {
+@@ -41,15 +80,20 @@ int fmtmsg(long classification, const char *label, int severity,
+ 	else if (severity == MM_ERROR) errstring = "ERROR: ";
+ 	else if (severity == MM_WARNING) errstring = "WARNING: ";
+ 	else if (severity == MM_INFO) errstring = "INFO: ";
++	const char *own = severity > MM_INFO ? added_text(severity) : 0;
++	if (severity != MM_NOSEV && !own && (severity < MM_HALT || severity > MM_INFO)) {
++		ret = MM_NOTOK;
++		goto done;
++	}
+ 
+ 	if (classification & MM_CONSOLE) {
+ 		consolefd = open("/dev/console", O_WRONLY);
+ 		if (consolefd < 0) {
+ 			ret = MM_NOCON;
+ 		} else {
+-			if (dprintf(consolefd, "%s%s%s%s%s%s%s%s\n",
++			if (dprintf(consolefd, "%s%s%s%s%s%s%s%s%s\n",
+ 			            label?label:"", label?": ":"",
+-			            severity?errstring:"", text?text:"",
++			            own?own:"", own?": ":severity?errstring:"", text?text:"",
+ 			            action?"\nTO FIX: ":"",
+ 			            action?action:"", action?" ":"",
+ 			            tag?tag:"" )<1)
+@@ -74,10 +118,11 @@ int fmtmsg(long classification, const char *label, int severity,
+ 			}
+ 		}
+ 		if (!verb) verb = 0xFF;
+-		if (dprintf(2, "%s%s%s%s%s%s%s%s\n",
++		if (dprintf(2, "%s%s%s%s%s%s%s%s%s\n",
+ 		            (verb&1 && label) ? label : "",
+ 		            (verb&1 && label) ? ": " : "",
+-		            (verb&2 && severity) ? errstring : "",
++		            (verb&2 && own) ? own : "",
++		            (verb&2 && severity) ? own ? ": " : errstring : "",
+ 		            (verb&4 && text) ? text : "",
+ 		            (verb&8 && action) ? "\nTO FIX: " : "",
+ 		            (verb&8 && action) ? action : "",
+@@ -88,6 +133,7 @@ int fmtmsg(long classification, const char *label, int severity,
+ 	if ((ret & (MM_NOCON|MM_NOMSG)) == (MM_NOCON|MM_NOMSG))
+ 		ret = MM_NOTOK;
+ 
++done:
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 	pthread_setcancelstate(cs, 0);
+ #endif

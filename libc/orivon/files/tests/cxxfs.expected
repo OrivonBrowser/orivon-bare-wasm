@@ -1,0 +1,16 @@
+bind 0
+fifo: fifo followed fifo is_fifo
+file: regular followed regular
+link: symlink followed regular
+socket: socket followed socket is_socket
+sub: directory followed directory is_directory
+/dev/null: character
+/tmp/cxxfs/fifo: fifo
+/tmp/cxxfs/nothing: not found
+folders 2
+size 5 perms 1
+read only 400
+space 1
+processors 1
+removed 8
+exit 0

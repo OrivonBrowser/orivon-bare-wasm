@@ -1,0 +1,6 @@
+some of it 1
+full: -1, would wait 1
+drained 1
+left 0
+an empty pipe into a counter: -1, EINVAL 1
+exit 0

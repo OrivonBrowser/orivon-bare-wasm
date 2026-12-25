@@ -1,0 +1,19 @@
+getppid is a process: 1
+sysinfo 0, memory 1, free 1, uptime 1
+CLOCK_BOOTTIME runs: 1
+priority kept: 19
+a thread's processor time grows: 1
+RUSAGE_THREAD: ok
+mode 640, block size over 0: 1, links 1
+watch what is not there: ENOENT
+output is a terminal: 0, is a pipe or file: 1
+a connected datagram socket is at 127.0.0.1, port 1
+connect: ok
+connect again: EISCONN
+read after a reset: ECONNRESET
+send after it: EPIPE
+its peer: ENOTCONN
+SO_ERROR after a reset: ECONNRESET, then ok, then read gives 0
+unix bind: ok, listen: ok, connect: ok, again: EISCONN
+credentials of a pipe: ENOTSOCK, of a socket: ok, pid 1, uid 1
+exit 0

@@ -1,0 +1,23 @@
+link: done
+one file: 1, links 2 2
+link again: there already
+unlink: done
+d/tmp: not there
+d/obj: links 1, object
+same number: 1
+link: done
+unlink the new name: done
+d/mine: links 1, one
+d/lock: not there
+link: done
+d/lock: links 2, one
+rename over the first: done
+d/mine: links 1, two
+d/lock: links 1, one
+link: done
+child links the same name: there already
+exclusive create of it: there already
+d/mine: links 2, two
+d/child: links 2, two
+link into no folder: not there
+exit 0

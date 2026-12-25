@@ -1,0 +1,17 @@
+malloc: ok
+large malloc: ok
+mmap: ok
+sbrk: ok
+sigaction: ok
+sigmask: ok
+stream: ok
+flockfile: ok
+fopen: ok
+stdout: ok
+stdout again: ok
+getcwd: ok
+open: ok
+pthread keys: ok
+atfork: ok
+threads: ok
+exit 0

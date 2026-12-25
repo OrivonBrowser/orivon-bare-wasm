@@ -1,0 +1,5 @@
+written: rw-s offset 0, inode 1, mapped-file
+read only: r--s offset 131072, inode 1, mapped-file
+anonymous: rw-s offset 0, inode 1, zero (deleted)
+unmapped: not listed
+exit 0

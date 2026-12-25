@@ -1,0 +1,12 @@
+signal void f(): 1
+signal int f(int): 1
+signal int f(): 1
+signal f(int, int): 1
+signal f(int, siginfo_t *, void *): 1
+sigaction void f(int) with SA_SIGINFO: 1
+sigaction int f(int) with SA_SIGINFO: 1
+sigaction void f() with SA_SIGINFO: 1
+sigaction three without SA_SIGINFO: 1
+sigaction int f(int) on the other stack: 1
+sigaction void f() on the other stack: 1
+exit 0

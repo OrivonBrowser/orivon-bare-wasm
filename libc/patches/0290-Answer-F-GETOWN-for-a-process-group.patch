@@ -1,0 +1,21 @@
+Subject: [PATCH] Answer F_GETOWN for a process group
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index 4082e76..913f414 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -91,7 +91,12 @@ int fcntl(int fildes, int cmd, ...) {
+       }
+       return fd;
+     }
+-    case F_GETOWN:
++    // A group is a negative number, which the raw call would read as an errno: it is asked as type and number.
++    case F_GETOWN: {
++      struct f_owner_ex owner;
++      if (__orivon_call(25, fildes, F_GETOWN_EX, (long)&owner, 0, 0, 0) < 0) return -1;
++      return owner.type == F_OWNER_PGRP ? -owner.pid : owner.pid;
++    }
+     case F_GETSIG:
+     case F_GETLEASE:
+     case F_GETPIPE_SZ:

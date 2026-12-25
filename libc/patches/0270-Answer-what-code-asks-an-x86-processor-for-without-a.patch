@@ -1,0 +1,20 @@
+Subject: [PATCH] Answer what code asks an x86 processor for without a header
+
+---
+diff --git a/libc-top-half/musl/include/features.h b/libc-top-half/musl/include/features.h
+index 85cfb72..862963d 100644
+--- a/libc-top-half/musl/include/features.h
++++ b/libc-top-half/musl/include/features.h
+@@ -37,4 +37,12 @@
+ 
+ #define __REDIR(x,y) __typeof__(x) x __asm__(#y)
+ 
++/* What code asks of an x86 processor without including a header for it: there is none to ask, so every answer is no. */
++#if !defined(__x86_64__) && !defined(__i386__)
++#define __builtin_cpu_init() ((void)0)
++#define __builtin_cpu_supports(feature) ((void)sizeof("" feature), 0)
++#define __builtin_cpu_is(name) ((void)sizeof("" name), 0)
++#define __builtin_ia32_pause() ((void)0)
++#endif
++
+ #endif

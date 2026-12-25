@@ -1,0 +1,4 @@
+the child computed the same: 1
+own file read: 1
+no function has thousands of locals: 1
+exit 0

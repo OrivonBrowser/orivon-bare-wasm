@@ -1,0 +1,15 @@
+#!/bin/bash
+# wasixcc names the C library before the program's own objects. wasm-ld then takes a library member for a name the program
+# defines in a later object, such as err, error or getcwd, and the link fails or breaks. This names those libraries last,
+# as a Linux link does. It is wasm-ld in the folder common.sh makes.
+libs=() args=() seen=
+for a; do
+  case $a in
+    # One pass over the archives is all this linker makes, and it finds what they need of each other.
+    --start-group|--end-group|--warn-common|--sort-common*) continue ;;
+    -l*) [ -n "$seen" ] || { libs+=("$a"); continue; } ;;
+    *.o|*.a) seen=1 ;;
+  esac
+  args+=("$a")
+done
+exec "$REAL_LLVM/bin/wasm-ld" "${args[@]}" "${libs[@]}"

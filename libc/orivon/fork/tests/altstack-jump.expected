@@ -1,0 +1,9 @@
+first thread: jumped out of the handler
+first thread: static data as it was
+first thread: fork in the handler worked
+first thread: static data as it was
+another thread: jumped out of the handler
+another thread: static data as it was
+another thread: fork in the handler worked
+another thread: static data as it was
+exit 0

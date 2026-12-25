@@ -1,0 +1,66 @@
+Subject: [PATCH] Ask for the working folder again after a rename moved it
+
+---
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 9440e3b..a220dd6 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -2,6 +2,7 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <limits.h>
++#include <stdint.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <sys/stat.h>
+@@ -20,6 +21,19 @@ extern char *__wasilibc_cwd;
+ static int __wasilibc_cwd_mallocd = 0;
+ static int __wasilibc_cwd_is_synced = 0;
+ 
++// The folder may be renamed, by this program or another: the host then writes 1 here, and the copy of its name is asked
++// for again. It is told this word's address once (number 10180 of the extra call).
++__attribute__((__import_module__("orivon_32v1"), __import_name__("syscall")))
++long long __orivon_cwd_syscall(int number, long long a, long long b, long long c, long long d, long long e, long long f);
++static volatile int __orivon_cwd_moved;
++static int __orivon_cwd_told = 0;
++
++static void tell_of_cwd(void) {
++    if (__orivon_cwd_told) return;
++    __orivon_cwd_told = 1;
++    __orivon_cwd_syscall(10180, (uintptr_t)&__orivon_cwd_moved, 0, 0, 0, 0, 0);
++}
++
+ int chdir_legacy(const char *path)
+ {
+     static __thread char *relative_buf = NULL;
+@@ -77,7 +91,12 @@ int chdir_legacy(const char *path)
+ // the caller frees: another thread resolves its own paths at the same time.
+ static const char *make_absolute(const char *path) {
+     // if the libc has not synced with the runtime yet, call into the runtime to get the cwd
++    if (__atomic_load_n(&__orivon_cwd_moved, __ATOMIC_SEQ_CST)) {
++        __wasilibc_cwd_is_synced = 0;
++        __atomic_store_n(&__orivon_cwd_moved, 0, __ATOMIC_SEQ_CST);
++    }
+     if (!__wasilibc_cwd_is_synced) {
++        tell_of_cwd();
+         char cwd[256];
+         // Not getcwd(), which a program may define itself, over opendir and so back here.
+         __wasi_pointersize_t size = sizeof(cwd);
+@@ -97,6 +116,9 @@ static const char *make_absolute(const char *path) {
+             __wasilibc_cwd_is_synced = 1; // we synced the cwd
+             __wasilibc_cwd_mallocd = 1; // we allocated so next time, prev_cwd must be freed.
+             __wasilibc_cwd_unlock();
++        } else if (__wasilibc_cwd) {
++            // The folder was removed: it has no name to ask for, and nothing is found in it under the last one.
++            __wasilibc_cwd_is_synced = 1;
+         } else {
+             return NULL;
+         }
+@@ -213,6 +235,7 @@ int chdir(const char *path)
+ }
+ 
+ int __orivon_keep_cwd(char *path) {
++    tell_of_cwd();
+     __wasilibc_cwd_lock();
+     char *prev_cwd = __wasilibc_cwd;
+     __wasilibc_cwd = path;

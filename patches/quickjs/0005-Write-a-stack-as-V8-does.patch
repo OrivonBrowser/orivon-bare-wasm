@@ -1,0 +1,406 @@
+'stack' is the error's own, starts with its name and message, has at most Error.stackTraceLimit frames and no line at the end; Error.captureStackTrace()
+is there. Packages print the stack alone and lose the message without it. With JS_EVAL_FLAG_EXTRA_FIRST_LINE the lines of a source that a caller put into a
+function are those of the file. This is not specific to WASIX.
+
+diff --git a/quickjs-atom.h b/quickjs-atom.h
+index ea461ae..c423d09 100644
+--- a/quickjs-atom.h
++++ b/quickjs-atom.h
+@@ -90,6 +90,7 @@ DEF(errors, "errors")
+ DEF(error, "error")
+ DEF(suppressed, "suppressed")
+ DEF(stack, "stack")
++DEF(stackTraceLimit, "stackTraceLimit")
+ DEF(name, "name")
+ DEF(toString, "toString")
+ DEF(toLocaleString, "toLocaleString")
+diff --git a/quickjs.c b/quickjs.c
+index 4cdf071..2e9367e 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -1025,6 +1025,8 @@ struct JSShape {
+ 
+ struct JSObject {
+     JSGCObjectHeader header;
++    uint8_t nameless_stack : 2; /* the stack of the error is still without its
++                                   name; 1: it has no message, 2: it has one */
+     /* TRUE if the array prototype is "normal":
+        - no small index properties which are get/set or non writable
+        - its prototype is Object.prototype
+@@ -5913,6 +5915,7 @@ static JSValue JS_NewObjectFromShape(JSContext *ctx, JSShape *sh, JSClassID clas
+     if (unlikely(!p))
+         goto fail;
+     p->class_id = class_id;
++    p->nameless_stack = 0;
+     p->is_std_array_prototype = 0;
+     p->extensible = TRUE;
+     p->free_mark = 0;
+@@ -7843,14 +7846,99 @@ static const char *get_prop_string(JSContext *ctx, JSValueConst obj, JSAtom prop
+ 
+ #define JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL (1 << 0)
+ 
+-/* if filename != NULL, an additional level is added with the filename
+-   and line number information (used for parse error). */
+-static void build_backtrace(JSContext *ctx, JSValueConst error_val,
+-                            const char *filename, int line_num, int col_num,
+-                            int backtrace_flags)
++/* the own data property 'prop' of 'obj', or NULL. No code of the script runs. */
++static JSValue *js_own_data(JSValueConst obj, JSAtom prop)
++{
++    JSShapeProperty *prs;
++    JSProperty *pr;
++
++    if (JS_VALUE_GET_TAG(obj) != JS_TAG_OBJECT)
++        return NULL;
++    prs = find_own_property(&pr, JS_VALUE_GET_OBJ(obj), prop);
++    if (!prs || (prs->flags & JS_PROP_TMASK) != JS_PROP_NORMAL)
++        return NULL;
++    return &pr->u.value;
++}
++
++/* Error.stackTraceLimit, or -1 if the script made it something else than a
++   number */
++static int js_stack_trace_limit(JSContext *ctx)
++{
++    JSValue *pval;
++    int limit;
++
++    pval = js_own_data(ctx->class_proto[JS_CLASS_ERROR], JS_ATOM_constructor);
++    if (!pval)
++        return 10; /* no Error yet */
++    pval = js_own_data(*pval, JS_ATOM_stackTraceLimit);
++    if (!pval || !JS_IsNumber(*pval) ||
++        JS_ToInt32Sat(ctx, &limit, *pval))
++        return -1;
++    return max_int(limit, 0);
++}
++
++/* gives an error its own 'stack', with the accessors of Error.prototype */
++static void js_error_define_stack(JSContext *ctx, JSValueConst obj)
++{
++    JSObject *p = JS_VALUE_GET_OBJ(obj);
++    JSValueConst proto = ctx->class_proto[JS_CLASS_ERROR];
++    JSShapeProperty *prs;
++    JSProperty *pr;
++
++    if (JS_VALUE_GET_TAG(proto) != JS_TAG_OBJECT || !p->extensible ||
++        find_own_property(&pr, p, JS_ATOM_stack))
++        return;
++    prs = find_own_property(&pr, JS_VALUE_GET_OBJ(proto), JS_ATOM_stack);
++    if (!prs || (prs->flags & JS_PROP_TMASK) != JS_PROP_GETSET ||
++        !pr->u.getset->getter || !pr->u.getset->setter)
++        return;
++    JS_DefineProperty(ctx, obj, JS_ATOM_stack, JS_UNDEFINED,
++                      JS_MKPTR(JS_TAG_OBJECT, pr->u.getset->getter),
++                      JS_MKPTR(JS_TAG_OBJECT, pr->u.getset->setter),
++                      JS_PROP_HAS_GET | JS_PROP_HAS_SET |
++                      JS_PROP_HAS_ENUMERABLE |
++                      JS_PROP_HAS_CONFIGURABLE | JS_PROP_CONFIGURABLE);
++}
++
++/* the first line of a stack: the name, the message, or both */
++static JSValue js_error_title(JSContext *ctx, JSValue name, JSValue msg)
++{
++    if (!JS_IsEmptyString(name) && !JS_IsEmptyString(msg))
++        name = JS_ConcatString3(ctx, "", name, ": ");
++    return JS_ConcatString(ctx, name, msg);
++}
++
++/* the string that property 'prop' of 'obj' is, or 'def' if it is undefined or
++   cannot be had */
++static JSValue js_error_text(JSContext *ctx, JSValueConst obj, JSAtom prop,
++                             const char *def)
++{
++    JSValue val = JS_GetProperty(ctx, obj, prop);
++
++    if (!JS_IsException(val) && !JS_IsUndefined(val))
++        val = JS_ToStringFree(ctx, val);
++    if (JS_IsException(val)) {
++        if (JS_IsUncatchableError(ctx->rt->current_exception))
++            return val;
++        JS_FreeValue(ctx, JS_GetException(ctx));
++        val = JS_UNDEFINED;
++    }
++    return JS_IsUndefined(val) ? JS_NewString(ctx, def) : val;
++}
++
++/* 'stack' is what it is with V8: a line with the name and the message, then a
++   line for each frame, at most Error.stackTraceLimit of them.
++   if filename != NULL, an additional level is added with the filename
++   and line number information (used for parse error).
++   if 'above' is a function on the stack, the frames start above its call. */
++static void build_backtrace2(JSContext *ctx, JSValueConst error_val,
++                             const char *filename, int line_num, int col_num,
++                             int backtrace_flags, JSValueConst above)
+ {
+     JSStackFrame *sf;
+-    JSValue str, error_obj;
++    JSValue str, error_obj, msg, *pval;
++    int limit, nameless = 1;
++    BOOL nameless_func;
+     DynBuf dbuf;
+     const char *func_name_str;
+     const char *str1;
+@@ -7863,13 +7951,21 @@ static void build_backtrace(JSContext *ctx, JSValueConst error_val,
+        which frees the current exception, aliased by error_obj in the call
+        sites passing rt->current_exception */
+     error_obj = JS_DupValue(ctx, error_val);
+-    
++    limit = js_stack_trace_limit(ctx);
++    if (JS_IsObject(above)) {
++        for(sf = ctx->rt->current_stack_frame; sf != NULL; sf = sf->prev_frame) {
++            if (JS_VALUE_GET_OBJ(sf->cur_func) == JS_VALUE_GET_OBJ(above))
++                break;
++        }
++        if (!sf)
++            above = JS_UNDEFINED;
++    }
++
+     js_dbuf_init(ctx, &dbuf);
+     if (filename) {
+-        dbuf_printf(&dbuf, "    at %s", filename);
++        dbuf_printf(&dbuf, "\n    at %s", filename);
+         if (line_num != -1)
+             dbuf_printf(&dbuf, ":%d:%d", line_num, col_num);
+-        dbuf_putc(&dbuf, '\n');
+         str = JS_NewString(ctx, filename);
+         if (JS_IsException(str))
+             goto done;
+@@ -7883,19 +7979,25 @@ static void build_backtrace(JSContext *ctx, JSValueConst error_val,
+             goto done;
+         }
+     }
+-    for(sf = ctx->rt->current_stack_frame; sf != NULL; sf = sf->prev_frame) {
++    for(sf = ctx->rt->current_stack_frame; sf != NULL && limit > 0; sf = sf->prev_frame) {
+         if (sf->js_mode & JS_MODE_BACKTRACE_BARRIER)
+             break;
++        if (JS_IsObject(above)) {
++            if (JS_VALUE_GET_OBJ(sf->cur_func) == JS_VALUE_GET_OBJ(above))
++                above = JS_UNDEFINED;
++            backtrace_flags = 0;
++            continue;
++        }
+         if (backtrace_flags & JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL) {
+             backtrace_flags &= ~JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL;
+             continue;
+         }
++        limit--;
+         func_name_str = get_prop_string(ctx, sf->cur_func, JS_ATOM_name);
+-        if (!func_name_str || func_name_str[0] == '\0')
+-            str1 = "<anonymous>";
+-        else
+-            str1 = func_name_str;
+-        dbuf_printf(&dbuf, "    at %s", str1);
++        /* a function without a name is only its place */
++        str1 = !func_name_str || func_name_str[0] == '\0' ? "" : func_name_str;
++        nameless_func = str1[0] == '\0';
++        dbuf_printf(&dbuf, "\n    at %s", str1);
+         JS_FreeCString(ctx, func_name_str);
+ 
+         p = JS_VALUE_GET_OBJ(sf->cur_func);
+@@ -7909,29 +8011,54 @@ static void build_backtrace(JSContext *ctx, JSValueConst error_val,
+                 line_num1 = find_line_num(ctx, b,
+                                           sf->cur_pc - b->byte_code_buf - 1, &col_num1);
+                 atom_str = JS_AtomToCString(ctx, b->debug.filename);
+-                dbuf_printf(&dbuf, " (%s",
++                dbuf_printf(&dbuf, "%s%s", nameless_func ? "" : " (",
+                             atom_str ? atom_str : "<null>");
+                 JS_FreeCString(ctx, atom_str);
+                 if (line_num1 != 0)
+                     dbuf_printf(&dbuf, ":%d:%d", line_num1, col_num1);
+-                dbuf_putc(&dbuf, ')');
++                if (!nameless_func)
++                    dbuf_putc(&dbuf, ')');
+             }
+         } else {
+-            dbuf_printf(&dbuf, " (native)");
++            dbuf_printf(&dbuf, nameless_func ? "native" : " (native)");
+         }
+-        dbuf_putc(&dbuf, '\n');
+     }
+     dbuf_putc(&dbuf, '\0');
+-    if (dbuf_error(&dbuf))
++    if (limit < 0)
++        str = JS_UNDEFINED;
++    else if (dbuf_error(&dbuf))
+         str = JS_NULL;
+     else
+         str = JS_NewString(ctx, (char *)dbuf.buf);
+     dbuf_free(&dbuf);
+     if (JS_IsError(ctx, error_obj)) {
++        /* the message is the one it has now; the name is often given once the
++           error is made, and is added when the stack is first read */
++        pval = js_own_data(error_obj, JS_ATOM_message);
++        if (JS_IsString(str) && pval && JS_IsString(*pval) &&
++            !JS_IsEmptyString(*pval)) {
++            str = JS_ConcatString(ctx, JS_DupValue(ctx, *pval), str);
++            nameless = 2;
++        }
++        if (JS_IsException(str))
++            str = JS_NULL;
+         p = JS_VALUE_GET_OBJ(error_obj);
+         JS_FreeValue(ctx, p->u.object_data);
+         p->u.object_data = str;
++        p->nameless_stack = JS_IsString(str) ? nameless : 0;
++        js_error_define_stack(ctx, error_obj);
+     } else {
++        if (JS_IsString(str)) {
++            JSValue name = js_error_text(ctx, error_obj, JS_ATOM_name, "Error");
++            msg = JS_IsException(name) ? JS_EXCEPTION :
++                js_error_text(ctx, error_obj, JS_ATOM_message, "");
++            if (JS_IsException(msg)) {
++                JS_FreeValue(ctx, name);
++                JS_FreeValue(ctx, str);
++                goto done;
++            }
++            str = JS_ConcatString(ctx, js_error_title(ctx, name, msg), str);
++        }
+         JS_DefinePropertyValue(ctx, error_obj, JS_ATOM_stack, str,
+                                JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+     }
+@@ -7939,6 +8066,14 @@ static void build_backtrace(JSContext *ctx, JSValueConst error_val,
+     JS_FreeValue(ctx, error_obj);
+ }
+ 
++static void build_backtrace(JSContext *ctx, JSValueConst error_val,
++                            const char *filename, int line_num, int col_num,
++                            int backtrace_flags)
++{
++    build_backtrace2(ctx, error_val, filename, line_num, col_num,
++                     backtrace_flags, JS_UNDEFINED);
++}
++
+ /* Note: it is important that no exception is returned by this function */
+ static BOOL is_backtrace_needed(JSContext *ctx, JSValueConst obj)
+ {
+@@ -23036,6 +23171,7 @@ typedef struct JSParseState {
+     BOOL allow_html_comments;
+     BOOL ext_json; /* JSON parsing: true if accepting JSON superset */
+     GetLineColCache get_line_col_cache;
++    int first_line; /* zero based line number at buf_start */
+ } JSParseState;
+ 
+ typedef struct JSOpCode {
+@@ -23226,7 +23362,8 @@ static int js_parse_error_v(JSParseState *s, const uint8_t *ptr, const char *fmt
+ {
+     JSContext *ctx = s->ctx;
+     int line_num, col_num;
+-    line_num = get_line_col(&col_num, s->buf_start, ptr - s->buf_start);
++    line_num = get_line_col(&col_num, s->buf_start, ptr - s->buf_start) +
++        s->first_line;
+     JS_ThrowError2(ctx, JS_SYNTAX_ERROR, fmt, ap, FALSE);
+     build_backtrace(ctx, ctx->rt->current_exception, s->filename,
+                     line_num + 1, col_num + 1, 0);
+@@ -27836,7 +27973,8 @@ static __exception int js_parse_postfix_expr(JSParseState *s, int parse_flags)
+             if (JS_IsException(str)) {
+                 /* add the line number info */
+                 int line_num, col_num;
+-                line_num = get_line_col(&col_num, s->buf_start, s->token.ptr - s->buf_start);
++                line_num = get_line_col(&col_num, s->buf_start, s->token.ptr - s->buf_start) +
++                    s->first_line;
+                 build_backtrace(s->ctx, s->ctx->rt->current_exception,
+                                 s->filename, line_num + 1, col_num + 1, 0);
+                 return -1;
+@@ -38676,6 +38814,8 @@ static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
+     JSModuleDef *m;
+ 
+     js_parse_init(ctx, s, input, input_len, filename);
++    if (flags & JS_EVAL_FLAG_EXTRA_FIRST_LINE)
++        s->first_line = s->get_line_col_cache.line_num = -1;
+     skip_shebang(&s->buf_ptr, s->buf_end);
+ 
+     eval_type = flags & JS_EVAL_TYPE_MASK;
+@@ -43029,8 +43169,10 @@ static JSValue js_error_constructor(JSContext *ctx, JSValueConst new_target,
+             goto exception;
+     }
+ 
+-    /* skip the Error() function in the backtrace */
+-    build_backtrace(ctx, obj, NULL, 0, 0, JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL);
++    /* skip the Error() function in the backtrace, and the constructors of the
++       classes that extend it */
++    build_backtrace2(ctx, obj, NULL, 0, 0, JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL,
++                     new_target);
+     return obj;
+  exception:
+     JS_FreeValue(ctx, obj);
+@@ -43075,6 +43217,25 @@ static JSValue js_error_get_stack(JSContext *ctx, JSValueConst this_val)
+     p = JS_VALUE_GET_OBJ(this_val);
+     if (p->class_id != JS_CLASS_ERROR)
+         return JS_UNDEFINED;
++    if (p->nameless_stack) {
++        JSValue name = js_error_text(ctx, this_val, JS_ATOM_name, "Error");
++        if (JS_IsException(name))
++            return JS_EXCEPTION;
++        /* a getter may have read the stack */
++        if (!p->nameless_stack) {
++            JS_FreeValue(ctx, name);
++        } else {
++            JSValue str = p->u.object_data;
++            p->u.object_data = JS_UNDEFINED;
++            if (p->nameless_stack == 2 && !JS_IsEmptyString(name))
++                name = JS_ConcatString3(ctx, "", name, ": ");
++            p->nameless_stack = 0;
++            str = JS_ConcatString(ctx, name, str);
++            if (JS_IsException(str))
++                return JS_EXCEPTION;
++            p->u.object_data = str;
++        }
++    }
+     return JS_DupValue(ctx, p->u.object_data);
+ }
+ 
+@@ -43085,6 +43246,14 @@ static JSValue js_error_set_stack(JSContext *ctx, JSValueConst this_val,
+ 
+     if (!JS_IsObject(this_val))
+         return JS_ThrowTypeErrorNotAnObject(ctx);
++    if (JS_IsError(ctx, this_val)) {
++        JSObject *p = JS_VALUE_GET_OBJ(this_val);
++        JSValue old = p->u.object_data;
++        p->u.object_data = JS_DupValue(ctx, value);
++        p->nameless_stack = 0;
++        JS_FreeValue(ctx, old);
++        return JS_UNDEFINED;
++    }
+     if (!JS_IsString(value))
+         return JS_ThrowTypeError(ctx, "Error.prototype.stack setter expects a string");
+     if (js_same_value(ctx, this_val, ctx->class_proto[JS_CLASS_ERROR]))
+@@ -43138,8 +43307,26 @@ static JSValue js_error_isError(JSContext *ctx, JSValueConst this_val,
+     return JS_NewBool(ctx, JS_IsError(ctx, argv[0]));
+ }
+ 
++static JSValue js_error_captureStackTrace(JSContext *ctx, JSValueConst this_val,
++                                          int argc, JSValueConst *argv)
++{
++    JSProperty *pr;
++    JSObject *p;
++
++    if (!JS_IsObject(argv[0]))
++        return JS_ThrowTypeError(ctx, "Invalid object passed to captureStackTrace");
++    p = JS_VALUE_GET_OBJ(argv[0]);
++    if (!p->extensible && !find_own_property(&pr, p, JS_ATOM_stack))
++        return JS_ThrowTypeError(ctx, "Cannot define property stack, object is not extensible");
++    build_backtrace2(ctx, argv[0], NULL, 0, 0,
++                     JS_BACKTRACE_FLAG_SKIP_FIRST_LEVEL, argv[1]);
++    return JS_HasException(ctx) ? JS_EXCEPTION : JS_UNDEFINED;
++}
++
+ static const JSCFunctionListEntry js_error_funcs[] = {
+     JS_CFUNC_DEF("isError", 1, js_error_isError),
++    JS_CFUNC_DEF("captureStackTrace", 2, js_error_captureStackTrace),
++    JS_PROP_INT32_DEF("stackTraceLimit", 10, JS_PROP_C_W_E),
+ };
+ 
+ /* AggregateError */
+diff --git a/quickjs.h b/quickjs.h
+index d31c384..4583209 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -360,6 +360,8 @@ static inline JSValue __JS_NewShortBigInt(JSContext *ctx, int64_t d)
+ /* allow top-level await in normal script. JS_Eval() returns a
+    promise. Only allowed with JS_EVAL_TYPE_GLOBAL */
+ #define JS_EVAL_FLAG_ASYNC (1 << 7)
++/* the caller put a line before the source: lines are counted from the second */
++#define JS_EVAL_FLAG_EXTRA_FIRST_LINE (1 << 8)
+ 
+ typedef JSValue JSCFunction(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv);
+ typedef JSValue JSCFunctionMagic(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv, int magic);

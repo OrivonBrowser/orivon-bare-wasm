@@ -1,0 +1,8 @@
+stat("locked/out", &status): Permission denied
+lstat("locked/out", &status): Permission denied
+open("locked/out", O_RDONLY): Permission denied
+stat("to-link", &status): Permission denied
+lstat("to-link", &status): ok
+stat("outside", &status): ok
+stat("to-link", &status): ok
+exit 0

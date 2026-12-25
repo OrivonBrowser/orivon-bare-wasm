@@ -1,0 +1,5 @@
+# program: ncurses-{kind}/test/filter
+< $
+> hello\n
+> \x04
+$

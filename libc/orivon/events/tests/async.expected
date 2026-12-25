@@ -1,0 +1,43 @@
+owner 0 sig 0
+owner is self 1
+async 1
+pipe input 1
+chosen signal 1 sig 1
+off 0
+owner_ex 1 1
+ioctl async 0
+socket input 1
+ioctl setown 0
+group owner 1 1
+fionread 0 1
+fioclex 0 1
+fionclex 0 0
+pipe size 65536
+smallest 4096
+fills 4096
+full -1 Resource temporarily unavailable
+bigger 131072
+room 65536
+busy -1 1
+too big -1 Operation not permitted
+not a pipe 1
+hint 0 0
+set hint 0 2
+bad hint -1 Invalid argument
+lease 2
+read lease on a writer -1 Resource temporarily unavailable
+write lease 0
+holds 1
+unlock 0
+write lease with another -1 Resource temporarily unavailable
+read lease 0
+reader does not break 0 1
+unlock 0
+notify 0
+create told 1
+once 0
+not asked 0
+delete told 1
+notify a file 1
+semaphore 1 then -1
+exit 0

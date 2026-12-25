@@ -1,0 +1,2 @@
+ipc/shmctl.c
+ipc/shmget.c

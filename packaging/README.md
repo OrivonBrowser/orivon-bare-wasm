@@ -1,0 +1,19 @@
+# The npm package
+
+`node packaging/pack.mjs` makes `orivon-bare-wasm` as a tarball in `build/package/` from `dist/`, `src/` and `plugin/`; `tests/package.sh` installs it in an empty
+folder, loads the plugin and runs a program from it. Nothing here publishes. `RELEASE.md` says how a release is made.
+
+| File | What it is |
+|---|---|
+| `pack.mjs` | Checks that `bare.wasm`, `linked.json` and `packages/` belong together, gathers the notices, lays the package out with `plugin/` and `LICENSE`, and packs it |
+| `notices.mjs` | `THIRD-PARTY-NOTICES`, read from the sources. It stops at a part with no licence text, an unknown text, a licence that may not be shipped, a source not at its pin or a bundled package it cannot find |
+| `parts.json` | What the sources cannot say: the parts of the toolchain, what is left out of a source and why, the choice taken where a source offers two licences, and where a source in the public domain says so |
+| `texts/` | The licence texts the pinned toolchain's archive does not carry: LLVM's (from `wasix-org/llvm-project` at the tag of `scripts/toolchain.sh`) and Unicode's |
+| `package.template.json`, `package.README.md` | The package's manifest and its page |
+
+Every library of `deps.json` and every add-on of `linked.json` gets a section by itself, so a new one is never left out; the JavaScript packages are
+read from the program, by the paths its bundles hold. After a change of the toolchain's version, fetch the texts of `texts/` again.
+
+The plugin (`../plugin/`) is plain ES modules that Node runs from `node_modules`; its tests are `node --test tests/plugin/*.test.mjs`, over `bare-pack`,
+`bare-module-traverse` and `bare-semver` at the versions `package.template.json` names. `SHIM=<checkout of orivon-shim>` adds the runtime over the shim's own
+`spawn`, in Node Workers.

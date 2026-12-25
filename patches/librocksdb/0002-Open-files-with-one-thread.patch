@@ -1,0 +1,20 @@
+Open the files of a database with one thread on WASIX
+
+rocksdb-native always asks for 16. A thread is a Worker with 8 MB of stack here, and there are never many files to open: the tables are 64 MiB. Measured
+with 100,000 keys: a reopen takes 90 ms in place of 1,600, and the program 83 MiB in place of 192. What the database holds is the same.
+
+diff --git a/src/rocksdb.cc b/src/rocksdb.cc
+index 33ff65d..d618c4d 100644
+--- a/src/rocksdb.cc
++++ b/src/rocksdb.cc
+@@ -776,6 +776,10 @@ rocksdb__on_open(uv_work_t *handle) {
+   options.use_direct_io_for_flush_and_compaction = req->options.use_direct_io_for_flush_and_compaction;
+ 
+   options.max_file_opening_threads = req->options.max_file_opening_threads;
++#if defined(__wasi__)
++  // A thread is a Worker with a stack of its own here: opening a database with sixteen takes eighteen times as long as with one.
++  options.max_file_opening_threads = 1;
++#endif
+ 
+   auto lock = req->options.lock;
+ 

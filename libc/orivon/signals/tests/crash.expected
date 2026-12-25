@@ -1,0 +1,11 @@
+segv 0: signaled 1 by it 1 exited -1
+fpe 0: signaled 1 by it 1 exited -1
+handler 11
+segv 1: signaled 0 by it 0 exited 51
+handler 8
+fpe 1: signaled 0 by it 0 exited 48
+info
+segv 2: signaled 1 by it 1 exited -1
+info
+fpe 2: signaled 1 by it 1 exited -1
+exit 0

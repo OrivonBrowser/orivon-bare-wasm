@@ -1,0 +1,31 @@
+negative 0:
+closed 1: NVAL
+closed asks nothing 1: NVAL
+reader nothing 0:
+priority 0:
+data asks nothing 0:
+data 1: IN
+hung up asks nothing 1: HUP
+hung up 1: IN HUP
+broken asks nothing 1: ERR
+broken 1: OUT ERR
+pair 1: OUT
+half closed 1: IN RDHUP
+slept 0 1
+select 1 in 0 out 1 except 0 left 1
+select 1 in 1 except 0
+select closed -1 1
+select sleep 0 left 0
+ppoll pending -1 Interrupted system call handler 1
+mask restored 1
+pselect pending -1 Interrupted system call handler 1
+epoll_pwait pending -1 Interrupted system call handler 1
+ppoll during -1 Interrupted system call handler 1
+blocked 0 handler 0
+blocked poll 0 handler 0
+then delivered 1
+bad timeout -1 Invalid argument
+pwait2 0
+size 0 -1 Invalid argument
+most 0 -1 Invalid argument
+exit 0

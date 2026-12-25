@@ -1,0 +1,5 @@
+rt_sigqueueinfo of a thread's number: 0
+delivered: 1
+tgkill: 0
+delivered: 1
+exit 0

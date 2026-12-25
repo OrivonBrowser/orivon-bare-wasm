@@ -1,0 +1,19 @@
+Subject: [PATCH] Give SIG_ERR Linux's number, which is no function's
+
+---
+diff --git a/libc-top-half/musl/include/signal.h b/libc-top-half/musl/include/signal.h
+index 23797ec..94d9b69 100644
+--- a/libc-top-half/musl/include/signal.h
++++ b/libc-top-half/musl/include/signal.h
+@@ -299,9 +299,10 @@ int sigandset(sigset_t *, const sigset_t *, const sigset_t *);
+ #define SIG_DFL  ((void (*)(int)) 0)
+ #define SIG_IGN  ((void (*)(int)) 1)
+ #else
++/* -1 is no place in a table of functions, so SIG_ERR is Linux's own number; SIG_IGN keeps a function, since 1 is one. */
+ void __SIG_ERR(int);
+ void __SIG_IGN(int);
+-#define SIG_ERR  (__SIG_ERR)
++#define SIG_ERR  ((void (*)(int))-1)
+ #define SIG_DFL  ((void (*)(int)) 0)
+ #define SIG_IGN  (__SIG_IGN)
+ #endif

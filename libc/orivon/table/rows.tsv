@@ -1,0 +1,670 @@
+functions	Files and folders	full	open		files/aio
+functions	Files and folders	full	openat		files/opens
+functions	Files and folders	different	fcntl	Locks work among a program and those it starts; between tabs, one holds a file at a time.	files/locks
+functions	Files and folders	full	lseek		files/fsize
+functions	Files and folders	full	link		meta/links
+functions	Files and folders	full	linkat		meta/links
+functions	Files and folders	different	statvfs	The room reported is what the browser allows the site, not the disk.	files/space
+functions	Files and folders	different	fstatvfs	The room reported is what the browser allows the site, not the disk.	files/space
+functions	Files and folders	different	sync	Writes through what this program and those it started have open; nothing else is flushed.	files/walk
+functions	Files and folders	full	statx		meta/stat
+functions	Files and folders	full	copy_file_range		files/fsize
+functions	Files and folders	full	eaccess		files/walk
+functions	Files and folders	full	get_current_dir_name		files/walk
+functions	Files and folders	full	lutimes		meta/times
+functions	Files and folders	different	sync_file_range	Writes through what this program and those it started have open; nothing else is flushed.	files/walk
+functions	Files and folders	different	syncfs	Writes through what this program and those it started have open; nothing else is flushed.	files/walk
+functions	Files and folders	full	euidaccess		files/walk
+functions	Files and folders	full	ftw		files/walk
+functions	Files and folders	full	futimes		meta/times
+functions	Files and folders	full	readdir_r		files/walk
+functions	Files and folders	full	tempnam		files/walk
+functions	Files and folders	full	tmpnam		files/walk
+functions	Files and folders	full	getdents		files/walk
+functions	Files and folders	full	posix_getdents		files/walk
+functions	Files and folders	different	preadv2	RWF_NOWAIT and RWF_HIPRI are accepted and change nothing.	files/walk
+functions	Files and folders	different	pwritev2	RWF_NOWAIT and RWF_HIPRI are accepted and change nothing.	files/walk
+functions	Files and folders	full	readahead		files/walk
+functions	Files and folders	different	flock	Locks work among a program and those it starts; between tabs, one holds a file at a time.	files/locks
+functions	Files and folders	full	fchdir		files/opens
+functions	Files and folders	different	statfs	The room reported is what the browser allows the site, not the disk.	files/space
+functions	Files and folders	different	fstatfs	The room reported is what the browser allows the site, not the disk.	files/space
+functions	Files and folders	different	mkfifo	A named pipe is gone when the program and those it started end. Device nodes are refused.	files/fifo
+functions	Files and folders	full	splice		files/fsize
+functions	Files and folders	different	fallocate	Collapsing and inserting ranges answer EOPNOTSUPP, as on some file systems; KEEP_SIZE reserves no space.	files/fsize
+functions	Files and folders	different	mkfifoat	A named pipe is gone when the program and those it started end. Device nodes are refused.	files/fifo
+functions	Files and folders	different	renameat2	RENAME_EXCHANGE swaps through a third name, so another program can see one name missing for a moment.	files/moving
+functions	Files and folders	full	lchmod		meta/modes
+functions	Files and folders	different	lockf	Locks work among a program and those it starts; between tabs, one holds a file at a time.	files/locks
+functions	Files and folders	full	tee		files/moving
+functions	Files and folders	different	mknod	A named pipe is gone when the program and those it started end. Device nodes are refused.	files/fifo
+functions	Files and folders	different	mknodat	A named pipe is gone when the program and those it started end. Device nodes are refused.	files/fifo
+functions	Files and folders	different	name_to_handle_at	Answers EOPNOTSUPP, as a file system without handles does.	table/more
+functions	Files and folders	full	open_by_handle_at	EPERM, as for an ordinary user.	files/denied
+functions	Files and folders	full	vmsplice		files/moving
+functions	Extended attributes	full	lgetxattr		meta/xattr
+functions	Extended attributes	full	getxattr		meta/xattr
+functions	Extended attributes	full	llistxattr		meta/xattr
+functions	Extended attributes	full	fgetxattr		meta/xattr
+functions	Extended attributes	full	fsetxattr		meta/xattr
+functions	Extended attributes	full	setxattr		meta/xattr
+functions	Extended attributes	full	lsetxattr		meta/xattr
+functions	Extended attributes	full	listxattr		meta/xattr
+functions	Extended attributes	full	removexattr		meta/xattr
+functions	Extended attributes	full	flistxattr		meta/xattr
+functions	Extended attributes	full	fremovexattr		meta/xattr
+functions	Extended attributes	full	lremovexattr		table/more
+functions	Watching files	different	inotify_add_watch	A change by the page or another program of the site is told too, a move as delete and create.	events/inotify
+functions	Watching files	full	inotify_init1		events/inotify
+functions	Watching files	full	inotify_rm_watch		events/inotify
+functions	Watching files	full	inotify_init		events/inotify
+functions	Watching files	different	fanotify_init	Refused with EPERM; programs that need fanotify without privileges use inotify.	events/refused
+functions	Watching files	different	fanotify_mark	Refused with EPERM; programs that need fanotify without privileges use inotify.	events/refused
+functions	Buffered input and output	full	gets		table/more
+functions	Asynchronous input and output	full	aio_cancel		files/aio
+functions	Asynchronous input and output	full	aio_error		files/aio
+functions	Asynchronous input and output	full	aio_fsync		files/aio
+functions	Asynchronous input and output	full	aio_read		files/aio
+functions	Asynchronous input and output	full	aio_return		files/aio
+functions	Asynchronous input and output	full	aio_suspend		files/aio
+functions	Asynchronous input and output	full	aio_write		files/aio
+functions	Asynchronous input and output	full	lio_listio		files/aio
+functions	Memory	different	mmap	Read-only, no-access and execute protections are accepted and not enforced.	modules/memory
+functions	Memory	full	sbrk		modules/brk
+functions	Memory	different	madvise	MADV_DONTNEED zeroes anonymous pages; a private file mapping keeps its changes.	modules/memory
+functions	Memory	different	mlock	Succeeds; nothing is paged out by the program, and no limit applies.	modules/memory
+functions	Memory	full	mremap		modules/memory
+functions	Memory	different	munlock	Succeeds; nothing is paged out by the program, and no limit applies.	modules/memory
+functions	Memory	full	mincore		modules/memory
+functions	Memory	full	memalign		names/text
+functions	Memory	different	mlockall	Succeeds; nothing is paged out by the program, and no limit applies.	modules/memory
+functions	Memory	full	posix_madvise		modules/memory
+functions	Memory	different	munlockall	Succeeds; nothing is paged out by the program, and no limit applies.	modules/memory
+functions	Memory	different	membarrier	Offers no command: memory is already ordered between threads.	table/calls
+functions	Memory	different	mlock2	Succeeds; nothing is paged out by the program, and no limit applies.	modules/memory
+functions	Memory	full	valloc		names/text
+functions	Memory	full	memfd_create		files/moving
+functions	Memory	limit	mprotect	Memory cannot be made read-only, unreadable or executable: a write does not fault, and a JIT cannot run.	modules/memory
+functions	Memory	full	brk		modules/brk
+functions	Memory	full	remap_file_pages		modules/mapfile
+functions	Shared memory and message queues	full	ftok		ipc/sysv-sem
+functions	Shared memory and message queues	different	shmctl	Shared among a program and those it starts; two separate spawn calls share nothing.	shared/sysv
+functions	Shared memory and message queues	different	shmdt	Shared among a program and those it starts; two separate spawn calls share nothing.	shared/sysv
+functions	Shared memory and message queues	different	shmat	A segment has one address in every program; asking for another is EINVAL, and SHM_RDONLY stops no write.	shared/sysv
+functions	Shared memory and message queues	different	shmget	Shared among a program and those it starts; two separate spawn calls share nothing.	shared/sysv
+functions	Shared memory and message queues	different	semctl	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-sem
+functions	Shared memory and message queues	different	semget	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-sem
+functions	Shared memory and message queues	different	semop	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-sem
+functions	Shared memory and message queues	different	msgctl	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-msg
+functions	Shared memory and message queues	different	msgget	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-msg
+functions	Shared memory and message queues	different	msgrcv	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-msg
+functions	Shared memory and message queues	different	msgsnd	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-msg
+functions	Shared memory and message queues	different	mq_close	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/mq
+functions	Shared memory and message queues	different	mq_getattr	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/mq
+functions	Shared memory and message queues	different	mq_open	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/mq
+functions	Shared memory and message queues	full	mq_receive		ipc/mq
+functions	Shared memory and message queues	full	mq_send		ipc/devmq
+functions	Shared memory and message queues	different	mq_unlink	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/mq
+functions	Shared memory and message queues	full	mq_notify		ipc/mq
+functions	Shared memory and message queues	different	mq_setattr	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/mq
+functions	Shared memory and message queues	full	mq_timedreceive		ipc/mq
+functions	Shared memory and message queues	full	mq_timedsend		ipc/mq
+functions	Shared memory and message queues	different	semtimedop	Shared among a program and those it starts; two separate spawn calls share nothing.	ipc/sysv-sem
+functions	Processes	full	system		shell/system
+functions	Processes	full	popen		shell/popen
+functions	Processes	different	getrusage	Only processor time and memory are counted; page faults and context switches read 0.	jobs/attributes
+functions	Processes	different	fork	As Linux, C++ exceptions and threads included, in the build with fork; in the other, define _WASI_FORK_AS_VFORK.	jobs/groups, eh/forks
+functions	Processes	different	vfork	As Linux in the build with fork; the other build needs _WASI_FORK_AS_VFORK.	modules/fork-exec
+functions	Processes	full	setsid		jobs/groups
+functions	Processes	full	getsid		jobs/groups
+functions	Processes	different	fexecve	A program file the site ships runs by its path, not from an open descriptor; a copy runs.	table/calls
+functions	Processes	different	posix_spawnattr_getschedparam	Kept and given back; the child is scheduled no differently.	table/calls
+functions	Processes	different	posix_spawnattr_setschedparam	Kept and given back; the child is scheduled no differently.	table/calls
+functions	Processes	different	posix_spawnattr_getschedpolicy	Kept and given back; the child is scheduled no differently.	table/calls
+functions	Processes	different	posix_spawnattr_setschedpolicy	Kept and given back; the child is scheduled no differently.	table/calls
+functions	Processes	different	daemon	The daemon runs on; the program counts as running until the daemon ends. Needs the build with fork.	table/calls
+functions	Processes	full	gettid		jobs/attributes
+functions	Processes	full	waitid		jobs/wait
+functions	Processes	full	getdtablesize		names/text
+functions	Processes	full	prlimit		jobs/limits
+functions	Processes	full	ulimit		table/calls
+functions	Scheduling and priority	different	sched_getaffinity	Answers the processors the page reports; the choice is kept, and threads run where the browser puts them.	jobs/attributes
+functions	Scheduling and priority	different	setpriority	Kept and read back; nothing is scheduled by it, and an ordinary user cannot raise priority.	jobs/attributes
+functions	Scheduling and priority	full	sched_get_priority_max		jobs/attributes
+functions	Scheduling and priority	full	sched_get_priority_min		jobs/attributes
+functions	Scheduling and priority	different	sched_getcpu	Answers the processors the page reports; the choice is kept, and threads run where the browser puts them.	jobs/attributes
+functions	Scheduling and priority	different	getpriority	Kept and read back; nothing is scheduled by it, and an ordinary user cannot raise priority.	jobs/attributes
+functions	Scheduling and priority	full	sched_setscheduler		jobs/attributes
+functions	Scheduling and priority	different	nice	Kept and read back; nothing is scheduled by it, and an ordinary user cannot raise priority.	jobs/attributes
+functions	Scheduling and priority	different	sched_setaffinity	Answers the processors the page reports; the choice is kept, and threads run where the browser puts them.	jobs/attributes
+functions	Scheduling and priority	full	sched_getparam		jobs/attributes
+functions	Scheduling and priority	full	sched_getscheduler		jobs/attributes
+functions	Scheduling and priority	full	sched_rr_get_interval		jobs/attributes
+functions	Scheduling and priority	full	sched_setparam		table/calls
+functions	Threads and locks	full	pthread_cancel		signals/cancel
+functions	Threads and locks	full	pthread_getschedparam		signals/robust
+functions	Threads and locks	full	pthread_setschedparam		signals/robust
+functions	Threads and locks	full	pthread_setschedprio		table/calls
+functions	Threads and locks	different	pthread_mutex_getprioceiling	Accepted with no effect: the browser schedules the threads.	table/calls
+functions	Threads and locks	different	pthread_mutex_setprioceiling	Accepted with no effect: the browser schedules the threads.	table/calls
+functions	Threads and locks	different	pthread_getcpuclockid	CPU time is the time the program has existed, also for another thread or process.	signals/clocks
+functions	Threads and locks	different	pthread_setaffinity_np	Answers the processors the page reports; the choice is kept, and threads run where the browser puts them.	table/calls
+functions	Threads and locks	different	pthread_getaffinity_np	Answers the processors the page reports; the choice is kept, and threads run where the browser puts them.	jobs/attributes
+functions	Threads and locks	full	pthread_getname_np		jobs/attributes
+functions	Threads and locks	full	pthread_attr_getschedpolicy		signals/robust
+functions	Threads and locks	full	pthread_attr_getschedparam		signals/robust
+functions	Threads and locks	full	pthread_condattr_getclock		signals/clocks
+functions	Threads and locks	different	pthread_mutexattr_setprioceiling	Accepted with no effect: the browser schedules the threads.	table/calls
+functions	Signals	different	sigaction	There is no machine context; a fault handler cannot jump back.	signals/crash
+functions	Signals	full	signal		signals/crash
+functions	Signals	different	setitimer	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/interrupt
+functions	Signals	different	ualarm	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Signals	different	alarm	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Signals	full	sigaltstack		signals/altstack
+functions	Signals	different	getitimer	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Signals	full	sigsuspend		table/calls
+functions	Signals	full	sigpause		table/calls
+functions	Signals	full	sigtimedwait		signals/queue
+functions	Signals	full	sigwait		signals/cancel
+functions	Signals	full	sigwaitinfo		signals/queue
+functions	Signals	different	sigqueue	At most 1024 wait at once.	signals/queue
+functions	Signals	full	pause		signals/cancel
+functions	Time and timers	full	clock_gettime		events/poll
+functions	Time and timers	full	clock_getres		signals/clocks
+functions	Time and timers	different	timer_create	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Time and timers	different	timer_settime	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Time and timers	different	timer_delete	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Time and timers	different	timer_gettime	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Time and timers	different	clock_getcpuclockid	CPU time is the time the program has existed, also for another thread or process.	signals/clocks
+functions	Time and timers	different	timer_getoverrun	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+functions	Time and timers	full	timerfd_create		events/timerfd
+functions	Time and timers	full	timerfd_settime		events/timerfd
+functions	Time and timers	full	timerfd_gettime		events/timerfd
+functions	Waiting for files and sockets	full	select		events/poll
+functions	Waiting for files and sockets	full	pselect		events/poll
+functions	Waiting for files and sockets	full	poll		events/inotify
+functions	Waiting for files and sockets	full	ppoll		events/poll
+functions	Waiting for files and sockets	different	signalfd	A signal in the set goes to the descriptor even when not blocked.	events/signalfd
+functions	Sockets	different	socket	Unix, IPv4, IPv6 and netlink route; other families and raw sockets are refused.	sockets/netlink
+functions	Sockets	different	setsockopt	Options that only tune are kept and read back; multicast groups reach the network with the udp.discovery grant.	sockets/options
+functions	Sockets	different	getsockopt	Options that only tune are kept and read back.	sockets/options
+functions	Sockets	different	ioctl	Terminal, socket, interface and descriptor requests are answered; others are ENOTTY.	core/ioctl
+functions	Sockets	full	sendmsg		sockets/control
+functions	Sockets	different	recvmsg	Datagrams from outside carry no time to live or service type.	sockets/datagrams
+functions	Sockets	full	bind		sockets/unix
+functions	Sockets	different	recvmmsg	Datagrams from outside carry no time to live or service type.	sockets/datagrams
+functions	Sockets	full	sendmmsg		sockets/datagrams
+functions	Sockets	full	isastream		table/more
+functions	Sockets	different	sockatmark	No urgent data arrives, so the mark is never reached (needs orivon: TcpSocket.sendUrgent).	table/calls
+functions	Names and addresses	different	res_search	Any record type where the browser resolves it, holding the answer section alone; a site asks only for hosts it was granted.	names/network
+functions	Names and addresses	full	sethostent		names/tables
+functions	Names and addresses	full	dn_expand		names/network
+functions	Names and addresses	full	endservent		names/tables
+functions	Names and addresses	full	getnetbyname		names/tables
+functions	Names and addresses	full	setservent		names/tables
+functions	Names and addresses	full	endhostent		names/tables
+functions	Names and addresses	full	getnetbyaddr		table/names
+functions	Names and addresses	full	getservbyport_r		names/tables
+functions	Names and addresses	different	res_query	Any record type where the browser resolves it, holding the answer section alone; a site asks only for hosts it was granted.	names/network
+functions	Names and addresses	full	dn_skipname		names/network
+functions	Names and addresses	full	endnetent		table/names
+functions	Names and addresses	full	getservent		names/tables
+functions	Names and addresses	full	setnetent		table/names
+functions	Names and addresses	full	herror		names/network
+functions	Names and addresses	full	ether_aton		names/network
+functions	Names and addresses	full	ether_ntoa		names/network
+functions	Names and addresses	full	ether_hostton		names/network
+functions	Names and addresses	full	ether_ntohost		names/network
+functions	Names and addresses	full	gethostent		names/tables
+functions	Names and addresses	full	getnetent		table/names
+functions	Names and addresses	full	ns_initparse		names/network
+functions	Names and addresses	full	ns_parserr		names/network
+functions	Names and addresses	full	dn_comp		names/network
+functions	Names and addresses	full	ether_ntoa_r		names/network
+functions	Names and addresses	full	ns_get16		table/names
+functions	Names and addresses	full	ns_name_uncompress		table/names
+functions	Names and addresses	full	res_mkquery		names/network
+functions	Names and addresses	different	res_querydomain	Any record type where the browser resolves it, holding the answer section alone; a site asks only for hosts it was granted.	names/network
+functions	Names and addresses	different	res_send	Any record type where the browser resolves it, holding the answer section alone; a site asks only for hosts it was granted.	names/network
+functions	Names and addresses	full	ether_aton_r		names/network
+functions	Names and addresses	full	ether_line		table/names
+functions	Names and addresses	full	inet_lnaof		names/network
+functions	Names and addresses	full	inet_makeaddr		names/network
+functions	Names and addresses	full	inet_netof		names/network
+functions	Names and addresses	full	inet_network		names/network
+functions	Names and addresses	full	ns_get32		table/names
+functions	Names and addresses	full	ns_put16		table/names
+functions	Names and addresses	full	ns_put32		table/names
+functions	Names and addresses	full	ns_skiprr		table/names
+functions	Names and addresses	different	res_init	The state passed in is not consulted; every query uses the same resolver.	table/names
+functions	Network cards	different	if_nametoindex	The cards are lo and eth0, with no hardware address; an outside address has no netmask.	sockets/interfaces
+functions	Network cards	different	getifaddrs	The cards are lo and eth0, with no hardware address; an outside address has no netmask.	sockets/interfaces
+functions	Network cards	different	freeifaddrs	The cards are lo and eth0, with no hardware address; an outside address has no netmask.	sockets/interfaces
+functions	Network cards	different	if_indextoname	The cards are lo and eth0, with no hardware address; an outside address has no netmask.	sockets/interfaces
+functions	Network cards	different	if_freenameindex	The cards are lo and eth0, with no hardware address; an outside address has no netmask.	sockets/interfaces
+functions	Network cards	different	if_nameindex	The cards are lo and eth0, with no hardware address; an outside address has no netmask.	sockets/interfaces
+functions	Users and groups	full	setgroups	EPERM, as for an ordinary user.	meta/ids
+functions	Users and groups	full	initgroups	EPERM, as for an ordinary user.	meta/ids
+functions	Users and groups	full	setreuid	To an id the program already has it succeeds; otherwise EPERM.	meta/ids
+functions	Users and groups	full	setregid	To an id the program already has it succeeds; otherwise EPERM.	meta/ids
+functions	Users and groups	full	getgroups		meta/ids
+functions	Users and groups	full	setresuid	To an id the program already has it succeeds; otherwise EPERM.	meta/ids
+functions	Users and groups	full	setresgid	To an id the program already has it succeeds; otherwise EPERM.	meta/ids
+functions	Users and groups	different	getlogin	Answers the user's name even without a login terminal.	names/tables
+functions	Users and groups	full	getresuid		core/ids
+functions	Users and groups	full	getresgid		core/ids
+functions	Users and groups	different	getlogin_r	Answers the user's name even without a login terminal.	table/names
+functions	Users and groups	full	endusershell		names/tables
+functions	Users and groups	full	getusershell		names/tables
+functions	Users and groups	full	setusershell		table/names
+functions	Users and groups	different	cuserid	Answers the user's name even without a login terminal.	table/names
+functions	Users and groups	full	issetugid		table/more
+functions	Users and groups	full	setfsuid		meta/ids
+functions	Users and groups	full	setfsgid		meta/ids
+functions	Login records	different	endutxent	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	setutxent	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	getutxent	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	utmpxname	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	updwtmpx	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	pututxline	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	endutent	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	getutent	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	setutent	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	getutxid	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	pututline	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	getutxline	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	updwtmp	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	utmpname	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	getutid	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Login records	different	getutline	There is no system login record, so reading gives no entries; a file the program names works.	table/names
+functions	Terminals	full	tcsetattr		pty/lines
+functions	Terminals	different	tcgetsid	A terminal's session is the site's one session.	pty/session
+functions	Terminals	full	ctermid		pty/open
+functions	Terminals	full	openpty		pty/lines
+functions	Terminals	full	ptsname		pty/open
+functions	Terminals	full	unlockpt		pty/open
+functions	Terminals	full	grantpt		pty/open
+functions	Terminals	full	posix_openpt		pty/open
+functions	Terminals	full	forkpty		pty/session
+functions	Terminals	full	login_tty		pty/session
+functions	Terminals	full	ptsname_r		pty/open
+functions	Terminals	full	vhangup		jobs/others
+functions	About the computer	different	sysconf	Answers as Linux, with fewer thread keys and streams and typical cache sizes.	proc/computer
+functions	About the computer	full	get_phys_pages		proc/computer
+functions	About the computer	full	get_avphys_pages		proc/computer
+functions	About the computer	full	endmntent		names/tables
+functions	About the computer	full	setmntent		names/tables
+functions	About the computer	full	getmntent		names/tables
+functions	About the computer	different	getauxval	Page size, ticks, ids, random bytes and program name; entries about ELF files answer ENOENT.	proc/computer
+functions	About the computer	different	sysinfo	Memory is what the browser says of the device; there is no swap.	proc/computer
+functions	About the computer	different	getloadavg	All three averages are the number of threads computing now.	proc/computer
+functions	About the computer	full	hasmntopt		names/tables
+functions	About the computer	full	getmntent_r		names/tables
+functions	About the computer	full	addmntent		names/tables
+functions	Loading code	different	dladdr	A statically linked program finds no symbol names, as on Linux without -rdynamic.	modules/loaded
+functions	Loading code	full	dl_iterate_phdr		modules/loaded
+functions	Errors and logs	full	warnx		core/door
+functions	Errors and logs	full	err		events/async
+functions	Errors and logs	full	warn		names/text
+functions	Errors and logs	full	errx		names/text
+functions	Errors and logs	full	vwarnx		table/calls
+functions	Errors and logs	full	verr		table/calls
+functions	Errors and logs	full	verrx		table/calls
+functions	Errors and logs	full	vwarn		table/calls
+functions	Text	full	wordexp		shell/wordexp
+functions	Text	full	wordfree		names/wordexp
+functions	Languages and wide characters	full	catopen		names/catalogue
+functions	Languages and wide characters	full	catgets		names/catalogue
+functions	Languages and wide characters	full	catclose		names/catalogue
+functions	Languages and wide characters	different	bind_textdomain_codeset	UTF-8 is the one codeset; another is refused with EINVAL.	names/catalogue
+functions	Numbers, sorting and random	full	qsort_r		names/text
+functions	Linux itself	different	syscall	Every number answers: as the C library's function, by the host, or as a kernel without that call. A 64-bit argument is one argument.	jobs/numbers
+functions	Linux itself	different	prctl	Names, parent death signal and subreaper work; seccomp answers EINVAL, as a Linux built without it.	jobs/others
+functions	Linux itself	limit	ptrace	EPERM: a program cannot trace its children, so debuggers and strace cannot work.	table/refused
+functions	Linux itself	limit	clone	Only the forms that act as fork or vfork, in the build with fork; namespaces are EPERM.	jobs/syscall
+functions	Linux itself	full	personality		jobs/others
+functions	Linux itself	different	process_vm_readv	Copies within the calling program; another program's memory is EPERM.	table/refused
+functions	Linux itself	different	process_vm_writev	Copies within the calling program; another program's memory is EPERM.	table/refused
+functions	Linux itself	different	arch_prctl	EINVAL: the processor is not x86.	table/refused
+functions	Running the computer	full	chroot		table/refused
+functions	Running the computer	full	mount		table/more
+functions	Running the computer	full	setns		table/refused
+functions	Running the computer	full	unshare		table/refused
+functions	Running the computer	full	ioperm		table/refused
+functions	Running the computer	full	umount2		table/refused
+functions	Running the computer	full	iopl		table/refused
+functions	Running the computer	full	capset		table/more
+functions	Running the computer	full	capget		table/more
+functions	Running the computer	full	klogctl		table/refused
+functions	Running the computer	full	sethostname		table/refused
+functions	Running the computer	full	umount		table/refused
+functions	Running the computer	full	reboot		table/refused
+functions	Running the computer	full	delete_module		table/more
+functions	Running the computer	full	init_module		table/more
+functions	Running the computer	full	swapoff		table/refused
+functions	Running the computer	full	swapon		table/refused
+functions	Running the computer	full	quotactl		table/refused
+functions	Running the computer	full	setdomainname		table/refused
+functions	Running the computer	full	settimeofday		table/refused
+functions	Running the computer	full	acct		table/refused
+functions	Running the computer	full	adjtime		table/refused
+functions	Running the computer	full	adjtimex		table/refused
+functions	Running the computer	full	clock_adjtime		table/refused
+functions	Running the computer	full	pivot_root		table/more
+functions	Running the computer	full	stime		table/more
+options	`open` flags	different	O_NDELAY	Accepted; access times are not skipped and no alignment is asked.	files/opens
+options	`open` flags	full	O_ASYNC	A signal is sent when a pipe or socket gets input or room.	events/async
+options	`open` flags	different	O_DIRECT	Accepted; access times are not skipped and no alignment is asked.	files/opens
+options	`open` flags	different	O_LARGEFILE	Accepted; access times are not skipped and no alignment is asked.	files/opens
+options	`open` flags	different	O_NOATIME	Accepted; access times are not skipped and no alignment is asked.	files/opens
+options	`open` flags	full	O_PATH		files/opens
+options	`open` flags	different	O_TMPFILE	The unnamed file has a hidden name on the site's files until it is named or closed.	files/opens
+options	`fcntl` commands	different	F_GETLK	Locks work among a program and those it starts; between tabs, one holds a file at a time.	table/flags
+options	`fcntl` commands	different	F_OFD_GETLK	Locks work among a program and those it starts; between tabs, one holds a file at a time.	table/flags
+options	`fcntl` commands	different	F_OFD_SETLK	Locks work among a program and those it starts; between tabs, one holds a file at a time.	table/flags
+options	`fcntl` commands	different	F_OFD_SETLKW	Locks work among a program and those it starts; between tabs, one holds a file at a time.	table/flags
+options	`fcntl` commands	different	F_SETLK	Locks work among a program and those it starts; between tabs, one holds a file at a time.	table/flags
+options	`fcntl` commands	different	F_SETLKW	Locks work among a program and those it starts; between tabs, one holds a file at a time.	table/flags
+options	`fcntl` commands	different	F_GETLEASE	Granted and refused as on Linux; the holder is signalled, and the other open is not delayed.	events/async
+options	`fcntl` commands	full	F_GETOWN		events/async
+options	`fcntl` commands	full	F_GETOWN_EX		events/async
+options	`fcntl` commands	full	F_GETSIG		events/async
+options	`fcntl` commands	full	F_GET_RW_HINT		events/async
+options	`fcntl` commands	full	F_SETOWN_EX		events/async
+options	`fcntl` commands	full	F_SETSIG		events/async
+options	`fcntl` commands	full	F_SET_RW_HINT		events/async
+options	`mmap`	full	MAP_32BIT		modules/memory
+options	`mmap`	full	MAP_GROWSDOWN		modules/memory
+options	`mmap`	full	MAP_SHARED_VALIDATE		modules/memory
+options	`mmap`	limit	PROT_EXEC	Accepted and not enforced: a write does not fault, and memory cannot be run.	modules/memory
+options	`mmap`	limit	PROT_NONE	Accepted and not enforced: a write does not fault, and memory cannot be run.	modules/memory
+options	`mmap`	full	Two views of one shared file see each other's changes		shared/views
+options	`mmap`	full	A change to a shared file is seen by `read` before `msync`		shared/views
+options	Clocks	full	CLOCK_BOOTTIME		signals/clocks
+options	Clocks	full	CLOCK_BOOTTIME_ALARM	Reading works; sleeping on it answers EPERM, as for an ordinary user.	table/flags
+options	Clocks	full	CLOCK_MONOTONIC_COARSE		signals/clocks
+options	Clocks	full	CLOCK_MONOTONIC_RAW		signals/clocks
+options	Clocks	full	CLOCK_REALTIME_ALARM	Reading works; sleeping on it answers EPERM, as for an ordinary user.	table/flags
+options	Clocks	full	CLOCK_REALTIME_COARSE		signals/clocks
+options	Clocks	full	CLOCK_TAI		signals/clocks
+options	`sigaction` flags	full	SA_NOMASK		table/flags
+options	`sigaction` flags	full	SA_ONESHOT		table/flags
+options	Socket families	full	AF_FILE	The same as AF_UNIX.	table/families
+options	Socket families	full	AF_APPLETALK	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	full	AF_ATMPVC	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	full	AF_ATMSVC	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	full	AF_BLUETOOTH	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	full	AF_KCM	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	different	AF_NETLINK	Lists the links lo and eth0, their addresses and local routes; no default route.	sockets/netlink
+options	Socket families	full	AF_PPPOX	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	full	AF_QIPCRTR	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	different	AF_ROUTE	Lists the links lo and eth0, their addresses and local routes; no default route.	sockets/netlink
+options	Socket families	full	AF_SMC	EAFNOSUPPORT, as a Linux built without it.	table/families
+options	Socket families	different	AF_VSOCK	EAFNOSUPPORT: there is no virtual machine to reach.	table/families
+options	Socket types	full	`SOCK_SEQPACKET` over `AF_UNIX`		sockets/unix
+options	General socket options	different	SO_BUSY_POLL	Kept and read back; it only tunes speed.	sockets/options-more
+options	General socket options	different	SO_PRIORITY	Kept and read back; it only tunes speed.	sockets/options-more
+options	General socket options	full	SO_RCVLOWAT		sockets/options
+options	General socket options	full	SO_SNDLOWAT		sockets/options
+options	General socket options	different	SO_BINDTODEVICE	Kept and read back; the computer chooses the card (needs orivon: a card choice on net).	sockets/options-more
+options	General socket options	different	SO_BINDTOIFINDEX	Kept and read back; the computer chooses the card (needs orivon: a card choice on net).	sockets/options-more
+options	General socket options	limit	SO_ATTACH_FILTER	Attaching a packet filter fails with ENOPROTOOPT; a program that requires one stops.	sockets/options-more
+options	General socket options	full	SO_GET_FILTER	No filter is attached.	socket-options.test
+options	General socket options	different	SO_LOCK_FILTER	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	full	SO_BPF_EXTENSIONS		sockets/options
+options	General socket options	full	SO_BSDCOMPAT		sockets/options
+options	General socket options	full	SO_CNX_ADVICE		sockets/options
+options	General socket options	full	SO_COOKIE		sockets/control
+options	General socket options	full	SO_DEBUG		sockets/options-more
+options	General socket options	full	SO_DOMAIN		sockets/options
+options	General socket options	different	SO_INCOMING_NAPI_ID	Kept and read back; it only tunes speed.	sockets/options-more
+options	General socket options	different	SO_MAX_PACING_RATE	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	full	SO_MEMINFO		sockets/control
+options	General socket options	different	SO_NOFCS	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	different	SO_NO_CHECK	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	full	SO_PEEK_OFF		sockets/options
+options	General socket options	full	SO_PEERCRED	The sender's process, user and group.	sockets/control
+options	General socket options	different	SO_RXQ_OVFL	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	different	SO_SELECT_ERR_QUEUE	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	full	SO_TIMESTAMP	Time of arrival, on datagram sockets.	sockets/datagrams
+options	General socket options	different	SO_TIMESTAMPING	Kept and read back; no timestamps are added.	sockets/options-more
+options	General socket options	full	SO_TIMESTAMPNS	Time of arrival, on datagram sockets.	sockets/datagrams
+options	General socket options	different	SO_TXTIME	Accepted for the monotonic clock; nothing is sent later than it would be.	socket-options.test
+options	General socket options	different	SO_WIFI_STATUS	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	different	SO_ZEROCOPY	Kept and read back; nothing on the network reads or acts on it.	sockets/options
+options	General socket options	different	SO_INCOMING_CPU	Kept and read back; it only tunes speed.	sockets/options-more
+options	General socket options	full	SO_MARK		sockets/options-more
+options	IPv4 options	different	IP_MULTICAST_LOOP	Decides whether this computer's other programs hear what is sent to a group. On Windows the receiving program's own setting counts.	sockets/options
+options	IPv4 options	different	IP_MULTICAST_TTL	Sent with each datagram; kept and read back on a stream.	sockets/options
+options	IPv4 options	different	IP_TTL	Sent with each datagram, one value for both IP versions; kept and read back on a stream.	sockets/options
+options	IPv4 options	different	IP_MTU_DISCOVER	Kept and read back; packets leave with the computer's own settings (needs orivon: Datagram.tos).	sockets/options
+options	IPv4 options	different	IP_MULTICAST_IF	Chooses the card for groups by its address, with the udp.discovery grant.	sockets/options
+options	IPv4 options	different	IP_TOS	Kept and read back; packets leave with the computer's own settings (needs orivon: Datagram.tos).	sockets/options
+options	IPv4 options	full	IP_HDRINCL		sockets/options
+options	IPv4 options	full	IP_TRANSPARENT		sockets/options
+options	IPv4 options	different	IP_BIND_ADDRESS_NO_PORT	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_CHECKSUM	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_FREEBIND	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_MINTTL	Kept and read back; packets leave with the computer's own settings (needs orivon: Datagram.tos).	sockets/options
+options	IPv4 options	different	IP_MULTICAST_ALL	Kept and read back.	sockets/options
+options	IPv4 options	full	IP_NODEFRAG		sockets/options
+options	IPv4 options	different	IP_OPTIONS	Kept and read back; nothing is sent in the header.	sockets/options-more
+options	IPv4 options	different	IP_ORIGDSTADDR	Kept and read back; an outside address is told as this computer's first one.	sockets/datagrams
+options	IPv4 options	different	IP_PASSSEC	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_PKTINFO	Kept and read back; an outside address is told as this computer's first one.	sockets/datagrams
+options	IPv4 options	different	IP_RECVERR	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_RECVERR_RFC4884	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_RECVFRAGSIZE	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_RECVOPTS	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_RECVORIGDSTADDR	Kept and read back; an outside address is told as this computer's first one.	sockets/datagrams
+options	IPv4 options	different	IP_RECVRETOPTS	Kept and read back.	sockets/options
+options	IPv4 options	different	IP_RECVTOS	Told for datagrams within the program family; those from the network carry none.	sockets/datagrams
+options	IPv4 options	different	IP_RECVTTL	Told for datagrams within the program family; those from the network carry none.	sockets/datagrams
+options	IPv4 options	different	IP_RETOPTS	Kept and read back.	sockets/options
+options	IPv4 options	full	IP_ROUTER_ALERT	Reads 0 and takes nothing, as for a socket that is not raw.	sockets/options
+options	IPv4 options	different	IP_UNICAST_IF	Kept and read back (needs orivon: a card choice on net).	sockets/options
+options	IPv4 options	different	IP_ADD_MEMBERSHIP	Needs the udp.discovery grant, else only programs of one start hear each other.	sockets/datagrams
+options	IPv4 options	different	IPV6_JOIN_GROUP	As IP_ADD_MEMBERSHIP, on a socket that speaks IPv6. Datagrams to a group leave by the default card.	sockets/datagrams
+options	IPv6 options	different	IPV6_MULTICAST_LOOP	Kept and read back.	sockets/options-more
+options	IPv6 options	full	IPV6_UNICAST_HOPS		sockets/options-more
+options	IPv6 options	different	IPV6_DONTFRAG	Kept and read back; packets leave with the computer's own settings (needs orivon: Datagram.tos).	sockets/options-more
+options	IPv6 options	different	IPV6_MTU_DISCOVER	Kept and read back; packets leave with the computer's own settings (needs orivon: Datagram.tos).	sockets/options-more
+options	IPv6 options	different	IPV6_MULTICAST_HOPS	Kept and read back.	sockets/options-more
+options	IPv6 options	different	IPV6_MULTICAST_IF	Kept and read back (needs orivon: a card choice on net).	sockets/options-more
+options	IPv6 options	different	IPV6_RECVPATHMTU	Kept and read back.	sockets/options-more
+options	IPv6 options	different	IPV6_TCLASS	Kept and read back; packets leave with the computer's own settings (needs orivon: Datagram.tos).	sockets/options-more
+options	IPv6 options	full	IPV6_TRANSPARENT		sockets/options-more
+options	IPv6 options	different	IPV6_2292DSTOPTS	Accepted; data under these old names does not arrive, use the RECV forms.	sockets/options-more
+options	IPv6 options	different	IPV6_2292HOPLIMIT	Accepted; data under these old names does not arrive, use the RECV forms.	sockets/options-more
+options	IPv6 options	different	IPV6_2292HOPOPTS	Accepted; data under these old names does not arrive, use the RECV forms.	sockets/options-more
+options	IPv6 options	different	IPV6_2292PKTINFO	Accepted; data under these old names does not arrive, use the RECV forms.	sockets/options-more
+options	IPv6 options	different	IPV6_2292PKTOPTIONS	Accepted on setting; reading it answers ENOPROTOOPT.	sockets/options-more
+options	IPv6 options	different	IPV6_2292RTHDR	Accepted; data under these old names does not arrive, use the RECV forms.	sockets/options-more
+options	IPv6 options	full	IPV6_ADDR_PREFERENCES		sockets/options-more
+options	IPv6 options	different	IPV6_AUTOFLOWLABEL	Kept and read back.	sockets/options-more
+options	IPv6 options	full	IPV6_DSTOPTS	Set answers EPERM, as for an ordinary user.	sockets/options-more
+options	IPv6 options	different	IPV6_FREEBIND	Kept and read back.	sockets/options-more
+options	IPv6 options	full	IPV6_HOPOPTS	Set answers EPERM, as for an ordinary user.	sockets/options-more
+options	IPv6 options	different	IPV6_MINHOPCOUNT	Kept and read back.	sockets/options-more
+options	IPv6 options	different	IPV6_MULTICAST_ALL	Kept and read back.	sockets/options-more
+options	IPv6 options	different	IPV6_ORIGDSTADDR	An outside address is told as this computer's first one.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVDSTOPTS	Kept and read back; no extension header is received.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVERR	Kept and read back.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVFRAGSIZE	Kept and read back.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVHOPLIMIT	Told for datagrams within the program family; those from the network carry none.	sockets/datagrams
+options	IPv6 options	different	IPV6_RECVHOPOPTS	Kept and read back; no extension header is received.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVORIGDSTADDR	An outside address is told as this computer's first one.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVPKTINFO	An outside address is told as this computer's first one.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVRTHDR	Kept and read back; no extension header is received.	sockets/options-more
+options	IPv6 options	different	IPV6_RECVTCLASS	Told for datagrams within the program family; those from the network carry none.	sockets/datagrams
+options	IPv6 options	full	IPV6_ROUTER_ALERT		sockets/options-more
+options	IPv6 options	different	IPV6_ROUTER_ALERT_ISOLATE	Kept and read back.	sockets/options-more
+options	IPv6 options	full	IPV6_RTHDR		sockets/options-more
+options	IPv6 options	full	IPV6_RTHDRDSTOPTS	Set answers EPERM, as for an ordinary user.	sockets/options-more
+options	IPv6 options	full	IPV6_RXDSTOPTS	Set answers EPERM, as for an ordinary user.	sockets/options-more
+options	IPv6 options	full	IPV6_RXHOPOPTS	Set answers EPERM, as for an ordinary user.	sockets/options-more
+options	IPv6 options	full	IPV6_UNICAST_IF		sockets/options-more
+options	TCP options	different	TCP_CONGESTION	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_CORK	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_FASTOPEN	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_NOTSENT_LOWAT	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_QUICKACK	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_KEEPCNT	Kept and read back; keepalive is only on or off (needs orivon: TcpSocket.setKeepAlive times).	sockets/options
+options	TCP options	different	TCP_KEEPIDLE	Kept and read back; keepalive is only on or off (needs orivon: TcpSocket.setKeepAlive times).	sockets/options
+options	TCP options	different	TCP_KEEPINTVL	Kept and read back; keepalive is only on or off (needs orivon: TcpSocket.setKeepAlive times).	sockets/options
+options	TCP options	full	TCP_REPAIR	EPERM, as for an ordinary user.	sockets/options-more
+options	TCP options	different	TCP_CC_INFO	Reads empty.	sockets/options-more
+options	TCP options	different	TCP_CM_INQ	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_DEFER_ACCEPT	Kept and read back; the computer's own TCP timing stands.	sockets/options
+options	TCP options	different	TCP_FASTOPEN_CONNECT	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_FASTOPEN_KEY	Reads empty; a key of 16 or 32 bytes is accepted.	sockets/options-more
+options	TCP options	different	TCP_FASTOPEN_NO_COOKIE	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_INFO	The state and connect round trip are true; retransmits and losses read 0.	sockets/options
+options	TCP options	different	TCP_INQ	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_LINGER2	Kept and read back; the computer's own TCP timing stands.	sockets/options
+options	TCP options	different	TCP_MAXSEG	Kept and read back; the computer's own TCP timing stands.	sockets/options
+options	TCP options	different	TCP_SAVED_SYN	Reads empty.	sockets/options-more
+options	TCP options	different	TCP_SAVE_SYN	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_THIN_DUPACK	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_THIN_LINEAR_TIMEOUTS	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_TIMESTAMP	Reads the time of the program in milliseconds; setting it is EPERM.	sockets/options
+options	TCP options	different	TCP_TX_DELAY	Kept and read back; it only tunes speed.	sockets/options
+options	TCP options	different	TCP_ULP	ENOENT, as a kernel without the module: kernel TLS is not there.	sockets/options
+options	TCP options	different	TCP_USER_TIMEOUT	Kept and read back; the computer's own TCP timing stands.	sockets/options
+options	TCP options	different	TCP_WINDOW_CLAMP	Kept and read back; the computer's own TCP timing stands.	sockets/options
+options	TCP options	different	TCP_ZEROCOPY_RECEIVE	Reading answers EINVAL; the program reads with recv instead.	socket-options.test
+options	UDP options	full	UDP_CORK	One send is cut into datagrams; corked sends leave as one.	sockets/datagrams
+options	UDP options	different	UDP_ENCAP	Turning it on answers ENOPROTOOPT: there is no IPsec.	sockets/options-more
+options	UDP options	different	UDP_GRO	Kept and read back; it only tunes speed.	sockets/options
+options	UDP options	different	UDP_NO_CHECK6_RX	Kept and read back; it only tunes speed.	sockets/options
+options	UDP options	different	UDP_NO_CHECK6_TX	Kept and read back; it only tunes speed.	sockets/options
+options	UDP options	full	UDP_SEGMENT		sockets/datagrams
+options	Control data	full	cmsghdr	Open files and credentials pass between programs.	sockets/control
+options	`ioctl` requests	full	FIOASYNC	A signal is sent when a pipe or socket gets input or room.	events/async
+options	`ioctl` requests	full	FIOCLEX		core/ioctl
+options	`ioctl` requests	full	FIONCLEX		core/ioctl
+options	`ioctl` requests	different	SIOCGIFBR	ENOPKG, as on a Linux with no bridge module.	sockets/interfaces
+options	`ioctl` requests	different	SIOCGIFCONF	Lists lo and eth0, with no hardware address.	sockets/interfaces
+options	`ioctl` requests	full	SIOCGPGRP		events/async
+options	`ioctl` requests	full	TIOCINQ		core/ioctl
+behaviour	Files	full	Hard links on the site's files (they work in `/dev/shm`)		meta/links
+behaviour	Files	full	Finding the holes of a file with `SEEK_HOLE`	Files have no holes: one hole at the end.	files/opens
+behaviour	Files	different	The free space, from `statvfs`	The room the browser allows the site.	files/space
+behaviour	Files	different	Locking a file with `lockf`	Works within a program and those it starts; between tabs, one holds a file at a time.	files/locks
+behaviour	Users	full	The name and home folder of the user, from `getpwuid`		names/tables
+behaviour	Users	full	The user `root`, from `getpwnam`		names/tables
+behaviour	Users	full	The name of the group, from `getgrgid`		names/tables
+behaviour	The computer	different	How much memory the computer has	What the browser says of the device.	proc/computer
+behaviour	The computer	full	How much memory the program has used, from `getrusage`		jobs/attributes
+behaviour	Network	different	A Unix socket with a path, which another program connects to	Programs one program starts share names; two separate spawn calls do not.	sockets/unix
+behaviour	Network	full	Passing an open file to another program over a socket		sockets/control
+behaviour	Threads	full	Cancelling a thread with `pthread_cancel`		signals/cancel
+behaviour	Signals	different	A handler for `SIGSEGV` on a bad pointer	A bad pointer usually reads or writes without a fault; ORIVON_NULL_CHECKS=1 makes those below address 1024 SIGSEGV.	table/limits
+behaviour	Signals	different	A timer that fires once, with `setitimer`	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+behaviour	Signals	different	`alarm`	A thread that only computes takes the signal at its next system call, unless the program was started in a terminal.	signals/timers
+behaviour	Signals	full	A stack of its own for a handler, with `sigaltstack`		signals/altstack
+behaviour	Processes	full	Sessions, with `setsid` and `getsid`		jobs/groups
+behaviour	Processes	full	Process groups, with `getpgrp`		jobs/groups
+paths	Devices	full	/dev/ptmx		pty/open
+paths	The system as files	different	/proc/self/maps	Program, stack, heap and shared mappings with their files; a private mapping of a file is part of the heap.	proc/maps
+paths	The system as files	different	/proc/self/status	Only the program family is listed; figures a browser cannot measure read 0.	proc/proc
+paths	The system as files	different	/proc/self/cmdline	Only the program family is listed; figures a browser cannot measure read 0.	proc/proc
+paths	The system as files	different	/proc/cpuinfo	A virtual processor for each core the browser reports; processor time is the family's.	proc/system
+paths	The system as files	different	/proc/meminfo	A virtual processor for each core the browser reports; processor time is the family's.	proc/system
+paths	The system as files	different	/proc/stat	A virtual processor for each core the browser reports; processor time is the family's.	proc/system
+paths	The system as files	different	/proc/mounts	The site's files, proc, sysfs, the devices and /dev/shm.	proc/system
+paths	The system as files	different	/proc/net/route	The cards lo and eth0, with made-up hardware addresses.	proc/system
+paths	The system as files	different	/sys/class/net	The cards lo and eth0, with made-up hardware addresses.	proc/system
+paths	Settings, programs and data	different	/etc/passwd	Made where the site ships none; os-release says Orivon; writing is EACCES.	proc/etc
+paths	Settings, programs and data	different	/etc/hosts	Made where the site ships none; os-release says Orivon; writing is EACCES.	proc/etc
+paths	Settings, programs and data	different	/etc/resolv.conf	Names 127.0.0.53; names are resolved by the computer.	proc/etc
+paths	Settings, programs and data	different	/etc/services	Made where the site ships none; os-release says Orivon; writing is EACCES.	proc/etc
+paths	Settings, programs and data	different	/etc/localtime	Made from the browser's zone data, 1970 to 2037.	proc/time
+paths	Settings, programs and data	different	/etc/os-release	Made where the site ships none; os-release says Orivon; writing is EACCES.	proc/etc
+paths	Settings, programs and data	full	/etc/ssl/certs/ca-certificates.crt		proc/etc
+paths	Settings, programs and data	different	/etc/machine-id	One for each site and person, never the computer's.	proc/etc
+paths	Settings, programs and data	different	/usr/share/zoneinfo/Europe/Rome	Made from the browser's zone data, 1970 to 2037.	proc/time
+paths	Settings, programs and data	different	/usr/share/fonts	One font, DejaVu Sans, for every family; the fonts of the computer are out of reach.	shell
+paths	Settings, programs and data	full	/bin/sh	dash, where the site ships no shell of its own.	shell
+paths	Settings, programs and data	full	/usr/bin/env		shell/scripts
+headers	System	full	sys/acct.h		table/headers
+headers	System	full	sys/auxv.h		table/headers
+headers	System	different	sys/cachectl.h	Compiles; the cache calls have no effect.	table/headers
+headers	System	full	sys/fanotify.h		table/headers
+headers	System	full	sys/fsuid.h		table/headers
+headers	System	full	sys/inotify.h		table/headers
+headers	System	full	sys/io.h		table/headers
+headers	System	full	sys/ipc.h		table/headers
+headers	System	different	sys/kd.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	System	full	sys/klog.h		table/headers
+headers	System	full	sys/membarrier.h		table/headers
+headers	System	full	sys/mount.h		table/headers
+headers	System	full	sys/msg.h		table/headers
+headers	System	different	sys/mtio.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	System	full	sys/personality.h		table/headers
+headers	System	full	sys/prctl.h		table/headers
+headers	System	different	sys/procfs.h	Compiles without register structures: there are no registers to read.	table/headers
+headers	System	full	sys/ptrace.h		table/headers
+headers	System	full	sys/quota.h		table/headers
+headers	System	full	sys/reboot.h		table/headers
+headers	System	full	sys/sem.h		table/headers
+headers	System	full	sys/shm.h		table/headers
+headers	System	full	sys/signalfd.h		table/headers
+headers	System	different	sys/soundcard.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	System	full	sys/statfs.h		table/headers
+headers	System	full	sys/swap.h		table/headers
+headers	System	full	sys/syslog.h		table/headers
+headers	System	full	sys/sysmacros.h		table/headers
+headers	System	full	sys/termios.h		table/headers
+headers	System	full	sys/timerfd.h		table/headers
+headers	System	different	sys/ucontext.h	Compiles without register structures: there are no registers to read.	table/headers
+headers	System	different	sys/user.h	Compiles without register structures: there are no registers to read.	table/headers
+headers	System	full	sys/vfs.h		table/headers
+headers	System	different	sys/vt.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	System	full	sys/xattr.h		table/headers
+headers	Network	full	net/ethernet.h		table/headers
+headers	Network	full	net/if_arp.h		table/headers
+headers	Network	full	netinet/ether.h		table/headers
+headers	Network	full	netinet/if_ether.h		table/headers
+headers	Network	full	net/route.h		table/headers
+headers	Disks	different	scsi/scsi.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	Disks	different	scsi/scsi_ioctl.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	Disks	different	scsi/sg.h	The constants compile; there is no such device, so opening one fails.	table/headers
+headers	Everything else	full	aio.h		table/headers
+headers	Everything else	full	lastlog.h		table/headers
+headers	Everything else	full	link.h		table/headers
+headers	Everything else	full	mntent.h		table/headers
+headers	Everything else	full	pty.h		table/headers
+headers	Everything else	full	resolv.h		table/headers
+headers	Everything else	full	ucontext.h		table/headers
+headers	Everything else	full	ulimit.h		table/headers
+headers	Everything else	full	utmp.h		table/headers
+headers	Everything else	full	utmpx.h		table/headers
+headers	Everything else	full	wordexp.h		table/headers
+spawn	Options	different	stdio	Every form works past the third entry too; a file or a stream is carried through the page, so the program cannot seek in it.	spawn
+spawn	Options	different	shell	The site's /bin/sh runs it, or dash, which comes with the shim.	spawn
+spawn	Options	full	uid		spawn
+spawn	Options	full	gid		spawn
+spawn	The child	full	child[Symbol.dispose]		spawn
+spawn	Node itself	different	spawn('node', ...)	Runs the script in a Worker, with its input and output as pipes; flags of the node command that change the engine are refused.	spawn
+limits	Machine code	limit	Compilers that make code while they run (V8, LuaJIT)	Only WebAssembly runs: an interpreter or a build without its compiler works.	table/limits
+limits	Machine code	limit	Inline assembly	x86 or ARM assembly does not compile; the program needs a plain C version.	table/measure/asm.sh
+limits	Machine code	different	x86 or ARM vector code without a plain version beside it	Compiles with one flag, --config=<sysroot>/include/compat/x86.cfg (or x86-avx2.cfg, neon.cfg), and runs on WebAssembly's 128-bit vectors.	portable/x86-vectors
+limits	Machine code	limit	The computer's own libraries	Only WebAssembly loads; a program needing a system library carries its own.	table/native
+limits	Crashes	limit	A handler for a bad memory access	A bad pointer usually reads or writes without a fault; a trap runs the handler once, then ends.	table/limits
+limits	Linux without the C library	different	syscall()	Every number answers: as the C library's function, by the host, or as a kernel without that call.	jobs/numbers
+limits	Linux without the C library	different	io_uring	ENOSYS, as a kernel built without it; programs fall back.	events/refused
+limits	Linux without the C library	different	netlink	Route listings and a silent uevent socket only.	sockets/netlink
+limits	Linux without the C library	limit	namespaces	EPERM: a program that needs its own namespace stops.	table/refused
+limits	Linux without the C library	different	seccomp	EINVAL, as a Linux built without it.	jobs/others
+limits	Devices and the desktop	limit	sound	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Devices and the desktop	limit	USB	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Devices and the desktop	limit	serial ports	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Devices and the desktop	limit	graphics cards	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Devices and the desktop	limit	X11	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Devices and the desktop	limit	Wayland	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Devices and the desktop	limit	D-Bus	A program reaching the device or desktop directly fails; the page or Electron shim must offer it.	table/limits
+limits	Speed and numbers	different	100 calls a second that name a file	No rate. Eight are under way at once for a site, and the others wait their turn.	limit-retry.test
+limits	Speed and numbers	different	64 files open in the browser at once	A program may hold 1024; the host closes and reopens files behind them.	jobs/limits
+limits	Speed and numbers	different	64 programs at once	More with `resources` in the manifest. One tab holds 75 to 80 programs that a shell starts.	jobs/limits
+limits	Speed and numbers	different	512 threads at once	More with `resources` in the manifest, up to 800 in one tab.	table/limits

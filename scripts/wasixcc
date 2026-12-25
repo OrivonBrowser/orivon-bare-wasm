@@ -1,0 +1,194 @@
+#!/bin/bash
+# wasixcc, wasix++: the toolchain's compiler driver, with what it lacks. Installed over bin/wasixcc, bin/wasix++ and
+# bin/wasixcc++ by toolchain.sh.
+#  - It defines no __linux__ for this target, so a program built for Linux takes the path of another system, or none: the
+#    names gcc defines on a Linux are defined before the first include, and `linux` and `unix` too in a GNU dialect. A -U of
+#    the program's own comes later and wins. __gnu_linux__ means glibc and is left out, as gcc leaves it out on a musl Linux.
+#  - It takes __wasi__ back: programs take it to mean a system with no signals, processes, sockets, mmap or record locks,
+#    and switch those off. __orivon__ names this system instead, and __wasm__ stays for what depends on the processor.
+#    ORIVON_WASI=1 keeps __wasi__ for a project written for WASI; so does a -D__wasi__ of the program's own.
+#  - __builtin_return_address does not compile for WebAssembly, and a program built for Linux calls it: it answers null.
+#  - A build with fork links statically, where position-independent code changes nothing, so -fPIC is taken and left out,
+#    as most libtool packages pass it, and so are -fPIE and -pie, which a hardened makefile passes (vsftpd). -shared alone is refused, saying what to set.
+#  - forkeh: a C++ program built with fork keeps its exceptions. asyncify takes no function that holds a catch, so the calls
+#    inside a try go out to the host instead (libc/orivon/eh), with the C++ library of the sysroot sysroot-forkeh.
+#    -fno-exceptions builds as before.
+#  - forkpic: shared libraries and fork together (C++ takes sysroot-forkpiceh and the exceptions of forkeh), asked for by
+#    both settings at once
+#    (WASIXCC_PIC=yes WASIXCC_WASM_EXCEPTIONS=no). The driver refuses that pair, so it is given the position-independent
+#    build with exceptions, with the exception flags taken out on the way to clang and wasm-ld (llvm-forkpic), the
+#    forkpic sysroot, and the program or library is then rewritten by asyncify.
+#  - It runs the wasm-opt passes WASIXCC_WASM_OPT_FLAGS names after --asyncify. One that changes what the program does, such
+#    as --spill-pointers for a garbage collector that reads the stacks, has to run before it: asyncify notes which code to
+#    skip when a stack is put back, and code added later runs twice. A list that names --asyncify itself is left as it is.
+here=$(dirname "$0")
+tool=${0##*/}
+fork=unset pic=no shared=no gnu=yes cxx=no throws=yes
+case $tool in *++) cxx=yes ;; esac
+case ${WASIXCC_WASM_EXCEPTIONS:-} in no | false | 0) fork=yes ;; ?*) fork=no ;; esac
+case ${WASIXCC_PIC:-} in yes | true | 1) pic=yes ;; esac
+for arg in "$@"; do
+  case $arg in
+    -ansi | -std=c[0-9]* | -std=c++* | -std=iso* | --std=c[0-9]* | --std=c++* | --std=iso*) gnu=no ;;
+    -std=gnu* | --std=gnu*) gnu=yes ;;
+    -sWASM_EXCEPTIONS=no | -sWASM_EXCEPTIONS=false) fork=yes ;;
+    -sWASM_EXCEPTIONS=*) fork=no ;;
+    -sPIC=yes | -sPIC=true) pic=yes ;;
+    -sPIC=*) pic=no ;;
+    -fno-exceptions) throws=no; [ $fork = unset ] && fork=yes ;;
+    -fexceptions | -fcxx-exceptions) throws=yes ;;
+    *.cpp | *.cc | *.cxx | *.C | -lc++ | -lstdc++) cxx=yes ;;
+    -shared | -Wl,-shared | -Wl,--shared) shared=yes ;;
+  esac
+done
+
+# A wasm object has no common symbols, and the compiler ends with no message on one: the attribute is read as weak, which
+# merges the definitions the same way, and -fcommon is left out, which makes two tentative definitions a link error, as
+# every gcc since 10 does by default. wasm-ld reads no list of symbols to export: all of them are, which holds the list.
+kept=()
+for arg in "$@"; do
+  case $arg in -fcommon) ;; -Wl,--dynamic-list=* | -Wl,--dynamic-list,*) kept+=(-Wl,--export-dynamic) ;; *) kept+=("$arg") ;; esac
+done
+set -- ${kept[@]+"${kept[@]}"}
+system=(-D__linux__=1 -D__linux=1 -D__unix__=1 -D__unix=1 '-D__builtin_return_address(level)=((void *)0)' -D__common__=__weak__)
+[ $gnu = no ] || system+=(-Dlinux=1 -Dunix=1)
+system+=(-D__orivon__=1)
+# SIMDe, which many programs carry their own copy of, takes _Float16 for granted where it sees no __wasi__: the compiler has none.
+system+=(-DSIMDE_FLOAT16_API=1)
+case ${ORIVON_WASI:-} in yes | true | 1) ;; *) system+=(-U__wasi__) ;; esac
+# Asked only what it is, it names clang on the first line, as makefiles that sort compilers by it read (Valkey's), and
+# says nothing of the names above going unused.
+case $#:${1:-} in
+  1:--version)
+    # Held whole and written once: the driver fails loudly where `| head -1` closes the pipe under it.
+    named=$("${WASIXCC_LLVM_LOCATION:-$here/../llvm}/bin/clang" --version | head -1; exec -a "$tool" "$here/../wasixccenv" --version)
+    printf '%s\n' "$named"; exit ;;
+  1:-v) exec -a "$tool" "$here/../wasixccenv" -v ;;
+esac
+
+if [ $fork = yes ] && [ $pic = yes ]; then
+  # C++ with its exceptions takes the sysroot with a C++ library that throws in this build. A caller that names a sysroot
+  # keeps it, and libc/cxx.sh, which builds that library, sets ORIVON_CXX_BUILD: it takes neither swap.
+  eh=()
+  if [ $cxx = yes ] && [ $throws = yes ] && [ -z "${ORIVON_CXX_BUILD:-}" ]; then
+    if [ -z "${WASIXCC_SYSROOT:-}" ]; then
+      root=${WASIXCC_SYSROOT_PREFIX:-$here/../sysroots}/sysroot-forkpiceh
+      [ -f "$root/lib/wasm32-wasi/libc++.a" ] || { echo "$tool: C++ with both shared libraries and fork needs the sysroot sysroot-forkpiceh, not found at $root: build it with libc/dev.sh forkpiceh" >&2; exit 1; }
+      export WASIXCC_SYSROOT=$root
+      eh=(-fexceptions -fcxx-exceptions -mllvm -enable-emscripten-cxx-exceptions)
+    elif [ "${WASIXCC_SYSROOT##*-}" = forkpiceh ]; then
+      eh=(-fexceptions -fcxx-exceptions -mllvm -enable-emscripten-cxx-exceptions)
+    fi
+  fi
+  # asyncify leaves a local for every value of a function. A link with no -O of its own, as most makefiles have it, still
+  # optimises after it: without that a frame is so large that a few dozen calls fill the engine's stack.
+  link=yes out=a.out level=-O1 debug= next=
+  for arg in "$@"; do
+    [ "$next" = out ] && { out=$arg next=; continue; }
+    case $arg in
+      -c | -S | -E | -M | -MM | -fsyntax-only | --version | -version | -dumpversion | -dumpmachine | -print-* | --print-*) link=no ;;
+      -o) next=out ;;
+      -o?*) out=${arg#-o} ;;
+      -O0) level=-O1 ;;
+      -Ofast | -O[5-9]) level=-O3 ;;
+      -O | -Og) level=-O1 ;;
+      -O?) level=$arg ;;
+      -g0) debug= ;;
+      -g*) debug=-g ;;
+    esac
+  done
+  args=()
+  for arg in "$@"; do case $arg in -sPIC=* | -sWASM_EXCEPTIONS=*) ;; *) args+=("$arg") ;; esac; done
+  llvm=${WASIXCC_LLVM_LOCATION:-$here/../llvm}
+  sysroot=${WASIXCC_SYSROOT:-${WASIXCC_SYSROOT_PREFIX:-$here/../sysroots}/sysroot-forkpic}
+  [ -d "$sysroot" ] || { echo "$tool: no sysroot for shared libraries with fork at $sysroot: build it with libc/dev.sh forkpic" >&2; exit 1; }
+  # --spill-pointers needs a stack pointer in every module, and one that keeps nothing on the stack imports none: a function
+  # that does is linked into each.
+  spill=
+  case :${WASIXCC_WASM_OPT_FLAGS:-}: in *:--spill-pointers:*) [ $link = no ] || spill=$(mktemp -d) ;; esac
+  if [ -n "$spill" ]; then
+    echo '__attribute__((weak, export_name("__orivon_uses_stack"))) void __orivon_uses_stack(void) { volatile char c; c = 0; }' |
+      WASIXCC_PIC=yes WASIXCC_WASM_EXCEPTIONS=no "$0" -x c - -c -O1 -o "$spill/stack.o" || exit
+    args+=(-x none "$spill/stack.o")
+  fi
+  (
+    export WASIXCC_PIC=yes WASIXCC_WASM_EXCEPTIONS=yes WASIXCC_RUN_WASM_OPT=no WASIXCC_SYSROOT=$sysroot
+    export WASIXCC_LLVM_LOCATION=$here/../llvm-forkpic ORIVON_LLVM=$llvm
+    exec -a "$tool" "$here/../wasixccenv" "${system[@]}" "${eh[@]}" "${args[@]}"
+  ) || { status=$?; [ -z "$spill" ] || rm -rf "$spill"; exit $status; }
+  [ -z "$spill" ] || rm -rf "$spill"
+  # A program a configure only links to see that it can is never run: asyncify would be most of the time it takes.
+  case ${out##*/} in conftest | conftest.*) exit 0 ;; esac
+  # Objects and libraries of a relocatable link are left as they are.
+  [ $link = yes ] && [ "$(head -c 4 "$out" 2> /dev/null | od -An -c | tr -d ' ')" = '\0asm' ] || exit 0
+  # The program keeps asyncify's state and saved stack, and every library uses the program's.
+  globals=asyncify-export-globals; [ $shared = yes ] && globals=asyncify-import-globals
+  # The passes the caller names run before asyncify, which notes what to skip when a stack is put back. --spill-pointers,
+  # for a garbage collector that reads the stacks, finds the stack pointer these modules import by its name.
+  first=(); IFS=: read -r -a first <<< "${WASIXCC_WASM_OPT_FLAGS:-}"
+  before=(); for pass in "${first[@]}"; do case $pass in "" | --asyncify | -O*) ;; *) before+=("$pass") ;; esac; done
+  # shellcheck disable=SC2086
+  exec "${WASIXCC_BINARYEN_LOCATION:-$here/../binaryen}/bin/wasm-opt" "${before[@]}" --asyncify --pass-arg=$globals $level $debug --no-validation \
+    --enable-threads --enable-mutable-globals --enable-bulk-memory --enable-bulk-memory-opt --enable-exception-handling \
+    --enable-simd --enable-relaxed-simd --enable-extended-const -o "$out" "$out"
+fi
+
+# The driver would answer "PIC without wasm exceptions is not a valid build configuration", which names nothing to set.
+if [ $fork = yes ] && [ $shared = yes ]; then
+  echo "$tool: a shared library in a build with fork needs WASIXCC_PIC=yes as well, for the program and every object of it (forkpic)" >&2
+  exit 1
+fi
+
+args=("$@")
+forkeh=()
+if [ $fork = yes ] && [ $shared = no ] && [ $cxx = yes ] && [ $throws = yes ] && [ -z "${ORIVON_CXX_BUILD:-}" ]; then
+  sysroot=${WASIXCC_SYSROOT:-${WASIXCC_SYSROOT_PREFIX:-$here/../sysroots}/sysroot-forkeh}
+  if [ -f "$sysroot/lib/wasm32-wasi/libc++.a" ]; then
+    export WASIXCC_SYSROOT=$sysroot
+    forkeh=(-fexceptions -fcxx-exceptions -mllvm -enable-emscripten-cxx-exceptions)
+    # With -flto the code is generated at the link, which has to be told the same.
+    if [[ " $* " == *" -flto"* && " $* " != *" -c "* ]]; then forkeh+=(-Wl,-mllvm,-enable-emscripten-cxx-exceptions); fi
+  fi
+fi
+if [ $fork = yes ] && [ $shared = no ]; then
+  args=()
+  for arg in "$@"; do case $arg in -fPIC | -fpic | -fPIE | -fpie | -pie) ;; *) args+=("$arg") ;; esac; done
+fi
+# A link: an object some makefiles name .lo is one (the driver takes it for a source and then finds no object of it).
+link=yes
+for arg in "$@"; do case $arg in -c | -S | -E | -M | -MM | -fsyntax-only) link=no ;; esac; done
+if [ $link = yes ]; then
+  given=("${args[@]}") args=()
+  for arg in "${given[@]}"; do
+    case $arg in
+      *.lo) [ "$(head -c 4 "$arg" 2> /dev/null | od -An -c | tr -d ' ')" != '\0asm' ] || arg=-Wl,$arg ;;
+    esac
+    args+=("$arg")
+  done
+fi
+if [ $fork = yes ] && [ -n "${WASIXCC_WASM_OPT_FLAGS:-}" ] && [ -z "${WASIXCC_WASM_OPT_SUPPRESS_DEFAULT:-}" ] &&
+   [[ :$WASIXCC_WASM_OPT_FLAGS: != *:--asyncify:* ]]; then
+  level=
+  for arg in "$@"; do
+    case $arg in
+      -O0) level= ;;
+      -O | -Og) level=:-O1 ;;
+      -Ofast | -O[4-9]) level=:-O3 ;;
+      -O*) level=:$arg ;;
+    esac
+  done
+  export WASIXCC_WASM_OPT_SUPPRESS_DEFAULT=yes WASIXCC_WASM_OPT_FLAGS="$WASIXCC_WASM_OPT_FLAGS:--asyncify$level"
+fi
+# A source on stdin, as a makefile tries whether a flag is taken: the driver then names its linker to the compiler, whose
+# note that it went unused would fail every such try under -Werror.
+for arg in "$@"; do [ "$arg" != - ] || { args+=(-Wno-unused-command-line-argument); break; }; done
+# -fno-exceptions takes the driver to the build with fork, which -fPIC is not part of. Where the environment asks for the
+# build with exceptions, the program only says it throws none of its own.
+if [ $fork = no ]; then
+  for i in "${!args[@]}"; do [ "${args[i]}" != -fno-exceptions ] || args[i]=-fno-cxx-exceptions; done
+fi
+# The driver asks the compiler to compile (-c) even where it only preprocesses, and says so on stderr. A configure script
+# takes anything on stderr from its preprocessor checks to mean that the header is not there.
+# -M and -MM only preprocess, as gcc has it: the driver would link.
+for arg in "$@"; do case $arg in -E) args=(-Wno-unused-command-line-argument "${args[@]}"); break ;; -M | -MM) args=(-Wno-unused-command-line-argument -E "${args[@]}"); break ;; esac; done
+exec -a "$tool" "$here/../wasixccenv" "${system[@]}" "${forkeh[@]}" "${args[@]}"

@@ -1,0 +1,6 @@
+console.log('%s is %d years and %o', 'Ada', 36, { a: 1 })
+console.log({ a: { b: { c: { d: 1 } } }, list: [1, 2, 3], s: 'x', n: null, u: undefined, f() {} })
+console.log(new Map([['a', 1]]), new Set([1, 'b']), Symbol('s'), 10n, new Date(0), /re/g)
+console.log(Buffer.from('hello'), new Uint8Array([1, 2, 3]), new ArrayBuffer(4))
+console.error('to stderr')
+console.log(new Error('shown').message, Object.create(null), class A {}, -0, [, 1])

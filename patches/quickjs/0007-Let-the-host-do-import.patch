@@ -1,0 +1,161 @@
+JS_SetHostDynamicImportFunc() is asked for each import(), with the unit JS_SetHostUnit() gave to the script, module or function it is in; code that eval() or new Function()
+makes belongs to the script that made it. A module that throws is reported once, not once more for a promise nobody has. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 793159f..4e18697 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -390,6 +390,7 @@ struct JSRuntime {
+         JSModuleLoaderFunc2 *module_loader_func2;
+     } u;
+     JSModuleCheckSupportedImportAttributes *module_check_attrs;
++    JSHostDynamicImportFunc *host_dynamic_import;
+     void *module_loader_opaque;
+     /* timestamp for internal use in module evaluation */
+     int64_t module_async_evaluation_next_timestamp;
+@@ -738,6 +739,7 @@ typedef struct JSFunctionBytecode {
+     JSValue *cpool; /* constant pool (self pointer) */
+     int cpool_count;
+     int closure_var_count;
++    JSValue unit; /* what JS_SetHostUnit() gave, else not a symbol */
+     struct {
+         /* debug info, move to separate structure to save memory? */
+         JSAtom filename;
+@@ -32589,6 +32591,49 @@ static JSValue js_dynamic_import_job(JSContext *ctx,
+     return JS_UNDEFINED;
+ }
+ 
++void JS_SetHostDynamicImportFunc(JSRuntime *rt, JSHostDynamicImportFunc *func)
++{
++    rt->host_dynamic_import = func;
++}
++
++static void js_set_unit(JSContext *ctx, JSFunctionBytecode *b, JSValueConst unit)
++{
++    int i;
++
++    JS_FreeValue(ctx, b->unit);
++    b->unit = JS_DupValue(ctx, unit);
++    for(i = 0; i < b->cpool_count; i++) {
++        if (JS_VALUE_GET_TAG(b->cpool[i]) == JS_TAG_FUNCTION_BYTECODE)
++            js_set_unit(ctx, JS_VALUE_GET_PTR(b->cpool[i]), unit);
++    }
++}
++
++/* Give the functions of a compiled script or module, before or after it ran,
++   the symbol by which the host knows them. */
++void JS_SetHostUnit(JSContext *ctx, JSValueConst obj, JSValueConst unit)
++{
++    if (JS_VALUE_GET_TAG(obj) == JS_TAG_MODULE)
++        obj = ((JSModuleDef *)JS_VALUE_GET_PTR(obj))->func_obj;
++    if (JS_VALUE_GET_TAG(obj) == JS_TAG_FUNCTION_BYTECODE)
++        js_set_unit(ctx, JS_VALUE_GET_PTR(obj), unit);
++    else if (JS_VALUE_GET_TAG(obj) == JS_TAG_OBJECT &&
++             js_class_has_bytecode(JS_VALUE_GET_OBJ(obj)->class_id))
++        js_set_unit(ctx, JS_VALUE_GET_OBJ(obj)->u.func.function_bytecode, unit);
++}
++
++/* the unit of the script that is running, below the functions of the engine */
++static JSValueConst js_current_unit(JSContext *ctx)
++{
++    JSStackFrame *sf;
++
++    for(sf = ctx->rt->current_stack_frame; sf != NULL; sf = sf->prev_frame) {
++        JSObject *p = JS_VALUE_GET_OBJ(sf->cur_func);
++        if (js_class_has_bytecode(p->class_id))
++            return p->u.func.function_bytecode->unit;
++    }
++    return JS_UNDEFINED;
++}
++
+ static JSValue js_dynamic_import(JSContext *ctx, JSValueConst specifier, JSValueConst options)
+ {
+     JSAtom basename;
+@@ -32660,7 +32705,25 @@ static JSValue js_dynamic_import(JSContext *ctx, JSValueConst specifier, JSValue
+                 goto exception;
+             }
+             JS_FreeValue(ctx, attributes_obj);
++            attributes_obj = JS_UNDEFINED;
++        }
++    }
++
++    if (ctx->rt->host_dynamic_import) {
++        ret = ctx->rt->host_dynamic_import(ctx, js_current_unit(ctx),
++                                           basename_val, specifier_str,
++                                           attributes);
++        if (JS_IsException(ret))
++            goto exception;
++        if (JS_IsPromise(ret)) {
++            JS_FreeValue(ctx, promise);
++            promise = ret;
++        } else {
++            JS_FreeValue(ctx, JS_Call(ctx, resolving_funcs[0], JS_UNDEFINED,
++                                      1, (JSValueConst *)&ret));
++            JS_FreeValue(ctx, ret);
+         }
++        goto done;
+     }
+ 
+     args[0] = resolving_funcs[0];
+@@ -32678,6 +32741,10 @@ static JSValue js_dynamic_import(JSContext *ctx, JSValueConst specifier, JSValue
+     JS_FreeValue(ctx, resolving_funcs[1]);
+     JS_FreeValue(ctx, specifier_str);
+     JS_FreeValue(ctx, attributes);
++    if (JS_IsUncatchableError(ctx->rt->current_exception)) {
++        JS_FreeValue(ctx, promise);
++        promise = JS_EXCEPTION;
++    }
+     return promise;
+  exception:
+     JS_FreeValue(ctx, attributes_obj);
+@@ -32925,6 +32992,10 @@ static int js_execute_sync_module(JSContext *ctx, JSModuleDef *m,
+             JS_FreeValue(ctx, promise);
+         } else if (state == JS_PROMISE_REJECTED) {
+             *pvalue = JS_PromiseResult(ctx, promise);
++            /* the promise of the module says it, this one is nobody's */
++            if (ctx->rt->host_promise_rejection_tracker)
++                ctx->rt->host_promise_rejection_tracker(ctx, promise, *pvalue, TRUE,
++                                                        ctx->rt->host_promise_rejection_tracker_opaque);
+             JS_FreeValue(ctx, promise);
+             return -1;
+         } else {
+@@ -37948,6 +38019,7 @@ static void free_function_bytecode(JSRuntime *rt, JSFunctionBytecode *b)
+     }
+     if (b->realm)
+         JS_FreeContext(b->realm);
++    JS_FreeValueRT(rt, b->unit);
+ 
+     JS_FreeAtomRT(rt, b->func_name);
+     if (b->has_debug) {
+@@ -38945,6 +39017,10 @@ static JSValue __JS_EvalInternal(JSContext *ctx, JSValueConst this_obj,
+     if (flags & JS_EVAL_FLAG_COMPILE_ONLY) {
+         ret_val = fun_obj;
+     } else {
++        /* what eval() and new Function() make belongs to the script that did */
++        if (ctx->rt->host_dynamic_import &&
++            (eval_type == JS_EVAL_TYPE_DIRECT || eval_type == JS_EVAL_TYPE_INDIRECT))
++            JS_SetHostUnit(ctx, fun_obj, js_current_unit(ctx));
+         ret_val = JS_EvalFunctionInternal(ctx, fun_obj, this_obj, var_refs, sf);
+     }
+     return ret_val;
+diff --git a/quickjs.h b/quickjs.h
+index 4583209..101f5a8 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -1089,6 +1089,16 @@ void JS_SetModuleLoaderFunc(JSRuntime *rt,
+                             JSModuleLoaderFunc *module_loader, void *opaque);
+ /* same as JS_SetModuleLoaderFunc but with attributes. if
+    module_check_attrs = NULL, no attribute checking is done. */
++/* What import() does, in place of the module loader. 'unit' is the symbol that
++   JS_SetHostUnit() gave to the script, module or function the import() is in,
++   'attributes' an object or JS_UNDEFINED. Returns the promise of the
++   namespace, the namespace, or JS_EXCEPTION, which rejects the import(). */
++typedef JSValue JSHostDynamicImportFunc(JSContext *ctx, JSValueConst unit,
++                                        JSValueConst referrer,
++                                        JSValueConst specifier,
++                                        JSValueConst attributes);
++void JS_SetHostDynamicImportFunc(JSRuntime *rt, JSHostDynamicImportFunc *func);
++void JS_SetHostUnit(JSContext *ctx, JSValueConst obj, JSValueConst unit);
+ void JS_SetModuleLoaderFunc2(JSRuntime *rt,
+                              JSModuleNormalizeFunc *module_normalize,
+                              JSModuleLoaderFunc2 *module_loader,

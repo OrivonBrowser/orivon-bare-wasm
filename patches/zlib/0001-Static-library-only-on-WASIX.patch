@@ -1,0 +1,17 @@
+WASIX has no dynamic linking: zlib builds its static library only.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index e103c40..e5346da 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -19,6 +19,10 @@ set(CPACK_RESOURCE_FILE_README ${zlib_SOURCE_DIR}/README)
+ # configuration
+ # ============================================================================
+ 
++if(WASIX)
++  # There is no dynamic linking: only the static library exists.
++  set(ZLIB_BUILD_SHARED OFF CACHE BOOL "" FORCE)
++endif()
+ option(ZLIB_BUILD_TESTING "Enable Zlib Examples as tests" ON)
+ option(ZLIB_BUILD_SHARED "Enable building zlib shared library" ON)
+ option(ZLIB_BUILD_STATIC "Enable building zlib static library" ON)

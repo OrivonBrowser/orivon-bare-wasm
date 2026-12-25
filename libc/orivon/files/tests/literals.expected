@@ -1,0 +1,50 @@
+numbers 0 1 2 64 128 512 1024 2048 524288
+commands 0 1 3
+made: &3=1 rw-bit=0 wr-or-rw=1 append=0 nonblock=0 reads=0 writes=1
+0: &3=0 rw-bit=0 wr-or-rw=0 append=0 nonblock=0 reads=1 writes=0
+1: &3=1 rw-bit=0 wr-or-rw=1 append=0 nonblock=0 reads=0 writes=1
+2: &3=2 rw-bit=1 wr-or-rw=1 append=0 nonblock=0 reads=1 writes=1
+2 append: &3=2 rw-bit=1 wr-or-rw=1 append=1 nonblock=1 reads=1 writes=1
+excl: -1 File exists
+directory: -1 Not a directory
+folder cloexec: 1 
+openat: &3=2 rw-bit=1 wr-or-rw=1 append=0 nonblock=0 reads=1 writes=1
+mode 600 size 0
+truncated 0
+setfl: 0 
+after setfl 2 1 1
+dupfd: 40 
+dupfd cloexec: 50 
+its flag: 1 
+setlk: 0 
+getlk: 0 
+lock type: 2 
+dup3: 60 
+dup3 flag: 1 
+dup3 bad: -1 Invalid argument
+pipe2: 0 
+pipe flags 0 1 1
+empty read: -1 Resource temporarily unavailable
+pipe2 bad: -1 Invalid argument
+eventfd: -1 Resource temporarily unavailable
+eventfd cloexec: 1 
+eventfd bad: -1 Invalid argument
+epoll cloexec: 1 
+timer: -1 Resource temporarily unavailable
+syscall openat: &3=2 rw-bit=1 wr-or-rw=1 append=0 nonblock=0 reads=1 writes=1
+syscall pipe2: 0 
+syscall fcntl: 2048 
+syscall getpid: 1 
+syscall eventfd: -1 Resource temporarily unavailable
+mkostemp 2 1 1
+shm: 2 
+sem: 0 
+sem again: -1 File exists
+mq: 0 
+mq flags 2048
+mq empty: -1 Resource temporarily unavailable
+mq flags 2048 then 0
+aio_fsync: 0 
+aio_fsync bad: -1 Invalid argument
+spawn 0 0 spawned
+exit 0

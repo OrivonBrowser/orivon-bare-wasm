@@ -1,0 +1,5 @@
+read: ENXIO
+write: ENXIO
+both: ENXIO
+fopen w: refused
+exit 0

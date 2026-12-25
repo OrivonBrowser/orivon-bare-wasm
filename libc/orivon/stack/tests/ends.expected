@@ -1,0 +1,2 @@
+SIGSEGV on the alternate stack
+exit 7

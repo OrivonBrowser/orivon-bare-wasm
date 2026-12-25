@@ -1,0 +1,26 @@
+Subject: [PATCH] No array of environment is an empty one, as on Linux
+
+---
+diff --git a/libc-top-half/musl/src/process/execvp.c b/libc-top-half/musl/src/process/execvp.c
+index 368ccc0..95eea8c 100644
+--- a/libc-top-half/musl/src/process/execvp.c
++++ b/libc-top-half/musl/src/process/execvp.c
+@@ -95,6 +95,9 @@ static int found_on_path(const char *name, const char *path, char *out, size_t s
+ 
+ int __execvpe(const char *path, char *const argv[], char *const envp[], uint8_t use_path)
+ {
++	// No array is an empty environment, as on Linux; to the host no array would mean the one this process started with.
++	static char *const none[] = { 0 };
++	if (!envp) envp = none;
+ 	size_t argc = __wasilibc_count_strings(argv);
+ 	size_t envc = __wasilibc_count_strings(envp);
+ 	const char *path_env = "";
+@@ -109,7 +112,7 @@ int __execvpe(const char *path, char *const argv[], char *const envp[], uint8_t
+ 		path,
+ 		(const uint8_t **)argv,
+ 		argc,
+-		envp ? (const uint8_t **)envp : NULL,
++		(const uint8_t **)envp,
+ 		envc,
+ 		use_path ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE,
+ 		path_env);

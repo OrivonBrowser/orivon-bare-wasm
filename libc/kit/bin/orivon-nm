@@ -1,0 +1,5 @@
+#!/bin/bash
+# orivon-nm: LLVM's nm, which reads WebAssembly objects.
+. "$(dirname "$0")/../libexec/env.sh"
+need_toolchain
+exec "$KIT/toolchain/llvm/bin/llvm-nm" "$@"

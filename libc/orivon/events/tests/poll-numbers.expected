@@ -1,0 +1,21 @@
+1 2 4 8 16 32 64 128 256 512 8192
+empty: 0 revents 0x0 events 0x1
+room: 1 revents 0x4 events 0x4
+room, asked as normal data: 1 revents 0x100 events 0x100
+input: 1 revents 0x1 events 0x1
+input, both names: 1 revents 0x41 events 0x41
+input, as normal data: 1 revents 0x40 events 0x40
+nothing asked: 0 revents 0x0 events 0x0
+bare numbers: 1 revents 0x1 events 0x5
+writer gone: 1 revents 0x11 events 0x1
+peer done: 1 revents 0x2001 events 0x2001
+peer gone: 1 revents 0x2015 events 0x2005
+no such descriptor: 1 revents 0x20 events 0x1
+negative: 0 revents 0x0 events 0x1
+reader gone: 1 revents 0xc events 0x4
+many: 50 first 0x0 last 0x11
+ppoll: 1 0x11
+syscall: 1 0x11
+nothing to watch: 0
+epoll: 1 0x11
+exit 0

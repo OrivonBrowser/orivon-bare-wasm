@@ -1,0 +1,2 @@
+deep-json: QuickJS reads and writes JSON by recursion: past 3,160 levels to read and 1,200 to write it is a RangeError
+globals: QuickJS has no WebAssembly

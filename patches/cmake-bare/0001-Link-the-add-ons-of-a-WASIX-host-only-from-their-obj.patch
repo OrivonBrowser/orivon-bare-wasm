@@ -1,0 +1,23 @@
+WASIX add-ons are linked into one program, as FreeRTOS ones are, so an add-on makes no shared library of its own. Its objects are named once
+on the link line: naming the object library already links them, and the linker takes a second path to the same file for another file.
+
+--- a/cmake-bare.cmake
++++ b/cmake-bare.cmake
+@@ -468,7 +468,7 @@
+ 
+   # FreeRTOS has no dynamic loader, so addons are only ever linked statically
+   # from the object library.
+-  if(host MATCHES "^freertos-")
++  if(host MATCHES "^(freertos|wasix)-")
+     set_target_properties(
+       ${target}
+       PROPERTIES
+@@ -1053,7 +1053,7 @@
+       # A static library passes the objects it links on to its consumers on top
+       # of archiving them, which would link the addon twice. Linking the object
+       # library directly instead archives its objects without passing them on.
+-      if(type STREQUAL "STATIC_LIBRARY")
++      if(type STREQUAL "STATIC_LIBRARY" OR CMAKE_SYSTEM_NAME STREQUAL "WASIX")
+         target_link_libraries(
+           ${receiver}
+           PRIVATE

@@ -1,0 +1,9 @@
+fflush: cancelled, and works after it
+fgets: cancelled, and works after it
+fseek: cancelled, and works after it
+fflush all: cancelled, and works after it
+tzset: cancelled, and works after it
+locale: cancelled, and works after it
+getaddrinfo: cancelled, and works after it
+malloc: cancelled, and works after it
+exit 0

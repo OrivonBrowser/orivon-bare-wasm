@@ -1,0 +1,72 @@
+V8 tells its host when a collection begins and ends and whether it looked only at what is young, and takes a request for either. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 689f576..3362710 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -386,6 +386,9 @@ struct JSRuntime {
+     JSInterruptHandler *interrupt_handler;
+     void *interrupt_opaque;
+ 
++    JSCollectionTracker *collection_tracker;
++    void *collection_tracker_opaque;
++
+     JSHostPromiseRejectionTracker *host_promise_rejection_tracker;
+     void *host_promise_rejection_tracker_opaque;
+ 
+@@ -7325,6 +7328,10 @@ static BOOL gc_weakrefs_are_due(JSRuntime *rt)
+ 
+ static void JS_RunGCInternal(JSRuntime *rt, BOOL young_only, BOOL remove_weak_objects)
+ {
++    /* not of the one that ends the runtime */
++    if (rt->collection_tracker && remove_weak_objects)
++        rt->collection_tracker(rt, young_only, FALSE, rt->collection_tracker_opaque);
++
+     /* The first time all is old at once: what a start leaves. One that comes
+        right after one of the young makes nothing older. */
+     int step = list_empty(&rt->gc_old_list) ? JS_GC_AGE_OLD : rt->gc_new_objects != 0;
+@@ -7362,6 +7369,9 @@ static void JS_RunGCInternal(JSRuntime *rt, BOOL young_only, BOOL remove_weak_ob
+     /* the same for what was in one */
+     if (remove_weak_objects && gc_weakrefs_are_due(rt))
+         gc_remove_weak_objects(rt);
++
++    if (rt->collection_tracker && remove_weak_objects)
++        rt->collection_tracker(rt, young_only, TRUE, rt->collection_tracker_opaque);
+ }
+ 
+ void JS_RunGC(JSRuntime *rt)
+@@ -7369,6 +7379,18 @@ void JS_RunGC(JSRuntime *rt)
+     JS_RunGCInternal(rt, FALSE, TRUE);
+ }
+ 
++/* Collects among the objects that did not come through two collections. */
++void JS_RunYoungGC(JSRuntime *rt)
++{
++    JS_RunGCInternal(rt, TRUE, TRUE);
++}
++
++void JS_SetCollectionTracker(JSRuntime *rt, JSCollectionTracker *cb, void *opaque)
++{
++    rt->collection_tracker = cb;
++    rt->collection_tracker_opaque = opaque;
++}
++
+ /* Return false if not an object or if the object has already been
+    freed (zombie objects are visible in finalizers when freeing
+    cycles). */
+diff --git a/quickjs.h b/quickjs.h
+index 46152d7..d92bf76 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -395,6 +395,11 @@ void JS_SetRuntimeOpaque(JSRuntime *rt, void *opaque);
+ typedef void JS_MarkFunc(JSRuntime *rt, JSGCObjectHeader *gp);
+ void JS_MarkValue(JSRuntime *rt, JSValueConst val, JS_MarkFunc *mark_func);
+ void JS_RunGC(JSRuntime *rt);
++void JS_RunYoungGC(JSRuntime *rt);
++/* Called before and after each collection ('is_over'). It must not use the
++   engine. */
++typedef void JSCollectionTracker(JSRuntime *rt, JS_BOOL young_only, JS_BOOL is_over, void *opaque);
++void JS_SetCollectionTracker(JSRuntime *rt, JSCollectionTracker *cb, void *opaque);
+ JS_BOOL JS_IsLiveObject(JSRuntime *rt, JSValueConst obj);
+ 
+ JSContext *JS_NewContext(JSRuntime *rt);

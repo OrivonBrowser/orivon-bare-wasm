@@ -1,0 +1,46 @@
+Subject: [PATCH] Give F_SETOWN to every program and name the utmpx files
+
+---
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index b6485ac..8c1b246 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -165,6 +165,10 @@ int lockf(int, int, off_t);
+ #endif
+ #endif
+ 
++// POSIX, so for every program: vsftpd asks for no GNU names.
++#define F_SETOWN 8
++#define F_GETOWN 9
++
+ #if defined(_GNU_SOURCE)
+ #define F_OWNER_TID 0
+ #define F_OWNER_PID 1
+@@ -179,8 +183,6 @@ struct f_owner_ex {
+ 	int type;
+ 	pid_t pid;
+ };
+-#define F_SETOWN 8
+-#define F_GETOWN 9
+ #define F_SETSIG 10
+ #define F_GETSIG 11
+ #define F_SETOWN_EX 15
+diff --git a/libc-top-half/musl/include/utmpx.h b/libc-top-half/musl/include/utmpx.h
+index b293f42..f983d0e 100644
+--- a/libc-top-half/musl/include/utmpx.h
++++ b/libc-top-half/musl/include/utmpx.h
+@@ -60,6 +60,14 @@ int utmpxname(const char *);
+ #define USER_PROCESS    7
+ #define DEAD_PROCESS    8
+ 
++// glibc's names for the files, which daemons that record a login use.
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define _PATH_UTMPX "/var/run/utmp"
++#define _PATH_WTMPX "/var/log/wtmp"
++#define UTMPX_FILE _PATH_UTMPX
++#define WTMPX_FILE _PATH_WTMPX
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif

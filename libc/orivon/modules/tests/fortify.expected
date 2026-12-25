@@ -1,0 +1,9 @@
+abcde
+4 1234
+6 123
+printf_chk
+register_atfork: 0
+getentropy: 0
+getentropy of too much: -1 1
+child: 5
+exit 134

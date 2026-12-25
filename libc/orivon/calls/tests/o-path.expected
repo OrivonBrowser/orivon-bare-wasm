@@ -1,0 +1,9 @@
+ioctl: -1 EBADF
+accept: -1 EBADF
+getsockname: -1 EBADF
+listen: -1 EBADF
+mmap: -1 EBADF
+accept on a plain file: -1 ENOTSOCK
+entropy: 0 
+count 256
+exit 0

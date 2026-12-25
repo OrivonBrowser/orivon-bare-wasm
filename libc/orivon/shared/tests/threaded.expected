@@ -1,0 +1,5 @@
+m != MAP_FAILED 1
+n != MAP_FAILED 1
+n[0] 3
+m[1] 2
+exit 0

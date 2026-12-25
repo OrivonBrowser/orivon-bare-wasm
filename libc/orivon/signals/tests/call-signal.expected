@@ -1,0 +1,4 @@
+jumped, calls 0
+then 42, calls 1
+after a fork 42, calls 1, child 0
+exit 0

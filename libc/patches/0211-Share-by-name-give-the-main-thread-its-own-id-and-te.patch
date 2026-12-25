@@ -1,0 +1,64 @@
+Subject: [PATCH] Share by name, give the main thread its own id and tell the host the robust list
+
+---
+diff --git a/libc-top-half/musl/src/env/__init_tls.c b/libc-top-half/musl/src/env/__init_tls.c
+index c6f8556..8310789 100644
+--- a/libc-top-half/musl/src/env/__init_tls.c
++++ b/libc-top-half/musl/src/env/__init_tls.c
+@@ -113,6 +113,10 @@ int __init_tp(void *p)
+ 	 *   "not recoverable" sentinel.
+ 	 */
+ 	td->tid = 0x3fffffff;
++	// This host's ids are unique across the programs of a family, which lock the same words in shared memory.
++	__wasi_tid_t own = 0;
++	if (__wasi_thread_id(&own) == 0 && own > 0 && own < 0x1fffffff)
++		td->tid = own;
+ 
+ 	if (&__stack_high) {
+ 		td->stack = &__stack_high;
+diff --git a/libc-top-half/musl/src/mman/shm_open.c b/libc-top-half/musl/src/mman/shm_open.c
+index 79784bd..3095b86 100644
+--- a/libc-top-half/musl/src/mman/shm_open.c
++++ b/libc-top-half/musl/src/mman/shm_open.c
+@@ -24,11 +24,19 @@ char *__shm_mapname(const char *name, char *buf)
+ 	return buf;
+ }
+ 
++#ifndef __wasilibc_unmodified_upstream
++void __orivon_shared(void);
++#endif
++
+ int shm_open(const char *name, int flag, mode_t mode)
+ {
+ 	int cs;
+ 	char buf[NAME_MAX+10];
+ 	if (!(name = __shm_mapname(name, buf))) return -1;
++#ifndef __wasilibc_unmodified_upstream
++	// What is opened by name is mapped to be shared, so the program says it shares memory.
++	__orivon_shared();
++#endif
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ 	int fd = open(name, flag|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK, mode);
+ 	pthread_setcancelstate(cs, 0);
+diff --git a/libc-top-half/musl/src/thread/pthread_mutex_trylock.c b/libc-top-half/musl/src/thread/pthread_mutex_trylock.c
+index 97cde36..eae1e0c 100644
+--- a/libc-top-half/musl/src/thread/pthread_mutex_trylock.c
++++ b/libc-top-half/musl/src/thread/pthread_mutex_trylock.c
+@@ -1,4 +1,7 @@
+ #include "pthread_impl.h"
++#ifndef __wasilibc_unmodified_upstream
++#include "syscall.h"
++#endif
+ 
+ int __pthread_mutex_trylock_owner(pthread_mutex_t *m)
+ {
+@@ -27,9 +30,7 @@ int __pthread_mutex_trylock_owner(pthread_mutex_t *m)
+ 	if (type & 128) {
+ 		if (!self->robust_list.off) {
+ 			self->robust_list.off = (char*)&m->_m_lock-(char *)&m->_m_next;
+-#ifdef __wasilibc_unmodified_upstream
+ 			__syscall(SYS_set_robust_list, &self->robust_list, 3*sizeof(long));
+-#endif
+ 		}
+ 		if (m->_m_waiters) tid |= 0x80000000;
+ 		self->robust_list.pending = &m->_m_next;

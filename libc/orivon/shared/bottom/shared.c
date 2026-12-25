@@ -1,0 +1,98 @@
+// Memory that several programs share. The host keeps it in the arena, a second memory every program of a family sees
+// from 3 GiB up, and answers for every address there. A program sees it when it was built to (shmat, shm_open and
+// sem_open bring that along) or, in the build with fork, from its first shared mapping on, when its stack is unwound and
+// it goes on in a module rewritten to reach the arena.
+#define _GNU_SOURCE
+#include <errno.h>
+#include <sched.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/statfs.h>
+#include <unistd.h>
+#include <wasi/api.h>
+#include <orivon_syscall.h>
+
+extern long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+__attribute__((__visibility__("hidden"))) extern int __orivon_alone(void);
+
+enum { SHARED_MAP = 10020, SHARED_UNMAP = 10021, SHARED_SYNC = 10022, SHARED_REMAP = 10023, SHARED_ADVISE = 10024 };
+// proc_fork's "copy the memory" argument that asks for the arena instead.
+#define SHARE_MEMORY 2
+#define TMPFS_MAGIC 0x01021994
+
+static long answered(long result) {
+  if ((unsigned long)result > -4096UL) {
+    errno = -result;
+    return -1;
+  }
+  return result;
+}
+
+// Whether a shared mapping that cannot be shared may be the program's own instead: 0 yes, -1 no, with errno set. It may
+// only where no other program could tell, or where what is lost is when the changes to a file are seen.
+int __orivon_own_mapping(int fd, int prot) {
+  static _Bool said, refused;
+  struct statfs about;
+  struct stat file;
+  // A file with a name under /dev/shm is there to be shared and for nothing else. A memfd, which has no name, is often one
+  // program's alone.
+  int object = fd >= 0 && fstatfs(fd, &about) == 0 && about.f_type == TMPFS_MAGIC && fstat(fd, &file) == 0 && file.st_nlink > 0;
+#ifdef __wasm_exception_handling__
+  // There is no fork here, so a mapping with no file is seen by threads alone, which see all memory.
+  if (fd < 0) return 0;
+  int refuse = object;
+#else
+  int refuse = object || fd < 0 || (prot & PROT_WRITE);
+#endif
+  if (refuse) {
+    static const char why[] = "orivon: mmap(MAP_SHARED) fails: this program did not start with shared memory and cannot take it now (other threads run, or the address is fixed). Build it with __attribute__((export_name(\"__orivon_shared_always\"))) void __orivon_shared_always(void) {}\n";
+    if (!refused) write(2, why, sizeof why - 1);
+    refused = 1;
+    errno = ENOMEM;
+    return -1;
+  }
+  static const char line[] = "orivon: a shared mapping of a file is a copy here: other programs see its changes at msync, not at once, and it does not see theirs\n";
+  if (!said) write(2, line, sizeof line - 1);
+  said = 1;
+  return 0;
+}
+
+// 0: mapped at *out. -1: errno says why not. 1: this program cannot reach the arena, so the mapping is its own.
+int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot) {
+  long result = __orivon_raw(SHARED_MAP, fd, length, offset, flags, prot, 0);
+#ifndef __wasm_exception_handling__
+  if (result == -ENOSYS) {
+    __wasi_pid_t none;
+    __wasi_errno_t error;
+    // A thread that was joined may not have left the host yet. Alone in the list, the program waits for that; the
+    // count only ends the wait of one with threads the list does not know.
+    for (int tries = 0; (error = __wasi_proc_fork((__wasi_bool_t)SHARE_MEMORY, &none)) == __WASI_ERRNO_BUSY
+         && __orivon_alone() && tries < 100000; tries++)
+      (void)__wasi_sched_yield();
+    if (error == 0)
+      result = __orivon_raw(SHARED_MAP, fd, length, offset, flags, prot, 0);
+  }
+#endif
+  if (result == -ENOSYS) return __orivon_own_mapping(fd, prot) ? -1 : 1;
+  if (answered(result) == -1) return -1;
+  *out = (void *)result;
+  return 0;
+}
+
+int __orivon_unmap_shared(void *address, size_t length) {
+  return answered(__orivon_raw(SHARED_UNMAP, ORIVON_ADDRESS(address), length, 0, 0, 0, 0));
+}
+
+int __orivon_sync_shared(void *address, size_t length, int flags) {
+  return answered(__orivon_raw(SHARED_SYNC, ORIVON_ADDRESS(address), length, flags, 0, 0, 0));
+}
+
+void *__orivon_remap_shared(void *address, size_t old_length, size_t new_length, int flags) {
+  long result = answered(__orivon_raw(SHARED_REMAP, ORIVON_ADDRESS(address), old_length, new_length, flags, 0, 0));
+  return result == -1 ? MAP_FAILED : (void *)result;
+}
+
+int __orivon_advise_shared(void *address, size_t length, int advice) {
+  return answered(__orivon_raw(SHARED_ADVISE, ORIVON_ADDRESS(address), length, advice, 0, 0, 0));
+}

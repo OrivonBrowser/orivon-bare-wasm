@@ -1,0 +1,17 @@
+nanosleep -1 EINTR left 1 hits 1
+clock_nanosleep EINTR
+sleep left 1
+usleep -1 EINTR
+pause -1 EINTR
+poll -1 EINTR
+poll nothing -1 EINTR
+select -1 EINTR
+read -1 EINTR
+sem_wait -1 EINTR
+sem_timedwait -1 EINTR
+cond_timedwait ETIMEDOUT
+ignored 0
+read restart 1 x hits 1
+nanosleep restart -1 EINTR
+read siginterrupt -1 EINTR
+exit 0

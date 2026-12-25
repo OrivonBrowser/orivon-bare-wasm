@@ -1,0 +1,3 @@
+0 1
+/var/log/wtmp /var/run/utmp
+exit 0

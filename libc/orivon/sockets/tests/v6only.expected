@@ -1,0 +1,8 @@
+v4 then v6 only: listens listens
+to 127.0.0.1: reached
+to ::1: reached
+v6 only then v4: listens listens
+to 127.0.0.1: reached
+to ::1: reached
+v4 then both: Address in use
+exit 0

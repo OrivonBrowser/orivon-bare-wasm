@@ -1,0 +1,18 @@
+rename itself ok
+cwd: /a/c
+after its own: create ok, stat ok, up ok, unlink ok
+rename the parent ok
+cwd: /z/c
+after its parent's: create ok, stat ok, up ok, unlink ok
+rename by relative name ok
+cwd: /z/d
+child: /z/d
+child: create ok, stat ok, up ok, unlink ok
+child renames ok
+parent after the child's rename: /y/d
+parent: create ok, stat ok, up ok, unlink ok
+cwd with the old name taken: /y/d
+remove it ok
+create in a removed folder ENOENT
+cwd: ENOENT
+exit 0

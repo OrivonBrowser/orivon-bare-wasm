@@ -1,0 +1,4 @@
+owned by the caller: 1
+a character device others cannot read: 1
+chmod without group and other write: 1
+exit 0

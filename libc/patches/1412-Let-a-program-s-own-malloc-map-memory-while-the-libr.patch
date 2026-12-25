@@ -1,0 +1,56 @@
+Subject: [PATCH] Let a program's own malloc map memory while the library asks it for a file's record
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index f4075c1..28a5f90 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -90,26 +90,26 @@ void __block_app_sigs(void *);
+ void __restore_sigs(void *);
+ static __thread sigset_t mask_before;
+ 
++// Taken again where the thread holds it already: a program's own malloc, asked for a file's record below, maps memory.
+ static void hold(void) {
+     int old;
++    if (held) { held++; return; }
+     pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old);
+     sigset_t mask;
+     __block_app_sigs(&mask);
+     pthread_mutex_lock(&mman_lock);
+-    if (!held++) {
+-        cancel_state = old;
+-        mask_before = mask;
+-    }
++    held = 1;
++    cancel_state = old;
++    mask_before = mask;
+ }
+ 
+ static void release(void) {
+-    int last = !--held, restore = cancel_state;
++    if (--held) return;
++    int restore = cancel_state;
+     sigset_t mask = mask_before;
+     pthread_mutex_unlock(&mman_lock);
+-    if (last) {
+-        pthread_setcancelstate(restore, 0);
+-        __restore_sigs(&mask);
+-    }
++    __restore_sigs(&mask);
++    pthread_setcancelstate(restore, 0);
+ }
+ 
+ #ifdef _REENTRANT
+@@ -716,9 +716,12 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+                 r->fref->file != about.st_ino || offset < r->off || offset + (off_t)len > r->off + (off_t)r->len)
+                 continue;
+             if ((prot & PROT_WRITE) && !r->fref->writable) {
++                uintptr_t at = r->base;
+                 struct file_ref *writable = file_held(fd, true);
+                 if (!writable)
+                     break;
++                // Asking for it may have moved the table, as below.
++                r = &regs[first_overlap(at)];
+                 fref_release(r->fref);
+                 r->fref = writable;
+             }

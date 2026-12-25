@@ -1,0 +1,87 @@
+Subject: [PATCH] Allocate up to 2 GiB and refuse more, as 32-bit Linux does
+
+---
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 7708125..bb9e420 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -11,8 +11,10 @@
+ #define HAVE_MMAP 0
+ 
+ // Pages of its own, apart from the program break (sbrk): the end of the memory, grown.
+-static void *morecore(ptrdiff_t increment) {
+-    size_t old = increment ? (increment < 0 ? (size_t)-1 : __builtin_wasm_memory_grow(0, (size_t)increment / 65536)) : __builtin_wasm_memory_size(0);
++// Nothing is given back, so what would be a negative increment is past the most and refused.
++#define MORECORE_MOST ((size_t)0xc0000000u)
++static void *morecore(size_t increment) {
++    size_t old = increment ? (increment > MORECORE_MOST ? (size_t)-1 : __builtin_wasm_memory_grow(0, increment / 65536)) : __builtin_wasm_memory_size(0);
+     return old == (size_t)-1 ? (void *)-1 : (void *)(old * 65536);
+ }
+ #define MORECORE morecore
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 96e6cea..9c1bf5a 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -2229,7 +2229,8 @@ typedef unsigned int flag_t;           /* The type of various bit flag sets */
+ #define align_as_chunk(A)   (mchunkptr)((A) + align_offset(chunk2mem(A)))
+ 
+ /* Bounds on request (not chunk) sizes. */
+-#define MAX_REQUEST         ((-MIN_CHUNK_SIZE) << 2)
++/* As 32-bit Linux: a request past PTRDIFF_MAX is ENOMEM. */
++#define MAX_REQUEST         ((size_t)0x80000000u)
+ #define MIN_REQUEST         (MIN_CHUNK_SIZE - CHUNK_OVERHEAD - SIZE_T_ONE)
+ 
+ /* pad request bytes into a usable size */
+@@ -4038,6 +4039,12 @@ static void add_segment(mstate m, char* tbase, size_t tsize, flag_t mmapped) {
+ 
+ /* -------------------------- System allocation -------------------------- */
+ 
++/* The most one call of MORECORE is asked for. Half of a 32-bit size would refuse a request just under 2 GiB,
++   which with its header and rounding is just over it. */
++#ifndef MORECORE_MOST
++#define MORECORE_MOST HALF_MAX_SIZE_T
++#endif
++
+ /* Get memory from system using MORECORE or MMAP */
+ static void* sys_alloc(mstate m, size_t nb) {
+   char* tbase = CMFAIL;
+@@ -4113,7 +4120,7 @@ static void* sys_alloc(mstate m, size_t nb) {
+         if (!is_page_aligned(base))
+           ssize += (page_align((size_t)base) - (size_t)base);
+         fp = m->footprint + ssize; /* recheck limits */
+-        if (ssize > nb && ssize < HALF_MAX_SIZE_T &&
++        if (ssize > nb && ssize < MORECORE_MOST &&
+             (m->footprint_limit == 0 ||
+              (fp > m->footprint && fp <= m->footprint_limit)) &&
+             (br = (char*)(CALL_MORECORE(ssize))) == base) {
+@@ -4126,7 +4133,7 @@ static void* sys_alloc(mstate m, size_t nb) {
+       /* Subtract out existing available top space from MORECORE request. */
+       ssize = granularity_align(nb - m->topsize + SYS_ALLOC_PADDING);
+       /* Use mem here only if it did continuously extend old space */
+-      if (ssize < HALF_MAX_SIZE_T &&
++      if (ssize < MORECORE_MOST &&
+           (br = (char*)(CALL_MORECORE(ssize))) == ss->base+ss->size) {
+         tbase = br;
+         tsize = ssize;
+@@ -4135,10 +4142,10 @@ static void* sys_alloc(mstate m, size_t nb) {
+ 
+     if (tbase == CMFAIL) {    /* Cope with partial failure */
+       if (br != CMFAIL) {    /* Try to use/extend the space we did get */
+-        if (ssize < HALF_MAX_SIZE_T &&
++        if (ssize < MORECORE_MOST &&
+             ssize < nb + SYS_ALLOC_PADDING) {
+           size_t esize = granularity_align(nb + SYS_ALLOC_PADDING - ssize);
+-          if (esize < HALF_MAX_SIZE_T) {
++          if (esize < MORECORE_MOST) {
+             char* end = (char*)CALL_MORECORE(esize);
+             if (end != CMFAIL)
+               ssize += esize;
+@@ -4170,7 +4177,7 @@ static void* sys_alloc(mstate m, size_t nb) {
+   }
+ 
+   if (HAVE_MORECORE && tbase == CMFAIL) { /* Try noncontiguous MORECORE */
+-    if (asize < HALF_MAX_SIZE_T) {
++    if (asize < MORECORE_MOST) {
+       char* br = CMFAIL;
+       char* end = CMFAIL;
+       ACQUIRE_MALLOC_GLOBAL_LOCK();

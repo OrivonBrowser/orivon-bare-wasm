@@ -1,0 +1,49 @@
+The command is bundled into a program whose engine has no inspector. Its inspector server would bring bare-inspector with an HTTP and TLS client into that bundle,
+which every start reads, so --inspect says that it is not supported.
+
+diff --git a/bin/bare.js b/bin/bare.js
+index 33392a5..3cf0fab 100644
+--- a/bin/bare.js
++++ b/bin/bare.js
+@@ -3,11 +3,8 @@ const os = require('bare-os')
+ const url = require('bare-url')
+ const path = require('bare-path')
+ const Pipe = require('bare-pipe')
+-const Signal = require('bare-signals')
+ const { description, command, flag, arg, rest, bail } = require('paparam')
+ 
+-const { SIGUSR1 } = Signal.constants
+-
+ const parentURL = url.pathToFileURL('.')
+ 
+ if (parentURL.pathname[parentURL.pathname.length - 1] !== '/') {
+@@ -79,11 +76,6 @@ const bare = command(
+     let server = null
+ 
+     if (flags.inspect) inspect()
+-    else if (SIGUSR1) {
+-      const signal = new Signal(SIGUSR1)
+-      signal.unref()
+-      signal.on('signal', inspect).start()
+-    }
+ 
+     const cache = Object.create(null)
+ 
+@@ -108,15 +100,9 @@ const bare = command(
+ 
+     repl.context.require = Module.createRequire(parentURL, { protocol, cache })
+ 
++    // QuickJS has no inspector, and the server of one would put an HTTP and TLS client in the program.
+     function inspect() {
+-      if (server !== null) return
+-
+-      const port = parseInt(flags.inspectPort)
+-
+-      const inspector = require('bare-inspector')
+-
+-      server = new inspector.Server(port, { path: args.filename || path.resolve('.') })
+-      server.unref()
++      throw new Error('Inspector is not supported')
+     }
+   }
+ )

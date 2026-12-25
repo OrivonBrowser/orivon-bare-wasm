@@ -1,0 +1,8 @@
+#!/bin/bash
+# orivon-pkg-config: pkg-config that sees only what was built for this target: what is installed in ORIVON_PREFIX, or what
+# ORIVON_PKG_CONFIG_LIBDIR names. This computer's own libraries are never found.
+command -v pkg-config > /dev/null || { echo "orivon-pkg-config: pkg-config is not installed" >&2; exit 1; }
+libdir=${ORIVON_PKG_CONFIG_LIBDIR:-}
+[ -n "$libdir" ] || [ -z "${ORIVON_PREFIX:-}" ] || libdir=$ORIVON_PREFIX/lib/pkgconfig:$ORIVON_PREFIX/share/pkgconfig
+unset PKG_CONFIG_PATH PKG_CONFIG_SYSROOT_DIR
+PKG_CONFIG_LIBDIR=$libdir exec pkg-config "$@"

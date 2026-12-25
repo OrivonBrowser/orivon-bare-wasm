@@ -1,0 +1,50 @@
+UTC                              2025-01-15 12:00:00 UTC +0000 dst=0 gmtoff=0 back=1
+UTC                              2025-07-15 12:00:00 UTC +0000 dst=0 gmtoff=0 back=1
+Europe/Rome                      2025-01-15 13:00:00 CET +0100 dst=0 gmtoff=3600 back=1
+Europe/Rome                      2025-07-15 14:00:00 CEST +0200 dst=1 gmtoff=7200 back=1
+Europe/London                    2025-01-15 12:00:00 GMT +0000 dst=0 gmtoff=0 back=1
+Europe/London                    2025-07-15 13:00:00 BST +0100 dst=1 gmtoff=3600 back=1
+America/New_York                 2025-01-15 07:00:00 EST -0500 dst=0 gmtoff=-18000 back=1
+America/New_York                 2025-07-15 08:00:00 EDT -0400 dst=1 gmtoff=-14400 back=1
+America/Los_Angeles              2025-01-15 04:00:00 PST -0800 dst=0 gmtoff=-28800 back=1
+America/Los_Angeles              2025-07-15 05:00:00 PDT -0700 dst=1 gmtoff=-25200 back=1
+Asia/Tokyo                       2025-01-15 21:00:00 JST +0900 dst=0 gmtoff=32400 back=1
+Asia/Tokyo                       2025-07-15 21:00:00 JST +0900 dst=0 gmtoff=32400 back=1
+Asia/Kolkata                     2025-01-15 17:30:00 IST +0530 dst=0 gmtoff=19800 back=1
+Asia/Kolkata                     2025-07-15 17:30:00 IST +0530 dst=0 gmtoff=19800 back=1
+Australia/Sydney                 2025-01-15 23:00:00 AEDT +1100 dst=1 gmtoff=39600 back=1
+Australia/Sydney                 2025-07-15 22:00:00 AEST +1000 dst=0 gmtoff=36000 back=1
+America/Sao_Paulo                2025-01-15 09:00:00 -03 -0300 dst=0 gmtoff=-10800 back=1
+America/Sao_Paulo                2025-07-15 09:00:00 -03 -0300 dst=0 gmtoff=-10800 back=1
+Africa/Cairo                     2025-01-15 14:00:00 EET +0200 dst=0 gmtoff=7200 back=1
+Africa/Cairo                     2025-07-15 15:00:00 EEST +0300 dst=1 gmtoff=10800 back=1
+Asia/Kathmandu                   2025-01-15 17:45:00 +0545 +0545 dst=0 gmtoff=20700 back=1
+Asia/Kathmandu                   2025-07-15 17:45:00 +0545 +0545 dst=0 gmtoff=20700 back=1
+Pacific/Chatham                  2025-01-16 01:45:00 +1345 +1345 dst=1 gmtoff=49500 back=1
+Pacific/Chatham                  2025-07-16 00:45:00 +1245 +1245 dst=0 gmtoff=45900 back=1
+:Europe/Rome                     2025-01-15 13:00:00 CET +0100 dst=0 gmtoff=3600 back=1
+:Europe/Rome                     2025-07-15 14:00:00 CEST +0200 dst=1 gmtoff=7200 back=1
+CET-1CEST,M3.5.0,M10.5.0/3       2025-01-15 13:00:00 CET +0100 dst=0 gmtoff=3600 back=1
+CET-1CEST,M3.5.0,M10.5.0/3       2025-07-15 14:00:00 CEST +0200 dst=1 gmtoff=7200 back=1
+EST5EDT,M3.2.0,M11.1.0           2025-01-15 07:00:00 EST -0500 dst=0 gmtoff=-18000 back=1
+EST5EDT,M3.2.0,M11.1.0           2025-07-15 08:00:00 EDT -0400 dst=1 gmtoff=-14400 back=1
+<+0545>-5:45                     2025-01-15 17:45:00 +0545 +0545 dst=0 gmtoff=20700 back=1
+<+0545>-5:45                     2025-07-15 17:45:00 +0545 +0545 dst=0 gmtoff=20700 back=1
+none 12:0 gmtoff=0 dst=0
+none 12:0 gmtoff=0 dst=0
+Europe/Rome                      2025-03-30 01:59:59 CET +0100 dst=0 gmtoff=3600 back=1
+Europe/Rome                      2025-03-30 03:00:00 CEST +0200 dst=1 gmtoff=7200 back=1
+Europe/Rome                      2033-05-18 05:33:20 CEST +0200 dst=1 gmtoff=7200 back=1
+America/New_York                 1969-12-31 19:00:00 EST -0500 dst=0 gmtoff=-18000 back=1
+gap 1743298200 03:30
+tzname CET CEST daylight 1 timezone -3600
+ctime Wed Jan 15 13:00:00 2025
+strptime %F %T: 1 125-6-15 14 gmtoff 0
+strptime %s: 1 125-6-15 14 gmtoff 7200
+strptime %z: 1 0-0-0 0 gmtoff 7200
+strptime %z: 1 0-0-0 0 gmtoff -19800
+strptime %z: 1 0-0-0 0 gmtoff 0
+own zone agrees 1
+zone file 1
+magic TZif
+exit 0

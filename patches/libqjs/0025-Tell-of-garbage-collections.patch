@@ -1,0 +1,111 @@
+V8 calls what js_enable_garbage_collection_tracking() is given before and after each collection, with its kind. libqjs refused, and bare-performance asserts that it does
+not: a PerformanceObserver on gc ended the program.
+
+diff --git a/src/js.c b/src/js.c
+index c09002a..3c0e13a 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -87,6 +87,12 @@ struct js_platform_s {
+   uv_loop_t *loop;
+ };
+ 
++struct js_garbage_collection_tracking_s {
++  js_garbage_collection_tracking_options_t options;
++  void *data;
++  js_garbage_collection_tracking_t *next;
++};
++
+ struct js_env_s {
+   uv_loop_t *loop;
+   uv_prepare_t prepare;
+@@ -117,6 +123,8 @@ struct js_env_s {
+ 
+   int64_t external_memory;
+ 
++  js_garbage_collection_tracking_t *collection_trackings;
++
+   js_module_resolver_t *resolvers;
+   intrusive_list_t synthetic_modules;
+   intrusive_list_t source_modules;
+@@ -1886,6 +1894,8 @@ js_create_env(uv_loop_t *loop, js_platform_t *platform, const js_env_options_t *
+ 
+   env->external_memory = 0;
+ 
++  env->collection_trackings = NULL;
++
+   env->resolvers = NULL;
+ 
+   env->destroying = false;
+@@ -1980,6 +1990,8 @@ int
+ js_destroy_env(js_env_t *env) {
+   env->destroying = true;
+ 
++  while (env->collection_trackings) js_disable_garbage_collection_tracking(env, env->collection_trackings);
++
+   intrusive_list_for_each(next, &env->teardown_queue.tasks) {
+     js_teardown_task_t *task = intrusive_entry(next, js_teardown_task_t, list);
+ 
+@@ -8245,24 +8257,55 @@ js_request_garbage_collection(js_env_t *env) {
+   return 0;
+ }
+ 
++static void
++js__on_collection(JSRuntime *runtime, JS_BOOL young_only, JS_BOOL is_over, void *opaque) {
++  js_env_t *env = (js_env_t *) opaque;
++
++  js_garbage_collection_type_t type = young_only ? js_garbage_collection_type_generational : js_garbage_collection_type_mark_compact;
++
++  for (js_garbage_collection_tracking_t *tracking = env->collection_trackings; tracking; tracking = tracking->next) {
++    js_garbage_collection_cb cb = is_over ? tracking->options.end : tracking->options.start;
++
++    if (cb) cb(type, tracking->data);
++  }
++}
++
+ int
+ js_enable_garbage_collection_tracking(js_env_t *env, const js_garbage_collection_tracking_options_t *options, void *data, js_garbage_collection_tracking_t **result) {
+-  int err;
++  // Allow continuing even with a pending exception
+ 
+-  err = js_throw_error(env, NULL, "Unsupported operation");
+-  assert(err == 0);
++  js_garbage_collection_tracking_t *tracking = malloc(sizeof(js_garbage_collection_tracking_t));
+ 
+-  return js__error(env);
++  tracking->options = *options;
++  tracking->data = data;
++  tracking->next = env->collection_trackings;
++
++  env->collection_trackings = tracking;
++
++  JS_SetCollectionTracker(env->runtime, js__on_collection, env);
++
++  *result = tracking;
++
++  return 0;
+ }
+ 
+ int
+ js_disable_garbage_collection_tracking(js_env_t *env, js_garbage_collection_tracking_t *tracking) {
+-  int err;
++  // Allow continuing even with a pending exception
+ 
+-  err = js_throw_error(env, NULL, "Unsupported operation");
+-  assert(err == 0);
++  js_garbage_collection_tracking_t **next = &env->collection_trackings;
+ 
+-  return js__error(env);
++  while (*next && *next != tracking) next = &(*next)->next;
++
++  if (*next) {
++    *next = tracking->next;
++
++    free(tracking);
++  }
++
++  if (env->collection_trackings == NULL) JS_SetCollectionTracker(env->runtime, NULL, NULL);
++
++  return 0;
+ }
+ 
+ int

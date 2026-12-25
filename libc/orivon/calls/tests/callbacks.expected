@@ -1,0 +1,26 @@
+plain: 1 2 3 5 7 9, found 7
+a third parameter: 1 2 3 5 7 9, found 7
+long long: 1 2 3 5 7 9, found 7
+tfind: 1
+twalk visits: 1
+after tdelete: 0
+tdestroy: 3
+lsearch: 5, lfind: 1
+tfind: 1
+twalk visits: 1
+after tdelete: 0
+tdestroy: 6
+lsearch: 5, lfind: 1
+pthread_once: 1
+thread: 3, destructor 1, cleanup 1
+cleanup popped: 2
+void thread: 1
+nftw: 0 2
+ftw: 0 2
+timer thread: 1
+scandir: 1
+fopencookie wrote: 4
+fopencookie closed
+atexit: one with a parameter and a result
+atexit: one that answers
+exit 0

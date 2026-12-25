@@ -1,0 +1,26 @@
+# Linux's own sources, whose calls the host answers
+linux/prctl.c
+linux/ptrace.c
+linux/process_vm.c
+linux/personality.c
+linux/unshare.c
+linux/setns.c
+linux/reboot.c
+linux/sethostname.c
+linux/module.c
+linux/klogctl.c
+linux/vhangup.c
+misc/setdomainname.c
+misc/getpriority.c
+misc/setpriority.c
+signal/killpg.c
+sched/affinity.c
+sched/sched_getcpu.c
+sched/sched_rr_get_interval.c
+unistd/nice.c
+process/posix_spawnattr_sched.c
+sched/sched_get_priority_max.c
+thread/pthread_getschedparam.c
+thread/pthread_setschedparam.c
+thread/pthread_setschedprio.c
+thread/pthread_attr_setschedparam.c

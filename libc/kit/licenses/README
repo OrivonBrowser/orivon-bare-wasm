@@ -1,0 +1,39 @@
+The licences of what this kit carries from others, and of its own.
+
+Libraries, linked into the programs you build (keep their notices where you distribute a program):
+  libc.a and startup files   wasix-libc (wasix-libc-LICENSE*: Apache 2.0 with LLVM exceptions, Apache 2.0 or MIT), with
+                             musl (musl-COPYRIGHT), cloudlibc (cloudlibc-LICENSE) and dlmalloc (CC0-1.0.txt) inside it
+  libc++, libc++abi          libcxx-LICENSE.TXT, libcxxabi-LICENSE.TXT
+  libunwind                  libunwind-LICENSE.TXT
+  libclang_rt (compiler-rt)  compiler-rt-LICENSE.TXT
+  libffi.a, the kit's commands, what Orivon adds to the C library
+                             orivon-MIT.txt
+
+The compiler itself (wasixcc, LLVM, Binaryen) is not in the archive: orivon-setup fetches it from its own releases, with
+its own licences.
+
+Headers. The Linux kernel's carry the system call note (linux-syscall-note.txt): a program that includes one takes on no
+condition of the GPL. jffs2.h names a file of its own, linux-jffs2-LICENCE.txt, whose exception says the same for what
+is made with its definitions. musl's headers without a notice are under musl-COPYRIGHT.
+
+Every header with a copyright line is named by a line below: the path under include/, words its notice holds, the texts.
+make.sh stops on a header that no line covers.
+
+header linux/*            | WITH Linux-syscall-note        | linux-syscall-note.txt linux-GPL-2.0.txt
+header mtd/*              | WITH Linux-syscall-note        | linux-syscall-note.txt linux-GPL-2.0.txt
+header asm/*              | WITH Linux-syscall-note        | linux-syscall-note.txt linux-GPL-2.0.txt
+header asm-generic/*      | WITH Linux-syscall-note        | linux-syscall-note.txt linux-GPL-2.0.txt
+header linux/taskstats.h  | LGPL-2.1 WITH Linux-syscall-note | linux-syscall-note.txt LGPL-2.1.txt
+header linux/fuse.h       | BSD-2-Clause                   | notice-fuse.txt linux-GPL-2.0.txt
+header linux/can.h        | BSD-3-Clause                   | notice-can.txt linux-GPL-2.0.txt
+header linux/nl80211.h    | Permission to use, copy        | notice-nl80211.txt
+header linux/rfkill.h     | Permission to use, copy        | notice-rfkill.txt
+header linux/soundcard.h  | Hannu Savolainen               | notice-soundcard.txt
+header linux/virtio_*     | Redistribution and use         | notice-virtio_net.txt notice-virtio_config.txt
+header linux/jffs2.h      | jffs2 directory                | linux-jffs2-LICENCE.txt linux-GPL-2.0.txt
+header sys/queue.h        | Regents of the University      | notice-queue.txt
+header c++/*              | LLVM Project                   | libcxx-LICENSE.TXT libcxxabi-LICENSE.TXT
+header compat/x86/*       | Emscripten                     | emscripten-LICENSE.txt
+header compat/simde/*     | SPDX-License-Identifier: MIT   | simde-COPYING.txt
+header compat/simde/*     | SPDX-License-Identifier: CC0-1.0 | CC0-1.0.txt
+header compat/simde/COPYING | Permission is hereby granted | simde-COPYING.txt

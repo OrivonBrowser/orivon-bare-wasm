@@ -1,0 +1,8 @@
+printf 'a:1\nb:2\nc:3\n' > f; sed -n 's/^\(.\):\(.\)$/\2=\1/p' f
+grep -E '^[ab]:' f; grep -c . f; grep -v a f
+awk -F: '{ s += $2; k[NR] = $1 } END { print s, k[3] }' f
+sed -i 's/b/B/' f && cat f
+mkdir -p t/u && cp f t/u/g && find t -type f | sort; find . -name g -exec grep -c : {} +
+printf 'a:1\nB:2\nd:4\n' > g; diff -u --label f --label g f g; echo $?
+find t -type f -print0 | xargs -0 wc -l
+awk 'BEGIN { printf "%.3f %s\n", 22/7, toupper("ok") }'

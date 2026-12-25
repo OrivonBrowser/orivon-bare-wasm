@@ -1,0 +1,30 @@
+Subject: [PATCH] Keep the working folder under the name the host gives it
+
+---
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 9440e3b..789277a 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -201,6 +201,8 @@ static int copy_relpath(const char *abspath, const char **abs_prefix,
+     return fd;
+ }
+ 
++int __orivon_keep_cwd(char *path);
++
+ int chdir(const char *path)
+ {
+     // The host first: where it refuses, the C library's own copy of the folder stays.
+@@ -209,6 +211,13 @@ int chdir(const char *path)
+       errno = error;
+       return -1;
+     }
++    // The host's own name of the folder, as Linux keeps it: with no `.`, `..` or link left in it. A path pieced
++    // together here would stop resolving once a folder named on the way is gone.
++    __wasi_pointersize_t size = PATH_MAX + 1;
++    char *now = malloc(size);
++    if (now != NULL && __wasi_getcwd((uint8_t *)now, &size) == 0)
++        return __orivon_keep_cwd(now);
++    free(now);
+     return chdir_legacy(path);
+ }
+ 

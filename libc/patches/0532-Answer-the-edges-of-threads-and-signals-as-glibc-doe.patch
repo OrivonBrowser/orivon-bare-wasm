@@ -1,0 +1,121 @@
+Subject: [PATCH] Answer the edges of threads and signals as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/limits.h b/libc-top-half/musl/include/limits.h
+index e8df954..19249a8 100644
+--- a/libc-top-half/musl/include/limits.h
++++ b/libc-top-half/musl/include/limits.h
+@@ -67,7 +67,8 @@
+ 
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ #define PTHREAD_KEYS_MAX 128
+-#define PTHREAD_STACK_MIN 2048
++/* A whole page, as programs that round to pages expect; a smaller stack down to 16384 is taken and given this much. */
++#define PTHREAD_STACK_MIN 65536
+ #define PTHREAD_DESTRUCTOR_ITERATIONS 4
+ #endif
+ #define SEM_VALUE_MAX 0x7fffffff
+diff --git a/libc-top-half/musl/src/conf/sysconf.c b/libc-top-half/musl/src/conf/sysconf.c
+index 9b4c73e..d5a9b35 100644
+--- a/libc-top-half/musl/src/conf/sysconf.c
++++ b/libc-top-half/musl/src/conf/sysconf.c
+@@ -201,7 +201,7 @@ long sysconf(int name)
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 		[_SC_THREAD_DESTRUCTOR_ITERATIONS] = PTHREAD_DESTRUCTOR_ITERATIONS,
+ 		[_SC_THREAD_KEYS_MAX] = PTHREAD_KEYS_MAX,
+-		[_SC_THREAD_STACK_MIN] = PTHREAD_STACK_MIN,
++		[_SC_THREAD_STACK_MIN] = VER,
+ #else
+ 		[_SC_THREAD_DESTRUCTOR_ITERATIONS] = -1,
+ 		[_SC_THREAD_KEYS_MAX] = -1,
+diff --git a/libc-top-half/musl/src/thread/pthread_attr_get.c b/libc-top-half/musl/src/thread/pthread_attr_get.c
+index 7778284..f4f9063 100644
+--- a/libc-top-half/musl/src/thread/pthread_attr_get.c
++++ b/libc-top-half/musl/src/thread/pthread_attr_get.c
+@@ -74,7 +74,7 @@ int pthread_condattr_getpshared(const pthread_condattr_t *restrict a, int *restr
+ 
+ int pthread_mutexattr_getprotocol(const pthread_mutexattr_t *restrict a, int *restrict protocol)
+ {
+-	*protocol = a->__attr / 8U % 2;
++	*protocol = (a->__attr & (8|256)) ? PTHREAD_PRIO_INHERIT : PTHREAD_PRIO_NONE;
+ 	return 0;
+ }
+ int pthread_mutexattr_getpshared(const pthread_mutexattr_t *restrict a, int *restrict pshared)
+diff --git a/libc-top-half/musl/src/thread/pthread_attr_setstack.c b/libc-top-half/musl/src/thread/pthread_attr_setstack.c
+index 1eddcbd..2d9f0db 100644
+--- a/libc-top-half/musl/src/thread/pthread_attr_setstack.c
++++ b/libc-top-half/musl/src/thread/pthread_attr_setstack.c
+@@ -2,7 +2,7 @@
+ 
+ int pthread_attr_setstack(pthread_attr_t *a, void *addr, size_t size)
+ {
+-	if (size-PTHREAD_STACK_MIN > SIZE_MAX/4) return EINVAL;
++	if (size-16384 > SIZE_MAX/4) return EINVAL;
+ 	a->_a_stackaddr = (size_t)addr + size;
+ 	a->_a_stacksize = size;
+ 	return 0;
+diff --git a/libc-top-half/musl/src/thread/pthread_attr_setstacksize.c b/libc-top-half/musl/src/thread/pthread_attr_setstacksize.c
+index 9c6a880..0c21a76 100644
+--- a/libc-top-half/musl/src/thread/pthread_attr_setstacksize.c
++++ b/libc-top-half/musl/src/thread/pthread_attr_setstacksize.c
+@@ -2,7 +2,7 @@
+ 
+ int pthread_attr_setstacksize(pthread_attr_t *a, size_t size)
+ {
+-	if (size-PTHREAD_STACK_MIN > SIZE_MAX/4) return EINVAL;
++	if (size-16384 > SIZE_MAX/4) return EINVAL;
+ 	a->_a_stackaddr = 0;
+ 	a->_a_stacksize = size;
+ 	return 0;
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index 4207f15..c8f7885 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -444,6 +444,7 @@ int __pthread_create(pthread_t *restrict res, const pthread_attr_t *restrict att
+ 		guard = 0;
+ 	} else {
+ 		guard = ROUND(attr._a_guardsize);
++		if (attr._a_stacksize < PTHREAD_STACK_MIN) attr._a_stacksize = PTHREAD_STACK_MIN;
+ 		size = guard + ROUND(attr._a_stacksize
+ #ifdef __wasilibc_unmodified_upstream
+ 			+ libc.tls_size +  __pthread_tsd_size);
+diff --git a/libc-top-half/musl/src/thread/pthread_join.c b/libc-top-half/musl/src/thread/pthread_join.c
+index b890df0..ef2e139 100644
+--- a/libc-top-half/musl/src/thread/pthread_join.c
++++ b/libc-top-half/musl/src/thread/pthread_join.c
+@@ -18,7 +18,8 @@ static int __pthread_timedjoin_np(pthread_t t, void **res, const struct timespec
+ 	__pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ 	if (cs == PTHREAD_CANCEL_ENABLE) __pthread_setcancelstate(cs, 0);
+ 	while ((state = t->detach_state) && r != ETIMEDOUT && r != EINVAL) {
+-		if (state >= DT_DETACHED) a_crash();
++		/* glibc answers this, and programs that ignore it go on. */
++		if (state >= DT_DETACHED) { __pthread_setcancelstate(cs, 0); return EINVAL; }
+ 		r = __timedwait_cp(&t->detach_state, state, CLOCK_REALTIME, at, 1);
+ 	}
+ 	__pthread_setcancelstate(cs, 0);
+diff --git a/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c b/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c
+index a5897d3..b625a8e 100644
+--- a/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c
++++ b/libc-top-half/musl/src/thread/pthread_mutexattr_setprotocol.c
+@@ -34,7 +34,19 @@ int pthread_mutexattr_setprotocol(pthread_mutexattr_t *a, int protocol)
+ 	}
+ }
+ #else
++/* No thread has a priority here, so inheriting one is only recorded, in a bit the mutex ignores. */
+ int pthread_mutexattr_setprotocol(pthread_mutexattr_t *a, int protocol) {
+-	return 0;
++	switch (protocol) {
++	case PTHREAD_PRIO_NONE:
++		a->__attr &= ~256;
++		return 0;
++	case PTHREAD_PRIO_INHERIT:
++		a->__attr |= 256;
++		return 0;
++	case PTHREAD_PRIO_PROTECT:
++		return ENOTSUP;
++	default:
++		return EINVAL;
++	}
+ }
+ #endif
+\ No newline at end of file

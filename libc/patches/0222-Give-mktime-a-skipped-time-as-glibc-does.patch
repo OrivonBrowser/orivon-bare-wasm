@@ -1,0 +1,23 @@
+Subject: [PATCH] Give mktime a skipped time as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/time/mktime.c b/libc-top-half/musl/src/time/mktime.c
+index bad3f07..3a00c34 100644
+--- a/libc-top-half/musl/src/time/mktime.c
++++ b/libc-top-half/musl/src/time/mktime.c
+@@ -15,8 +15,15 @@ time_t mktime(struct tm *tm)
+ 	t -= new.__tm_gmtoff;
+ 	if ((time_t)t != t) goto error;
+ 
++	long used = new.__tm_gmtoff;
+ 	__secs_to_zone(t, 0, &new.tm_isdst, &new.__tm_gmtoff, &opp, &new.__tm_zone);
+ 
++	// A time the clocks skipped, with no word on summer time: as glibc, take it by the offset that held before.
++	if (tm->tm_isdst<0 && new.__tm_gmtoff < used) {
++		t += used - new.__tm_gmtoff;
++		__secs_to_zone(t, 0, &new.tm_isdst, &new.__tm_gmtoff, &opp, &new.__tm_zone);
++	}
++
+ 	if (__secs_to_tm(t + new.__tm_gmtoff, &new) < 0) goto error;
+ 
+ 	*tm = new;

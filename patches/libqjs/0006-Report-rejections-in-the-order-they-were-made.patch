@@ -1,0 +1,23 @@
+The last one was reported first. This is not specific to WASIX.
+
+diff --git a/src/js.c b/src/js.c
+index 506ea19..ad10c4b 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -728,9 +728,14 @@ js__on_promise_rejection(JSContext *context, JSValueConst promise, JSValueConst
+     node->promise = JS_DupValue(context, promise);
+     node->reason = JS_DupValue(context, reason);
+     node->snapshot = JS_DupValue(context, env->continuation_snapshot);
+-    node->next = env->promise_rejections;
++    node->next = NULL;
+ 
+-    env->promise_rejections = node;
++    // Rejections are reported in the order they were made.
++    js_promise_rejection_t **tail = &env->promise_rejections;
++
++    while (*tail) tail = &(*tail)->next;
++
++    *tail = node;
+   }
+ }
+ 

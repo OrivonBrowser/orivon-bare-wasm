@@ -1,0 +1,5 @@
+mkdir -p s/d && echo one > s/a && echo two > s/d/b && ln -s a s/l && tar cf x.tar s && tar tf x.tar | sort
+mkdir o && tar xf x.tar -C o && cat o/s/d/b && readlink o/s/l && cat o/s/l
+tar czf x.tgz s && mkdir p && tar xzf x.tgz -C p && cat p/s/a
+tar cf - s | tar tf - | sort
+echo three > s/c && tar rf x.tar s/c && tar tf x.tar | tail -n 1

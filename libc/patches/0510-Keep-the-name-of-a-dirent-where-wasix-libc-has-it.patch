@@ -1,0 +1,63 @@
+Subject: [PATCH] Keep the name of a dirent where wasix-libc has it
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+index 0edb8da..4fd1ae9 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/readdir.c
+@@ -119,8 +119,11 @@ struct dirent *readdir(DIR *dirp) {
+       d_type = __wasilibc_iftodt(statbuf.st_mode & S_IFMT);
+     }
+     dirent->d_ino = d_ino;
+-    dirent->d_off = entry.d_next;
+-    dirent->d_reclen = (offsetof(struct dirent, d_name) + entry.d_namlen + 1 + 7) & ~7u;
++    // A name past NAME_MAX, which Linux has none of, runs over the fields behind it.
++    if (entry.d_namlen < sizeof dirent->d_name) {
++      dirent->d_off = entry.d_next;
++      dirent->d_reclen = sizeof *dirent;
++    }
+     dirent->d_type = d_type;
+ 
+     dirp->cookie = entry.d_next;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+index 37aff49..fd69ce2 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+@@ -89,10 +89,14 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+       continue;
+ 
+     // Create the new directory entry.
+-    struct dirent *dirent =
+-        malloc(offsetof(struct dirent, d_name) + entry.d_namlen + 1);
++    size_t need = offsetof(struct dirent, d_name) + entry.d_namlen + 1;
++    struct dirent *dirent = malloc(need < sizeof(struct dirent) ? sizeof(struct dirent) : need);
+     if (dirent == NULL)
+       goto bad;
++    if (entry.d_namlen < sizeof dirent->d_name) {
++      dirent->d_off = entry.d_next;
++      dirent->d_reclen = sizeof *dirent;
++    }
+     dirent->d_type = entry.d_type;
+     memcpy(dirent->d_name, name, entry.d_namlen);
+     dirent->d_name[entry.d_namlen] = '\0';
+diff --git a/libc-bottom-half/headers/public/__struct_dirent.h b/libc-bottom-half/headers/public/__struct_dirent.h
+index 150be0b..7407647 100644
+--- a/libc-bottom-half/headers/public/__struct_dirent.h
++++ b/libc-bottom-half/headers/public/__struct_dirent.h
+@@ -8,12 +8,14 @@
+ #define _DIRENT_HAVE_D_RECLEN
+ 
+ struct dirent {
++    // d_ino, d_type and d_name stay where wasix-libc has them: the toolchain's libc++, Rust's std and every object built
++    // against it read them there. What Linux adds comes after the name.
+     ino_t d_ino;
+-    long long d_off;
+-    unsigned short d_reclen;
+     unsigned char d_type;
+     // NAME_MAX and the NUL, as on Linux: programs size their own buffers by sizeof it.
+     char d_name[256];
++    long long d_off;
++    unsigned short d_reclen;
+ };
+ 
+ #endif

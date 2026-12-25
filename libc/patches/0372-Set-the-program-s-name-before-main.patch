@@ -1,0 +1,52 @@
+Subject: [PATCH] Set the program's name before main
+
+---
+diff --git a/libc-bottom-half/crt/crt1-command.c b/libc-bottom-half/crt/crt1-command.c
+index b85abec..6402e7b 100644
+--- a/libc-bottom-half/crt/crt1-command.c
++++ b/libc-bottom-half/crt/crt1-command.c
+@@ -7,6 +7,7 @@ extern void __wasm_call_ctors(void);
+ extern int __main_void(void);
+ extern void __wasm_call_dtors(void);
+ extern void __wasi_init_signals(void);
++extern void __init_progname(void);
+ 
+ __attribute__((export_name("_start")))
+ void _start(void) {
+@@ -35,6 +36,9 @@ void _start(void) {
+ 	__wasi_init_tp();
+ #endif
+ 
++    // Before constructors, which may print with it.
++    __init_progname();
++
+     // The linker synthesizes this to call constructors.
+     __wasm_call_ctors();
+ 
+diff --git a/libc-bottom-half/sources/progname.c b/libc-bottom-half/sources/progname.c
+new file mode 100644
+index 0000000..c301e32
+--- /dev/null
++++ b/libc-bottom-half/sources/progname.c
+@@ -0,0 +1,21 @@
++/* The program's name, which err(), warn(), error() and programs themselves read. musl's own start sets it; this library's
++ * start is another. */
++#include <stdlib.h>
++#include <wasi/api.h>
++
++extern char *__progname, *__progname_full;
++
++void __init_progname(void) {
++    __wasi_size_t count, size;
++    if (__wasi_args_sizes_get(&count, &size) != 0 || count == 0) return;
++    uint8_t **arguments = malloc(count * sizeof *arguments);
++    char *text = malloc(size);
++    if (arguments == NULL || text == NULL || __wasi_args_get(arguments, (uint8_t *)text) != 0) {
++        free(text);
++    } else {
++        __progname = __progname_full = (char *)arguments[0];
++        for (char *p = __progname; *p; p++)
++            if (*p == '/') __progname = p + 1;
++    }
++    free(arguments);
++}

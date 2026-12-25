@@ -1,0 +1,459 @@
+Read and send datagrams in bursts on WASIX
+
+A system call there is a round trip to another thread, which costs more than all else a datagram needs. src/io_burst.h says what is held together,
+and until when. Elsewhere nothing changes.
+
+diff --git a/include/udx.h b/include/udx.h
+index aa46f4f..f6aec86 100644
+--- a/include/udx.h
++++ b/include/udx.h
+@@ -171,6 +171,10 @@ struct udx_s {
+   uint64_t packets_tx;
+ 
+   int64_t packets_dropped_by_kernel;
++
++#if defined(__wasi__)
++  struct udx__burst_s *burst; // src/io_wasix.h
++#endif
+ };
+ 
+ struct udx_queue_node_s {
+diff --git a/src/io_burst.h b/src/io_burst.h
+new file mode 100644
+index 0000000..a282b0e
+--- /dev/null
++++ b/src/io_burst.h
+@@ -0,0 +1,60 @@
++#ifndef UDX_IO_BURST_H
++#define UDX_IO_BURST_H
++
++#include "../include/udx.h"
++
++// On WASIX the kernel is another thread, which a system call asks and waits for: that costs more than all else a datagram needs.
++// So the datagrams that wait are read in one call, and packets whose sending nobody asks after (data, acks, probes, what is relayed) leave in one call
++// too: those that a send of a stream makes, and those that a read of the socket gives rise to. They leave in the order they were made and ahead of
++// whatever else is sent, before a TTL changes or a socket closes, and no later than when the read has been worked through or a millisecond has gone.
++// What the kernel does not take is queued, as uv_udp_try_send()'s callers do. Everywhere else each packet is a call of its own, as it always was.
++
++#if defined(__wasi__)
++
++// Returns what uv_udp_try_send() does, and 0 for a packet that is held.
++int
++udx__try_send_packet (udx_socket_t *socket, const uv_buf_t bufs[], unsigned int bufs_len, const struct sockaddr *addr);
++
++// Between these two, packets are held.
++void
++udx__hold_burst (udx_t *udx);
++void
++udx__release_burst (udx_t *udx);
++
++// Sends what is held.
++void
++udx__send_burst (udx_t *udx);
++
++int
++udx__udp_init (uv_loop_t *loop, uv_udp_t *handle);
++
++// A read of the socket begins, a datagram of it is there, and it has been worked through.
++bool
++udx__burst_alloc (udx_socket_t *socket, uv_buf_t *buf);
++// False for one that came with others whose reading closed the socket.
++bool
++udx__burst_datagram (udx_socket_t *socket, ssize_t *nread, unsigned *flags);
++void
++udx__burst_received (udx_socket_t *socket);
++
++void
++udx__burst_socket_closes (udx_socket_t *socket);
++void
++udx__burst_free (udx_t *udx);
++
++#else
++
++#define udx__try_send_packet(socket, bufs, bufs_len, addr) uv_udp_try_send(&(socket)->uv_udp, bufs, bufs_len, addr)
++#define udx__hold_burst(udx)
++#define udx__release_burst(udx)
++#define udx__send_burst(udx)
++#define udx__udp_init(loop, handle)                    uv_udp_init(loop, handle)
++#define udx__burst_alloc(socket, buf)                  false
++#define udx__burst_datagram(socket, nread, flags)      true
++#define udx__burst_received(socket)
++#define udx__burst_socket_closes(socket)
++#define udx__burst_free(udx)
++
++#endif
++
++#endif // UDX_IO_BURST_H
+diff --git a/src/io_posix.c b/src/io_posix.c
+index 0754f39..df23ac1 100644
+--- a/src/io_posix.c
++++ b/src/io_posix.c
+@@ -12,6 +12,7 @@
+ #include <uv.h>
+ 
+ #include "../include/udx.h"
++#include "debug.h"
+ #include "internal.h"
+ #include "io.h"
+ 
+@@ -106,3 +107,192 @@ udx__udp_set_dontfrag (uv_os_sock_t fd, bool is_ipv6) {
+ }
+ 
+ #endif
++
++#if defined(__wasi__)
++
++#include "io_burst.h"
++
++#define UDX_BURST       64             // how many datagrams libuv hands to one call
++#define UDX_BURST_CHUNK (64 * 1024)    // the room libuv gives each datagram it reads; only what is written to takes memory
++#define UDX_BURST_NS    (1000 * 1000)
++
++struct udx__burst_s {
++  int held;
++  udx_socket_t *receiving;
++
++  udx_socket_t *socket; // that sends what is held
++  unsigned int count;
++  uint64_t since;
++  size_t lens[UDX_BURST];
++  struct sockaddr_in6 addrs[UDX_BURST];
++  char packets[UDX_BURST][UDX_MTU_MAX];
++
++  char *received;
++};
++
++static struct udx__burst_s *
++get_burst (udx_t *udx) {
++  if (udx->burst == NULL) udx->burst = calloc(1, sizeof(struct udx__burst_s));
++  return udx->burst;
++}
++
++static void
++on_burst_send_slow (uv_udp_send_t *req, int status) {
++  UDX_UNUSED(status);
++  free(req);
++}
++
++static void
++send_later (udx_socket_t *socket, uv_buf_t buf, const struct sockaddr *addr) {
++  uv_udp_send_t *req = malloc(sizeof(uv_udp_send_t) + buf.len);
++  memcpy(req + 1, buf.base, buf.len);
++  buf.base = (char *) (req + 1);
++  int err = uv_udp_send(req, &socket->uv_udp, &buf, 1, addr, on_burst_send_slow);
++  if (err) {
++    debug_printf("uv_udp_send error: %s\n", uv_strerror(err));
++    free(req);
++  }
++}
++
++void
++udx__send_burst (udx_t *udx) {
++  struct udx__burst_s *burst = udx->burst;
++  if (burst == NULL || burst->count == 0) return;
++
++  uv_buf_t bufs[UDX_BURST];
++  uv_buf_t *each[UDX_BURST];
++  unsigned int nbufs[UDX_BURST];
++  struct sockaddr *addrs[UDX_BURST];
++
++  for (unsigned int i = 0; i < burst->count; i++) {
++    bufs[i] = uv_buf_init(burst->packets[i], burst->lens[i]);
++    each[i] = &bufs[i];
++    nbufs[i] = 1;
++    addrs[i] = (struct sockaddr *) &burst->addrs[i];
++  }
++
++  for (unsigned int i = 0; i < burst->count;) {
++    int sent = uv_udp_try_send2(&burst->socket->uv_udp, burst->count - i, each + i, nbufs + i, addrs + i, 0);
++    if (sent > 0) {
++      i += sent;
++      continue;
++    }
++    // the answer is the first one's
++    if (sent == UV_EAGAIN) send_later(burst->socket, bufs[i], addrs[i]);
++    else debug_printf("uv_udp_try_send2 error: %s\n", uv_strerror(sent));
++    i++;
++  }
++
++  burst->count = 0;
++}
++
++int
++udx__try_send_packet (udx_socket_t *socket, const uv_buf_t bufs[], unsigned int bufs_len, const struct sockaddr *addr) {
++  udx_t *udx = socket->udx;
++  struct udx__burst_s *burst = udx->burst;
++
++  size_t len = 0;
++  for (unsigned int i = 0; i < bufs_len; i++) len += bufs[i].len;
++
++  if (burst == NULL || (burst->held == 0 && burst->receiving == NULL) || len > UDX_MTU_MAX) {
++    udx__send_burst(udx);
++    return uv_udp_try_send(&socket->uv_udp, bufs, bufs_len, addr);
++  }
++
++  if (burst->count > 0 && burst->socket != socket) udx__send_burst(udx);
++
++  if (burst->count == 0) {
++    burst->socket = socket;
++    burst->since = uv_hrtime();
++  }
++
++  char *at = burst->packets[burst->count];
++  for (unsigned int i = 0; i < bufs_len; i++) {
++    memcpy(at, bufs[i].base, bufs[i].len);
++    at += bufs[i].len;
++  }
++
++  memcpy(&burst->addrs[burst->count], addr, addr->sa_family == AF_INET ? sizeof(struct sockaddr_in) : sizeof(struct sockaddr_in6));
++  burst->lens[burst->count] = len;
++  if (++burst->count == UDX_BURST) udx__send_burst(udx);
++
++  return 0;
++}
++
++void
++udx__hold_burst (udx_t *udx) {
++  struct udx__burst_s *burst = get_burst(udx);
++  if (burst != NULL) burst->held++;
++}
++
++void
++udx__release_burst (udx_t *udx) {
++  struct udx__burst_s *burst = udx->burst;
++  if (burst == NULL || burst->held == 0) return;
++  if (--burst->held == 0 && burst->receiving == NULL) udx__send_burst(udx);
++}
++
++int
++udx__udp_init (uv_loop_t *loop, uv_udp_t *handle) {
++  return uv_udp_init_ex(loop, handle, AF_UNSPEC | UV_UDP_RECVMMSG);
++}
++
++bool
++udx__burst_alloc (udx_socket_t *socket, uv_buf_t *buf) {
++  struct udx__burst_s *burst = get_burst(socket->udx);
++  if (burst != NULL && burst->received == NULL) burst->received = malloc(UDX_BURST * UDX_BURST_CHUNK);
++
++  // libuv then tells of UV_ENOBUFS and reads later
++  if (burst == NULL || burst->received == NULL) {
++    *buf = uv_buf_init(NULL, 0);
++    return true;
++  }
++
++  burst->receiving = socket;
++  *buf = uv_buf_init(burst->received, UDX_BURST * UDX_BURST_CHUNK);
++  return true;
++}
++
++bool
++udx__burst_datagram (udx_socket_t *socket, ssize_t *nread, unsigned *flags) {
++  struct udx__burst_s *burst = socket->udx->burst;
++
++  if (socket->status & UDX_SOCKET_CLOSED) return false;
++
++  // the size of the buffer a datagram is read into elsewhere
++  if (*nread > UDX_SOCKET_PACKET_BUFFER_SIZE) {
++    *nread = UDX_SOCKET_PACKET_BUFFER_SIZE;
++    *flags |= UV_UDP_PARTIAL;
++  }
++
++  if (burst != NULL && burst->count > 0 && uv_hrtime() - burst->since > UDX_BURST_NS) udx__send_burst(socket->udx);
++
++  return true;
++}
++
++void
++udx__burst_received (udx_socket_t *socket) {
++  struct udx__burst_s *burst = socket->udx->burst;
++  if (burst == NULL) return;
++  burst->receiving = NULL;
++  if (burst->held == 0) udx__send_burst(socket->udx);
++}
++
++void
++udx__burst_socket_closes (udx_socket_t *socket) {
++  struct udx__burst_s *burst = socket->udx->burst;
++  if (burst == NULL) return;
++  udx__send_burst(socket->udx);
++  // libuv calls nobody back for the rest of what it read
++  if (burst->receiving == socket) burst->receiving = NULL;
++}
++
++void
++udx__burst_free (udx_t *udx) {
++  if (udx->burst == NULL) return;
++  free(udx->burst->received);
++  free(udx->burst);
++  udx->burst = NULL;
++}
++
++#endif
+diff --git a/src/udx.c b/src/udx.c
+index 225084e..7d1ef9b 100644
+--- a/src/udx.c
++++ b/src/udx.c
+@@ -14,6 +14,7 @@
+ #include "debug.h"
+ #include "endian.h"
+ #include "io.h"
++#include "io_burst.h"
+ #include "link.h"
+ #include "queue.h"
+ #include "udx_sack_tree.h"
+@@ -127,6 +128,8 @@ ref_dec (udx_t *udx) {
+ 
+   if (udx->refs) return;
+ 
++  udx__burst_free(udx);
++
+   if (udx->on_idle != NULL) {
+     udx->on_idle(udx);
+   }
+@@ -545,7 +548,7 @@ send_probe (udx_stream_t *stream) {
+ 
+   // fast path
+   uv_buf_t buf = uv_buf_init((char *) header, sizeof(header));
+-  int err = uv_udp_try_send(&stream->socket->uv_udp, &buf, 1, (struct sockaddr *) &stream->remote_addr);
++  int err = udx__try_send_packet(stream->socket, &buf, 1, (struct sockaddr *) &stream->remote_addr);
+ 
+   if (err == UV_EAGAIN) {
+     // slow path
+@@ -682,7 +685,7 @@ send_ack (udx_stream_t *stream) {
+   // fast path
+ 
+   uv_buf_t buf = uv_buf_init((char *) &pkt, sizeof(pkt.header) + sizeof(pkt.sacks[0]) * nsacks);
+-  int err = uv_udp_try_send(&stream->socket->uv_udp, &buf, 1, (struct sockaddr *) &stream->remote_addr);
++  int err = udx__try_send_packet(stream->socket, &buf, 1, (struct sockaddr *) &stream->remote_addr);
+ 
+   if (err == UV_EAGAIN) {
+     // slow path
+@@ -810,7 +813,7 @@ _send_packet (udx_stream_t *stream, udx_packet_t *pkt, bool is_retransmit) {
+   }
+ 
+   if (!drop_packet) {
+-    int err = uv_udp_try_send(&stream->socket->uv_udp, bufs, nbufs, (struct sockaddr *) &pkt->remote_addr);
++    int err = udx__try_send_packet(stream->socket, bufs, nbufs, (struct sockaddr *) &pkt->remote_addr);
+     if (err == UV_EAGAIN) {
+       // the writes can be acked or cancelled before libuv sends this, so send a copy
+       size_t len = 0;
+@@ -1057,6 +1060,8 @@ static void
+ send_packets (udx_stream_t *stream) {
+   assert((stream->status & UDX_STREAM_DEAD) == 0);
+ 
++  udx__hold_burst(stream->udx);
++
+   while (stream->retransmit_queue.len > 0 && stream_may_send(stream, true)) {
+     udx_packet_t *pkt = udx__queue_data(udx__queue_peek(&stream->retransmit_queue), udx_packet_t, queue);
+     assert(pkt != NULL);
+@@ -1067,6 +1072,8 @@ send_packets (udx_stream_t *stream) {
+   while (send_new_packet(stream, false)) {
+     ;
+   }
++
++  udx__release_burst(stream->udx);
+ }
+ 
+ // if not 'from_now' then we use the saved rto in `stream->next_rto_ts`
+@@ -1612,7 +1619,7 @@ relay_packet (udx_stream_t *stream, char *buf, ssize_t buf_len, int type, uint32
+     if (stream->udx->debug_flags & UDX_DEBUG_FORCE_RELAY_SLOW_PATH) {
+       err = UV_EAGAIN;
+     } else {
+-      err = uv_udp_try_send(&relay->socket->uv_udp, &b, 1, (struct sockaddr *) &relay->remote_addr);
++      err = udx__try_send_packet(relay->socket, &b, 1, (struct sockaddr *) &relay->remote_addr);
+     }
+ 
+     if (err == UV_EAGAIN) {
+@@ -1667,7 +1674,7 @@ process_timewait (udx_timewait_t *timewait, int type) {
+   udx_socket_t *socket = timewait->socket;
+ 
+   uv_buf_t buf = uv_buf_init((char *) timewait->header, sizeof(timewait->header));
+-  int err = uv_udp_try_send(&socket->uv_udp, &buf, 1, (struct sockaddr *) &timewait->remote_addr);
++  int err = udx__try_send_packet(socket, &buf, 1, (struct sockaddr *) &timewait->remote_addr);
+ 
+   if (err == UV_EAGAIN) {
+     // slow path
+@@ -2050,6 +2057,7 @@ arm_stream_timers (udx_stream_t *stream, bool arm_tlp) {
+ // our uv_udp_recv_cb
+ static void
+ on_uv_udp_recv (uv_udp_t *handle, ssize_t nread, const uv_buf_t *buf, const struct sockaddr *addr, unsigned flags) {
++  if (nread <= 0 && addr == NULL) udx__burst_received(handle->data);
+   if (nread == 0 && addr == NULL) return;
+ 
+   if (nread < 0) {
+@@ -2063,6 +2071,8 @@ on_uv_udp_recv (uv_udp_t *handle, ssize_t nread, const uv_buf_t *buf, const stru
+ 
+   udx_socket_t *socket = handle->data; // todo: cast instead, save a dereference ?
+ 
++  if (!udx__burst_datagram(socket, &nread, &flags)) return;
++
+   assert(!(socket->status & UDX_SOCKET_CLOSED));
+ 
+   if (flags & UV_UDP_PARTIAL) {
+@@ -2149,7 +2159,7 @@ udx_socket_init (udx_t *udx, udx_socket_t *socket, udx_socket_close_cb cb) {
+   // Asserting all the errors here as it massively simplifies error handling.
+   // In practice these will never fail.
+ 
+-  int err = uv_udp_init(udx->loop, &socket->uv_udp);
++  int err = udx__udp_init(udx->loop, &socket->uv_udp);
+   assert(err == 0);
+   socket->uv_udp.data = socket;
+ 
+@@ -2198,6 +2208,7 @@ udx_socket_get_ttl (udx_socket_t *socket, int *ttl) {
+ int
+ udx_socket_set_ttl (udx_socket_t *socket, int ttl) {
+   if (ttl < 1 || ttl > 255) return UV_EINVAL;
++  udx__send_burst(socket->udx);
+   socket->ttl = ttl;
+   return uv_udp_set_ttl((uv_udp_t *) &socket->uv_udp, ttl);
+ }
+@@ -2207,6 +2218,8 @@ receive_alloc (uv_handle_t *uv_udp, size_t suggested_size, uv_buf_t *buf) {
+   UDX_UNUSED(suggested_size);
+   udx_socket_t *socket = (udx_socket_t *) ((char *) uv_udp - offsetof(udx_socket_t, uv_udp)); // todo: container_of macro
+ 
++  if (udx__burst_alloc(socket, buf)) return;
++
+   buf->base = (char *) socket->buffer;
+   buf->len = sizeof(socket->buffer);
+ }
+@@ -2332,6 +2345,7 @@ static void
+ retry_send_specific_ttl (uv_check_t *check) {
+   udx_socket_t *socket = check->data;
+   debug_printf("retry sending specific ttl, qlen=%u\n", socket->specific_ttl_send_queue.len);
++  udx__send_burst(socket->udx);
+ 
+   while (socket->specific_ttl_send_queue.len) {
+     udx_socket_send_t *req = udx__queue_data(udx__queue_peek(&socket->specific_ttl_send_queue), udx_socket_send_t, queue);
+@@ -2389,6 +2403,8 @@ udx_socket_send_ttl (udx_socket_send_t *req, udx_socket_t *socket, const uv_buf_
+   assert(bufs_len == 1);
+   int err;
+ 
++  udx__send_burst(socket->udx);
++
+   // fast path
+   if (socket->udx->debug_flags & UDX_DEBUG_FORCE_SEND_SLOW_PATH) {
+     err = UV_EAGAIN;
+@@ -2448,6 +2464,7 @@ udx_socket_close (udx_socket_t *socket) {
+ 
+   socket->status |= UDX_SOCKET_CLOSED;
+ 
++  udx__burst_socket_closes(socket);
+   uv_close((uv_handle_t *) &socket->uv_udp, on_udx_socket_handle_close);
+   uv_check_stop(&socket->ttl_check);
+   uv_close((uv_handle_t *) &socket->ttl_check, on_udx_socket_handle_close);
+@@ -2859,6 +2876,7 @@ udx_stream_send (udx_stream_send_t *req, udx_stream_t *stream, const uv_buf_t bu
+   req->bufs[1] = bufs[0];
+   // does a fastpath make sense here? the slow path doesn't avoid an allocation here
+ 
++  udx__send_burst(stream->udx);
+   int err = uv_udp_try_send(&stream->socket->uv_udp, req->bufs, 2, (struct sockaddr *) &stream->remote_addr);
+ 
+   if (err == UV_EAGAIN) {
+@@ -3047,6 +3065,7 @@ udx_stream_destroy (udx_stream_t *stream) {
+   stream->seq++;
+ 
+   uv_buf_t buf = uv_buf_init((char *) header, sizeof(header));
++  udx__send_burst(stream->udx);
+   int err = uv_udp_try_send(&stream->socket->uv_udp, &buf, 1, (struct sockaddr *) &stream->remote_addr);
+ 
+   if (err == UV_EAGAIN) {

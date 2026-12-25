@@ -1,0 +1,12 @@
+malloc of 2 GiB: ENOMEM
+malloc of nearly all: ENOMEM
+calloc of 2 GiB: ENOMEM
+calloc that overflows: ENOMEM
+aligned_alloc of 2 GiB: ENOMEM
+posix_memalign of 2 GiB: ENOMEM
+realloc to 2 GiB: ENOMEM
+the old block: kept
+malloc of just under 2 GiB: made
+both ends: 1 2
+and again after free: made
+exit 0

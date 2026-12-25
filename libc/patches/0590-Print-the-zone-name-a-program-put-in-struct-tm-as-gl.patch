@@ -1,0 +1,25 @@
+Subject: [PATCH] Print the zone name a program put in struct tm, as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/time/__tz.c b/libc-top-half/musl/src/time/__tz.c
+index 028870f..b9abb01 100644
+--- a/libc-top-half/musl/src/time/__tz.c
++++ b/libc-top-half/musl/src/time/__tz.c
+@@ -468,12 +468,17 @@ const char *__tm_to_tzname(const struct tm *tm)
+ {
+ 	const void *p = tm->__tm_zone;
+ #if 1 // timezone data
++#ifdef __wasilibc_unmodified_upstream
+ 	LOCK(lock);
+ 	do_tzset();
+ 	if (p != __utc && p != __tzname[0] && p != __tzname[1] &&
+ 	    (!zi || (uintptr_t)p-(uintptr_t)abbrevs >= abbrevs_end - abbrevs))
+ 		p = "";
+ 	UNLOCK(lock);
++#else
++	// A name the program put in the structure itself is printed, as glibc prints it: language runtimes do that.
++	if (!p) p = "";
++#endif
+ #endif
+ 	return p;
+ }

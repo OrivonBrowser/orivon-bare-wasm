@@ -1,0 +1,11 @@
+closed: end
+linger ok
+closed with linger zero: ECONNRESET
+closed with data unread: ECONNRESET
+the only holder killed, nothing unread: end
+bind ok
+bind the same ok
+connect ok
+peer sees the port 1
+listen on the other ok
+exit 0

@@ -1,0 +1,7 @@
+/src/
+/build/
+/dist/
+/tools/
+node_modules
+*.o
+.orivon-shim-*

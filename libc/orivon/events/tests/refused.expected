@@ -1,0 +1,4 @@
+fanotify -1 1
+lease 0
+writer signals 1 now 1
+exit 0

@@ -1,0 +1,28 @@
+V8 answers the global object of the context an object was made in. libqjs answered null, so a value of another realm could not be told from one of this one.
+
+diff --git a/src/js.c b/src/js.c
+index 3c0e13a..fb96a1c 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -6143,7 +6143,20 @@ js_get_global(js_env_t *env, js_value_t **result) {
+ 
+ int
+ js_get_object_global(js_env_t *env, js_value_t *object, js_value_t **result) {
+-  return js_get_null(env, result);
++  // Allow continuing even with a pending exception
++
++  JSContext *realm = JS_GetObjectRealm(env->context, object->value);
++
++  // An object without a prototype does not keep the context it was made in.
++  if (realm == NULL) return js_get_null(env, result);
++
++  js_value_t *wrapper = js__create_handle(env, env->scope);
++
++  wrapper->value = JS_GetGlobalObject(realm);
++
++  *result = wrapper;
++
++  return 0;
+ }
+ 
+ int

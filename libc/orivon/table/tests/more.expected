@@ -1,0 +1,13 @@
+lremovexattr of a name not there: other
+name_to_handle_at answers
+isastream: ok
+issetugid: ok
+capget: ok
+capabilities 0 0
+capset of a capability: EPERM
+init_module: EPERM
+delete_module: EPERM
+pivot_root fails 1
+stime: EPERM
+gets a line
+exit 0

@@ -1,0 +1,4 @@
+# The Open POSIX conformance tests of the Linux Test Project. How a line reads: libc/test.sh.
+url https://codeload.github.com/linux-test-project/ltp/tar.gz/refs/tags/20260130
+root testcases/open_posix_testsuite
+conformance/interfaces/*/[0-9]*-*.c -Iinclude -std=c99 -D_POSIX_C_SOURCE=200809L -D_XOPEN_SOURCE=700

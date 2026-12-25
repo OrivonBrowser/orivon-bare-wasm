@@ -1,0 +1,28 @@
+create 0
+settime 0
+running 1
+hit 1 code 1 value 9
+done 0 0
+repeats 1
+blocked then 1 overrun 1
+old interval 1
+absolute past 1
+bad -1 1
+delete 0
+gone -1 1
+none 1
+thread 0
+thread ran 1
+stopped 1
+alarm 0
+alarm again 10
+alarm fired 1
+ualarm 1
+setitimer 0 0 interval 20000 fired 1
+setitimer 1 0 interval 20000 fired 1
+setitimer 2 0 interval 20000 fired 1
+bad which -1 1
+child alarm 0
+parent alarm kept 1
+default alarm kills 1
+exit 0

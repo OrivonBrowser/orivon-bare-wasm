@@ -1,0 +1,30 @@
+Subject: [PATCH] Define ucontext_t in signal.h
+
+---
+diff --git a/libc-top-half/musl/include/signal.h b/libc-top-half/musl/include/signal.h
+index 68215de..0763405 100644
+--- a/libc-top-half/musl/include/signal.h
++++ b/libc-top-half/musl/include/signal.h
+@@ -51,6 +51,22 @@ typedef struct sigaltstack stack_t;
+  || defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) \
+  || defined(_BSD_SOURCE)
+ 
++// A context of ucontext.h. There are no registers to show: what is saved is a jump buffer, or a WASIX context.
++typedef struct { unsigned long __unused; } mcontext_t;
++
++typedef struct __ucontext {
++  unsigned long uc_flags;
++  struct __ucontext *uc_link;
++  stack_t uc_stack;
++  mcontext_t uc_mcontext;
++  sigset_t uc_sigmask;
++  int __kind, __argc;
++  long __args[8];
++  void (*__function)(void);
++  unsigned long long __context;
++  unsigned long long __jb[32];
++} ucontext_t;
++
+ #define SIG_HOLD ((void (*)(int)) 2)
+ 
+ #define FPE_INTDIV 1

@@ -1,0 +1,11 @@
+sound: ENOENT
+USB: ENOENT
+serial port: ENOENT
+graphics card: ENOENT
+X11: ENOENT
+Wayland: ENOENT
+D-Bus: ENOENT
+read of a bad pointer: went on, handler ran 0
+running code written to memory: ended by a signal 1
+threads at most 512
+exit 0

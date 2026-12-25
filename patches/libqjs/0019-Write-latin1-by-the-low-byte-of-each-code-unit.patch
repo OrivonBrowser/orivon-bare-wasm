@@ -1,0 +1,52 @@
+V8 writes a string as latin1 with the low byte of each of its UTF-16 code units, whatever the unit is, and counts one byte for each. It was converted from UTF-8, which left the
+buffer unwritten from the first character above U+00FF and counted a surrogate pair as one.
+
+diff --git a/src/js.c b/src/js.c
+index ead56e5..bea81ba 100644
+--- a/src/js.c
++++ b/src/js.c
+@@ -6171,22 +6171,36 @@ int
+ js_get_value_string_latin1(js_env_t *env, js_value_t *value, latin1_t *str, size_t len, size_t *result) {
+   // Allow continuing even with a pending exception
+ 
++  // As V8, one byte for each UTF-16 code unit, its low one. In CESU-8 each code unit is a sequence of its own.
+   size_t cstr_len;
+-  const char *cstr = JS_ToCStringLen(env->context, &cstr_len, value->value);
++  const char *cstr = JS_ToCStringLen2(env->context, &cstr_len, value->value, true);
+ 
+-  size_t latin1_len = latin1_length_from_utf8((utf8_t *) cstr, cstr_len);
++  const uint8_t *bytes = (const uint8_t *) cstr;
+ 
+-  if (str == NULL) {
+-    *result = latin1_len;
+-  } else if (len != 0) {
+-    size_t written = latin1_len < len ? latin1_len : len;
++  size_t units = 0;
++
++  for (size_t i = 0; i < cstr_len; units++) {
++    uint32_t unit = bytes[i++];
++
++    if (unit >= 0xe0) {
++      unit = ((unit & 0x0f) << 12) | ((bytes[i] & 0x3f) << 6) | (bytes[i + 1] & 0x3f);
++      i += 2;
++    } else if (unit >= 0xc0) {
++      unit = ((unit & 0x1f) << 6) | (bytes[i++] & 0x3f);
++    }
+ 
+-    utf8_convert_to_latin1((utf8_t *) cstr, cstr_len, str);
++    if (str != NULL && units < len) str[units] = (latin1_t) unit;
++  }
++
++  if (str == NULL) {
++    *result = units;
++  } else {
++    size_t written = units < len ? units : len;
+ 
+     if (written < len) str[written] = '\0';
+ 
+     if (result) *result = written;
+-  } else if (result) *result = 0;
++  }
+ 
+   JS_FreeCString(env->context, cstr);
+ 

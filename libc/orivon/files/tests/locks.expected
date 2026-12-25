@@ -1,0 +1,14 @@
+lockf ok
+child lockf EAGAIN
+child test EACCES
+child beyond ok
+held 1 start 0 length 10 by parent 1
+unlock ok
+read lock ok
+flock ok
+child read lock ok
+child write lock EAGAIN
+child flock EAGAIN
+bad lockf EINVAL
+lockf read only EBADF
+exit 0

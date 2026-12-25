@@ -1,0 +1,6 @@
+round 1: child ended 7, the helper answered, a new thread ran 1, the helper is there 1
+round 2: child ended 7, the helper answered, a new thread ran 1, the helper is there 1
+round 3: child ended 7, the helper answered, a new thread ran 1, the helper is there 1
+atfork handlers run: 0 0 0
+joined: 1
+exit 0

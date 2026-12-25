@@ -1,0 +1,14 @@
+in6 16 1 0 1
+in6 any 0 0
+in6 parts 20 1 7 1
+types 170000 140000 120000 100000 60000 40000 20000 10000
+file 100000 sock 0 fifo 0 dir 0 reg 1 chr 0
+iftodt 1
+dir 40000 sock 0 fifo 0 dir 1 reg 0 chr 0
+pipe 10000 sock 0 fifo 1 dir 0 reg 0 chr 0
+socket 140000 sock 1 fifo 0 dir 0 reg 0 chr 0
+fifo 10000 sock 0 fifo 1 dir 0 reg 0 chr 0
+null 20000 sock 0 fifo 0 dir 0 reg 0 chr 1
+entries 1 1
+sysinfo 0 ram 1 procs 1 unit 1
+exit 0

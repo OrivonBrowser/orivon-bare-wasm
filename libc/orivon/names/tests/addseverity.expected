@@ -1,0 +1,14 @@
+add 9: 0
+a:b: NOTE: text
+fmtmsg: 0
+a:b: WARNING: text
+TO FIX: mend it  a:b:1
+console: 0
+change 9: 0
+a:b: OTHER: text
+add a reserved one: -1
+add a negative one: -1
+remove 9: 0
+remove it again: -1
+fmtmsg after: -1
+exit 0

@@ -1,0 +1,19 @@
+Subject: [PATCH] Keep the service table's names out of a program's way
+
+---
+diff --git a/libc-top-half/musl/src/network/services.h b/libc-top-half/musl/src/network/services.h
+index 382ca6e..5712a8c 100644
+--- a/libc-top-half/musl/src/network/services.h
++++ b/libc-top-half/musl/src/network/services.h
+@@ -10,6 +10,11 @@ typedef struct services_entry_s {
+   UT_hash_handle hh;
+ } services_entry_t;
+ 
++// Names a program may well give its own functions (HAProxy has a get_entry): the library keeps them to itself.
++#define init_services __init_services
++#define get_entry __get_service_entry
++#define add_entry __add_service_entry
++#define services __service_table
+ void init_services();
+ services_entry_t* get_entry(const char *);
+ 

@@ -1,0 +1,6 @@
+#!/bin/bash
+# wasixcc for the build with fork, for makefiles that write -fPIC on every object of a module and -rdynamic on a program:
+# the fork build refuses the first and has no libraries to need the second. GAPS.
+args=()
+for a in "$@"; do case $a in -fPIC|-fpic|-rdynamic|-Wl,-rpath,*|-Wl,--enable-new-dtags) ;; *) args+=("$a") ;; esac; done
+exec wasixcc "${args[@]}"

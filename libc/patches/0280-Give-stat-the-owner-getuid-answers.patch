@@ -1,0 +1,44 @@
+Subject: [PATCH] Give stat the owner getuid answers
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+index 6cd2a4d..b949058 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+@@ -8,6 +8,7 @@
+ #include <common/time.h>
+ 
+ #include <sys/stat.h>
++#include <unistd.h>
+ 
+ #include <assert.h>
+ #include <wasi/api.h>
+@@ -21,6 +22,20 @@ static_assert(S_ISLNK(S_IFLNK), "Value mismatch");
+ static_assert(S_ISREG(S_IFREG), "Value mismatch");
+ static_assert(S_ISSOCK(S_IFSOCK), "Value mismatch");
+ 
++// The host keeps no owners: every file is the program's own user's. That user never changes, so it is asked once.
++static inline void own_owner(struct stat *out) {
++  static uid_t uid;
++  static gid_t gid;
++  static _Bool asked;
++  if (!asked) {
++    uid = getuid();
++    gid = getgid();
++    asked = 1;
++  }
++  out->st_uid = uid;
++  out->st_gid = gid;
++}
++
+ static inline void to_public_stat(const __wasi_filestat_t *in,
+                                   struct stat *out) {
+   // Ensure that we don't truncate any values.
+@@ -43,6 +58,7 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
+       .st_mtim = timestamp_to_timespec(in->mtim),
+       .st_ctim = timestamp_to_timespec(in->ctim),
+   };
++  own_owner(out);
+ 
+   // Convert file type to legacy types encoded in st_mode.
+   switch (in->filetype) {

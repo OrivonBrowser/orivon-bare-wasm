@@ -1,0 +1,7 @@
+itself: 0 none
+a folder that is no process: -1 EBADF
+a file of the process: -1 EBADF
+the child: 0 none
+ended by SIGTERM 1
+the child once waited for: -1 ESRCH
+exit 0

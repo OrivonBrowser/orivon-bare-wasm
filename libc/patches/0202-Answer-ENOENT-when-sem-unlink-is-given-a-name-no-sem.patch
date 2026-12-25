@@ -1,0 +1,27 @@
+Subject: [PATCH] Answer ENOENT when sem_unlink is given a name no semaphore can have
+
+---
+diff --git a/libc-top-half/musl/src/thread/sem_unlink.c b/libc-top-half/musl/src/thread/sem_unlink.c
+index 590c4c9..1a44b09 100644
+--- a/libc-top-half/musl/src/thread/sem_unlink.c
++++ b/libc-top-half/musl/src/thread/sem_unlink.c
+@@ -1,14 +1,18 @@
+ #include <semaphore.h>
+ #include <sys/mman.h>
+ #include <limits.h>
++#include <errno.h>
+ #include "syscall.h"
+ #include "orivon_sem.h"
+ 
+ int sem_unlink(const char *name)
+ {
+ 	char buf[NAME_MAX+10];
+-	if (!__shm_mapname(name, buf))
++	/* A name no semaphore can have is one that is not there, as glibc answers it. */
++	if (!__shm_mapname(name, buf)) {
++		if (errno == EINVAL) errno = ENOENT;
+ 		return -1;
++	}
+ 	while (*name == '/') name++;
+ 	return syscall(ORIVON_SEM_UNLINK, name);
+ }

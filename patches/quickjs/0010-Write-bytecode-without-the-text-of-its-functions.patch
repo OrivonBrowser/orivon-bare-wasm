@@ -1,0 +1,186 @@
+Each function's bytecode held its text, and so did that of the function around it: three to four times the source. JS_WriteCompiled() and JS_ReadCompiled() go by where each is in
+the source, which both are given. The bytes end with what the numbers in them depend on, and an engine with other numbers refuses them. This is not specific to WASIX.
+
+diff --git a/quickjs.c b/quickjs.c
+index 8432e97..77268d1 100644
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -39286,6 +39286,10 @@ typedef struct BCWriterState {
+     int sab_tab_size;
+     /* list of referenced objects (used if allow_reference = TRUE) */
+     JSObjectList object_list;
++    /* what was compiled, if the functions only say where they are in it */
++    const char *source;
++    size_t source_len;
++    size_t source_pos; /* of the last function */
+ } BCWriterState;
+ 
+ #ifdef DUMP_READ_OBJECT
+@@ -39588,6 +39592,25 @@ static int JS_WriteBigInt(BCWriterState *s, JSValueConst obj)
+ 
+ static int JS_WriteObjectRec(BCWriterState *s, JSValueConst obj);
+ 
++/* set 'source_pos' to where the text is in the source, most often after the
++   function before it. Return < 0 if it is not there. */
++static int js_find_source(BCWriterState *s, const char *text, size_t len)
++{
++    size_t pos, start = s->source_pos;
++    int pass;
++
++    for(pass = 0; pass < 2; pass++) {
++        for(pos = start; pos + len <= s->source_len; pos++) {
++            if (s->source[pos] == text[0] && !memcmp(s->source + pos, text, len)) {
++                s->source_pos = pos;
++                return 0;
++            }
++        }
++        start = 0;
++    }
++    return -1;
++}
++
+ static int JS_WriteFunctionTag(BCWriterState *s, JSValueConst obj)
+ {
+     JSFunctionBytecode *b = JS_VALUE_GET_PTR(obj);
+@@ -39662,7 +39685,15 @@ static int JS_WriteFunctionTag(BCWriterState *s, JSValueConst obj)
+         dbuf_put(&s->dbuf, b->debug.pc2line_buf, b->debug.pc2line_len);
+         if (b->debug.source) {
+             bc_put_leb128(s, b->debug.source_len);
+-            dbuf_put(&s->dbuf, (uint8_t *)b->debug.source, b->debug.source_len);
++            if (s->source && b->debug.source_len != 0) {
++                if (js_find_source(s, b->debug.source, b->debug.source_len)) {
++                    JS_ThrowInternalError(s->ctx, "a function is not in the source");
++                    goto fail;
++                }
++                bc_put_leb128(s, s->source_pos);
++            } else {
++                dbuf_put(&s->dbuf, (uint8_t *)b->debug.source, b->debug.source_len);
++            }
+         } else {
+             bc_put_leb128(s, 0);
+         }
+@@ -40116,6 +40147,40 @@ uint8_t *JS_WriteObject2(JSContext *ctx, size_t *psize, JSValueConst obj,
+     return NULL;
+ }
+ 
++/* what the numbers in the bytecode depend on */
++static const uint32_t js_bytecode_format[] = {
++    0x46425351, BC_VERSION, JS_ATOM_END, OP_COUNT
++};
++
++uint8_t *JS_WriteCompiled(JSContext *ctx, size_t *psize, JSValueConst obj,
++                          const char *source, size_t source_len)
++{
++    BCWriterState ss, *s = &ss;
++    int ret;
++
++    memset(s, 0, sizeof(*s));
++    s->ctx = ctx;
++    s->allow_bytecode = TRUE;
++    s->first_atom = JS_ATOM_END;
++    s->source = source;
++    s->source_len = source_len;
++    js_dbuf_init(ctx, &s->dbuf);
++    js_object_list_init(&s->object_list);
++    ret = JS_WriteObjectRec(s, obj) || JS_WriteObjectAtoms(s) ||
++        dbuf_put(&s->dbuf, (const uint8_t *)js_bytecode_format,
++                 sizeof(js_bytecode_format));
++    js_object_list_end(ctx, &s->object_list);
++    js_free(ctx, s->atom_to_idx);
++    js_free(ctx, s->idx_to_atom);
++    if (ret) {
++        dbuf_free(&s->dbuf);
++        *psize = 0;
++        return NULL;
++    }
++    *psize = s->dbuf.size;
++    return s->dbuf.buf;
++}
++
+ uint8_t *JS_WriteObject(JSContext *ctx, size_t *psize, JSValueConst obj,
+                         int flags)
+ {
+@@ -40137,6 +40202,9 @@ typedef struct BCReaderState {
+     JSObject **objects;
+     int objects_count;
+     int objects_size;
++    /* as in BCWriterState */
++    const char *source;
++    size_t source_len;
+ 
+ #ifdef DUMP_READ_OBJECT
+     const uint8_t *ptr_last;
+@@ -40684,8 +40752,19 @@ static JSValue JS_ReadFunctionTag(BCReaderState *s)
+             b->debug.source = js_mallocz(ctx, b->debug.source_len);
+             if (!b->debug.source)
+                 goto fail;
+-            if (bc_get_buf(s, (uint8_t *)b->debug.source, b->debug.source_len))
++            if (s->source) {
++                uint32_t pos;
++                if (bc_get_leb128(s, &pos))
++                    goto fail;
++                if (pos > s->source_len ||
++                    b->debug.source_len > s->source_len - pos) {
++                    JS_ThrowSyntaxError(ctx, "a function is not in the source");
++                    goto fail;
++                }
++                memcpy(b->debug.source, s->source + pos, b->debug.source_len);
++            } else if (bc_get_buf(s, (uint8_t *)b->debug.source, b->debug.source_len)) {
+                 goto fail;
++            }
+         }
+         bc_read_trace(s, "}\n");
+     }
+@@ -41240,6 +41319,33 @@ static void bc_reader_free(BCReaderState *s)
+     js_free(s->ctx, s->objects);
+ }
+ 
++JSValue JS_ReadCompiled(JSContext *ctx, const uint8_t *buf, size_t buf_len,
++                        const char *source, size_t source_len)
++{
++    BCReaderState ss, *s = &ss;
++    JSValue obj;
++
++    if (buf_len < sizeof(js_bytecode_format) ||
++        memcmp(buf + buf_len - sizeof(js_bytecode_format), js_bytecode_format,
++               sizeof(js_bytecode_format)))
++        return JS_ThrowSyntaxError(ctx, "bytecode of another engine");
++    memset(s, 0, sizeof(*s));
++    s->ctx = ctx;
++    s->buf_start = buf;
++    s->buf_end = buf + buf_len - sizeof(js_bytecode_format);
++    s->ptr = buf;
++    s->allow_bytecode = TRUE;
++    s->first_atom = JS_ATOM_END;
++    s->source = source;
++    s->source_len = source_len;
++    if (JS_ReadObjectAtoms(s))
++        obj = JS_EXCEPTION;
++    else
++        obj = JS_ReadObjectRec(s);
++    bc_reader_free(s);
++    return obj;
++}
++
+ JSValue JS_ReadObject(JSContext *ctx, const uint8_t *buf, size_t buf_len,
+                        int flags)
+ {
+diff --git a/quickjs.h b/quickjs.h
+index 5ff1bbd..77fc476 100644
+--- a/quickjs.h
++++ b/quickjs.h
+@@ -1139,6 +1139,14 @@ uint8_t *JS_WriteObject2(JSContext *ctx, size_t *psize, JSValueConst obj,
+ #define JS_READ_OBJ_ROM_DATA  (1 << 1) /* avoid duplicating 'buf' data */
+ #define JS_READ_OBJ_SAB       (1 << 2) /* allow SharedArrayBuffer */
+ #define JS_READ_OBJ_REFERENCE (1 << 3) /* allow object references */
++/* The bytecode of what was compiled from 'source', without the text of its
++   functions: it only says where each is, so the same source is needed to read
++   it. It is the same whatever the size of a pointer, and is refused by an
++   engine that numbers its operations or atoms in another way. */
++uint8_t *JS_WriteCompiled(JSContext *ctx, size_t *psize, JSValueConst obj,
++                          const char *source, size_t source_len);
++JSValue JS_ReadCompiled(JSContext *ctx, const uint8_t *buf, size_t buf_len,
++                        const char *source, size_t source_len);
+ JSValue JS_ReadObject(JSContext *ctx, const uint8_t *buf, size_t buf_len,
+                       int flags);
+ /* instantiate and evaluate a bytecode function. Only used when

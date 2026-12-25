@@ -1,0 +1,7 @@
+read of O_WRONLY: -1 EBADF
+write to O_RDONLY: -1 EBADF
+ftruncate of O_RDONLY: EINVAL
+read of a closed one: -1 EBADF
+read of the write end: -1 EBADF
+write to the read end: -1 EBADF
+exit 0

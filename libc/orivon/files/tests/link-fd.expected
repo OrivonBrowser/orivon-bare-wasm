@@ -1,0 +1,8 @@
+l: -> f
+dangling: -> nowhere
+f: ENOENT
+d: ENOENT
+chmod f: 0 600
+chmod l: EOPNOTSUPP
+f after: 600
+exit 0

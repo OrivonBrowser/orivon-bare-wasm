@@ -1,0 +1,14 @@
+send more 4
+after MSG_MORE: nothing
+send 3
+after the send that ends it: 7 "one two"
+cork 1: 0
+reads back 1
+corked: nothing
+cork 0: 0
+uncorked: 2 "ab"
+cork 1: 0
+corked past 200 ms: 4 "late"
+cork 0: 0
+closed while held: 4 "last"
+exit 0

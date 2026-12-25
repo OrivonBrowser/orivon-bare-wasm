@@ -1,0 +1,8 @@
+kill 0: 0 0
+kill 65: -1 1
+kill 256: -1 1
+kill 4096: -1 1
+kill 265: -1 1
+kill -1: -1 1
+raise -1 1, pthread_kill 1
+exit 0

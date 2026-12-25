@@ -1,0 +1,13 @@
+0
+narrow -100
+wide 3298534883332
+one 3.75 8
+pair 0 4 8 size 16
+bump b 15 21, kept a 5
+long 3
+byte 8 99
+complex 1 -2
+nothing here
+0
+sum 110
+exit 0

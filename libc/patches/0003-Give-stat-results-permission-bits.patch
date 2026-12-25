@@ -1,0 +1,43 @@
+From 5b5592d5ca22d42dd67c4a5ec02d32be1b593028 Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 22 Dec 2026 12:24:40 +0100
+Subject: [PATCH 3/5] Give stat results permission bits
+
+stat never set permission bits, so nothing was ever executable and a search
+through PATH found no program. Folders and files read as 0755, links as 0777,
+which matches what access() grants.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+---
+ .../cloudlibc/src/libc/sys/stat/stat_impl.h       | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+index 99269cc..c90b27e 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/stat/stat_impl.h
+@@ -68,6 +68,21 @@ static inline void to_public_stat(const __wasi_filestat_t *in,
+       out->st_mode |= S_IFLNK;
+       break;
+   }
++
++  // WASI keeps no permission bits, and access() grants execute on whatever exists. Say the same here, so that
++  // a search through PATH finds programs: folders and files read as 0755, links as 0777.
++  switch (in->filetype) {
++    case __WASI_FILETYPE_DIRECTORY:
++    case __WASI_FILETYPE_REGULAR_FILE:
++      out->st_mode |= 0755;
++      break;
++    case __WASI_FILETYPE_SYMBOLIC_LINK:
++      out->st_mode |= 0777;
++      break;
++    default:
++      out->st_mode |= 0666;
++      break;
++  }
+ }
+ 
+ static inline bool utimens_get_timestamps(const struct timespec *times,
+-- 
+2.43.0
+

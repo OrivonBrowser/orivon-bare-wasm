@@ -1,0 +1,24 @@
+ drop bottom
+ drop frame
+ drop frame
+ drop frame
+logic index 9
+by base derived
+pointer derived
+string text
+catch all
+thrown again 5
+rethrown kept, runtime_error
+from the pointer stored
+outer holds inner
+uncaught 1
+ one inside a destructor
+after 0
+vector at
+substr
+stoi
+allocated
+bad_cast
+wide 8
+wide threw 8
+exit 0

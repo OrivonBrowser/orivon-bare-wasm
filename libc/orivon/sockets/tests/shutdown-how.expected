@@ -1,0 +1,8 @@
+0 1 2
+how 1: 0
+the peer reads 0
+it still reads 1
+how 0: 0
+now it reads 0
+how 3: -1 EINVAL
+exit 0

@@ -1,0 +1,6 @@
+alarm: SIGALRM
+ualarm: SIGALRM
+setitimer: SIGALRM
+virtual: SIGVTALRM
+timer_create: SIGALRM
+exit 0

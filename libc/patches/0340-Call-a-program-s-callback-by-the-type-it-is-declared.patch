@@ -1,0 +1,583 @@
+Subject: [PATCH] Call a program's callback by the type it is declared with
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+index ee7f07c..37aff49 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+@@ -2,6 +2,7 @@
+ //
+ // SPDX-License-Identifier: BSD-2-Clause
+ 
++#include "orivon_any.h"
+ #include <wasi/api.h>
+ #include <wasi/libc.h>
+ #include <wasi/libc-nocwd.h>
+@@ -118,7 +119,7 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+ 
+     cookie = entry.d_next;
+ 
+-    if (sel(dirent)) {
++    if (ORIVON_CALL("ip", sel, ((long long[]){ORIVON_WORD(dirent)}), dirent)) {
+       // Add the entry to the results.
+       if (dirents_used == dirents_size) {
+         dirents_size = dirents_size < 8 ? 8 : dirents_size * 2;
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index 5bec7ff..689b128 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <aio.h>
+ #include <pthread.h>
+ #include <semaphore.h>
+@@ -200,7 +201,7 @@ static void cleanup(void *ctx)
+ 	}
+ 	if (sev.sigev_notify == SIGEV_THREAD) {
+ 		a_store(&__pthread_self()->cancel, 0);
+-		sev.sigev_notify_function(sev.sigev_value);
++		ORIVON_CALL("vp", sev.sigev_notify_function, ((long long[]){ORIVON_WORD(sev.sigev_value.sival_ptr)}), sev.sigev_value);
+ 	}
+ }
+ 
+diff --git a/libc-top-half/musl/src/aio/lio_listio.c b/libc-top-half/musl/src/aio/lio_listio.c
+index 4ac8fdc..ab3af11 100644
+--- a/libc-top-half/musl/src/aio/lio_listio.c
++++ b/libc-top-half/musl/src/aio/lio_listio.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <aio.h>
+ #include <errno.h>
+ #include <unistd.h>
+@@ -63,7 +64,7 @@ static void *wait_thread(void *p)
+ 		notify_signal(sev);
+ 		break;
+ 	case SIGEV_THREAD:
+-		sev->sigev_notify_function(sev->sigev_value);
++		ORIVON_CALL("vp", sev->sigev_notify_function, ((long long[]){ORIVON_WORD(sev->sigev_value.sival_ptr)}), sev->sigev_value);
+ 		break;
+ 	}
+ 	return 0;
+diff --git a/libc-top-half/musl/src/dirent/scandir.c b/libc-top-half/musl/src/dirent/scandir.c
+index 7ee195d..7ece3dd 100644
+--- a/libc-top-half/musl/src/dirent/scandir.c
++++ b/libc-top-half/musl/src/dirent/scandir.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <dirent.h>
+ #include <string.h>
+ #include <stdlib.h>
+@@ -17,7 +18,7 @@ int scandir(const char *path, struct dirent ***res,
+ 	if (!d) return -1;
+ 
+ 	while ((errno=0), (de = readdir(d))) {
+-		if (sel && !sel(de)) continue;
++		if (sel && !ORIVON_CALL("ip", sel, ((long long[]){ORIVON_WORD(de)}), de)) continue;
+ 		if (cnt >= len) {
+ 			len = 2*len+1;
+ 			if (len > SIZE_MAX/sizeof *names) break;
+diff --git a/libc-top-half/musl/src/exit/at_quick_exit.c b/libc-top-half/musl/src/exit/at_quick_exit.c
+index 429d0b0..e6955b3 100644
+--- a/libc-top-half/musl/src/exit/at_quick_exit.c
++++ b/libc-top-half/musl/src/exit/at_quick_exit.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <stdlib.h>
+ #include "libc.h"
+ #include "lock.h"
+@@ -19,7 +20,7 @@ void __funcs_on_quick_exit()
+ 	while (count > 0) {
+ 		func = funcs[--count];
+ 		UNLOCK(lock);
+-		func();
++		(__orivon_is(ORIVON_ANY(func), "v") ? func() : (void)__orivon_call_as(ORIVON_ANY(func), "v", 0));
+ 		LOCK(lock);
+ 	}
+ }
+diff --git a/libc-top-half/musl/src/exit/atexit.c b/libc-top-half/musl/src/exit/atexit.c
+index 155292d..3599897 100644
+--- a/libc-top-half/musl/src/exit/atexit.c
++++ b/libc-top-half/musl/src/exit/atexit.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <stdlib.h>
+ #include <stdint.h>
+ #include "libc.h"
+@@ -34,7 +35,7 @@ void __funcs_on_exit()
+ 		func = head->f[slot];
+ 		arg = head->a[slot];
+ 		UNLOCK(lock);
+-		func(arg);
++		ORIVON_CALL("vp", func, ((long long[]){ORIVON_WORD(arg)}), arg);
+ 		LOCK(lock);
+ 	}
+ }
+@@ -73,7 +74,8 @@ int __cxa_atexit(void (*func)(void *), void *arg, void *dso)
+ 
+ static void call(void *p)
+ {
+-	((void (*)(void))(uintptr_t)p)();
++	void (*f)(void) = (void (*)(void))(uintptr_t)p;
++	(__orivon_is(ORIVON_ANY(f), "v") ? f() : (void)__orivon_call_as(ORIVON_ANY(f), "v", 0));
+ }
+ 
+ int atexit(void (*func)(void))
+diff --git a/libc-top-half/musl/src/ldso/dl_iterate_phdr.c b/libc-top-half/musl/src/ldso/dl_iterate_phdr.c
+index 86c87ef..ebeec05 100644
+--- a/libc-top-half/musl/src/ldso/dl_iterate_phdr.c
++++ b/libc-top-half/musl/src/ldso/dl_iterate_phdr.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <elf.h>
+ #include <link.h>
+ #include "libc.h"
+@@ -40,7 +41,7 @@ static int static_dl_iterate_phdr(int(*callback)(struct dl_phdr_info *info, size
+ 		info.dlpi_tls_modid = 0;
+ 		info.dlpi_tls_data = 0;
+ 	}
+-	return (callback)(&info, sizeof (info), data);
++	return ORIVON_CALL("ipip", callback, ((long long[]){ORIVON_WORD(&info), sizeof (info), ORIVON_WORD(data)}), &info, sizeof (info), data);
+ }
+ 
+ weak_alias(static_dl_iterate_phdr, dl_iterate_phdr);
+diff --git a/libc-top-half/musl/src/misc/nftw.c b/libc-top-half/musl/src/misc/nftw.c
+index ebfd615..1b21d6c 100644
+--- a/libc-top-half/musl/src/misc/nftw.c
++++ b/libc-top-half/musl/src/misc/nftw.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <ftw.h>
+ #include <dirent.h>
+ #include <fcntl.h>
+@@ -22,6 +23,11 @@ struct history
+ #undef dirfd
+ #define dirfd(d) (*(int *)d)
+ 
++static int visit(int (*fn)(const char *, const struct stat *, int, struct FTW *), const char *path, const struct stat *st, int type, struct FTW *lev)
++{
++	return ORIVON_CALL("ippip", fn, ((long long[]){ORIVON_WORD(path), ORIVON_WORD(st), type, ORIVON_WORD(lev)}), path, st, type, lev);
++}
++
+ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int, struct FTW *), int fd_limit, int flags, struct history *h)
+ {
+ 	size_t l = strlen(path), j = l && path[l-1]=='/' ? l-1 : l;
+@@ -74,7 +80,7 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 		if (!fd_limit) close(dfd);
+ 	}
+ 
+-	if (!(flags & FTW_DEPTH) && (r=fn(path, &st, type, &lev)))
++	if (!(flags & FTW_DEPTH) && (r=visit(fn, path, &st, type, &lev)))
+ 		return r;
+ 
+ 	for (; h; h = h->chain)
+@@ -114,7 +120,7 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 	}
+ 
+ 	path[l] = 0;
+-	if ((flags & FTW_DEPTH) && (r=fn(path, &st, type, &lev)))
++	if ((flags & FTW_DEPTH) && (r=visit(fn, path, &st, type, &lev)))
+ 		return r;
+ 
+ 	return 0;
+diff --git a/libc-top-half/musl/src/regex/glob.c b/libc-top-half/musl/src/regex/glob.c
+index 78063a4..963378f 100644
+--- a/libc-top-half/musl/src/regex/glob.c
++++ b/libc-top-half/musl/src/regex/glob.c
+@@ -1,4 +1,5 @@
+ #define _BSD_SOURCE
++#include "orivon_any.h"
+ #include <glob.h>
+ #include <fnmatch.h>
+ #include <sys/stat.h>
+@@ -107,7 +108,7 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 			else type = DT_REG;
+ 		}
+ 		if (!type && lstat(buf, &st)) {
+-			if (errno!=ENOENT && (errfunc(buf, errno) || (flags & GLOB_ERR)))
++			if (errno!=ENOENT && (ORIVON_CALL("ipi", errfunc, ((long long[]){ORIVON_WORD(buf), errno}), buf, errno) || (flags & GLOB_ERR)))
+ 				return GLOB_ABORTED;
+ 			return 0;
+ 		}
+@@ -128,7 +129,7 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 	}
+ 	DIR *dir = opendir(pos ? buf : ".");
+ 	if (!dir) {
+-		if (errfunc(buf, errno) || (flags & GLOB_ERR))
++		if (ORIVON_CALL("ipi", errfunc, ((long long[]){ORIVON_WORD(buf), errno}), buf, errno) || (flags & GLOB_ERR))
+ 			return GLOB_ABORTED;
+ 		return 0;
+ 	}
+@@ -168,7 +169,7 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 	int readerr = errno;
+ 	if (p2) *p2 = saved_sep;
+ 	closedir(dir);
+-	if (readerr && (errfunc(buf, errno) || (flags & GLOB_ERR)))
++	if (readerr && (ORIVON_CALL("ipi", errfunc, ((long long[]){ORIVON_WORD(buf), errno}), buf, errno) || (flags & GLOB_ERR)))
+ 		return GLOB_ABORTED;
+ 	errno = old_errno;
+ 	return 0;
+diff --git a/libc-top-half/musl/src/search/lsearch.c b/libc-top-half/musl/src/search/lsearch.c
+index 5eb5cc2..bef8160 100644
+--- a/libc-top-half/musl/src/search/lsearch.c
++++ b/libc-top-half/musl/src/search/lsearch.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <search.h>
+ #include <string.h>
+ 
+@@ -9,7 +10,7 @@ void *lsearch(const void *key, void *base, size_t *nelp, size_t width,
+ 	size_t i;
+ 
+ 	for (i = 0; i < n; i++)
+-		if (compar(key, p[i]) == 0)
++		if (ORIVON_CALL("ipp", compar, ((long long[]){ORIVON_WORD(key), ORIVON_WORD(p[i])}), key, p[i]) == 0)
+ 			return p[i];
+ 	*nelp = n+1;
+ 	return memcpy(p[n], key, width);
+@@ -23,7 +24,7 @@ void *lfind(const void *key, const void *base, size_t *nelp,
+ 	size_t i;
+ 
+ 	for (i = 0; i < n; i++)
+-		if (compar(key, p[i]) == 0)
++		if (ORIVON_CALL("ipp", compar, ((long long[]){ORIVON_WORD(key), ORIVON_WORD(p[i])}), key, p[i]) == 0)
+ 			return p[i];
+ 	return 0;
+ }
+diff --git a/libc-top-half/musl/src/search/tdelete.c b/libc-top-half/musl/src/search/tdelete.c
+index b8bb924..70895a6 100644
+--- a/libc-top-half/musl/src/search/tdelete.c
++++ b/libc-top-half/musl/src/search/tdelete.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <stdlib.h>
+ #include <search.h>
+ #include "tsearch.h"
+@@ -20,7 +21,7 @@ void *tdelete(const void *restrict key, void **restrict rootp,
+ 	for (;;) {
+ 		if (!n)
+ 			return 0;
+-		int c = cmp(key, n->key);
++		int c = ORIVON_CALL("ipp", cmp, ((long long[]){ORIVON_WORD(key), ORIVON_WORD(n->key)}), key, n->key);
+ 		if (!c)
+ 			break;
+ 		a[i++] = &n->a[c>0];
+diff --git a/libc-top-half/musl/src/search/tdestroy.c b/libc-top-half/musl/src/search/tdestroy.c
+index 699a901..6935427 100644
+--- a/libc-top-half/musl/src/search/tdestroy.c
++++ b/libc-top-half/musl/src/search/tdestroy.c
+@@ -1,4 +1,5 @@
+ #define _GNU_SOURCE
++#include "orivon_any.h"
+ #include <stdlib.h>
+ #include <search.h>
+ #include "tsearch.h"
+@@ -11,6 +12,6 @@ void tdestroy(void *root, void (*freekey)(void *))
+ 		return;
+ 	tdestroy(r->a[0], freekey);
+ 	tdestroy(r->a[1], freekey);
+-	if (freekey) freekey((void *)r->key);
++	if (freekey) ORIVON_CALL("vp", freekey, ((long long[]){ORIVON_WORD(r->key)}), (void *)r->key);
+ 	free(r);
+ }
+diff --git a/libc-top-half/musl/src/search/tfind.c b/libc-top-half/musl/src/search/tfind.c
+index 9e1cf98..4a3ad12 100644
+--- a/libc-top-half/musl/src/search/tfind.c
++++ b/libc-top-half/musl/src/search/tfind.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <search.h>
+ #include "tsearch.h"
+ 
+@@ -11,7 +12,7 @@ void *tfind(const void *key, void *const *rootp,
+ 	for (;;) {
+ 		if (!n)
+ 			break;
+-		int c = cmp(key, n->key);
++		int c = ORIVON_CALL("ipp", cmp, ((long long[]){ORIVON_WORD(key), ORIVON_WORD(n->key)}), key, n->key);
+ 		if (!c)
+ 			break;
+ 		n = n->a[c>0];
+diff --git a/libc-top-half/musl/src/search/tsearch.c b/libc-top-half/musl/src/search/tsearch.c
+index 0de27d0..ac6e6f4 100644
+--- a/libc-top-half/musl/src/search/tsearch.c
++++ b/libc-top-half/musl/src/search/tsearch.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <stdlib.h>
+ #include <search.h>
+ #include "tsearch.h"
+@@ -73,7 +74,7 @@ void *tsearch(const void *key, void **rootp,
+ 	for (;;) {
+ 		if (!n)
+ 			break;
+-		int c = cmp(key, n->key);
++		int c = ORIVON_CALL("ipp", cmp, ((long long[]){ORIVON_WORD(key), ORIVON_WORD(n->key)}), key, n->key);
+ 		if (!c)
+ 			return n;
+ 		a[i++] = &n->a[c>0];
+diff --git a/libc-top-half/musl/src/search/twalk.c b/libc-top-half/musl/src/search/twalk.c
+index 53821cd..b4f87c6 100644
+--- a/libc-top-half/musl/src/search/twalk.c
++++ b/libc-top-half/musl/src/search/twalk.c
+@@ -1,18 +1,24 @@
++#include "orivon_any.h"
+ #include <search.h>
+ #include "tsearch.h"
+ 
++static void visit(void (*action)(const void *, VISIT, int), const void *node, VISIT which, int depth)
++{
++	ORIVON_CALL("vpii", action, ((long long[]){ORIVON_WORD(node), which, depth}), node, which, depth);
++}
++
+ static void walk(const struct node *r, void (*action)(const void *, VISIT, int), int d)
+ {
+ 	if (!r)
+ 		return;
+ 	if (r->h == 1)
+-		action(r, leaf, d);
++		visit(action, r, leaf, d);
+ 	else {
+-		action(r, preorder, d);
++		visit(action, r, preorder, d);
+ 		walk(r->a[0], action, d+1);
+-		action(r, postorder, d);
++		visit(action, r, postorder, d);
+ 		walk(r->a[1], action, d+1);
+-		action(r, endorder, d);
++		visit(action, r, endorder, d);
+ 	}
+ }
+ 
+diff --git a/libc-top-half/musl/src/stdio/fopencookie.c b/libc-top-half/musl/src/stdio/fopencookie.c
+index da042fe..68549b2 100644
+--- a/libc-top-half/musl/src/stdio/fopencookie.c
++++ b/libc-top-half/musl/src/stdio/fopencookie.c
+@@ -1,4 +1,5 @@
+ #define _GNU_SOURCE
++#include "orivon_any.h"
+ #include "stdio_impl.h"
+ #include <stdlib.h>
+ #include <sys/ioctl.h>
+@@ -27,7 +28,7 @@ static size_t cookieread(FILE *f, unsigned char *buf, size_t len)
+ 	if (!fc->iofuncs.read) goto bail;
+ 
+ 	if (len2) {
+-		ret = fc->iofuncs.read(fc->cookie, (char *) buf, len2);
++		ret = ORIVON_CALL("ippi", fc->iofuncs.read, ((long long[]){ORIVON_WORD(fc->cookie), ORIVON_WORD((char *) buf), len2}), fc->cookie, (char *) buf, len2);
+ 		if (ret <= 0) goto bail;
+ 
+ 		readlen += ret;
+@@ -37,7 +38,7 @@ static size_t cookieread(FILE *f, unsigned char *buf, size_t len)
+ 	if (!f->buf_size || remain > !!f->buf_size) return readlen;
+ 
+ 	f->rpos = f->buf;
+-	ret = fc->iofuncs.read(fc->cookie, (char *) f->rpos, f->buf_size);
++	ret = ORIVON_CALL("ippi", fc->iofuncs.read, ((long long[]){ORIVON_WORD(fc->cookie), ORIVON_WORD((char *) f->rpos), f->buf_size}), fc->cookie, (char *) f->rpos, f->buf_size);
+ 	if (ret <= 0) goto bail;
+ 	f->rend = f->rpos + ret;
+ 
+@@ -61,7 +62,7 @@ static size_t cookiewrite(FILE *f, const unsigned char *buf, size_t len)
+ 		f->wpos = f->wbase;
+ 		if (cookiewrite(f, f->wpos, len2) < len2) return 0;
+ 	}
+-	ret = fc->iofuncs.write(fc->cookie, (const char *) buf, len);
++	ret = ORIVON_CALL("ippi", fc->iofuncs.write, ((long long[]){ORIVON_WORD(fc->cookie), ORIVON_WORD((const char *) buf), len}), fc->cookie, (const char *) buf, len);
+ 	if (ret < 0) {
+ 		f->wpos = f->wbase = f->wend = 0;
+ 		f->flags |= F_ERR;
+@@ -82,7 +83,7 @@ static off_t cookieseek(FILE *f, off_t off, int whence)
+ 		errno = ENOTSUP;
+ 		return -1;
+ 	}
+-	res = fc->iofuncs.seek(fc->cookie, &off, whence);
++	res = ORIVON_CALL("ippi", fc->iofuncs.seek, ((long long[]){ORIVON_WORD(fc->cookie), ORIVON_WORD(&off), whence}), fc->cookie, &off, whence);
+ 	if (res < 0)
+ 		return res;
+ 	return off;
+@@ -91,7 +92,7 @@ static off_t cookieseek(FILE *f, off_t off, int whence)
+ static int cookieclose(FILE *f)
+ {
+ 	struct fcookie *fc = f->cookie;
+-	if (fc->iofuncs.close) return fc->iofuncs.close(fc->cookie);
++	if (fc->iofuncs.close) return ORIVON_CALL("ip", fc->iofuncs.close, ((long long[]){ORIVON_WORD(fc->cookie)}), fc->cookie);
+ 	return 0;
+ }
+ 
+diff --git a/libc-top-half/musl/src/stdlib/bsearch.c b/libc-top-half/musl/src/stdlib/bsearch.c
+index fe050ea..225e637 100644
+--- a/libc-top-half/musl/src/stdlib/bsearch.c
++++ b/libc-top-half/musl/src/stdlib/bsearch.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <stdlib.h>
+ 
+ void *bsearch(const void *key, const void *base, size_t nel, size_t width, int (*cmp)(const void *, const void *))
+@@ -6,7 +7,7 @@ void *bsearch(const void *key, const void *base, size_t nel, size_t width, int (
+ 	int sign;
+ 	while (nel > 0) {
+ 		try = (char *)base + width*(nel/2);
+-		sign = cmp(key, try);
++		sign = ORIVON_CALL("ipp", cmp, ((long long[]){ORIVON_WORD(key), ORIVON_WORD(try)}), key, try);
+ 		if (sign < 0) {
+ 			nel /= 2;
+ 		} else if (sign > 0) {
+diff --git a/libc-top-half/musl/src/stdlib/qsort.c b/libc-top-half/musl/src/stdlib/qsort.c
+index da58fd3..7dd534c 100644
+--- a/libc-top-half/musl/src/stdlib/qsort.c
++++ b/libc-top-half/musl/src/stdlib/qsort.c
+@@ -24,6 +24,7 @@
+ /* Smoothsort, an adaptive variant of Heapsort.  Memory usage: O(1).
+    Run time: Worst case O(n log n), close to O(n) in the mostly-sorted case. */
+ 
++#include "orivon_any.h"
+ #include <stdint.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -154,7 +155,15 @@ static void trinkle(unsigned char *head, size_t width, cmpfun cmp, size_t pp[2],
+ 	}
+ }
+ 
+-void qsort(void *base, size_t nel, size_t width, cmpfun cmp)
++/* A comparator of another type is called through the host; which one it is, each thread keeps for its own sort. */
++static _Thread_local cmpfun other;
++
++static int call_other(const void *a, const void *b)
++{
++	return __orivon_call_as(ORIVON_ANY(other), "ipp", (long long[]){ORIVON_WORD(a), ORIVON_WORD(b)});
++}
++
++static void sort(void *base, size_t nel, size_t width, cmpfun cmp)
+ {
+ 	size_t lp[12*sizeof(size_t)];
+ 	size_t i, size = width * nel;
+@@ -216,3 +225,15 @@ void qsort(void *base, size_t nel, size_t width, cmpfun cmp)
+ 		head -= width;
+ 	}
+ }
++
++void qsort(void *base, size_t nel, size_t width, cmpfun cmp)
++{
++	if (__orivon_is(ORIVON_ANY(cmp), "ipp")) {
++		sort(base, nel, width, cmp);
++		return;
++	}
++	cmpfun outer = other;
++	other = cmp;
++	sort(base, nel, width, call_other);
++	other = outer;
++}
+diff --git a/libc-top-half/musl/src/thread/pthread_atfork.c b/libc-top-half/musl/src/thread/pthread_atfork.c
+index 7649740..dd9b2f1 100644
+--- a/libc-top-half/musl/src/thread/pthread_atfork.c
++++ b/libc-top-half/musl/src/thread/pthread_atfork.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include <pthread.h>
+ #include "libc.h"
+ #include "lock.h"
+@@ -11,6 +12,11 @@ static struct atfork_funcs {
+ 
+ static volatile int lock[1];
+ 
++static void run(void (*f)(void))
++{
++	(__orivon_is(ORIVON_ANY(f), "v") ? f() : (void)__orivon_call_as(ORIVON_ANY(f), "v", 0));
++}
++
+ void __fork_handler(int who)
+ {
+ 	struct atfork_funcs *p;
+@@ -18,13 +24,13 @@ void __fork_handler(int who)
+ 	if (who < 0) {
+ 		LOCK(lock);
+ 		for (p=funcs; p; p = p->next) {
+-			if (p->prepare) p->prepare();
++			if (p->prepare) run(p->prepare);
+ 			funcs = p;
+ 		}
+ 	} else {
+ 		for (p=funcs; p; p = p->prev) {
+-			if (!who && p->parent) p->parent();
+-			else if (who && p->child) p->child();
++			if (!who && p->parent) run(p->parent);
++			else if (who && p->child) run(p->child);
+ 			funcs = p;
+ 		}
+ 		UNLOCK(lock);
+diff --git a/libc-top-half/musl/src/thread/pthread_cleanup_push.c b/libc-top-half/musl/src/thread/pthread_cleanup_push.c
+index e68486c..fbafd88 100644
+--- a/libc-top-half/musl/src/thread/pthread_cleanup_push.c
++++ b/libc-top-half/musl/src/thread/pthread_cleanup_push.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include "pthread_impl.h"
+ 
+ #ifdef __wasilibc_unmodified_upstream
+@@ -18,5 +19,6 @@ void _pthread_cleanup_push(struct __ptcb *cb, void (*f)(void *), void *x)
+ void _pthread_cleanup_pop(struct __ptcb *cb, int run)
+ {
+ 	__do_cleanup_pop(cb);
+-	if (run) cb->__f(cb->__x);
++	void (*f)(void *) = cb->__f;
++	if (run) ORIVON_CALL("vp", f, ((long long[]){ORIVON_WORD(cb->__x)}), cb->__x);
+ }
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index f35c0d9..4207f15 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -76,7 +76,7 @@ _Noreturn void __pthread_exit(void *result)
+ 		void (*f)(void *) = self->cancelbuf->__f;
+ 		void *x = self->cancelbuf->__x;
+ 		self->cancelbuf = self->cancelbuf->__next;
+-		f(x);
++		ORIVON_CALL("vp", f, ((long long[]){ORIVON_WORD(x)}), x);
+ 	}
+ 
+ 	__pthread_tsd_run_dtors();
+@@ -329,9 +329,7 @@ hidden void __wasi_thread_start_C(int tid, void *p)
+ 	atomic_store((atomic_int *) &(self->tid), tid);
+ 	// Execute the user's start function, which may be declared with no parameter.
+ 	void *(*start)(void *) = args->start_func;
+-	if (__orivon_takes((void (*)(void))start, 1))
+-		__pthread_exit(start(args->start_arg));
+-	__pthread_exit((void *)__orivon_call_any((void (*)(void))start, &args->start_arg, sizeof args->start_arg));
++	__pthread_exit(ORIVON_CALL("pp", start, ((long long[]){ORIVON_WORD(args->start_arg)}), args->start_arg));
+ }
+ #endif
+ 
+diff --git a/libc-top-half/musl/src/thread/pthread_key_create.c b/libc-top-half/musl/src/thread/pthread_key_create.c
+index ee6e900..02f1a3b 100644
+--- a/libc-top-half/musl/src/thread/pthread_key_create.c
++++ b/libc-top-half/musl/src/thread/pthread_key_create.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include "pthread_impl.h"
+ 
+ volatile size_t __pthread_tsd_size = sizeof(void *) * PTHREAD_KEYS_MAX;
+@@ -85,7 +86,7 @@ void __pthread_tsd_run_dtors()
+ 			self->tsd[i] = 0;
+ 			if (val && dtor && dtor != nodtor) {
+ 				__pthread_rwlock_unlock(&key_lock);
+-				dtor(val);
++				ORIVON_CALL("vp", dtor, ((long long[]){ORIVON_WORD(val)}), val);
+ 				__pthread_rwlock_rdlock(&key_lock);
+ 			}
+ 		}
+diff --git a/libc-top-half/musl/src/thread/pthread_once.c b/libc-top-half/musl/src/thread/pthread_once.c
+index 8e8d40a..c2373c8 100644
+--- a/libc-top-half/musl/src/thread/pthread_once.c
++++ b/libc-top-half/musl/src/thread/pthread_once.c
+@@ -1,3 +1,4 @@
++#include "orivon_any.h"
+ #include "pthread_impl.h"
+ 
+ static void undo(void *control)
+@@ -19,7 +20,7 @@ hidden int __pthread_once_full(pthread_once_t *control, void (*init)(void))
+ 	for (;;) switch (a_cas(control, 0, 1)) {
+ 	case 0:
+ 		pthread_cleanup_push(undo, control);
+-		init();
++		(__orivon_is(ORIVON_ANY(init), "v") ? init() : (void)__orivon_call_as(ORIVON_ANY(init), "v", 0));
+ 		pthread_cleanup_pop(0);
+ 
+ 		if (a_swap(control, 2) == 3)

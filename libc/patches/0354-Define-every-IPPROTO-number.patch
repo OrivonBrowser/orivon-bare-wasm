@@ -1,0 +1,105 @@
+Subject: [PATCH] Define every IPPROTO number
+
+netinet/in.h hid the protocols the WASI headers do not number, so a program naming IPPROTO_ICMPV6 or IPPROTO_SCTP did not compile.
+
+---
+diff --git a/libc-top-half/musl/include/netinet/in.h b/libc-top-half/musl/include/netinet/in.h
+index ba6c2d0..c671beb 100644
+--- a/libc-top-half/musl/include/netinet/in.h
++++ b/libc-top-half/musl/include/netinet/in.h
+@@ -117,6 +117,95 @@ uint16_t ntohs(uint16_t);
+ #define IPPROTO_MAX      263
+ #endif
+ 
++// The protocols the WASI headers do not number.
++#ifndef IPPROTO_HOPOPTS
++#define IPPROTO_HOPOPTS 0
++#endif
++#ifndef IPPROTO_IGMP
++#define IPPROTO_IGMP 2
++#endif
++#ifndef IPPROTO_IPIP
++#define IPPROTO_IPIP 4
++#endif
++#ifndef IPPROTO_EGP
++#define IPPROTO_EGP 8
++#endif
++#ifndef IPPROTO_PUP
++#define IPPROTO_PUP 12
++#endif
++#ifndef IPPROTO_IDP
++#define IPPROTO_IDP 22
++#endif
++#ifndef IPPROTO_TP
++#define IPPROTO_TP 29
++#endif
++#ifndef IPPROTO_DCCP
++#define IPPROTO_DCCP 33
++#endif
++#ifndef IPPROTO_ROUTING
++#define IPPROTO_ROUTING 43
++#endif
++#ifndef IPPROTO_FRAGMENT
++#define IPPROTO_FRAGMENT 44
++#endif
++#ifndef IPPROTO_RSVP
++#define IPPROTO_RSVP 46
++#endif
++#ifndef IPPROTO_GRE
++#define IPPROTO_GRE 47
++#endif
++#ifndef IPPROTO_ESP
++#define IPPROTO_ESP 50
++#endif
++#ifndef IPPROTO_AH
++#define IPPROTO_AH 51
++#endif
++#ifndef IPPROTO_ICMPV6
++#define IPPROTO_ICMPV6 58
++#endif
++#ifndef IPPROTO_NONE
++#define IPPROTO_NONE 59
++#endif
++#ifndef IPPROTO_DSTOPTS
++#define IPPROTO_DSTOPTS 60
++#endif
++#ifndef IPPROTO_MTP
++#define IPPROTO_MTP 92
++#endif
++#ifndef IPPROTO_BEETPH
++#define IPPROTO_BEETPH 94
++#endif
++#ifndef IPPROTO_ENCAP
++#define IPPROTO_ENCAP 98
++#endif
++#ifndef IPPROTO_PIM
++#define IPPROTO_PIM 103
++#endif
++#ifndef IPPROTO_COMP
++#define IPPROTO_COMP 108
++#endif
++#ifndef IPPROTO_SCTP
++#define IPPROTO_SCTP 132
++#endif
++#ifndef IPPROTO_MH
++#define IPPROTO_MH 135
++#endif
++#ifndef IPPROTO_UDPLITE
++#define IPPROTO_UDPLITE 136
++#endif
++#ifndef IPPROTO_MPLS
++#define IPPROTO_MPLS 137
++#endif
++#ifndef IPPROTO_ETHERNET
++#define IPPROTO_ETHERNET 143
++#endif
++#ifndef IPPROTO_MPTCP
++#define IPPROTO_MPTCP 262
++#endif
++#ifndef IPPROTO_MAX
++#define IPPROTO_MAX 263
++#endif
++
+ #define IN6_IS_ADDR_UNSPECIFIED(a) \
+         (((uint32_t *) (a))[0] == 0 && ((uint32_t *) (a))[1] == 0 && \
+          ((uint32_t *) (a))[2] == 0 && ((uint32_t *) (a))[3] == 0)

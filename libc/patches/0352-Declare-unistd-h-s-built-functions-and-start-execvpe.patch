@@ -1,0 +1,45 @@
+Subject: [PATCH] Declare unistd.h's built functions, and start execvpe's program with its environment
+
+execvpe, getdtablesize, getdomainname, setgroups, acct, issetugid and the user shell list are built, so a program finds their declarations where glibc has them. execvpe was execvp under another name, which dropped the environment.
+
+---
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 49fc935..a245657 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -268,13 +268,16 @@ int nice(int);
+ #endif
+ #ifdef __wasilibc_unmodified_upstream
+ int daemon(int, int);
++#endif
+ void setusershell(void);
+ void endusershell(void);
+ char *getusershell(void);
+ int acct(const char *);
+ int execvpe(const char *, char *const [], char *const []);
+ int issetugid(void);
+-#endif
++int getdtablesize(void);
++int getdomainname(char *, size_t);
++int setgroups(size_t, const gid_t *);
+ int getentropy(void *, size_t);
+ extern int optreset;
+ #endif
+diff --git a/libc-top-half/musl/src/process/execvp.c b/libc-top-half/musl/src/process/execvp.c
+index 4390fed..0e5d0e6 100644
+--- a/libc-top-half/musl/src/process/execvp.c
++++ b/libc-top-half/musl/src/process/execvp.c
+@@ -114,4 +114,13 @@ int __execvp(const char *file, char *const argv[])
+ }
+ 
+ weak_alias(__execvp, execvp);
++
++#ifndef __wasilibc_unmodified_upstream
++// The program is looked for on the caller's PATH and started with the environment given.
++int execvpe(const char *file, char *const argv[], char *const envp[])
++{
++	return __execvpe(file, argv, envp, 1);
++}
++#else
+ weak_alias(__execvp, execvpe);
++#endif

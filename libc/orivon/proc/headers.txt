@@ -1,0 +1,2 @@
+sys/sysinfo.h
+sys/auxv.h

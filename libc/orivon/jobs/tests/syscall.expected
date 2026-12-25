@@ -1,0 +1,44 @@
+pid: 1
+tid: 1
+ppid: 1
+uid: 1 1
+getrandom: 16 0
+futex wrong value: -1 EAGAIN
+futex timeout: -1 ETIMEDOUT
+futex until now: -1 ETIMEDOUT
+futex wake nobody: 0 0
+futex requeue nobody: 0 0
+woken: 1
+tgkill: 0 0
+heard: 1
+kill: 0 0
+heard: 1
+openat: 1
+write: 5 0
+lseek: 1 0
+read: 3 0
+text: ell
+pread: 2 0
+ftruncate: 0 0
+fsync: 0 0
+dup3: 9 0
+close: 0 0
+close again: -1 EBADF
+mkdirat: 0 0
+renameat2: 0 0
+faccessat: 0 0
+unlinkat: 0 0
+rmdir: 0 0
+getcwd: 1
+pipe2: 0 0
+close_range: 0 0
+closed: -1 EBADF
+close_range backwards: -1 EINVAL
+nanosleep: 0 0
+sched_yield: 0 0
+getpgid: 0 0
+membarrier query is an answer: 0 0
+unknown: -1 ENOSYS
+wait4: 0 0
+status: 4
+exit 0
