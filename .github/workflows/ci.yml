@@ -1,0 +1,70 @@
+name: CI
+
+# Packs the plugin of this tree with the pinned program (packaging/program.json) and proves the package: the plugin's tests, its runtime over the
+# shim's own `spawn`, and an install in an empty folder that runs the program. The program itself is built and tested by hand (packaging/RELEASE.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # A release runs the same job on its tag, and publishes the tarball it leaves.
+  workflow_call:
+    inputs:
+      ref:
+        description: The ref to check out; empty takes the one that started the run
+        type: string
+        default: ''
+      release:
+        description: Stop where the program's sources are not the ones it was built from
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SHIM: ${{ github.workspace }}/build/shim
+    steps:
+      # The whole history: packaging/program.mjs compares the sources with the commit the program was built from.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      # orivon-shim v0.12.0, the host the program runs on.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: OrivonBrowser/orivon-shim
+          ref: b0d14d87ba3f3ff4e51a6f8e53b546683844b965
+          path: build/shim
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+
+      - run: npm ci --prefix build/shim --no-audit --no-fund
+
+      - name: The plugin's dependencies, at the versions of the package
+        run: |
+          node -p "Object.entries(require('./packaging/package.template.json').dependencies).map((one) => one.join('@')).join('\n')" > build/dependencies
+          xargs npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund < build/dependencies
+
+      - run: node --test tests/plugin/*.test.mjs
+
+      - name: The pinned program
+        env:
+          RELEASE: ${{ inputs.release && '--release' || '' }}
+        run: node packaging/program.mjs $RELEASE
+
+      - run: node packaging/pack.mjs --dist build/program --notices build/program/THIRD-PARTY-NOTICES
+
+      - run: PINNED=1 bash tests/package.sh
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: tarball
+          path: build/package/*.tgz
+          if-no-files-found: error

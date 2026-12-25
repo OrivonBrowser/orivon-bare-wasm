@@ -1,16 +1,23 @@
 #!/bin/bash
 # package.sh: the npm package installs in an empty folder, holds the program, the plugin and the licences, the plugin loads from there and the program runs from it.
 # The install takes the plugin's three dependencies from npm's cache or the registry. TARBALL names the package (else the one packaging/pack.mjs left in build/package/). Needs SHIM, as scripts/run.sh does, and npm.
+# PINNED=1 is for the program packaging/program.mjs laid out: the headers that were compiled in were judged where it was built, and what is laid beside the add-ons comes from npm, as there is no src/ here.
 set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd); TARBALL=${TARBALL:-$(ls "$ROOT"/build/package/*.tgz 2>/dev/null | head -1)}
 [ -f "$TARBALL" ] || { echo "no package: node packaging/pack.mjs"; echo "package: FAIL"; exit 1; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 fail() { echo "$1"; echo "package: FAIL"; exit 1; }
 node --test "$ROOT/tests/notices.test.mjs" > "$work/unit" 2>&1 || { tail -40 "$work/unit"; fail "the gathering of licences does not refuse what it must"; }
+if [ -n "${PINNED:-}" ]; then
+  want=$(node -p "require('$ROOT/packaging/program.json').sha256"); got=$(tar -xzOf "$TARBALL" package/bare.wasm | sha256sum | cut -d' ' -f1)
+  [ "$got" = "$want" ] || fail "the package holds the program $got, and packaging/program.json pins $want"
+  echo "the pinned program: its headers were judged where it was built"
+else
 # The notices leave Linux's headers out (packaging/parts.json), which holds only while nothing in the program includes one.
 ninja -C "$ROOT/build/bare" -t deps > "$work/deps" 2> "$work/deps.err" && grep -q '/include/' "$work/deps" || fail "the headers that were compiled in cannot be listed: build the program first"
 grep -E '(sysroot[^ ]*/include/(wasm32-wasi/)?|libc/orivon/uapi/include/)(linux|asm|asm-generic|mtd)/' "$work/deps" | sort -u | head -5 > "$work/linux"
 [ ! -s "$work/linux" ] || { cat "$work/linux"; fail "a header of Linux is compiled into the program, and the notices leave them out"; }
+fi
 mkdir "$work/app" "$work/run"; echo '{"name":"app","version":"1.0.0"}' > "$work/app/package.json"
 npm --prefix "$work/app" install --prefer-offline --legacy-peer-deps --ignore-scripts --no-audit --no-fund "$TARBALL" > "$work/npm" 2>&1 || { tail -20 "$work/npm"; fail "npm cannot install it"; }
 # The way a site's build finds it: the program by its name in the package, linked.json and packages/ beside it.
@@ -71,8 +78,16 @@ console.log(`hello from ${Bare.platform}-${Bare.arch}`, path.basename(__filename
 JS
 # The two add-ons and what they need are laid out from the program's sources, then the JavaScript of each add-on is replaced by the package's own packages/,
 # which is what a site's build takes.
-node "$ROOT/tests/lay-modules.mjs" "$work/run" bare-path sodium-native > "$work/lay" 2>&1 || { tail -5 "$work/lay"; fail "they cannot be laid out from src/"; }
-for name in bare-path sodium-native; do rm -rf "$work/run/node_modules/$name" && cp -r "$installed/packages/$name" "$work/run/node_modules/$name"; done
+names="bare-path sodium-native"
+if [ -n "${PINNED:-}" ]; then
+  versions=$(node -p "require('$installed/linked.json').linked.filter((one) => /^(bare-path|sodium-native)@/.test(one)).join(' ')")
+  echo '{"name":"run","version":"1.0.0"}' > "$work/run/package.json"
+  npm --prefix "$work/run" install --prefer-offline --ignore-scripts --no-audit --no-fund $versions > "$work/lay" 2>&1 || { tail -5 "$work/lay"; fail "npm cannot lay them out"; }
+  names=$(cd "$installed/packages" && for one in *; do [ -d "$work/run/node_modules/$one" ] && echo "$one"; done)
+else
+  node "$ROOT/tests/lay-modules.mjs" "$work/run" bare-path sodium-native > "$work/lay" 2>&1 || { tail -5 "$work/lay"; fail "they cannot be laid out from src/"; }
+fi
+for name in $names; do rm -rf "$work/run/node_modules/$name" && cp -r "$installed/packages/$name" "$work/run/node_modules/$name"; done
 timeout 60 "$ROOT/scripts/run.sh" --dir "$work/run" "$installed/bare.wasm" /hello.js > "$work/out" 2> "$work/err"; code=$?
 want="hello from wasix-wasm32 hello.js 32"
 [ $code = 0 ] && [ "$(cat "$work/out")" = "$want" ] || { echo "exit code $code; wanted: $want"; cat "$work/out"; tail -30 "$work/err"; fail "the program does not run from the package"; }
