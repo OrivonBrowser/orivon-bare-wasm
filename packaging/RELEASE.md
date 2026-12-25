@@ -21,7 +21,7 @@ bash scripts/toolchain.sh
 bash libc/build.sh
 export BW_SYSROOTS=$PWD/build/sysroots
 scripts/build.sh
-node --test tests/plugin/
+node --test tests/plugin/*.test.mjs
 for t in m1-print m2-ipc m3-addons m4-corestore m5-replicate linked-version packages; do SHIM=<checkout of orivon-shim> tests/$t.sh || break; done
 SHIM=<checkout of orivon-shim> node packaging/pack.mjs --version <x.y.z>
 SHIM=<checkout of orivon-shim> tests/package.sh
