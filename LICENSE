@@ -19,10 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-This licence covers what this project wrote: the patches' own additions, the
-files of libc/orivon (except as below), bare/, packaging/, plugin/, scripts/ and
-tests/. A patch applies to a source that keeps its own licence, and every
-source built into the program keeps its own; THIRD-PARTY-NOTICES of a release
-lists them. The Linux user-space headers in libc/orivon/uapi/include keep the
-licence each file names (libc/orivon/uapi/include/LICENSE).

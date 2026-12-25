@@ -30,5 +30,7 @@ SHIM=<checkout of orivon-shim> scripts/run.sh dist/bare.wasm app.js
 
 ## Licence
 
-What this project wrote is MIT (`LICENSE`). Every source built into the program keeps its own licence, listed in a release's `THIRD-PARTY-NOTICES`. The
-headers in `libc/orivon/uapi/include` are Linux's user-space headers, under their own licences (the `LICENSE` there).
+What this project wrote is MIT (`LICENSE`): the patches' own additions, `bare/`, `packaging/`, `plugin/`, `scripts/`, `tests/` and the files of `libc/orivon`
+except the headers below. A patch applies to a source that keeps its own licence, and every source built into the program keeps its own; a release's
+`THIRD-PARTY-NOTICES` lists them. The headers in `libc/orivon/uapi/include` are Linux's user-space headers, under the licence each file names (the `LICENSE`
+there).
