@@ -1,6 +1,6 @@
 {
   "name": "orivon-bare-wasm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Run a Pear desktop app's Bare workers as WebAssembly in an Orivon web page: the program and the orivon-sdk plugin that ships it",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/OrivonBrowser/orivon-bare-wasm.git" },
