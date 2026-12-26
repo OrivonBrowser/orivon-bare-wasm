@@ -1,15 +1,17 @@
 # Making a release
 
 A GitHub release publishes the package. Set the version in `package.template.json`, merge that to `main`, and publish a GitHub release for the tag
-`v<version>` on it: [`release.yml`](../.github/workflows/release.yml) checks that the tag names the version and is on `main`, runs CI on it, and publishes the
+`v<version>` on it. The pack in `packs/peartube/` is a package of its own, `orivon-bare-peartube`: its version is in its `package.json` and its tag is
+`peartube-v<version>`. [`release.yml`](../.github/workflows/release.yml) checks that the tag names the version and is on `main`, runs CI on it, and publishes the
 tarball CI made and tested, with provenance. Started by hand on a tag it does all but publish.
 
 GitHub does not build the program: that takes well over an hour, and the program of a release is the one that was tested. [`program.json`](program.json) pins it, and
-`packaging/program.mjs` fetches it, checks its hashes and lays it out for `pack.mjs`. A release that changes the plugin alone keeps the pinned program.
+[`packs/peartube/program.json`](../packs/peartube/program.json) the pack's; `packaging/program.mjs` fetches it, checks its hashes and lays it out for `pack.mjs`. A release that changes the plugin alone keeps the pinned program.
 
-**No npm token is stored.** npm takes the package because GitHub vouches for the workflow (npm's trusted publishing): the package's settings on npm name
+**No npm token is stored.** npm takes a package because GitHub vouches for the workflow (npm's trusted publishing): the settings of each package on npm name
 the repository `OrivonBrowser/orivon-bare-wasm`, in that very case, and the file `release.yml`. npm drops a new setting that has published nothing within
-two days.
+two days. A package's first version is sent by hand, from the tarball of its trial run, since npm has no settings for a package it
+does not hold; its GitHub release then finds that version there and publishes nothing.
 
 ## Versions
 
@@ -19,6 +21,7 @@ two days.
 | Bare | `deps.json`, repeated in `linked.json` and the manifest's `bare` | |
 | Each add-on | `linked.json` | A site's build refuses another major of an add-on, so a release that drops one or changes its major is a MINOR |
 | The SDK | `package.template.json`, `peerDependencies` | The oldest `orivon-sdk` whose plugin api and shim run it |
+| The pack | `packs/peartube/package.json` | The same rules; `dependencies` names the `orivon-bare-wasm` whose plugin it needs, which is released first |
 
 ## Build a new program
 
@@ -38,6 +41,9 @@ SHIM=<checkout of orivon-shim> tests/package.sh
 ```
 
 With `SHIM`, `pack.mjs` writes `linked.json` from what the program says is linked in (`bare.wasm --linked`).
+
+The pack's program is made by the same build with `BW_MORE=$PWD/packs/peartube`, tested by the scripts of `packs/peartube/tests/`, and packed and proved with
+`node packaging/pack.mjs --more packs/peartube` and `MORE=packs/peartube tests/package.sh`.
 
 ## Hashes and what is kept
 

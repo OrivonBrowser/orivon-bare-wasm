@@ -10,9 +10,9 @@ on:
   workflow_call:
     inputs:
       release:
-        description: Stop where the program's sources are not the ones it was built from
-        type: boolean
-        default: false
+        description: The package that is released, orivon-bare-wasm or a pack of packs/ by its folder's name; it stops where its program's sources are not the ones it was built from
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -51,15 +51,27 @@ jobs:
 
       - name: The pinned program
         env:
-          RELEASE: ${{ inputs.release && '--release' || '' }}
+          RELEASE: ${{ inputs.release == 'orivon-bare-wasm' && '--release' || '' }}
         run: node packaging/program.mjs $RELEASE
 
       - run: node packaging/pack.mjs --dist build/program --notices build/program/THIRD-PARTY-NOTICES
 
       - run: PINNED=1 bash tests/package.sh
 
+      # The pack: a package of its own, over the plugin above.
+      - name: The pinned program of the PearTube pack
+        env:
+          RELEASE: ${{ inputs.release == 'peartube' && '--release' || '' }}
+        run: node packaging/program.mjs --more packs/peartube $RELEASE
+
+      - run: node packaging/pack.mjs --more packs/peartube --dist build/program-peartube --notices build/program-peartube/THIRD-PARTY-NOTICES
+
+      - run: PINNED=1 MORE=packs/peartube bash tests/package.sh
+
+      - run: mkdir build/tarballs && cp build/package/*.tgz build/package-peartube/*.tgz build/tarballs/
+
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: tarball
-          path: build/package/*.tgz
+          path: build/tarballs/*.tgz
           if-no-files-found: error
