@@ -1,6 +1,7 @@
 // @ts-check
-// Whether a worker talks to peers: its files load a package that stands on `udx-native`, the UDP sockets of Hyperswarm,
-// HyperDHT and what is built on them. Read from the package.json of each package on the way, so nothing is run.
+// What a worker needs of UDP: peers, where its files load a package that stands on `udx-native` (the sockets of Hyperswarm,
+// HyperDHT and what is built on them), and discovery on the local network, where they load `multicast-dns`. Read from the
+// package.json of each package on the way, so nothing is run.
 import { existsSync } from 'node:fs'
 import { dirname, join, posix } from 'node:path'
 import { isFields } from './findings.js'
@@ -8,6 +9,9 @@ import { packageFields } from './linked.js'
 import { readProjectFile } from './project-file.js'
 
 const SOCKETS = 'udx-native'
+const MDNS = 'multicast-dns'
+/** The port multicast DNS listens on. */
+const MDNS_PORT = '5353'
 
 /** What such a worker needs: a port of its own among those a system hands out, and any peer's public address. */
 export const PEERS = { bind: { network: ['49152-65535'] }, send: ['*:*'] }
@@ -55,25 +59,34 @@ function ownDependencies (dir, path) {
   return []
 }
 
-/** Whether a worker of `workers` reaches the UDP sockets. */
-function talksToPeers (dir, workers, sources) {
+/** Which of `wanted` the workers reach. */
+function reached (dir, workers, sources, wanted) {
+  const found = new Set()
   const seen = new Set()
   const queue = asked(dir, workers, sources)
-  for (let one = queue.pop(); one !== undefined; one = queue.pop()) {
-    if (one.name === SOCKETS) return true
+  for (let one = queue.pop(); one !== undefined && found.size < wanted.length; one = queue.pop()) {
+    if (wanted.includes(one.name)) found.add(one.name)
     const folder = installed(one.name, one.from)
     if (folder === undefined || seen.has(folder)) continue
     seen.add(folder)
     queue.push(...dependenciesOf(folder))
   }
-  return false
+  return found
 }
 
-/** What `workers` need of UDP and orivon.json does not write itself: a member it writes, `bind` or `send`, is the developer's whole. */
+/** What `workers` need of UDP and orivon.json does not write itself: a member it writes, `bind`, `send` or `discovery`, is the developer's whole. */
 export function udpFor (dir, workers, sources) {
   const net = readProjectFile(dir).capabilities?.net
   const written = isFields(net) && Object.hasOwn(net, 'udp') ? net.udp : {}
-  if (!isFields(written) || workers.length === 0 || !talksToPeers(dir, workers, sources)) return {}
-  const udp = Object.fromEntries(Object.entries(PEERS).filter(([member]) => !Object.hasOwn(written, member)))
+  if (!isFields(written) || workers.length === 0) return {}
+  const found = reached(dir, workers, sources, [SOCKETS, MDNS])
+  const peers = found.has(SOCKETS)
+  const mdns = found.has(MDNS)
+  const wanted = {
+    ...(peers || mdns ? { bind: { network: [...(mdns ? [MDNS_PORT] : []), ...(peers ? PEERS.bind.network : [])] } } : {}),
+    ...(peers ? { send: PEERS.send } : {}),
+    ...(mdns ? { discovery: true } : {})
+  }
+  const udp = Object.fromEntries(Object.entries(wanted).filter(([member]) => !Object.hasOwn(written, member)))
   return Object.keys(udp).length === 0 ? {} : { udp }
 }

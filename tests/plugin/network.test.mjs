@@ -46,3 +46,20 @@ test('packages that depend on each other in a circle, and one nobody installed, 
   const dir = app({ 'worker.js': "Bare.on('exit', () => {})\nrequire('a')\nrequire('lost')\n", ...pkg('a', { b: '1' }), ...pkg('b', { a: '1', lost: '1' }) })
   assert.deepEqual(await netOf(dir), { concurrentSockets: 512 })
 })
+
+const MDNS = { ...pkg('bonjour-service', { 'multicast-dns': '7' }), ...pkg('multicast-dns') }
+
+test('a worker that finds its neighbours by multicast-dns also gets its port and discovery', async () => {
+  const both = app({ ...MDNS, 'worker.js': "Bare.on('exit', () => {})\nrequire('hyperswarm')\nrequire('bonjour-service')\n" })
+  assert.deepEqual(await netOf(both), { concurrentSockets: 512, udp: { bind: { network: ['5353', '49152-65535'] }, send: ['*:*'], discovery: true } })
+  const alone = app({ ...MDNS, 'worker.js': "Bare.on('exit', () => {})\nrequire('bonjour-service')\n" })
+  assert.deepEqual(await netOf(alone), { concurrentSockets: 512, udp: { bind: { network: ['5353'] }, discovery: true } })
+})
+
+test('what orivon.json writes of bind or discovery takes the place of what multicast-dns would ask', async () => {
+  const files = { ...MDNS, 'worker.js': "Bare.on('exit', () => {})\nrequire('bonjour-service')\n" }
+  const narrowed = app({ ...files, 'orivon.json': json({ capabilities: { net: { udp: { bind: { network: ['49152-65535'] } } } } }) })
+  assert.deepEqual(await netOf(narrowed), { concurrentSockets: 512, udp: { discovery: true } })
+  const off = app({ ...files, 'orivon.json': json({ capabilities: { net: { udp: { bind: {}, discovery: false } } } }) })
+  assert.deepEqual(await netOf(off), { concurrentSockets: 512 })
+})

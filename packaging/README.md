@@ -2,6 +2,7 @@
 
 `node packaging/pack.mjs` makes `orivon-bare-wasm` as a tarball in `build/package/` from `dist/`, `src/` and `plugin/`; `tests/package.sh` installs it in an empty
 folder, loads the plugin and runs a program from it. A GitHub release publishes it; `RELEASE.md` says how one is made.
+`--more packs/<name>` makes the package of a pack instead, from that folder's `package.json`, `plugin.js`, `package.README.md` and `dist/`.
 
 | File | What it is |
 |---|---|

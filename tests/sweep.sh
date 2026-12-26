@@ -25,6 +25,8 @@ prepare () {
   v=$(node -p "require('$d/package.json').version")
   # A package with no native part has no prebuilds, which is no fault.
   curl -sSfL "$(npm view "$name@$v" dist.tarball)" | tar xz -C "$d" --strip-components=1 package/prebuilds 2> /dev/null
+  # A package that names its test files to the runner, not in a test.js of its own.
+  [ -e "$d/test.js" ] || [ -e "$d/test/all.js" ] || [ $name = bare ] || (cd "$d" && for f in test/*.js; do [ -e "$f" ] && echo "require('./$f')"; done > test.js)
   touch "$d/.ready"
 }
 

@@ -1,0 +1,29 @@
+A wasm target without the nightly feature takes the parker that panics when a thread parks. WASIX has the atomic wait that wasm_atomic.rs uses.
+
+diff --git a/src/lib.rs b/src/lib.rs
+index 7376e04..dc4ad85 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -45,7 +45,7 @@
+ )]
+ #![cfg_attr(
+     all(
+-        feature = "nightly",
++        any(feature = "nightly", target_vendor = "wasmer"),
+         target_family = "wasm",
+         target_feature = "atomics"
+     ),
+diff --git a/src/thread_parker/mod.rs b/src/thread_parker/mod.rs
+index 2a436f7..5d0940e 100644
+--- a/src/thread_parker/mod.rs
++++ b/src/thread_parker/mod.rs
+@@ -67,7 +67,8 @@ cfg_if! {
+         #[path = "sgx.rs"]
+         mod imp;
+     } else if #[cfg(all(
+-        feature = "nightly",
++        // WASIX is built with RUSTC_BOOTSTRAP (std is built from source), so the wait instruction is there.
++        any(feature = "nightly", target_vendor = "wasmer"),
+         target_family = "wasm",
+         target_feature = "atomics"
+     ))] {

@@ -50,6 +50,7 @@
     "udx-native",
     "rocksdb-native",
     "fs-native-extensions",
+    "mprotect-native",
     "quickbit-native",
     "simdle-native",
     "rabin-native"

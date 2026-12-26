@@ -4,12 +4,15 @@
 // A folder that is there already is left alone; --fresh removes it first. --stock applies no patch.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readPack } from './more.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const deps = JSON.parse(readFileSync(join(root, 'deps.json'), 'utf8'))
+// With BW_MORE, the pins and patches of a pack are there too.
+const pack = readPack(root)
+const { deps } = pack
 const { workspaces } = JSON.parse(readFileSync(join(root, 'bare/package.json'), 'utf8'))
 const args = process.argv.slice(2)
 const fresh = args.includes('--fresh')
@@ -22,22 +25,23 @@ for (const name of args.filter((arg) => !arg.startsWith('--'))) {
   // What npm laid inside a workspace's folder (an add-on, bare or bare-sidecar) went with it: without this file build.sh installs again.
   if (fresh && workspaces.includes(name)) rmSync(join(root, 'src/node_modules/.from-lock'), { force: true })
   if (existsSync(folder)) { console.log(`${name}: there already`); continue }
-  if (dep.url === undefined) fetchCommit(dep, folder)
+  if (dep.path !== undefined) cpSync(dep.path, folder, { recursive: true, preserveTimestamps: true })
+  else if (dep.url === undefined) fetchCommit(dep, folder)
   else fetchArchive(dep, folder)
-  const patches = join(root, 'patches', name)
+  const patches = pack.patches(name)
   const list = !stock && existsSync(patches) ? readdirSync(patches).filter((file) => file.endsWith('.patch')).sort() : []
   // A repository of its own, so that `git diff` in the folder shows what a new patch would hold.
   const git = (...rest) => execFileSync('git', ['-C', folder, '-c', 'user.name=build', '-c', 'user.email=build@localhost', ...rest], { stdio: ['ignore', 'ignore', 'inherit'] })
   const pinned = dep.commit ?? dep.sha256
   git('init', '-q')
   git('add', '-Af')
-  git('commit', '-qm', `${dep.repo ?? dep.url} ${pinned}`)
+  git('commit', '-qm', `${dep.repo ?? dep.url ?? dep.within} ${pinned}`)
   for (const patch of list) {
     git('apply', '--index', join(patches, patch))
     git('commit', '-qm', patch)
   }
   writeFileSync(join(folder, '.git', 'pinned'), pinned)
-  console.log(`${name}: ${dep.ref} (${pinned.slice(0, 8)}), ${list.length} patches`)
+  console.log(`${name}: ${dep.ref ?? dep.within} (${pinned.slice(0, 8)}), ${list.length} patches`)
 }
 
 function fetchCommit (dep, folder) {

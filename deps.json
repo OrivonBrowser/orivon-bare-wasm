@@ -25,6 +25,11 @@
       "ref": "v2026-10-02.1",
       "commit": "2025b44a5d2eb22b64ecdbf1bb16f3e7699dfb60"
     },
+    "libmprotect": {
+      "repo": "holepunchto/libmprotect",
+      "ref": "cfbb110",
+      "commit": "cfbb110fd6d5c265410b3f30789795441468f2e7"
+    },
     "libqjs": {
       "repo": "holepunchto/libqjs",
       "ref": "8a3399182d754e1dac7a3ab6e0df2e548ca78e58",
@@ -401,6 +406,11 @@
       "repo": "holepunchto/fs-native-extensions",
       "ref": "v1.6.0",
       "commit": "552a157f67a6d2d1e8ef8bf0a3bcc33ec22027c1"
+    },
+    "mprotect-native": {
+      "repo": "holepunchto/mprotect-native",
+      "ref": "v1.0.1",
+      "commit": "e6f1513c1078c309dd62b0fa4bdca912b31f039f"
     },
     "quickbit-native": {
       "repo": "holepunchto/quickbit-native",

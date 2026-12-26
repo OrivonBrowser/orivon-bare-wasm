@@ -1,6 +1,5 @@
 // The plugin's build step: a bundle for each worker, the program listed beside it, what stops it and what is left out.
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
@@ -8,21 +7,13 @@ import { bundleOf } from '../../plugin/bundle.js'
 import plugin from '../../plugin/index.js'
 import { findProgram } from '../../plugin/program.js'
 import * as words from '../../plugin/words.js'
-import { problem, warning } from '../../plugin/findings.js'
+import { hint, problem, warning } from '../../plugin/findings.js'
 import { appOf, folder, write } from './support.mjs'
+import { program, sha256, WASM } from './programs.mjs'
 
 /** The first eight bytes of any WebAssembly module: the smallest valid one. */
-const WASM = Buffer.from([0, 97, 115, 109, 1, 0, 0, 0])
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const json = (value) => JSON.stringify(value)
 const pkg = (name, fields = {}) => json({ name, version: '1.0.0', main: 'index.js', ...fields })
-
-/** A folder with a placeholder program and `linked.json` beside it; the environment that names it. */
-function program (linked = ['udx@1.0.0'], { sha, bare, files = {} } = {}) {
-  const dir = folder({ 'linked.json': json({ sha256: sha ?? sha256(WASM), linked, ...(bare === undefined ? {} : { bare }) }), 'THIRD-PARTY-NOTICES': 'notices\n', ...files })
-  write(dir, { 'bare.wasm': WASM })
-  return { ORIVON_BARE_PROGRAM: join(dir, 'bare.wasm') }
-}
 
 /** A package with a native add-on, as Holepunch's are written. */
 const addon = (name, version = '1.0.0', call = 'own', at = `node_modules/${name}`) => ({
@@ -51,7 +42,7 @@ async function run (dir, env = program(), over = {}) {
   return { app, setup, built, findings: [...setup.findings, ...built.findings] }
 }
 const problems = (findings) => findings.filter((one) => one.level === 'problem')
-const bundled = (dir, env, entry = 'workers/main.js') => bundleOf(dir, entry, findProgram(env).program, 'x/')
+const bundled = (dir, env, entry = 'workers/main.js') => bundleOf(dir, entry, findProgram(env).program)
 const dataOf = (app) => JSON.parse(/sidecarFor\((.*)\)\n$/.exec(readFileSync(join(app.scratch, 'bare-sidecar.mjs'), 'utf8'))[1])
 
 test('the site gets the program, one bundle for each worker and the notices, and nothing else', async () => {
@@ -148,7 +139,16 @@ test('another version of the same major is taken from packages/, saying both ver
   assert.match(text, /binding\.append\(\)/)
   assert.doesNotMatch(text, /binding\.write\(\)/)
   assert.match(text, /builtin:udx@1\.2\.0/)
-  assert.ok(made.findings.some((one) => one.what === words.addonReplaced('udx', '1.0.0', '1.2.0')))
+  assert.deepEqual(made.replaced, [{ name: 'udx', installed: '1.0.0', linked: '1.2.0' }])
+})
+
+test('every package taken from packages/ is one line together, for all the workers of a build', async () => {
+  const files = { ...addon('udx', '1.0.0', 'write'), ...addon('rocks', '1.0.0', 'read'), 'workers/main.js': "require('udx')\nrequire('rocks')\n", 'workers/second.js': "require('udx')\n" }
+  const dir = folder(files)
+  const env = program(['udx@1.2.0', 'rocks@1.1.0'], { files: { ...addon('udx', '1.2.0', 'a', 'packages/udx'), ...addon('rocks', '1.1.0', 'b', 'packages/rocks') } })
+  const { built } = await run(dir, env, { options: { entries: ['workers/main.js', 'workers/second.js'] } })
+  const lines = built.findings.filter((one) => one.what.includes('packages/'))
+  assert.deepEqual(lines, [hint('orivon-plugins/orivon-bare-wasm/', words.addonsReplaced([{ name: 'udx', installed: '1.0.0', linked: '1.2.0' }, { name: 'rocks', installed: '1.0.0', linked: '1.1.0' }]))])
 })
 
 test('what the linked version imports comes from the app\'s node_modules', async () => {

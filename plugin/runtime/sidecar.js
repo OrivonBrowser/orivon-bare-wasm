@@ -10,9 +10,8 @@ import { startOf } from './start.js'
 
 const posix = path.posix ?? path
 
-const NOT_BUILT = 'this site has no Bare worker to start: "orivon-sdk build" writes it with the orivon-bare-wasm plugin'
-const ENTRIES = '"plugins": { "orivon-bare-wasm": { "entries": ["path/to/worker.js"] } }'
-const NONE_FOUND = `this site was built with no Bare worker: name the worker's file in ${ENTRIES} of orivon.json and build again`
+const notBuilt = (name) => `this site has no Bare worker to start: "orivon-sdk build" writes it with the ${name} plugin`
+const noneFound = (name) => `this site was built with no Bare worker: name the worker's file in "plugins": { "${name}": { "entries": ["path/to/worker.js"] } } of orivon.json and build again`
 
 /** The error Node gives a program that cannot start, with the reason after Node's words. */
 function startError (file, spawnargs, detail, orivonCode) {
@@ -54,16 +53,17 @@ function drop (args) {
 /** The child of the worker the app names `entry`: a path below the app's source folder, or relative to it. */
 function start (data, entry, args, modes) {
   const spawnargs = [entry, ...args.map(String)]
-  if (data === null) return refusedChild(startError('bare', spawnargs, NOT_BUILT, 'unavailable'), modes)
-  if (Object.keys(data.workers).length === 0) return refusedChild(startError('bare', spawnargs, NONE_FOUND, 'unavailable'), modes)
+  const name = data?.name ?? 'orivon-bare-wasm'
+  if (data === null) return refusedChild(startError('bare', spawnargs, notBuilt(name), 'unavailable'), modes)
+  if (Object.keys(data.workers).length === 0) return refusedChild(startError('bare', spawnargs, noneFound(name), 'unavailable'), modes)
   const root = data.cwd.replace(/\/+$/, '')
   const full = posix.resolve(root, entry)
   if (!full.startsWith(`${root}/`)) return refusedChild(startError(entry, spawnargs, `${entry} is no file of the app's source tree`, 'invalid'), modes)
-  const name = full.slice(root.length + 1)
-  if (!Object.hasOwn(data.workers, name)) {
-    return refusedChild(startError('bare', spawnargs, `${name} is not one of the workers this site has: name it in "plugins": { "orivon-bare-wasm": { "entries": [...] } } of orivon.json and build again`, 'invalid'), modes)
+  const wanted = full.slice(root.length + 1)
+  if (!Object.hasOwn(data.workers, wanted)) {
+    return refusedChild(startError('bare', spawnargs, `${wanted} is not one of the workers this site has: name it in "plugins": { "${name}": { "entries": [...] } } of orivon.json and build again`, 'invalid'), modes)
   }
-  const worker = startOf(data, name)
+  const worker = startOf(data, wanted)
   return spawn(worker.command, [...worker.args, ...args], {
     argv0: worker.argv0,
     cwd: worker.cwd,

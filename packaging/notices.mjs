@@ -2,6 +2,7 @@
 // text, a text it does not know, a licence the program may not ship, a source that is not at its pinned commit and a bundled package it cannot find.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { readPack } from '../scripts/more.mjs'
 
 const LICENCE_NAME = /^(licen[cs]es?|copying|copyright)([._-][^/]*)?$/i
 const NOTICE_NAME = /^notice([._-][^/]*)?$/i
@@ -140,12 +141,21 @@ const patchesOf = (folder) => (existsSync(folder) ? readdirSync(folder).filter((
 
 /**
  * The notices of the program `dist/bare.wasm` built in `root` from `src`, with the add-ons of `linked` (`name@version`).
+ * With `more`, those of a pack's program: its pins, its patches, its parts.json if it has one, and the notices of what its libraries.sh built.
  * Returns the text and a count of each kind of part.
  */
-export function gatherNotices ({ root, src, wasm, linked }) {
+export function gatherNotices ({ root, src, wasm, linked, more }) {
   const problems = []
-  const deps = JSON.parse(readFileSync(join(root, 'deps.json'), 'utf8'))
+  const pack = more === undefined ? undefined : readPack(root, more)
+  const deps = pack?.deps ?? JSON.parse(readFileSync(join(root, 'deps.json'), 'utf8'))
   const rules = JSON.parse(readFileSync(join(root, 'packaging/parts.json'), 'utf8'))
+  const patchFolder = (name) => pack?.patches(name) ?? join(root, 'patches', name)
+  // A pack's own rules, in the shape of packaging/parts.json.
+  if (more !== undefined && existsSync(join(more, 'parts.json'))) {
+    const added = JSON.parse(readFileSync(join(more, 'parts.json'), 'utf8'))
+    for (const key of ['notLinked', 'leftOut', 'publicDomain']) rules[key] = { ...rules[key], ...added[key] }
+    rules.takenUnderApache = [...rules.takenUnderApache, ...added.takenUnderApache ?? []]
+  }
   const texts = []
   const ids = new Map()
   const textId = (text) => {
@@ -175,11 +185,11 @@ export function gatherNotices ({ root, src, wasm, linked }) {
     if (!existsSync(pinned) && existsSync(folder)) problems.push(`${name}: ${folder} does not say which commit it is (scripts/fetch.mjs says)`)
     return gatherFolder(name, folder, rules.leftOut[name], rules.takenUnderApache.includes(name), problems, rules.publicDomain?.[name])
   }
-  const facts = (dep) => [dep.url === undefined ? `Source: https://github.com/${dep.repo} at ${dep.commit} (${dep.ref})` : `Source: ${dep.url} (${dep.ref}), SHA-256 ${dep.sha256}`]
+  const facts = (dep) => dep.path !== undefined ? [`Source: ${dep.within} of the pack`] : [dep.url === undefined ? `Source: https://github.com/${dep.repo} at ${dep.commit} (${dep.ref})` : `Source: ${dep.url} (${dep.ref}), SHA-256 ${dep.sha256}`]
 
   const libraries = Object.entries(deps.libraries).filter(([name]) => !(name in rules.notLinked))
   for (const [name, dep] of libraries) {
-    const patches = patchesOf(join(root, name === 'wasix-libc' ? 'libc/patches' : `patches/${name}`))
+    const patches = patchesOf(name === 'wasix-libc' ? join(root, 'libc/patches') : patchFolder(name))
     section(name, facts(dep), sourced(name, dep), patches)
   }
 
@@ -194,7 +204,7 @@ export function gatherNotices ({ root, src, wasm, linked }) {
     const manifest = join(src, name, 'package.json')
     const version = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')).version : undefined
     if (version !== one.slice(at + 1)) problems.push(`${one} is linked in and ${join(src, name)} is at ${version}`)
-    section(`add-on ${one}`, facts(dep), sourced(name, dep), patchesOf(join(root, 'patches', name)))
+    section(`add-on ${one}`, facts(dep), sourced(name, dep), patchesOf(patchFolder(name)))
   }
 
   const sidecar = deps.libraries['bare-sidecar']
@@ -247,6 +257,13 @@ export function gatherNotices ({ root, src, wasm, linked }) {
     }
   }
   if (foreign.length > 0) section('Headers this project adds to the C library, taken from elsewhere', [], { licences: new Set(), texts: [], notices: [], comments: grouped(foreign) }, [])
+
+  // What a pack's libraries.sh builds, CMake does not know of: the script writes what is in it, and whose.
+  if (more !== undefined && existsSync(join(more, 'libraries.sh'))) {
+    const path = join(more, 'dist/libraries-notices.txt')
+    if (!existsSync(path)) problems.push(`libraries.sh wrote no ${path}: what it builds would be linked in without its licences`)
+    else sections.push(`## What ${'libraries.sh'} of the pack built\n\n${read(path)}`)
+  }
 
   if (problems.length > 0) throw new Error(`the notices cannot be made:\n  ${[...new Set(problems)].join('\n  ')}`)
 

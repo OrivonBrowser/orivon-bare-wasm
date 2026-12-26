@@ -1,0 +1,5 @@
+[
+  { "addon": "peartube-soulseek-bare" },
+  { "addon": "peartube-torrent-bare" },
+  { "addon": "peartube-ubit-bare" }
+]

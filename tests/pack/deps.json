@@ -1,0 +1,5 @@
+{
+  "addons": {
+    "pack-hello": { "path": "hello" }
+  }
+}
