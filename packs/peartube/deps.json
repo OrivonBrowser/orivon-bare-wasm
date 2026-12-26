@@ -1,0 +1,72 @@
+{
+  "addons": {
+    "peartube-soulseek-bare": {
+      "repo": "ayooooo123/peartube-soulseek-bare",
+      "ref": "4a32eb795d5ad9c39170b5b43c6f47fa75c2e071",
+      "commit": "4a32eb795d5ad9c39170b5b43c6f47fa75c2e071"
+    },
+    "peartube-torrent-bare": {
+      "path": "addons/peartube-torrent-bare"
+    },
+    "peartube-ubit-bare": {
+      "repo": "ayooooo123/peartube-ubit-bare",
+      "ref": "a3252258827d9d3bbd348ec7f6f4ddae1d0a4bc5",
+      "commit": "a3252258827d9d3bbd348ec7f6f4ddae1d0a4bc5"
+    }
+  },
+  "libraries": {
+    "peartube-soulseek": {
+      "repo": "ayooooo123/peartube-soulseek",
+      "ref": "4a06f70729d478e8ed2fa0803fee8f78fbf70d09",
+      "commit": "4a06f70729d478e8ed2fa0803fee8f78fbf70d09"
+    },
+    "peartube-native": {
+      "repo": "ayooooo123/peartube-native",
+      "ref": "ac1e7c3c547327dba1f548ccfb4959c64ef1c649",
+      "commit": "ac1e7c3c547327dba1f548ccfb4959c64ef1c649"
+    },
+    "ubit": {
+      "repo": "ayooooo123/ubit",
+      "ref": "bbd1508fd2a970486fcf0cbffd32a970bb7b0b01",
+      "commit": "bbd1508fd2a970486fcf0cbffd32a970bb7b0b01"
+    }
+  },
+  "rust": {
+    "url": "https://github.com/wasix-org/rust/releases/download/v2026-09-18.1%2Brust-1.97/rust-toolchain-x86_64-unknown-linux-gnu.tar.gz",
+    "sha256": "b57356d9592fdf6aa7c3b65f83ad7b6c9879a99263b6337f04ee652c704cacd9",
+    "source": "wasix-org/rust",
+    "ref": "v2026-09-18.1+rust-1.97",
+    "commit": "706d63224a7ce7be61ceb9d0525fe942d99a93df",
+    "backtrace": "28ec93b503bf0410745bc3d571bf3dc1caac3019"
+  },
+  "crates": {
+    "parking_lot_core": {
+      "url": "https://static.crates.io/crates/parking_lot_core/parking_lot_core-0.9.12.crate",
+      "sha256": "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
+    },
+    "tokio": {
+      "repo": "wasix-org/tokio",
+      "commit": "d3765c2255db84e5fe4a5f6f93bc2c9e0bd58a44"
+    },
+    "mio": {
+      "repo": "wasix-org/mio",
+      "commit": "1aea074c67eeeb98ac229660971249579693f248"
+    },
+    "socket2": {
+      "repo": "wasix-org/socket2",
+      "commit": "5666bb23d70efe37f9ce942c0aede58e6d8f2e49"
+    },
+    "ring": {
+      "repo": "wasix-org/ring",
+      "commit": "665efac2699b681a1b1b2c5cf679e4434ceedb00"
+    },
+    "libc": {
+      "repo": "wasix-org/libc",
+      "commit": "8fe0f443fc54abb0f2dfef0b4e05d42b10f16ddf"
+    },
+    "getrandom": {
+      "url": "https://static.crates.io/crates/getrandom/getrandom-0.3.4.crate",
+      "sha256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd"
+    }
+  }
+}

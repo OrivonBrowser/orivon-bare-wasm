@@ -43,6 +43,33 @@ add-on at its own.
 
 Nothing is registered by hand: Bare's `BARE_MODULE()` does it from a constructor, and `bare.wasm --linked` then names it.
 
+## More add-ons from a folder: a pack
+
+A pack is a second program with everything of `bare.wasm` and some add-ons more, whose sources this repository does not list.
+
+```bash
+BW_MORE=<folder> scripts/build.sh      # dist/ as ever, and <folder>/dist/
+```
+
+| In the folder | What it is |
+|---|---|
+| `addons.json` | The add-ons added, in the shape of `bare/addons.json`. One that is linked in already is refused |
+| `deps.json` | Their sources and libraries, in the shape of this repository's. A name it has already is refused. `{ "path": "<folder>" }` pins an add-on that the pack carries itself |
+| `patches/<source>/NNNN-*.patch` | Changes to the pack's own sources |
+| `libraries.sh` | Optional: builds what CMake does not, such as the static library of a Rust add-on |
+| `parts.json` | Optional: rules for the pack's notices, in the shape of `packaging/parts.json` |
+| `dist/` | Made: `bare.wasm`, `linked.json`, `packages/`, `THIRD-PARTY-NOTICES` |
+
+The pack is a second executable of the same build folder, made of the first one's objects and link, so nothing is compiled twice and `dist/bare.wasm` is the same
+file with or without it (`tests/pack.sh`, with the pack in `tests/pack/`).
+
+`libraries.sh` runs before CMake at every build, with `BW_ROOT`, `BW_SRC` (the sources, `src/<name>`) and `BW_BUILD` (the build folder, which CMake calls
+`CMAKE_BINARY_DIR`), and the toolchain of `scripts/env.sh` on `PATH`. It builds incrementally, leaves each library where the add-on's `CMakeLists.txt` looks
+(`RUST_STATIC_LIB`; with a `libraries.sh`, CMake is given `SKIP_CARGO_BUILD=ON`), and writes what it built and under which licences to
+`<folder>/dist/libraries-notices.txt`, or the build fails. An add-on's patch then has to say what is so here: the target is `wasix-wasm32`; there is no
+`_module` target, so what the add-on links it links to the target `add_bare_module` gives; and a cache variable such as `RUST_STATIC_LIB` is one for the
+whole program, so two such add-ons need names of their own.
+
 ## How a script finds an add-on
 
 There is no loader, so no `.bare` file is ever opened. Where another host finds `prebuilds/<host>/<name>@<version>.bare` in an add-on's package, the add-on that is

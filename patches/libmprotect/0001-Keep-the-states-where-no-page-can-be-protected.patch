@@ -1,0 +1,148 @@
+No page of a WebAssembly memory can be protected or locked: on WASIX the states are kept and checked, memory is zeroed when released, and locked is false. libsodium is not needed for that.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index afc588d..ba4e754 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -4,6 +4,14 @@ find_package(cmake-fetch REQUIRED PATHS node_modules/cmake-fetch)
+ 
+ project(mprotect C)
+ 
++# On WASIX the library keeps its states without libsodium (src/mprotect.c), and
++# whatever else is linked may hold a libsodium already.
++set(mprotect_sodium "")
++
++if(NOT CMAKE_SYSTEM_NAME MATCHES "WASIX")
++
++set(mprotect_sodium sodium)
++
+ fetch_package("github:jedisct1/libsodium#79a59b7" SOURCE_DIR sodium)
+ 
+ file(COPY_FILE "${sodium}/builds/msvc/version.h" "${sodium}/src/libsodium/include/sodium/version.h")
+@@ -134,6 +142,8 @@ else()
+   )
+ endif()
+ 
++endif()
++
+ add_library(mprotect OBJECT)
+ 
+ set_target_properties(
+@@ -156,7 +166,7 @@ target_include_directories(
+   PUBLIC
+     include
+   PRIVATE
+-    $<TARGET_PROPERTY:sodium,INTERFACE_INCLUDE_DIRECTORIES>
++    $<$<BOOL:${mprotect_sodium}>:$<TARGET_PROPERTY:sodium,INTERFACE_INCLUDE_DIRECTORIES>>
+ )
+ 
+ target_compile_definitions(
+@@ -179,7 +189,7 @@ target_link_libraries(
+   PUBLIC
+     mprotect
+   PRIVATE
+-    sodium
++    ${mprotect_sodium}
+ )
+ 
+ add_library(mprotect_static STATIC)
+@@ -196,7 +206,7 @@ target_link_libraries(
+   PUBLIC
+     mprotect
+   PRIVATE
+-    sodium
++    ${mprotect_sodium}
+ )
+ 
+ install(TARGETS mprotect_shared mprotect_static)
+diff --git a/src/mprotect.c b/src/mprotect.c
+index a28759d..dd78036 100644
+--- a/src/mprotect.c
++++ b/src/mprotect.c
+@@ -1,9 +1,79 @@
+ #include <errno.h>
+-#include <sodium.h>
+ #include <stddef.h>
+ 
+ #include "../include/mprotect.h"
+ 
++#if defined(__wasi__)
++
++#include <stdlib.h>
++#include <string.h>
++
++// WebAssembly has one linear memory: no page of it can be made unreadable or
++// read only, or be locked. The states are kept and checked, the memory is
++// zeroed when it is released, and `locked` says false. A forbidden touch is not
++// caught.
++static int
++mprotect__set(mprotect_t *m, mprotect_state_t state) {
++  if (m->state == MPROTECT_FREED) return -EINVAL;
++
++  m->state = state;
++
++  return 0;
++}
++
++int
++mprotect_alloc(mprotect_t *m, size_t len) {
++  if (m->state != MPROTECT_FREED) return -EINVAL;
++
++  uint8_t *data = NULL;
++
++  if (len > 0) {
++    data = calloc(1, len);
++    if (data == NULL) return -ENOMEM;
++  }
++
++  m->data = data;
++  m->len = len;
++  m->locked = false;
++  m->state = MPROTECT_NOACCESS;
++
++  return 0;
++}
++
++void
++mprotect_free(mprotect_t *m) {
++  if (m->state == MPROTECT_FREED) return;
++
++  if (m->data) {
++    explicit_bzero(m->data, m->len);
++    free(m->data);
++  }
++
++  m->data = NULL;
++  m->len = 0;
++  m->state = MPROTECT_FREED;
++  m->locked = false;
++}
++
++int
++mprotect_noaccess(mprotect_t *m) {
++  return mprotect__set(m, MPROTECT_NOACCESS);
++}
++
++int
++mprotect_readonly(mprotect_t *m) {
++  return mprotect__set(m, MPROTECT_READONLY);
++}
++
++int
++mprotect_readwrite(mprotect_t *m) {
++  return mprotect__set(m, MPROTECT_READWRITE);
++}
++
++#else
++
++#include <sodium.h>
++
+ static int
+ mprotect__error(void) {
+   // Not every failure path in libsodium sets errno, notably VirtualProtect()
+@@ -90,3 +160,5 @@ int
+ mprotect_readwrite(mprotect_t *m) {
+   return mprotect__set(m, MPROTECT_READWRITE, sodium_mprotect_readwrite);
+ }
++
++#endif

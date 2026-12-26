@@ -8,7 +8,8 @@ import { dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import pack from 'bare-pack'
 import traverse from 'bare-module-traverse'
-import { hint, isFields, problem, warning } from './findings.js'
+import { isFields, problem, warning } from './findings.js'
+import { packFor } from './packs.js'
 import { addonName, linkedSources, linkedVersions, packageFields, rangeRefusing, sameMajor } from './linked.js'
 import * as words from './words.js'
 
@@ -70,14 +71,15 @@ function askersOf (dir, from, all) {
 }
 
 /** What in a bundle the program cannot load: an add-on that does not fit is a problem and one it does not hold a warning, a module nobody installed either. */
-function missingIn (dir, linked, all) {
+function missingIn (dir, linked, all, name) {
   const found = new Map()
   /** `held`: the versions of the add-on the program holds, none of them of the major asked for. */
-  const unheld = (from, { name, version }, held) => {
+  const unheld = (from, asked, held) => {
+    const { version } = asked
     const askers = askersOf(dir, from, all)
-    found.set(`${name}@${version}`, held.length === 0
-      ? warning(where(from), words.addonAbsent(name, version, askers))
-      : problem(where(from), words.addonMissing(name, version, askers, held.map((other) => `${addonName(name)}@${other}`))))
+    found.set(`${asked.name}@${version}`, held.length === 0
+      ? warning(where(from), words.addonAbsent(asked.name, version, askers, packFor(asked.name, name)))
+      : problem(where(from), words.addonMissing(asked.name, version, askers, held.map((other) => `${addonName(asked.name)}@${other}`))))
   }
   const where = (folder) => posix(relative(dir, join(folder, 'package.json')))
   for (const one of all) {
@@ -112,11 +114,10 @@ function missingIn (dir, linked, all) {
   return [...found.values()]
 }
 
-/** A note for each package taken from the program's `packages/`, and a warning for each dependent whose range leaves the version out. */
-function replacedIn (dir, shown, replaced, all) {
+/** A warning for each dependent of a package taken from the program's `packages/` whose range leaves the linked version out. */
+function rangesIn (dir, replaced, all) {
   const found = []
-  for (const [from, { name, installed, linked }] of replaced) {
-    found.push(hint(shown, words.addonReplaced(name, installed, linked)))
+  for (const [from, { name, linked }] of replaced) {
     const dependents = new Set(all.filter((one) => one.target.startsWith('file:') && isBelow(from, fileURLToPath(one.target)) && !isBelow(from, one.importer)).map((one) => packageDir(one.importer)))
     for (const dependent of dependents) {
       const range = rangeRefusing(dependent, name, linked)
@@ -128,11 +129,11 @@ function replacedIn (dir, shown, replaced, all) {
 
 /**
  * The bundle of one entry of the project at `dir`, with the findings of what it could not hold; no bytes where one of them
- * is a problem. `shown` is the folder of the site the findings about the bundle as a whole name.
- * @returns {Promise<{ bytes?: Buffer, findings: object[] }>}
+ * is a problem. `replaced` lists the packages taken from the program's `packages/`; `name` is the plugin's, and `links` those of `linked.js`.
+ * @returns {Promise<{ bytes?: Buffer, findings: object[], replaced?: { name: string, installed: string, linked: string }[] }>}
  */
-export async function bundleOf (dir, entry, program, shown) {
-  const sources = linkedSources(program.linked, program.packages)
+export async function bundleOf (dir, entry, program, name = words.NAME, links = {}) {
+  const sources = linkedSources(program.linked, program.packages, join(dir, 'node_modules'), links)
   try {
     const made = await pack(
       pathToFileURL(join(dir, entry)),
@@ -140,11 +141,11 @@ export async function bundleOf (dir, entry, program, shown) {
       sources.readModule, sources.listPrefix, sources.resolveModule
     )
     const all = resolutionsOf(made.resolutions)
-    const findings = [...missingIn(dir, program.linked, all), ...replacedIn(dir, shown, sources.replaced, all)]
+    const findings = [...missingIn(dir, program.linked, all, name), ...rangesIn(dir, sources.replaced, all)]
     if (findings.some((one) => one.level === 'problem')) return { findings }
     // The keys are made relative here: to the project, or to the folder above it that holds a hoisted package.
     const root = pack.root(Object.keys(made.files), pathToFileURL(`${dir}${sep}`))
-    return { bytes: made.unmount(root).toBuffer(), findings }
+    return { bytes: made.unmount(root).toBuffer(), findings, replaced: [...sources.replaced.values()] }
   } catch (error) {
     return { findings: [problem(entry, words.traceFailed(error.message))] }
   }

@@ -3,7 +3,7 @@
 // version of the same major is read, for every importer, from the `packages/<scope__name>/` folder that stands beside the program:
 // its published files at the linked version. Its path stays the installed one, so its dependencies still come from the app's
 // `node_modules`, the nested ones included.
-import { readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import disk from 'bare-pack/fs'
@@ -55,10 +55,28 @@ function installedAt (path) {
   return parts.length < end ? undefined : { dir: parts.slice(0, end).join(sep), rest: parts.slice(end).join(sep) }
 }
 
-/** How `bare-pack` reads the files of a bundle, with `replaced` listing, by installed folder, the packages it took from `packages`. */
-export function linkedSources (linked, packages) {
+/**
+ * How `bare-pack` reads the files of a bundle, with `replaced` listing, by installed folder, the packages it took from `packages`.
+ * `links` are the links of `modules`, the project's `node_modules`, that its own install script makes, by name: npm runs that script
+ * for a plain `npm install` alone and takes the links out when it adds a package, so they are followed here whether they are there or not.
+ */
+export function linkedSources (linked, packages, modules = '', links = {}) {
   const replaced = new Map()
   const sources = new Map()
+
+  /** The written path of `modules` and its real one, which a file is named by once it was resolved. */
+  const roots = Object.keys(links).length === 0 || !existsSync(modules) ? [] : [...new Set([modules, realpathSync(modules)])]
+
+  /** `url`, through the link of `links` it leads into. */
+  function followed (url) {
+    if (url.protocol !== 'file:') return url
+    const path = fileURLToPath(url)
+    const root = roots.find((one) => path.startsWith(one + sep))
+    if (root === undefined) return url
+    const [name, ...rest] = path.slice(root.length + 1).split(sep)
+    const target = Object.hasOwn(links, name) ? join(root, links[name]) : undefined
+    return target !== undefined && existsSync(target) ? pathToFileURL([target, ...rest].join(sep)) : url
+  }
 
   /** The folder of `packages` that stands for the package installed in `dir`, when one must and can. */
   function sourceOf (dir) {
@@ -89,8 +107,12 @@ export function linkedSources (linked, packages) {
 
   return {
     replaced,
-    readModule: async (url) => await readModule(standIn(url) ?? url),
-    listPrefix: async function * (url) {
+    readModule: async (url) => {
+      const at = followed(url)
+      return await readModule(standIn(at) ?? at)
+    },
+    listPrefix: async function * (asked) {
+      const url = followed(asked)
       const other = standIn(url)
       if (other === undefined) {
         yield * listPrefix(url)
@@ -101,7 +123,8 @@ export function linkedSources (linked, packages) {
       for await (const one of listPrefix(other)) yield new URL(one.href.startsWith(from) ? `${to}${one.href.slice(from.length)}` : url.href)
     },
     // A file that only `packages/` holds has no real path of its own: it takes the one of the folder it stands in.
-    resolveModule: async (url) => {
+    resolveModule: async (asked) => {
+      const url = followed(asked)
       if (standIn(url) === undefined) return await resolveModule(url)
       const found = installedAt(fileURLToPath(url))
       return pathToFileURL(join(realpathSync(found.dir), found.rest) + (url.pathname.endsWith('/') ? sep : ''))

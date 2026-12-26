@@ -1,0 +1,1 @@
+{ "name": "pack-hello", "version": "1.0.0", "addon": true, "license": "MIT", "main": "index.js" }

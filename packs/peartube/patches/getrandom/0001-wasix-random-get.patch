@@ -1,0 +1,16 @@
+WASIX has the random_get of WASI preview 1; its target names neither preview.
+
+diff --git a/src/backends.rs b/src/backends.rs
+index 991d413..04eb403 100644
+--- a/src/backends.rs
++++ b/src/backends.rs
+@@ -154,7 +154,8 @@ cfg_if! {
+         pub use apple_other::*;
+     } else if #[cfg(all(target_arch = "wasm32", target_os = "wasi"))] {
+         cfg_if! {
+-            if #[cfg(target_env = "p1")] {
++            if #[cfg(any(target_env = "p1", target_vendor = "wasmer"))] {
++                // WASIX (wasm32-wasmer-wasi) answers preview 1's random_get too.
+                 mod wasi_p1;
+                 pub use wasi_p1::*;
+             } else if #[cfg(target_env = "p2")] {

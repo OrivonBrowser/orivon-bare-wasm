@@ -48,19 +48,19 @@ function fileAt (dir, from, written) {
 }
 
 /** The option `entries`, checked; `undefined` where it is not written. */
-export function checkedEntries (dir, options) {
-  const findings = Object.keys(options).filter((key) => key !== 'entries').map((key) => problem(words.PROJECT_FILE, words.unknownOption(key)))
+export function checkedEntries (dir, options, name = words.NAME) {
+  const findings = Object.keys(options).filter((key) => key !== 'entries').map((key) => problem(words.PROJECT_FILE, words.unknownOption(key, name)))
   if (!Object.hasOwn(options, 'entries')) return { entries: undefined, findings }
   const written = options.entries
   if (!Array.isArray(written) || written.length === 0 || !written.every((one) => typeof one === 'string' && one !== '' && !isAbsolute(one))) {
-    return { entries: [], findings: [...findings, problem(words.PROJECT_FILE, words.entriesShape(written))] }
+    return { entries: [], findings: [...findings, problem(words.PROJECT_FILE, words.entriesShape(written, name))] }
   }
   const entries = new Set()
   for (const shown of written) {
     const entry = entryOf(shown)
-    if (entry === '..' || entry.startsWith('../')) findings.push(problem(words.PROJECT_FILE, words.entryOutside(shown)))
-    else if (entries.has(entry)) findings.push(problem(words.PROJECT_FILE, words.entryRepeated(shown)))
-    else if (!isFile(join(dir, entry))) findings.push(problem(words.PROJECT_FILE, words.entryMissing(shown)))
+    if (entry === '..' || entry.startsWith('../')) findings.push(problem(words.PROJECT_FILE, words.entryOutside(shown, name)))
+    else if (entries.has(entry)) findings.push(problem(words.PROJECT_FILE, words.entryRepeated(shown, name)))
+    else if (!isFile(join(dir, entry))) findings.push(problem(words.PROJECT_FILE, words.entryMissing(shown, name)))
     else entries.add(entry)
   }
   return { entries: [...entries], findings }
@@ -168,12 +168,23 @@ function reachedFrom (byPath, from) {
   return order
 }
 
+/** A server project has one worker, the file `server.run` names, and whatever `entries` adds: nothing is guessed. */
+function serverWorkers (app, entries, findings) {
+  const run = entryOf(app.server.run)
+  const found = run !== '..' && !run.startsWith('../') && !isAbsolute(run) && isFile(join(app.dir, run))
+  if (!found) findings.push(problem(words.PROJECT_FILE, words.serverMissing(app.server.run)))
+  if (findings.length > 0) return { named: [], guessed: [], findings }
+  const others = entries.filter((one) => one !== run)
+  return { named: [run, ...others], guessed: [], findings: [hint(words.PROJECT_FILE, words.serverFound(run, others))] }
+}
+
 /**
  * The workers of the project `app` (a `PluginApp`): `named` first, in the order they are written, then `guessed`, sorted.
  * @returns {{ named: string[], guessed: string[], findings: object[] }}
  */
-export function findWorkers (app) {
-  const { entries, findings } = checkedEntries(app.dir, app.options)
+export function findWorkers (app, name = words.NAME) {
+  const { entries, findings } = checkedEntries(app.dir, app.options, name)
+  if (app.server !== undefined) return serverWorkers(app, entries ?? [], findings)
   if (entries !== undefined) {
     if (findings.length > 0) return { named: [], guessed: [], findings }
     return { named: entries, guessed: [], findings: [hint(words.PROJECT_FILE, words.workersFound(entries, [], true))] }
@@ -207,7 +218,7 @@ export function findWorkers (app) {
 
   const computed = ordered.flatMap((one) => one.computed)
   if (named.length + guessed.length === 0) {
-    findings.push(warning(words.PROJECT_FILE, words.noWorker(computed)))
-  } else findings.push(hint(words.PROJECT_FILE, words.workersFound(named, guessed, false, computed)))
+    findings.push(warning(words.PROJECT_FILE, words.noWorker(computed, name)))
+  } else findings.push(hint(words.PROJECT_FILE, words.workersFound(named, guessed, false, computed, name)))
   return { named, guessed, findings }
 }

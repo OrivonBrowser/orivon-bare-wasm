@@ -121,3 +121,8 @@ link_bare_modules(
   WORKING_DIRECTORY "${BW_SRC}"
   EXCLUDE_FROM bare::static
 )
+
+# A pack: a second program with all of the one above and the add-ons of its addons.json (README.md).
+if(BW_MORE)
+  include(cmake/more.cmake)
+endif()

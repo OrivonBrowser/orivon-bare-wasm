@@ -1,0 +1,22 @@
+WASIX links the static add-on: the Rust archive goes to that target, at a path of its own.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 33370b7..69aee4a 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -13,6 +13,15 @@ if(NOT BARE_ADDON)
+   return()
+ endif()
+ 
++# WASIX: a program with no loader links the static add-on, and libraries.sh has built the Rust library beside the build.
++if(target MATCHES "^wasix-")
++  add_bare_module(ubit)
++  target_sources(${ubit} PRIVATE ubit/addon.c)
++  target_include_directories(${ubit} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
++  target_link_libraries(${ubit} PUBLIC "${CMAKE_BINARY_DIR}/cargo/wasm32-wasmer-wasi-dl/release/libpeartube_libs.a")
++  return()
++endif()
++
+ if(NOT EXISTS "${CMAKE_BINARY_DIR}/_bare/package.json")
+   file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/_bare")
+   file(WRITE "${CMAKE_BINARY_DIR}/_bare/package.json" "{}\n")

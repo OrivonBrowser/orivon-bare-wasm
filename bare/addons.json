@@ -41,6 +41,7 @@
   { "addon": "bare-v8" },
   { "addon": "bare-zlib" },
   { "addon": "fs-native-extensions" },
+  { "addon": "mprotect-native" },
   { "addon": "quickbit-native" },
   { "addon": "rabin-native" },
   { "addon": "rocksdb-native" },

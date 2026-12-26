@@ -1,16 +1,24 @@
 #!/bin/bash
 # package.sh: the npm package installs in an empty folder, holds the program, the plugin and the licences, the plugin loads from there and the program runs from it.
 # The install takes the plugin's three dependencies from npm's cache or the registry. TARBALL names the package (else the one packaging/pack.mjs left in build/package/). Needs SHIM, as scripts/run.sh does, and npm.
+# MORE=<pack> is for the package of a pack (bare/README.md), which TARBALL or build/package-<its name>/ holds: it is installed with this repository's own package, its plugin loaded and its program run.
 # PINNED=1 is for the program packaging/program.mjs laid out: the headers that were compiled in were judged where it was built, and what is laid beside the add-ons comes from npm, as there is no src/ here.
 set -u
-ROOT=$(cd "$(dirname "$0")/.." && pwd); TARBALL=${TARBALL:-$(ls "$ROOT"/build/package/*.tgz 2>/dev/null | head -1)}
-[ -f "$TARBALL" ] || { echo "no package: node packaging/pack.mjs"; echo "package: FAIL"; exit 1; }
+ROOT=$(cd "$(dirname "$0")/.." && pwd); MORE=${MORE:-}; [ -z "$MORE" ] || MORE=$(cd "$MORE" && pwd)
+BASE=$(ls "$ROOT"/build/package/*.tgz 2>/dev/null | head -1)
+if [ -n "$MORE" ]; then
+  TARBALL=${TARBALL:-$(ls "$ROOT/build/package-$(basename "$MORE")"/*.tgz 2>/dev/null | head -1)} pinned=$MORE/program.json name=$(node -p "require('$MORE/package.json').name")
+  [ -f "$BASE" ] || { echo "no package of this repository beside the pack's: node packaging/pack.mjs"; echo "package: FAIL"; exit 1; }
+else
+  TARBALL=${TARBALL:-$BASE} pinned=$ROOT/packaging/program.json name=orivon-bare-wasm
+fi
+[ -f "$TARBALL" ] || { echo "no package: node packaging/pack.mjs${MORE:+ --more $MORE}"; echo "package: FAIL"; exit 1; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 fail() { echo "$1"; echo "package: FAIL"; exit 1; }
 node --test "$ROOT/tests/notices.test.mjs" > "$work/unit" 2>&1 || { tail -40 "$work/unit"; fail "the gathering of licences does not refuse what it must"; }
 if [ -n "${PINNED:-}" ]; then
-  want=$(node -p "require('$ROOT/packaging/program.json').sha256"); got=$(tar -xzOf "$TARBALL" package/bare.wasm | sha256sum | cut -d' ' -f1)
-  [ "$got" = "$want" ] || fail "the package holds the program $got, and packaging/program.json pins $want"
+  want=$(node -p "require('$pinned').sha256"); got=$(tar -xzOf "$TARBALL" package/bare.wasm | sha256sum | cut -d' ' -f1)
+  [ "$got" = "$want" ] || fail "the package holds the program $got, and $pinned pins $want"
   echo "the pinned program: its headers were judged where it was built"
 else
 # The notices leave Linux's headers out (packaging/parts.json), which holds only while nothing in the program includes one.
@@ -19,13 +27,13 @@ grep -E '(sysroot[^ ]*/include/(wasm32-wasi/)?|libc/orivon/uapi/include/)(linux|
 [ ! -s "$work/linux" ] || { cat "$work/linux"; fail "a header of Linux is compiled into the program, and the notices leave them out"; }
 fi
 mkdir "$work/app" "$work/run"; echo '{"name":"app","version":"1.0.0"}' > "$work/app/package.json"
-npm --prefix "$work/app" install --prefer-offline --legacy-peer-deps --ignore-scripts --no-audit --no-fund "$TARBALL" > "$work/npm" 2>&1 || { tail -20 "$work/npm"; fail "npm cannot install it"; }
+npm --prefix "$work/app" install --prefer-offline --legacy-peer-deps --ignore-scripts --no-audit --no-fund "$TARBALL" ${MORE:+"$BASE"} > "$work/npm" 2>&1 || { tail -20 "$work/npm"; fail "npm cannot install it"; }
 # The way a site's build finds it: the program by its name in the package, linked.json and packages/ beside it.
-(cd "$work/app" && node - <<'JS'
+(cd "$work/app" && NAME="$name" node - <<'JS'
 const { createHash } = require('node:crypto')
 const { existsSync, readdirSync, readFileSync } = require('node:fs')
 const { dirname, join } = require('node:path')
-const program = require('node:module').createRequire(join(process.cwd(), 'x.js')).resolve('orivon-bare-wasm/bare.wasm')
+const program = require('node:module').createRequire(join(process.cwd(), 'x.js')).resolve(`${process.env.NAME}/bare.wasm`)
 const beside = dirname(program)
 const listed = JSON.parse(readFileSync(join(beside, 'linked.json'), 'utf8'))
 const fail = (why) => { console.log(why); process.exit(1) }
@@ -42,7 +50,7 @@ for (const part of ['bare', 'quickjs', 'libqjs', 'libuv', 'rocksdb', 'boringssl'
 console.log(`installed: ${listed.linked.length} add-ons, sha256 ${listed.sha256.slice(0, 12)}`)
 JS
 ) || fail "the installed package is not whole"
-installed=$work/app/node_modules/orivon-bare-wasm
+installed=$work/app/node_modules/$name
 # The way orivon-sdk finds the plugin: the path package.json names, over an app with one worker.
 mkdir -p "$work/pear/workers"; echo "Bare.IPC.write('hi')" > "$work/pear/workers/main.js"
 (cd "$work/app" && INSTALLED="$installed" PEAR="$work/pear" node - <<'JS'
@@ -56,9 +64,12 @@ const fail = (why) => { console.log(why); process.exit(1) }
 async function main () {
   const plugin = (await import(pathToFileURL(join(installed, manifest.orivon.plugin)))).default
   if (plugin.api !== 1) fail('the plugin is not of api 1')
+  // What a pack imports.
+  const { createPlugin } = await import(pathToFileURL(require('node:module').createRequire(join(process.cwd(), 'x.js')).resolve('orivon-bare-wasm/plugin')))
+  if (typeof createPlugin !== 'function' || createPlugin({ name: 'a-pack' }).api !== 1) fail('orivon-bare-wasm/plugin gives no createPlugin')
   const source = { path: 'workers/main.js', text: readFileSync(join(dir, 'workers/main.js'), 'utf8'), loads: [] }
-  const setup = await plugin.setup({ dir, mode: 'build', options: {}, env: {}, address: '/orivon-plugins/orivon-bare-wasm/', appPath: '/orivon/app',
-    scratch: join(dir, '.orivon/plugins/orivon-bare-wasm'), limits: { concurrentSockets: 512, defaultConcurrentSockets: 64 }, sources: () => [source] })
+  const setup = await plugin.setup({ dir, mode: 'build', options: {}, env: {}, address: `/orivon-plugins/${manifest.name}/`, appPath: '/orivon/app',
+    scratch: join(dir, '.orivon/plugins', manifest.name), limits: { concurrentSockets: 512, defaultConcurrentSockets: 64 }, sources: () => [source] })
   const built = await setup.build()
   const problems = [...setup.findings, ...built.findings].filter((one) => one.level === 'problem')
   if (problems.length > 0) fail(problems.map((one) => one.what).join('\n'))

@@ -11,6 +11,7 @@
     "./bare.wasm": "./bare.wasm",
     "./linked.json": "./linked.json",
     "./package.json": "./package.json",
+    "./plugin": "./plugin/index.js",
     "./runtime/*.js": "./plugin/runtime/*.js"
   },
   "files": ["bare.wasm", "linked.json", "packages", "plugin", "README.md", "LICENSE", "THIRD-PARTY-NOTICES"],

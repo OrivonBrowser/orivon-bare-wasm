@@ -1,0 +1,74 @@
+std's WASIX sockets ask the host for their addresses. They answered what bind was given (port 0 for an ephemeral one), an accepted stream
+gave its peer's address as its own, and a port the host hands back (network order) was read as a number.
+
+diff --git a/library/std/src/sys/net/connection/wasix.rs b/library/std/src/sys/net/connection/wasix.rs
+index 14b59b7..c8bc72c 100644
+--- a/library/std/src/sys/net/connection/wasix.rs
++++ b/library/std/src/sys/net/connection/wasix.rs
+@@ -485,20 +485,16 @@ fn timeout_internal(&self, option: wasi::SockOption) -> io::Result<Option<Durati
+     }
+ 
+     pub fn peer_addr(&self) -> io::Result<SocketAddr> {
+-        use crate::ops::Deref;
+-        let peer = self.peer.lock().unwrap();
+-        if let Some(peer) = peer.deref() {
+-            Ok(peer.clone())
+-        } else {
+-            Ok(match self.addr {
+-                SocketAddr::V4(..) => SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 0),
+-                SocketAddr::V6(..) => SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 0),
+-            })
++        match unsafe { wasi::sock_addr_peer(self.fd()) } {
++            Ok(addr) => Ok(conv_addr_port(addr)),
++            // What a connect was asked for, where the host has no peer to name yet.
++            Err(e) => self.peer.lock().unwrap().clone().ok_or_else(|| err2io(e)),
+         }
+     }
+ 
+     pub fn socket_addr(&self) -> io::Result<SocketAddr> {
+-        Ok(self.addr.clone())
++        let addr = unsafe { wasi::sock_addr_local(self.fd()).map_err(err2io)? };
++        Ok(conv_addr_port(addr))
+     }
+ 
+     pub fn shutdown(&self, how: Shutdown) -> io::Result<()> {
+@@ -708,18 +704,19 @@ fn fd(&self) -> wasi::Fd {
+     }
+ }
+ 
++// A port the host hands back is in network order; one it is given is a number (as wasix-libc treats both).
+ fn conv_addr_port(addr: wasi::AddrPort) -> SocketAddr {
+     unsafe {
+         match addr.tag {
+             a if a == wasi::ADDRESS_FAMILY_INET6.raw() => {
+                 let u = &addr.u.inet6.addr;
+                 let ip = IpAddr::V6(Ipv6Addr::new(u.n0, u.n1, u.n2, u.n3, u.h0, u.h1, u.h2, u.h3));
+-                SocketAddr::new(ip, addr.u.inet6.port)
++                SocketAddr::new(ip, u16::from_be(addr.u.inet6.port))
+             }
+             _ => {
+                 let u = &addr.u.inet4.addr;
+                 let ip = IpAddr::V4(Ipv4Addr::new(u.n0, u.n1, u.h0, u.h1));
+-                SocketAddr::new(ip, addr.u.inet4.port)
++                SocketAddr::new(ip, u16::from_be(addr.u.inet4.port))
+             }
+         }
+     }
+@@ -1027,7 +1024,7 @@ pub fn socket_addr(&self) -> io::Result<SocketAddr> {
+ 
+     pub fn accept(&self) -> io::Result<(TcpStream, SocketAddr)> {
+         let socket = self.inner.accept()?;
+-        let addr = socket.socket_addr()?;
++        let addr = socket.peer_addr()?;
+         Ok((TcpStream { inner: socket }, addr))
+     }
+ 
+@@ -1036,7 +1033,7 @@ pub fn accept_timeout(
+         timeout: crate::time::Duration,
+     ) -> io::Result<(TcpStream, SocketAddr)> {
+         let socket = self.inner.accept_timeout(timeout)?;
+-        let addr = socket.socket_addr()?;
++        let addr = socket.peer_addr()?;
+         Ok((TcpStream { inner: socket }, addr))
+     }
+ 
