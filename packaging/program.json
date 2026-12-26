@@ -1,6 +1,6 @@
 {
-  "tarball": "https://registry.npmjs.org/orivon-bare-wasm/-/orivon-bare-wasm-0.1.0.tgz",
-  "integrity": "sha512-Q+crL0LCHyGcEyBf48apEMisQQTuRJkiyL01P0Pyd7npqJ816oWxZaldfKN69NAlHr1CKxxnPThBFv6P1l1yVw==",
-  "sha256": "cf637cc796f9f9b567c529d032c8c559d64526b2348893944a212599330c8fbd",
-  "sources": "5a357713e58db0a07d78ef18d0c41bcc4b7323e8"
+  "tarball": "https://github.com/OrivonBrowser/orivon-bare-wasm/releases/download/program-da61f2d3dd72/orivon-bare-wasm-0.2.0.tgz",
+  "integrity": "sha512-yIUhscg/zSa0e8TxXIvYZoVkKrtEyaHhYs023V2O+kKSzG70q26SjEIXgtm4vwBITbv12FQ+QiF+FoslNIiopA==",
+  "sha256": "da61f2d3dd72e4895dcf6eaba219c4c45f026a0ee806ad06342288590808556b",
+  "sources": "1d633129e065e9a5350cde9ac2e5a597f568b843"
 }

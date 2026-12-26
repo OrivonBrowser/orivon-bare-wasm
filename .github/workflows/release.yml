@@ -1,6 +1,7 @@
 name: Release
 
-# A GitHub release published for a tag v<version> publishes that tag's package to npm, with provenance. The publish job proves to npm which repository
+# A GitHub release published for a tag v<version> publishes that tag's package to npm, with provenance; one for a tag peartube-v<version> publishes the pack in
+# packs/peartube/ the same way. The publish job proves to npm which repository
 # and workflow it is, with an OIDC token (npm's trusted publishing), so no npm token is stored anywhere: the package's settings on npm name this
 # repository and this file. Started by hand on a tag, it checks that tag and publishes nothing. packaging/RELEASE.md has the routine.
 on:
@@ -22,9 +23,13 @@ jobs:
   tag:
     name: the tag is v + the version, on main
     # A release that only carries a built program (tag program-...) publishes nothing.
-    if: ${{ startsWith(github.ref_name, 'v') }}
+    if: ${{ startsWith(github.ref_name, 'v') || startsWith(github.ref_name, 'peartube-v') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      release: ${{ steps.names.outputs.release }}
+      name: ${{ steps.names.outputs.name }}
+      version: ${{ steps.names.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,9 +40,16 @@ jobs:
         run: test "$GITHUB_REF_TYPE" = tag || { echo "::error::$GITHUB_REF is no tag, and a release runs on its tag"; exit 1; }
 
       - name: The tag names the version of the package
+        id: names
         run: |
-          version="$(node -p "require('./packaging/package.template.json').version")"
-          test "$TAG" = "v$version" || { echo "::error::the tag $TAG does not name version $version of packaging/package.template.json"; exit 1; }
+          case "$TAG" in
+            peartube-v*) release=peartube; manifest=packs/peartube/package.json; before=peartube-v ;;
+            *) release=orivon-bare-wasm; manifest=packaging/package.template.json; before=v ;;
+          esac
+          name="$(node -p "require('./$manifest').name")"
+          version="$(node -p "require('./$manifest').version")"
+          test "$TAG" = "$before$version" || { echo "::error::the tag $TAG does not name version $version of $manifest"; exit 1; }
+          printf 'release=%s\nname=%s\nversion=%s\n' "$release" "$name" "$version" >> "$GITHUB_OUTPUT"
 
       # Only what a pull request brought to main is ever published.
       - name: The tagged commit is on main
@@ -47,7 +59,7 @@ jobs:
     needs: tag
     uses: ./.github/workflows/ci.yml
     with:
-      release: true
+      release: ${{ needs.tag.outputs.release }}
 
   # The one job that may ask GitHub for the token npm trusts. It runs nothing of this repository or its dependencies: it sends the tarball the job
   # before it proved.
@@ -74,10 +86,14 @@ jobs:
 
       # A prerelease version (1.2.0-rc.1) goes to the `next` dist-tag, so a plain install of the package never gets it.
       - name: Publish with provenance
+        env:
+          name: ${{ needs.tag.outputs.name }}
+          version: ${{ needs.tag.outputs.version }}
         run: |
-          version="${TAG#v}"
           case "$version" in
             *-*) dist_tag=next ;;
             *) dist_tag=latest ;;
           esac
-          npm publish "./tarball/orivon-bare-wasm-$version.tgz" --provenance --access public --tag "$dist_tag"
+          # npm trusts a repository only for a package that exists, so the first version of one is sent by hand, from the tarball of its trial run.
+          if npm view "$name@$version" version > /dev/null 2>&1; then echo "npm has $name $version already"; exit 0; fi
+          npm publish "./tarball/$name-$version.tgz" --provenance --access public --tag "$dist_tag"
