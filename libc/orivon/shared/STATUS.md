@@ -20,7 +20,9 @@
 | msync, mincore, madvise, posix_madvise on shared memory | full | As on Linux; `MADV_DONTFORK` is obeyed. |
 | mprotect | different | Answers success and takes no access away: a write or read never faults. Said once on the console. |
 | sharing with threads already running | limit | In a program with fork, a first writable shared mapping made while other threads run fails with `ENOMEM` and a line naming the cure. |
-| sharing in the build without fork | limit | Mapping a named `/dev/shm` object without `__orivon_shared_always` fails with `ENOMEM` and a line. A memfd or file is a copy, said once. |
+| sharing in the build without fork | limit | Mapping a named `/dev/shm` object without `__orivon_shared_always` fails with `ENOMEM` and a line. A memfd or file is a copy, said once: `read` and `write` of it by the program and those it starts agree with the memory at once, and it is in the file when the program ends, however it does. Another mapping of the same bytes in another program sees a store at `msync`, a read or write of the file, or within a second. |
+| the same file range mapped twice, in the build without fork | limit | Both mappings have one address where the later lies inside the earlier, so each sees the other's stores; their protection is one too, and `MAP_FIXED` over them fails with `ENOMEM` and a line. Ranges that only overlap are two copies, which agree at the moments above. |
+| a mapped file on a host that does not follow it | limit | The library writes back at `msync` and `munmap`, through a descriptor of its own from 512 on. If the program closed that, nothing is written, and a line says so. |
 | `syscall(SYS_shmat)`, `syscall(SYS_shmdt)` | limit | `ENOSYS` in a program that never calls `shmat` or `shmdt` itself. |
 | `MAP_SHARED` at a fixed address or with `MAP_32BIT` | limit | Writable ones fail with `ENOMEM` and a line: nothing is shared at such an address. |
 | speed of a program that shares | different | Every memory access is checked: in Chromium about 1.1 to 1.8 times slower. Programs that never share pay nothing. |

@@ -7,12 +7,14 @@
 //   pair     open, start program=<path> of its own as `refused`, which must be, then close and start it as `hold`, which must open
 //   again    open and close n=<n> times: what does not come back shows as memory
 //   large    a file past 4 GiB: written, and read back at both sides of the 32-bit edge
+//   crowded  make n=<n> caches, each of which maps its table, while takers=<n> threads take memory: no byte is held twice
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <atomic>
 #include <chrono>
 #include <cinttypes>
 #include <cstdio>
@@ -24,6 +26,7 @@
 #include <thread>
 #include <vector>
 
+#include <rocksdb/advanced_cache.h>
 #include <rocksdb/cache.h>
 #include <rocksdb/db.h>
 #include <rocksdb/env.h>
@@ -355,6 +358,47 @@ static int large(const std::string &dir) {
   return 0;
 }
 
+static int crowded() {
+  static std::atomic<bool> over{false};
+  static std::atomic<size_t> going{0};
+  struct Taker { std::vector<std::pair<unsigned char *, size_t>> blocks; std::thread thread; };
+  std::vector<Taker> takers((size_t)arg("takers", 2));
+  for (size_t who = 0; who < takers.size(); who++) {
+    takers[who].thread = std::thread([&, who] {
+      auto &blocks = takers[who].blocks;
+      while (!over && blocks.size() < 6000) {
+        size_t size = 30000 + (blocks.size() * 7919 + who * 104729) % 150000;
+        auto *at = (unsigned char *)malloc(size);
+        if (!at) break;
+        memset(at, (int)(who + 1), size);
+        blocks.push_back({at, size});
+        if (blocks.size() == 10) going++;
+      }
+    });
+  }
+  while (going < takers.size()) std::this_thread::yield();
+  std::vector<std::shared_ptr<Cache>> caches((size_t)arg("n", 3000));
+  for (auto &cache : caches) {
+    cache = HyperClockCacheOptions(1 << 20, 0).MakeSharedCache();
+    ok(cache->Insert("a key of 16 byte", nullptr, &kNoopCacheItemHelper, 1), "insert");
+  }
+  over = true;
+  for (auto &t : takers) t.thread.join();
+  size_t count = 0, wrong = 0;
+  for (size_t who = 0; who < takers.size(); who++) {
+    for (auto [at, size] : takers[who].blocks) {
+      count++;
+      for (size_t k = 0; k < size; k++) {
+        if (at[k] != who + 1) { wrong++; break; }
+      }
+    }
+  }
+  printf("%zu caches, %zu blocks, %ld MiB\n", caches.size(), count, memory());
+  if (wrong) fail(std::to_string(wrong) + " blocks hold another's bytes");
+  puts("PASS");
+  return 0;
+}
+
 int main(int argc, char **argv) {
   if (argc < 3) return 64;
   std::string mode = argv[1], dir = argv[2];
@@ -371,5 +415,6 @@ int main(int argc, char **argv) {
   if (mode == "pair" && argc > 3) return pair(dir, argv[3]);
   if (mode == "again") return again(dir);
   if (mode == "large") return large(dir);
+  if (mode == "crowded") return crowded();
   return 64;
 }

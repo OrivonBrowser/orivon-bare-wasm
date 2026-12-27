@@ -1,0 +1,39 @@
+Subject: [PATCH] Never take for malloc's what another thread grew the memory by
+
+dlmalloc grows the memory in two calls and took what lay from the first piece to the end of the memory, or of the second piece, for its own. What another thread's mmap or sbrk grew in between was then given out twice: programs ended by SIGSEGV inside malloc, looped there, or wrote one block over another.
+
+---
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 30172e4..02d0c4c 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -4150,8 +4150,17 @@ static void* sys_alloc(mstate m, size_t nb) {
+           size_t esize = granularity_align(nb + SYS_ALLOC_PADDING - ssize);
+           if (esize < MORECORE_MOST) {
+             char* end = (char*)CALL_MORECORE(esize);
++#ifdef __wasilibc_unmodified_upstream // Bug fix: others grow the memory too, between the two calls
+             if (end != CMFAIL)
+               ssize += esize;
++#else
++            if (end == br + ssize)
++              ssize += esize;
++            else if (end != CMFAIL) { /* What lies between is another's: all of it in one piece, and the two are left unused */
++              br = (char*)CALL_MORECORE(asize);
++              ssize = asize;
++            }
++#endif
+             else {            /* Can't use; try to release */
+               (void) CALL_MORECORE(-ssize);
+               br = CMFAIL;
+@@ -4185,7 +4194,11 @@ static void* sys_alloc(mstate m, size_t nb) {
+       char* end = CMFAIL;
+       ACQUIRE_MALLOC_GLOBAL_LOCK();
+       br = (char*)(CALL_MORECORE(asize));
++#ifdef __wasilibc_unmodified_upstream // Bug fix: the memory may have grown for another since, and MORECORE gives what it was asked for
+       end = (char*)(CALL_MORECORE(0));
++#else
++      end = br == CMFAIL ? CMFAIL : br + asize;
++#endif
+       RELEASE_MALLOC_GLOBAL_LOCK();
+       if (br != CMFAIL && end != CMFAIL && br < end) {
+         size_t ssize = end - br;

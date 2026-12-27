@@ -10,7 +10,7 @@
 #    program fork(), cannot rewrite a function that catches.
 #  - forkeh and forkpiceh are the builds with fork and exceptions: the calls inside a try go out to the host, and the
 #    runtime is libc/orivon/eh's.
-# A build of a kind is made again only when this script, the patch, the runtime or a C header of the sysroot is newer than it.
+# A build of a kind is made again only when this script, the compiler's wrapper, the patch, the runtime or a C header of the sysroot is newer than it.
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd); sysroot=$(cd "$1" && pwd); kind=$2; lib=$sysroot/lib/wasm32-wasi
 TAG=llvmorg-21.1.2
@@ -49,7 +49,7 @@ esac
 export "$@" WASIXCC_SYSROOT="$sysroot" WASIXCC_RUN_WASM_OPT=no ORIVON_WASI=1 ORIVON_CXX_BUILD=1
 as_wasi="-U__linux__ -U__linux -Ulinux -U__unix__ -U__unix -Uunix"
 out=$build/install
-if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/typeinfo.patch" -nt "$build/.built" ] ||
+if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ "$ROOT/scripts/wasixcc" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/typeinfo.patch" -nt "$build/.built" ] ||
    { [ -n "$flags" ] && [ -n "$(find "$ROOT/libc/orivon/eh" -maxdepth 1 -type f -newer "$build/.built" -print -quit)" ]; } ||
    [ -n "$(find "$sysroot/include" -path "$sysroot/include/c++" -prune -o -name '*.h' -newer "$build/.built" -print -quit)" ]; then
   rm -rf "$build"; mkdir -p "$build"; started=$build/.started; touch "$started"

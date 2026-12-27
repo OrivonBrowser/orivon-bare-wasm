@@ -55,6 +55,9 @@ system=(-D__linux__=1 -D__linux=1 -D__unix__=1 -D__unix=1 '-D__builtin_return_ad
 system+=(-D__orivon__=1)
 # SIMDe, which many programs carry their own copy of, takes _Float16 for granted where it sees no __wasi__: the compiler has none.
 system+=(-DSIMDE_FLOAT16_API=1)
+# With relaxed SIMD, which the driver turns on, this clang writes the operands of the fused multiply-add in the wrong order (c, a, b for
+# a * b + c) wherever it may fuse one by itself: -ffast-math, -ffp-contract=fast. A -mrelaxed-simd of the program's own wins.
+system+=(-mno-relaxed-simd)
 case ${ORIVON_WASI:-} in yes | true | 1) ;; *) system+=(-U__wasi__) ;; esac
 # Asked only what it is, it names clang on the first line, as makefiles that sort compilers by it read (Valkey's), and
 # says nothing of the names above going unused.
@@ -191,4 +194,13 @@ fi
 # takes anything on stderr from its preprocessor checks to mean that the header is not there.
 # -M and -MM only preprocess, as gcc has it: the driver would link.
 for arg in "$@"; do case $arg in -E) args=(-Wno-unused-command-line-argument "${args[@]}"); break ;; -M | -MM) args=(-Wno-unused-command-line-argument -E "${args[@]}"); break ;; esac; done
-exec -a "$tool" "$here/../wasixccenv" "${system[@]}" "${forkeh[@]}" "${args[@]}"
+# A thread_local that is made by code or has a destructor is reached through calls that this clang leaves unmarked inside a catch block. A pass
+# of its backend takes an unmarked call there for one that is never reached and puts a trap in its place: that clean-up is left out. For
+# objects of -flto it runs at the link.
+catches=()
+if [ $fork = no ] && [[ " $* " != *" -disable-cleanups "* ]]; then
+  catches=(-mllvm -disable-cleanups)
+  case " $* " in *" -print-"* | *" --print-"* | *" -dump"* | *" --version "* | *" -version "*) link=no ;; esac
+  [ $link = no ] || catches+=(-Wl,-mllvm,-disable-cleanups)
+fi
+exec -a "$tool" "$here/../wasixccenv" "${system[@]}" "${forkeh[@]}" "${catches[@]}" "${args[@]}"

@@ -20,6 +20,17 @@ mkdir -p "$work/lib" "$work/one" && cd "$work/one" || exit 1
 # libtool writes a run path as two arguments.
 ORIVON_BUILD=pic ok "a run path in two arguments" orivon-cc "$work/host.c" -Wl,-rpath -Wl,"$work/lib" -o h.wasm
 
+# What the compiler gets wrong by itself, and the wrapper mends (scripts/wasixcc): what each prints is what Linux printed.
+as_linux () { local tool=$1 source=$2; shift 2; "$tool" -w "$@" "$ROOT/$source" -o it.wasm && wasix-run it.wasm > it.out; echo "exit $?" >> it.out; diff "${ROOT:?}/${source%.*}.expected" it.out; }
+ok "a multiply and an add made one by -ffast-math" as_linux orivon-cc libc/orivon/core/tests/fused.c -O2 -ffast-math
+for flags in -O0 -O2 "-O2 -flto"; do
+  # shellcheck disable=SC2086
+  ok "a thread_local first used in a catch block, $flags" as_linux orivon-c++ libc/orivon/eh/tests/thread-local-in-catch.cpp $flags
+done
+ORIVON_BUILD=pic ok "the same in the pic build" as_linux orivon-c++ libc/orivon/eh/tests/thread-local-in-catch.cpp -O2
+printf 'int main(void){return 0;}\n' > quiet.c
+ok "neither flag is a warning" bash -c 'orivon-cc -Werror -Wall -c quiet.c -o quiet.o && orivon-cc -Werror quiet.o -o quiet.wasm'
+
 command -v cmake > /dev/null || { echo "SKIP cmake: this computer has none"; exit $failed; }
 mkdir -p "$work/app" "$work/check"
 cp "$work/forks.c" "$work/app/"

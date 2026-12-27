@@ -7,7 +7,8 @@ int __orivon_host_has(int bit) {
   static long known;
   long functions = __atomic_load_n(&known, __ATOMIC_RELAXED);
   if (!functions) {
-    // 1000000: a bit for each function the host has beside `syscall`; 2 `preempt`, 4 the three `dl_` ones.
+    // 1000000: a bit for each thing the host has beside Linux's numbers (INTERFACES.md C1). Asked for here: 2 `preempt`, 4 the
+    // three `dl_` functions, 32 the calls that follow mapped files.
     long answer = __orivon_raw(1000000, 0, 0, 0, 0, 0, 0);
     functions = answer > 0 ? answer + 1 : 1;
     __atomic_store_n(&known, functions, __ATOMIC_RELAXED);
