@@ -29,11 +29,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      # orivon-shim v0.12.0, the host the program runs on.
+      # orivon-shim v0.12.1, the host the program runs on.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: OrivonBrowser/orivon-shim
-          ref: b0d14d87ba3f3ff4e51a6f8e53b546683844b965
+          ref: fb1d9d34afde43734eae6d8082f9f3916674bed5
           path: build/shim
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
