@@ -13,8 +13,8 @@ int main(void) { puts("hello from WebAssembly"); return 0; }
 
 Then five commands (the third downloads the compiler once, about 210 MB):
 ```bash
-tar -xf orivon-wasix-0.1.0-linux-x64.tar.xz
-export PATH="$PWD/orivon-wasix-0.1.0-linux-x64/bin:$PATH"
+tar -xf orivon-wasix-0.1.1-linux-x64.tar.xz
+export PATH="$PWD/orivon-wasix-0.1.1-linux-x64/bin:$PATH"
 orivon-setup
 orivon-cc hello.c -o hello.wasm
 npx --yes --package=orivon-shim wasix-run hello.wasm
@@ -255,6 +255,12 @@ A file name has 255 bytes at most and a path 4096, as on Linux. `licenses/README
 
 `examples/` in the kit builds real programs to copy from: bash, git, SQLite, curl with OpenSSL, CPython, c-ares. Run one in
 an empty folder: `bash <kit>/examples/sqlite.sh`.
+
+`-ffast-math` and `-ffp-contract=fast` are safe as the kit compiles. With `-mrelaxed-simd`, which it leaves out, this compiler puts the
+operands of `a * b + c` in the wrong order: a program that asks for that flag needs `-ffp-contract=off` as well.
+
+A program built with the kit 0.1.0 that has threads can be given the same memory twice, by `malloc` and by `mmap`: build it again.
+`VERSION` in the kit names the commit of its source, for a licence that asks for the exact source of what you distribute.
 
 ## When a build is refused
 | Message | What to do |

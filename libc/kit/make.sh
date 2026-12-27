@@ -3,10 +3,15 @@
 # linux-x64, darwin-arm64 and darwin-x64. Each holds the sysroots of every build libc/dev.sh makes, the kit's commands, the
 # mended wrappers of scripts/ and the licences; the compiler itself is fetched by the kit's bin/orivon-setup, by the pins of
 # libc/kit/pins. The sysroots are the same on every platform. The same source gives the same bytes. Runs on Linux, after
-# scripts/toolchain.sh. KIT_KEEP=1 leaves the unpacked trees in <out> too.
+# scripts/toolchain.sh. VERSION names the commit of this repository it was made from, so a checkout with a change that is not
+# committed is refused, and the library is built from its source fetched and patched anew. KIT_KEEP=1 leaves the unpacked trees in <out> too.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); KITSRC=$ROOT/libc/kit
 out=${1:?make.sh <out> [linux-x64 darwin-arm64 darwin-x64]}; shift
+# First of all: what is built from a changed checkout has a source nobody can find again.
+source=$(git -C "$ROOT" rev-parse --verify -q HEAD) && changed=$(git -C "$ROOT" status --porcelain --untracked-files=all) ||
+  { echo "make.sh: $ROOT is no checkout of the repository, so the kit could not name its source" >&2; exit 1; }
+[ -z "$changed" ] || { printf 'make.sh: the kit names the commit it is made from, and these are not in %s:\n%s\n' "$source" "$changed" >&2; exit 1; }
 [ $# -gt 0 ] || set -- linux-x64 darwin-arm64 darwin-x64
 export BW_TOOLS=${BW_TOOLS:-$ROOT/tools}
 [ -d "$BW_TOOLS/sysroots" ] || { echo "make.sh: no toolchain in $BW_TOOLS: run scripts/toolchain.sh" >&2; exit 1; }
@@ -26,6 +31,10 @@ for want in "download/$wasixcc/wasixcc" "download/$llvm/LLVM" "version_$binaryen
 done
 
 stage=$(mktemp -d "${TMPDIR:-/tmp}/orivon-kit.XXXXXX"); trap 'rm -rf "${stage:?}"' EXIT
+# Nothing an earlier build left: not its tree, which source.sh would leave alone, and not the wrappers of another commit.
+bash "$ROOT/scripts/toolchain.sh" > /dev/null
+bash "$ROOT/libc/source.sh" --fresh > /dev/null
+for kind in $kinds; do rm -rf "${ROOT:?}/build/llvm/$kind" "${ROOT:?}/build/dev/$kind"; done
 # shellcheck disable=SC2086
 OUT=$stage/sysroots bash "$ROOT/libc/dev.sh" $kinds
 
@@ -34,6 +43,8 @@ patches=$(cd "$ROOT/libc" && find patches orivon -type f ! -path '*/tests/*' ! -
 commit=$(node -p "require('$ROOT/deps.json').libraries['wasix-libc'].commit")
 ref=$(node -p "require('$ROOT/deps.json').libraries['wasix-libc'].ref")
 
+[ "$(git -C "$ROOT" rev-parse HEAD)" = "$source" ] && [ -z "$(git -C "$ROOT" status --porcelain --untracked-files=all)" ] ||
+  { echo "make.sh: the checkout changed while the library was built" >&2; exit 1; }
 for platform in "$@"; do
   grep -q "^$platform " "$KITSRC/pins" || { echo "make.sh: no pinned compiler for $platform" >&2; exit 1; }
   name=orivon-wasix-$version-$platform; top=$stage/$name
@@ -69,6 +80,7 @@ platform $platform
 builds ${kinds% }
 wasix-libc $ref $commit
 changes sha256 $patches
+source https://github.com/OrivonBrowser/orivon-bare-wasm $source
 abi wasm32 WASIX, exnref exceptions, host call orivon_32v1.syscall (Linux's asm-generic numbers)
 wasixcc $wasixcc
 llvm $llvm

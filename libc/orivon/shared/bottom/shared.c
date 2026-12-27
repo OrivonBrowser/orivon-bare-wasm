@@ -16,6 +16,25 @@
 extern long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
 __attribute__((__visibility__("hidden"))) extern int __orivon_alone(void);
 
+// Whether the host follows the files mapped in this program's own memory: bit 32 of what it has (core/bottom/host_has.c).
+extern int __orivon_host_has(int);
+_Bool __orivon_follows(void) { return __orivon_host_has(32); }
+
+enum { FOLLOW = 10025, FOLLOW_MOVE = 10026, UNFOLLOW = 10027, FOLLOW_SYNC = 10028, FOLLOW_PROTECT = 10029 };
+
+// Each answers 0 or an errno.
+int __orivon_follow(uintptr_t address, size_t length, int fd, off_t offset, int prot, _Bool again) {
+  return -__orivon_raw(FOLLOW, address, length, fd, offset, prot, again);
+}
+int __orivon_follow_move(uintptr_t from, size_t length, uintptr_t to, size_t new_length, off_t offset) {
+  return -__orivon_raw(FOLLOW_MOVE, from, length, to, new_length, offset, 0);
+}
+int __orivon_unfollow(uintptr_t address, size_t length) { return -__orivon_raw(UNFOLLOW, address, length, 0, 0, 0, 0); }
+int __orivon_follow_sync(uintptr_t address, size_t length) { return -__orivon_raw(FOLLOW_SYNC, address, length, 0, 0, 0, 0); }
+int __orivon_follow_protect(uintptr_t address, size_t length, int prot) {
+  return -__orivon_raw(FOLLOW_PROTECT, address, length, prot, 0, 0, 0);
+}
+
 enum { SHARED_MAP = 10020, SHARED_UNMAP = 10021, SHARED_SYNC = 10022, SHARED_REMAP = 10023, SHARED_ADVISE = 10024 };
 // proc_fork's "copy the memory" argument that asks for the arena instead.
 #define SHARE_MEMORY 2
@@ -53,13 +72,20 @@ int __orivon_own_mapping(int fd, int prot) {
     return -1;
   }
   static const char line[] = "orivon: a shared mapping of a file is a copy here: other programs see its changes at msync, not at once, and it does not see theirs\n";
-  if (!said) write(2, line, sizeof line - 1);
+  static const char followed[] = "orivon: a shared mapping of a file is a copy here: programs that read or write the file and this one see each other's changes at once, others that map it only at msync or within a second\n";
+  if (!said) write(2, __orivon_follows() ? followed : line, (__orivon_follows() ? sizeof followed : sizeof line) - 1);
   said = 1;
   return 0;
 }
 
 // 0: mapped at *out. -1: errno says why not. 1: this program cannot reach the arena, so the mapping is its own.
 int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot) {
+#ifdef __wasm_exception_handling__
+  // A program without fork has the arena from its start or never. A host that does not follow has to hear of each mapping:
+  // it recognises the library's copies by that.
+  static _Atomic _Bool own;
+  if (own) return __orivon_own_mapping(fd, prot) ? -1 : 1;
+#endif
   long result = __orivon_raw(SHARED_MAP, fd, length, offset, flags, prot, 0);
 #ifndef __wasm_exception_handling__
   if (result == -ENOSYS) {
@@ -74,7 +100,12 @@ int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int
       result = __orivon_raw(SHARED_MAP, fd, length, offset, flags, prot, 0);
   }
 #endif
-  if (result == -ENOSYS) return __orivon_own_mapping(fd, prot) ? -1 : 1;
+  if (result == -ENOSYS) {
+#ifdef __wasm_exception_handling__
+    own = __orivon_follows();
+#endif
+    return __orivon_own_mapping(fd, prot) ? -1 : 1;
+  }
   if (answered(result) == -1) return -1;
   *out = (void *)result;
   return 0;

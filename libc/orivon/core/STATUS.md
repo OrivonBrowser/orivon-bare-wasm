@@ -14,6 +14,7 @@
 | `dlfcn.h` without shared libraries | limit | The header is there for `dladdr`; `dlopen` needs the build with shared libraries. |
 | `syscall(n, ...)` called by a program | full | See `jobs/STATUS.md`. |
 | `malloc`, `calloc`, `realloc`, `aligned_alloc`, `posix_memalign` of 2 GiB or more | full | ENOMEM, as on 32-bit Linux; just under 2 GiB is allocated. |
+| `malloc` in one thread while another maps memory or calls `sbrk` | full | No memory is given out twice. A program built with the kit 0.1.0 can get it twice, and has to be built again. |
 | `errno` when `main` starts | full | It is 0. |
 | `utimensat`, `futimens` with `UTIME_NOW`, `UTIME_OMIT` | full | Each time is set, stamped now or left alone, as asked. |
 | `iconv`, `uselocale` | full | Text converts to and from UTF-8, and a thread's locale is its own. |

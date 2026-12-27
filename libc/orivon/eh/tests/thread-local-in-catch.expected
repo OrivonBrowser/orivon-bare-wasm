@@ -1,0 +1,30 @@
+while unwinding: made by code! 53
+caught 1, 7 53
+while unwinding: made by code!! 54
+caught 0, 8 54
+inner: of a template
+again: made by code!!?
+its constructor threw
+inner: of a template
+again: made by code!!??
+its constructor threw
+ends: changed in a catch block
+while unwinding: made by code! 53
+caught 2, 7 53
+while unwinding: made by code!! 54
+caught 1, 8 54
+while unwinding: made by code!!! 55
+caught 0, 9 55
+inner: of a template
+again: made by code!!!?
+its constructor threw
+inner: of a template
+again: made by code!!!??
+its constructor threw
+inner: of a template
+again: made by code!!!???
+its constructor threw
+mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm
+ends: constant
+ends: changed in a catch block
+exit 0

@@ -13,8 +13,12 @@ long long orivon_syscall(int number, long long a, long long b, long long c, long
 
 - **Number**: Linux's asm-generic table: `fcntl` 25, `flock` 32, `statfs` 43, `fstatfs` 44, `fallocate` 47, extended attributes 5 to 16 (`setxattr` 5, `lsetxattr` 6,
   `fsetxattr` 7, `getxattr` 8, `lgetxattr` 9, `fgetxattr` 10, `listxattr` 11, `llistxattr` 12, `flistxattr` 13, `removexattr` 14, `lremovexattr` 15, `fremovexattr` 16), `renameat2` 276.
-- **Numbers of our own**, for what Linux has no call for: 10020 to 10024 (shared `mmap`), 10160 (the mode of what is about to be made), 0x4f20 to 0x4f28 (named
+- **Numbers of our own**, for what Linux has no call for: 10020 to 10024 (shared `mmap`), 10025 to 10029 (a file mapped shared in the program's own memory: mapped,
+  moved, given back, `msync`, `mprotect`; only where the host answers bit 32 below), 10160 (the mode of what is about to be made), 0x4f20 to 0x4f28 (named
   semaphores, and waiting on a message queue).
+- **What a host has** beside Linux's numbers: 1000000 answers the sum of a bit for each, and a host older than one answers `-ENOSYS` or no bit. 1 `intl` (C8), 2 `preempt`,
+  4 `dl_modules`, `dl_address` and `dl_next`, 32 the numbers 10025 to 10029; 8 and 16 are taken. The table in the host's `src/shim/wasix/README.md` gives a new bit out, and
+  none is used again for something else.
 - **Arguments** are widened to 64 bits: a pointer or an unsigned value with zeros, an `int` with its sign. A 64-bit offset is one argument.
 - **Paths**: a NUL-ended pointer, resolved as the C library's other path calls resolve them. `AT_FDCWD` is the sysroot's value (`fcntl.h`).
 - **Structures and constants** are laid out as the sysroot's own headers lay them out. The ones it lacks are added to its headers with Linux's asm-generic values and,

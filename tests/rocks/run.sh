@@ -1,5 +1,5 @@
 #!/bin/bash
-# run.sh <step>...: RocksDB without Bare. Steps: full large locked killed own (all of them without one). Prints PASS or FAIL for each.
+# run.sh <step>...: RocksDB without Bare. Steps: full large crowded locked killed own (all of them without one). Prints PASS or FAIL for each.
 #   ROCKS   the folder tests/rocks/build.sh made (build/rocks, or build/rocks-native for this computer's own build)
 #   SHIM    as scripts/run.sh wants it, for WASIX
 #   KILLS   how often `killed` kills it (10)
@@ -19,6 +19,15 @@ say () { if [ "$2" = 0 ]; then echo "$1: PASS"; else echo "$1: FAIL"; red=1; fi;
 
 full () { drive full db ${FULL_ARGS:-} > "$work/out" 2>&1; local rc=$?; cat "$work/out"; grep -q ^PASS "$work/out" && [ $rc = 0 ]; say full $?; }
 large () { drive large big > "$work/out" 2>&1; local rc=$?; tail -5 "$work/out"; grep -q ^PASS "$work/out" && [ $rc = 0 ]; say large $?; }
+# As often as CROWDED says (10): what goes wrong there is a matter of chance.
+crowded () {
+  local n rc=0
+  for n in $(seq "${CROWDED:-10}"); do
+    drive crowded "crowd$n" > "$work/out" 2>&1 && grep -q ^PASS "$work/out" || { rc=1; echo "crowded $n: $(grep -vE '^ *at ' "$work/out" | tail -3 | tr '\n' ' ')"; }
+    rm -rf "$work"/crowd*
+  done
+  say crowded $rc
+}
 
 locked () {
   # Both in one family of programs: scripts/run.sh gives each run a kernel of its own, and kernels meet only through a browser's Web Locks.
@@ -59,6 +68,6 @@ own () {
   say own $((bad > 0))
 }
 
-[ $# = 0 ] && set -- full large locked killed own
+[ $# = 0 ] && set -- full large crowded locked killed own
 for step in "$@"; do "$step"; done
 exit $red

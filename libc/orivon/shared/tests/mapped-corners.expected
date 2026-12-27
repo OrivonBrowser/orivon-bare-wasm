@@ -1,0 +1,13 @@
+closed below it: the other file holds other, its own mapped
+cut below it: 100 bytes, kept
+a read-only mapping shows written
+made writable: 0
+in the file: stored
+and read-only again: before
+writable through a descriptor that is not: -1 Permission denied
+two mappings: one two
+one page left: one again, two again
+grown over the next page: two again, three
+in the file: three again
+a file with no name: nameless, 0
+exit 0

@@ -9,6 +9,9 @@ Libraries, linked into the programs you build (keep their notices where you dist
   libffi.a, the kit's commands, what Orivon adds to the C library
                              orivon-MIT.txt
 
+VERSION names the commit of https://github.com/OrivonBrowser/orivon-bare-wasm that the libraries were made from, with the patches in libc/, and
+the pinned commit of wasix-libc: their exact source, for a licence that asks for it.
+
 The compiler itself (wasixcc, LLVM, Binaryen) is not in the archive: orivon-setup fetches it from its own releases, with
 its own licences.
 
