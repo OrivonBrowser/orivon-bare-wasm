@@ -1,0 +1,54 @@
+Subject: [PATCH] Name the floating point exceptions, of which none is ever raised
+
+---
+diff --git a/libc-top-half/musl/arch/generic/bits/fenv.h b/libc-top-half/musl/arch/generic/bits/fenv.h
+index 9f15222..06f1a59 100644
+--- a/libc-top-half/musl/arch/generic/bits/fenv.h
++++ b/libc-top-half/musl/arch/generic/bits/fenv.h
+@@ -1,4 +1,11 @@
+-#define FE_ALL_EXCEPT 0
++/* WebAssembly raises no exception flags: the names, x86's, are there so that a program that asks for one compiles. None
++ * is ever set, fetestexcept answers 0, and feraiseexcept and feenableexcept of one fail. */
++#define FE_INVALID    1
++#define FE_DIVBYZERO  4
++#define FE_OVERFLOW   8
++#define FE_UNDERFLOW  16
++#define FE_INEXACT    32
++#define FE_ALL_EXCEPT 61
+ #define FE_TONEAREST  0
+ /* WebAssembly rounds to nearest only. The other modes have names, as on x86, so that a program that switches compiles:
+  * fesetround refuses them. */
+diff --git a/libc-top-half/musl/include/fenv.h b/libc-top-half/musl/include/fenv.h
+index 05de990..0a2e886 100644
+--- a/libc-top-half/musl/include/fenv.h
++++ b/libc-top-half/musl/include/fenv.h
+@@ -21,6 +21,12 @@ int feholdexcept(fenv_t *);
+ int fesetenv(const fenv_t *);
+ int feupdateenv(const fenv_t *);
+ 
++#ifdef _GNU_SOURCE
++int feenableexcept(int);
++int fedisableexcept(int);
++int fegetexcept(void);
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/fenv/fenv.c b/libc-top-half/musl/src/fenv/fenv.c
+index 5588dad..0c46fd6 100644
+--- a/libc-top-half/musl/src/fenv/fenv.c
++++ b/libc-top-half/musl/src/fenv/fenv.c
+@@ -9,7 +9,12 @@ int feclearexcept(int mask)
+ 
+ int feraiseexcept(int mask)
+ {
++#ifdef __wasm__
++	/* No flag can be set: nonzero is how the standard says that raising failed. */
++	return mask & FE_ALL_EXCEPT ? -1 : 0;
++#else
+ 	return 0;
++#endif
+ }
+ 
+ int fetestexcept(int mask)

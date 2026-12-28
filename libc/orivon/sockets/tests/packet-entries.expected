@@ -1,0 +1,7 @@
+getifaddrs(&list): 0 
+packet entries first 1
+loopback packet entry 1
+ethernet packet entry 1
+broadcast address on the card's IPv4 1
+loopback broadcasts 0
+exit 0

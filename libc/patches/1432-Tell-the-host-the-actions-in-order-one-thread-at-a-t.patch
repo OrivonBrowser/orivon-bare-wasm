@@ -1,0 +1,71 @@
+Subject: [PATCH] Tell the host the actions in order, one thread at a time
+
+Two threads that changed actions could tell the host out of order, leaving it to believe a signal unhandled: it then
+took the default action itself and ended the program.
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 8b4ab3a..4094b0b 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -58,11 +58,21 @@ void __get_handler_set(sigset_t *set)
+ #ifndef __wasilibc_unmodified_upstream
+ void __orivon_tell_signals(void);
+ 
++/* Held from reading what the host is to be told until it has been, so that two threads tell it in order. */
++static volatile int __tell_lock[1];
++
+ void __orivon_sigaction_atfork(int who)
+ {
+-	if (who < 0) LOCK(__eintr_handler_lock);
+-	else if (!who) UNLOCK(__eintr_handler_lock);
+-	else __eintr_handler_lock[0] = 0;
++	if (who < 0) {
++		LOCK(__tell_lock);
++		LOCK(__eintr_handler_lock);
++	} else if (!who) {
++		UNLOCK(__eintr_handler_lock);
++		UNLOCK(__tell_lock);
++	} else {
++		__eintr_handler_lock[0] = 0;
++		__tell_lock[0] = 0;
++	}
+ }
+ extern __thread unsigned long long __sig_own;
+ 
+@@ -304,6 +314,11 @@ void __orivon_vfork_restore(void)
+ void __orivon_tell_signals(void)
+ {
+ 	unsigned ignored = 0, handled = 0, flags = 0;
++	/* No handler runs while the lock is held: one that changes an action would wait for its own thread. */
++	pthread_t self = __pthread_self();
++	sigset_t saved = self->sigmask;
++	__block_all_sigs(0);
++	LOCK(__tell_lock);
+ 	LOCK(__eintr_handler_lock);
+ 	for (int sig = 1; sig < 32; sig++) {
+ 		sighandler_t handler = __eintr_handler_callbacks[sig].handler;
+@@ -314,14 +329,18 @@ void __orivon_tell_signals(void)
+ 	 * 4: a vfork child's actions are its own, so a signal for another of the parent's threads need not wait. */
+ 	flags = 6 | !!(__eintr_handler_callbacks[SIGCHLD].flags & SA_NOCLDSTOP);
+ 	UNLOCK(__eintr_handler_lock);
+-	unsigned blocked = __pthread_self()->sigmask.__bits[0];
++	unsigned blocked = saved.__bits[0];
+ 	unsigned long long now = (unsigned long long)ignored << 32 | handled;
+ 	/* A vfork child's are not what this memory's process last told the host, and are told each time. */
+-	if (!own_actions) {
+-		if (told[0] == now && told[1] == blocked && told[2] == flags) return;
+-		told[0] = now; told[1] = blocked; told[2] = flags;
++	if (own_actions || told[0] != now || told[1] != blocked || told[2] != flags) {
++		if (!own_actions) {
++			told[0] = now; told[1] = blocked; told[2] = flags;
++		}
++		__orivon_raw(10002, (int)ignored, (int)handled, (int)blocked, flags, 0, 0);
+ 	}
+-	__orivon_raw(10002, (int)ignored, (int)handled, (int)blocked, flags, 0, 0);
++	UNLOCK(__tell_lock);
++	self->sigmask = saved;
++	__sig_deliver_pending();
+ }
+ #endif
+ 

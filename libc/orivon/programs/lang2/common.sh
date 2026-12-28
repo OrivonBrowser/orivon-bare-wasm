@@ -1,7 +1,7 @@
 # Sourced by the recipes of this folder. A recipe fetches a program's pinned source and builds it twice, with no patch of its
 # own: with this computer's compiler under $OUT/<name>-linux, and with our C library (the build with fork) under
 # $OUT/<name>-wasm. Needs scripts/env.sh sourced and libc/dev.sh eh fork run. PROG_OUT and JOBS may be set.
-#   recipe.sh [linux|wasm] [test]     builds, or runs the program's own tests
+#   recipe.sh [linux] [wasm] [test-linux] [test-host]     builds, or runs the program's own tests
 # Nothing a source brings is run on this computer outside the sandbox of libc/test.sh: configure and make run in it too.
 set -eu
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)
@@ -40,8 +40,28 @@ $(env | sed -n 's/^\(WASIXCC_[A-Z_]*\|BINARYEN[A-Z_]*\)=\(.*\)/export \1="\2"/p'
 END
 }
 
-# Run as `recipe.sh linux|wasm|test-linux|test-host`, the functions of those names.
-steps () { local step=${1:?linux|wasm|test-linux|test-host}; shift; case $step in linux|wasm) "$step" "$@" ;; test-linux) set +e; test_linux "$@" ;; test-host) set +e; test_host "$@" ;; *) exit 64 ;; esac; }
+# Run as `recipe.sh [fetch] [linux] [wasm] [test-linux] [test-host]`: the functions of those names (fetch calls `fetched`), each
+# step given, in order. A build that fails ends the recipe; the recipe ends with a failed test step's status. Words after a test
+# step that name no step are its arguments. Anything else ends with 64.
+is_step () { case $1 in fetch|linux|wasm|test-linux|test-host) return 0 ;; esac; return 1; }
+steps () {
+  local step status=0 args
+  [ $# != 0 ] || { echo "steps: fetch|linux|wasm|test-linux|test-host" >&2; exit 64; }
+  while [ $# != 0 ]; do
+    step=$1; shift; args=()
+    is_step "$step" || { echo "unknown step $step" >&2; exit 64; }
+    while [ $# != 0 ] && ! is_step "$1"; do args+=("$1"); shift; done
+    case $step in
+      test-linux) (set +e; test_linux ${args[@]+"${args[@]}"}) || status=$? ;;
+      test-host) (set +e; test_host ${args[@]+"${args[@]}"}) || status=$? ;;
+      *) [ ${#args[@]} = 0 ] || { echo "unknown step ${args[0]}" >&2; exit 64; }
+         # Not in a condition, which would turn `set -e` off inside the step.
+         if [ "$step" = fetch ]; then fetched; else "$step"; fi
+         status=$?; [ $status = 0 ] || exit $status ;;
+    esac
+  done
+  return $status
+}
 # The sandbox runs as an ordinary user, who has to own what it builds in.
 own () { [ "$(id -u)" != 0 ] || chown -R orv "$@"; }
 # tree <folder in the archive> <url> <sha256> <to>: a fresh tree to build in.

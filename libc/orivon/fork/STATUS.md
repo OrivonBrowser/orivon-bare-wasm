@@ -2,6 +2,7 @@
 
 | name | state | what a program sees |
 |---|---|---|
+| a link with `WASIXCC_RUN_WASM_OPT=no` | full | The program is rewritten all the same, as fork and `setjmp` need; a configure script's probe is left alone, and `ORIVON_NO_ASYNCIFY=1` leaves it to a build that does it itself. |
 | fork in a program with threads | full | malloc, mmap, streams, locales, time, dlopen and the library's other calls work in the child, whatever the other threads were doing. |
 | pthread_once in a fork's child | full | An initialiser another thread was in runs again in the child, as on Linux. |
 | a stream another thread had locked, in a fork's child | full | Free, as on Linux; one the forking thread had locked stays its own. |

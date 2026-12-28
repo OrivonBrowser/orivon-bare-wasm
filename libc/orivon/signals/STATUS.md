@@ -36,6 +36,7 @@
 | A signal to a thread that only computes (^C, alarm, pthread_kill, pthread_cancel, spin locks) | different | Delivered at the next loop in a terminal, with a timer linked or ORIVON_PREEMPT=1 (0 refuses); else at a system call. Costs compute-heavy programs 0 to 7%. |
 | Signals in a rewritten program inside recursion that has no loop | full | Taken at function entry. Such recursion runs about 1.4 times slower. |
 | Signals in a rewritten program during a loop that only counts, such as a copy | different | Delivered when the counted loop ends. |
+| A handled signal whose default ends a program, sent with kill() to a thread that takes none for 3 seconds (a long counted loop or a long library call) | different | The program is ended by it, so that kill always ends. Its own timers' signals never do. |
 | fork, vfork, setjmp in a handler that interrupted a computing loop (build with fork) | different | They answer ENOTSUP there. siglongjmp out of the handler works. |
 | Loops in libraries loaded with dlopen | limit | They do not take signals; the program's own loops and system calls do. |
 | A timer armed only by a library loaded with dlopen | limit | The program is not rewritten for it, so a computing loop takes it at its next system call, unless ORIVON_PREEMPT=1. |

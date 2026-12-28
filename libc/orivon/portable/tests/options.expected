@@ -1,0 +1,16 @@
+_POSIX_SPAWN 200809, sysconf 1
+_POSIX_SEMAPHORES 200809, sysconf 1
+_POSIX_SHARED_MEMORY_OBJECTS 200809, sysconf 1
+_POSIX_MESSAGE_PASSING 200809, sysconf 1
+_POSIX_ASYNCHRONOUS_IO 200809, sysconf 1
+_POSIX_SYNCHRONIZED_IO 200809, sysconf 1
+_POSIX_THREADS 200809, sysconf 1
+job control 1, saved ids 1, shell 1, shm 1
+aio 0 3
+sync 0 0
+sem 1
+shm 1
+mq 1
+spawn 0 3
+group 1
+exit 0

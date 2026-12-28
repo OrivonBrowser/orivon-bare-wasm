@@ -31,6 +31,7 @@ and the notices are read from those folders.
 
 ```bash
 bash scripts/toolchain.sh
+. scripts/env.sh
 bash libc/build.sh
 export BW_SYSROOTS=$PWD/build/sysroots
 scripts/build.sh

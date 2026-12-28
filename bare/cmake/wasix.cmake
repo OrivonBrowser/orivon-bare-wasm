@@ -18,8 +18,10 @@ endforeach()
 
 # The sources here know this system by __wasi__ and their patches. scripts/wasixcc takes __wasi__ back and says __linux__, as programs
 # built for Linux want it: with __linux__ libuv and BoringSSL do not compile and Bare says it is linux-wasm32. Both are undone here.
+# What an assert says of its file starts at this repository, so the program names no folder of the computer that built it.
+get_filename_component(bw_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 foreach(lang C CXX ASM)
-  set(CMAKE_${lang}_FLAGS_INIT "-D__wasix__=1 -D__wasi__=1 -U__linux__ -U__linux -Ulinux")
+  set(CMAKE_${lang}_FLAGS_INIT "-D__wasix__=1 -D__wasi__=1 -U__linux__ -U__linux -Ulinux -ffile-prefix-map=${bw_root}/=")
 endforeach()
 
 # Release is built as the published Bare is, without asserts: some libraries behave otherwise with them (libudx prints what it does).

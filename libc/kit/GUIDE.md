@@ -13,8 +13,8 @@ int main(void) { puts("hello from WebAssembly"); return 0; }
 
 Then five commands (the third downloads the compiler once, about 210 MB):
 ```bash
-tar -xf orivon-wasix-0.1.1-linux-x64.tar.xz
-export PATH="$PWD/orivon-wasix-0.1.1-linux-x64/bin:$PATH"
+tar -xf orivon-wasix-0.2.0-linux-x64.tar.xz
+export PATH="$PWD/orivon-wasix-0.2.0-linux-x64/bin:$PATH"
 orivon-setup
 orivon-cc hello.c -o hello.wasm
 npx --yes --package=orivon-shim wasix-run hello.wasm

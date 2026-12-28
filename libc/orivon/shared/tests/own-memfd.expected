@@ -1,0 +1,19 @@
+mapped: before mapping
+own: yes
+read: through memory
+after write: written after
+grown: through memory, second page
+moved: through memory, second page, last page
+read of the last: last page
+seen by the first: by the second
+seen by the second: by the first
+first still: by the first
+unmapped part: by the first
+unmapped start: through memory
+unmapped last: last page
+mapped again: through memory, by the first, last page
+the second part at the first pages: by the first
+read of the second part: through them
+emptied: []
+closed: kept
+exit 0

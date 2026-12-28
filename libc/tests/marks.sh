@@ -1,6 +1,7 @@
 #!/bin/bash
 # marks.sh <sysroot> <eh|fork|pic|forkpic>: only a program that shares memory is one the host starts with the arena, which costs it its start
-# and every memory access. Small programs are linked against the sysroot. Linked statically, such a program exports __orivon_shared.
+# and every memory access. Small programs are linked against the sysroot. Linked statically, such a program exports __orivon_shared, or in the
+# build with fork __orivon_shared_later: that one takes the arena at its first shared mapping, or before its first thread.
 # Linked to load libraries it holds the whole library and always exports it, so there the host reads its code for a direct call of
 # shmat, shm_open or sem_open. Both build scripts run it.
 set -u
@@ -19,6 +20,8 @@ work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; bad=0
 marked () {
   if [ "$kind" = pic ] || [ "$kind" = forkpic ]; then
     wasm-dis --all-features "$1" 2> /dev/null | grep -qE '\((return_)?call \$(shmat|shm_open|sem_open|__orivon_shm_open|__orivon_sem_open)([ )]|$)'
+  elif [ "$kind" = fork ]; then
+    node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); const has = (n) => WebAssembly.Module.exports(m).some((e) => e.name === n); process.exit(has("__orivon_shared_later") && !has("__orivon_shared") ? 0 : 1)' "$1"
   else
     node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); process.exit(WebAssembly.Module.exports(m).some((e) => e.name === "__orivon_shared") ? 0 : 1)' "$1"
   fi

@@ -1,0 +1,6 @@
+bare: ENOENT 1, errno 1
+bare, searched: ENOENT 1, errno 1
+path: ENOENT 1, errno 1
+searched path: ENOENT 1, errno 1
+attributes: ENOENT 1, errno 1
+exit 0

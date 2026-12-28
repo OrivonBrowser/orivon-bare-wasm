@@ -1,0 +1,24 @@
+Subject: [PATCH] Release a library lock before a handler may run, not after
+
+Releasing a lock ends in a compare-and-swap loop. The count that keeps a loop from running a handler was dropped before
+it, so a handler that takes the same lock, as every delivery does, could wait for its own thread for ever.
+
+---
+diff --git a/libc-top-half/musl/src/thread/__lock.c b/libc-top-half/musl/src/thread/__lock.c
+index 5c4711b..4a47954 100644
+--- a/libc-top-half/musl/src/thread/__lock.c
++++ b/libc-top-half/musl/src/thread/__lock.c
+@@ -55,11 +55,12 @@ void __lock(volatile int *l)
+ 
+ void __unlock(volatile int *l)
+ {
+-	if (__orivon_busy) __orivon_busy--;
+ 	/* Check l[0] to see if we are multi-threaded. */
+ 	if (l[0] < 0) {
+ 		if (a_fetch_add(l, -(INT_MIN + 1)) != (INT_MIN + 1)) {
+ 			__wake(l, 1, 1);
+ 		}
+ 	}
++	/* Last: the release above is a loop, where a handler that takes this lock would wait for itself. */
++	if (__orivon_busy) __orivon_busy--;
+ }

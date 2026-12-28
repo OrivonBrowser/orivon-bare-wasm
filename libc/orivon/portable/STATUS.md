@@ -13,7 +13,7 @@
 | `asm/unistd.h`, `sys/reg.h`, `cpu_set_t` macros | full | As on Linux. |
 | A 64-bit build (`wasm64`) | limit | There is none: the C library and the host are 32-bit. |
 | Code that assumes 8-byte pointers | limit | Pointers and `long` are 4 bytes. `porting-32-bit.md` lists where that breaks and the flags that find it. |
-| Floating point environment | limit | Only rounding to nearest: `FE_UPWARD` and the exception flags are not defined, so interval arithmetic does not build. |
+| Floating point environment | limit | Every `FE_*` name exists. Rounding is to nearest only and `fesetround` of another mode fails; no flag is ever set, so `fetestexcept` answers 0 and `feraiseexcept` and `feenableexcept` of one fail. |
 
 ## Measured
 

@@ -1,0 +1,20 @@
+Subject: [PATCH] Move a memory file's mapping with remap_file_pages through the host
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index c254188..b694717 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -1452,7 +1452,11 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
+         split_at(start + len);
+         i = first_overlap(start);
+         off_t off = (off_t)offset * PAGE;
+-        if (fd < 0) {
++        if (regs[i].own) {
++            // These bytes are the file's: the host takes them back, then puts the file's other part here.
++            __orivon_unmap_own((void *)start, len);
++            failed = __orivon_map_own(fd, (void *)start, len, off, MAP_SHARED);
++        } else if (fd < 0) {
+             failed = __orivon_follow_move(start, len, start, len, off);
+         } else {
+             (void)writeback(&regs[i], start, start + len);

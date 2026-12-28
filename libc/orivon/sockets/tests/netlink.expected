@@ -8,4 +8,6 @@ no such link 1 1
 socket(AF_NETLINK, SOCK_STREAM, 0): -1 ESOCKTNOSUPPORT
 bind(uevent, (struct sockaddr *)&group, sizeof group): 0 
 recv(uevent, answer, sizeof answer, MSG_DONTWAIT): -1 EAGAIN
+addresses: ipv4 1, AF_PACKET as AF_UNSPEC 1, AF_INET alone 1
+routes: ipv4 1, AF_PACKET as AF_UNSPEC 1, AF_INET alone 1
 exit 0

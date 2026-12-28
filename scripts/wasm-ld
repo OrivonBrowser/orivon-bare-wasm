@@ -11,9 +11,43 @@
 #
 # The line: first (in the order given), libs (the program's libraries), last (the C library). block is what is linked whole,
 # which first holds in its place; rest is first without it.
+# -u on Linux takes the member of an archive that defines the name, with its constructors (a GResource registers itself from
+# one). This linker's -u only notes the name, while --export takes the member: each -u is linked as --export, and a name no
+# file defines, which -u allows, is dropped and the link made again.
+if [ "${ORIVON_LD_PULLED:-}" != 1 ]; then
+  line=() names=() plain=no next=
+  for arg in "$@"; do
+    case $arg in -shared | --shared | -Bshareable | -r | --relocatable) plain=yes ;; esac
+    if [ "$next" = u ]; then names+=("$arg"); line+=("--export=$arg"); next=; continue; fi
+    case $arg in
+      -u | --undefined) next=u ;;
+      --undefined=*) names+=("${arg#*=}"); line+=("--export=${arg#*=}") ;;
+      *) line+=("$arg") ;;
+    esac
+  done
+  if [ $plain = no ] && [ ${#names[@]} != 0 ]; then
+    said=$(mktemp) || exit 1
+    trap 'rm -f "$said"' EXIT
+    while :; do
+      ORIVON_LD_PULLED=1 "$0" "${line[@]}" 2> "$said"; status=$?
+      missing=$(sed -n 's/.*symbol exported via --export not found: //p' "$said")
+      [ $status != 0 ] && [ -n "$missing" ] || break
+      kept=()
+      for arg in "${line[@]}"; do
+        case $arg in --export=*) grep -qxF -- "${arg#*=}" <<< "$missing" && continue ;; esac
+        kept+=("$arg")
+      done
+      [ ${#kept[@]} != ${#line[@]} ] || break
+      line=("${kept[@]}")
+    done
+    cat "$said" >&2
+    exit $status
+  fi
+fi
 first=() libs=() last=() rest=() block=() whole=no libc=no shared=no static=no search=() stack=(--stack-first)
 keep () { first+=("$1"); rest+=("$1"); }
-whole_one () { first+=("$1"); block+=("$1"); }
+# A library asked for whole twice (two .pc files name it) is taken once: twice is every name defined twice.
+whole_one () { case $1 in -l?*) [[ " ${block[*]} " != *" $1 "* ]] || return 0 ;; esac; first+=("$1"); block+=("$1"); }
 # A shared library takes its C library from the program that loads it, as on Linux. One linked with -lc, as libtool links
 # every library, would otherwise carry a second allocator and a second set of streams of its own.
 for arg in "$@"; do
@@ -24,6 +58,10 @@ done
 closures=()
 for arg in "$@"; do
   case $arg in -lffi | */libffi.a) closures=(--export-table --growable-table --export-if-defined=__stack_pointer) ;; -shared | --shared | -pie | --pie) closures=(); break ;; esac
+done
+# A static program that exports its symbols for dlsym() needs a table the host can add them to.
+for arg in "$@"; do
+  case $arg in --export-dynamic | -E) [ ${#closures[@]} != 0 ] || closures=(--export-table --growable-table) ;; -shared | --shared | -pie | --pie) closures=(); break ;; esac
 done
 skip=no out=no
 for arg in "$@"; do

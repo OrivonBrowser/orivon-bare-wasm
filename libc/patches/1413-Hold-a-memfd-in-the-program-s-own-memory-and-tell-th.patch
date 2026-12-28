@@ -1,0 +1,155 @@
+Subject: [PATCH] Hold a memfd in the program's own memory and tell the host where
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 28a5f90..34ad3b4 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -36,6 +36,8 @@
+ #define SHARED(address) ((uintptr_t)(address) >= ARENA)
+ 
+ int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot);
++int __orivon_map_own(int fd, void *address, size_t length, long long offset, int flags);
++void __orivon_unmap_own(void *address, size_t length);
+ int __orivon_own_mapping(int fd, int prot);
+ int __orivon_unmap_shared(void *address, size_t length);
+ int __orivon_sync_shared(void *address, size_t length, int flags);
+@@ -75,6 +77,8 @@ struct region {
+     unsigned views;        // further mmaps of the same shared range, which got this address too
+     uintptr_t block;       // of malloc's, when the memory could not grow: where it starts, and how long it is
+     size_t block_len;
++    // A memfd held in this memory, which the host is told of: its bytes are the file's, so nothing is read or written back.
++    bool own;
+ };
+ 
+ static pthread_mutex_t mman_lock = PTHREAD_MUTEX_INITIALIZER;
+@@ -244,7 +248,7 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
+             hold();
+         for (size_t i = 0; i < nregs; i++) {
+             struct region *r = &regs[i];
+-            if (r->kind != R_FILE || !r->fref || r->fref->device != about.st_dev || r->fref->file != about.st_ino)
++            if (r->kind != R_FILE || r->own || !r->fref || r->fref->device != about.st_dev || r->fref->file != about.st_ino)
+                 continue;
+             off_t at = offset, end = offset + (off_t)length, last = r->off + (off_t)r->len;
+             for (size_t k = 0; k < count && at < end && at < last; at += (off_t)iov[k++].buf_len) {
+@@ -369,6 +373,7 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+         regs[i].off = 0;
+         regs[i].data_len = 0;
+         regs[i].views = 0;
++        regs[i].own = false;
+         if (dirty)
+             memset((void *)regs[i].base, 0, len);
+         *idx_out = i;
+@@ -447,6 +452,9 @@ static void unmap_range(uintptr_t start, uintptr_t end, bool keep) {
+             continue;
+         }
+ 
++        if (r->own)
++            __orivon_unmap_own((void *)ostart, oend - ostart);
++
+         if (r->kind == R_FILE && r->fref && (r->prot & PROT_WRITE) != 0) {
+             // Best-effort, like the kernel's asynchronous writeback;
+             // msync is the API that reports errors.
+@@ -458,6 +466,7 @@ static void unmap_range(uintptr_t start, uintptr_t end, bool keep) {
+             if (r->kind == R_FILE)
+                 fref_release(r->fref);
+             r->kind = R_FREE;
++            r->own = false;
+             r->dirty = true;
+             r->fref = NULL;
+             // A block of malloc's unmapped as it was mapped is malloc's again, so that either can have it next.
+@@ -480,6 +489,7 @@ static void unmap_range(uintptr_t start, uintptr_t end, bool keep) {
+             }
+             r->len = oend - rbase;
+             r->kind = R_FREE;
++            r->own = false;
+             r->dirty = true;
+             r->fref = NULL;
+             insert_at(i + 1, tail);
+@@ -535,6 +545,7 @@ static void claim(size_t i, int kind, int prot, int flags) {
+     regs[i].off = 0;
+     regs[i].data_len = 0;
+     regs[i].views = 0;
++    regs[i].own = false;
+ }
+ 
+ // Takes [start, start + len) for a new region. What this table holds there is unmapped first (or refuses, with `keep`);
+@@ -690,7 +701,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         return MAP_FAILED;
+     }
+ 
+-    bool shared = (flags & MAP_TYPE) == MAP_SHARED;
++    bool shared = (flags & MAP_TYPE) == MAP_SHARED, own = false;
+     if (fixed && SHARED(addr)) {
+         errno = EINVAL;
+         return MAP_FAILED;
+@@ -700,6 +711,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         int done = __orivon_map_shared(&mapped, anon ? -1 : fd, length, anon ? 0 : offset, flags, prot);
+         if (done <= 0)
+             return done ? MAP_FAILED : mapped;
++        own = done == 2;
+     } else if (shared && __orivon_own_mapping(anon ? -1 : fd, prot)) {
+         // At a fixed address, or below 2 GiB, nothing is shared.
+         return MAP_FAILED;
+@@ -752,6 +764,29 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+     }
+     uintptr_t base = regs[idx].base;
+ 
++    if (own) {
++        struct file_ref *fref = file_held(fd, (prot & PROT_WRITE) != 0);
++        int refused = fref ? __orivon_map_own(fref->fd, (void *)base, len, offset, flags) : errno;
++        if (!refused) {
++            // The allocator that gave it may have mapped memory of its own, which moves the table.
++            struct region *r = &regs[first_overlap(base)];
++            r->fref = fref;
++            r->off = offset;
++            r->own = true;
++            release();
++            return (void *)base;
++        }
++        fref_release(fref);
++        // A host that does not know the call: the mapping is a copy, as any other file's.
++        if (refused != ENOSYS) {
++            unmap_range(base, base + len, false);
++            release();
++            errno = refused;
++            return MAP_FAILED;
++        }
++        idx = first_overlap(base);
++    }
++
+     if (!anon) {
+         // Populate whole pages from the file, like a real mapping
+         // would; reads stop naturally at EOF and the remainder is
+@@ -1137,7 +1172,10 @@ static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
+     if (dirty)
+         memset((void *)end, 0, wanted - end);
+     regs[i].len += wanted - end;
+-    if (regs[i].kind == R_FILE && regs[i].fref)
++    if (regs[i].own)
++        // The whole of it, so that the file stays in one piece.
++        (void)__orivon_map_own(regs[i].fref->fd, (void *)regs[i].base, regs[i].len, regs[i].off, MAP_SHARED);
++    else if (regs[i].kind == R_FILE && regs[i].fref)
+         regs[i].data_len += fill(regs[i].fref->fd, (char *)end, wanted - end, regs[i].off + (off_t)(end - regs[i].base));
+     return true;
+ }
+@@ -1154,8 +1192,17 @@ static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
+     }
+     uintptr_t base = regs[idx].base;
+     size_t kept = old < len ? old : len;
+-    memcpy((void *)base, (void *)start, kept);
+-    if (from.kind == R_FILE) {
++    // What the host holds it copies itself.
++    if (!from.own)
++        memcpy((void *)base, (void *)start, kept);
++    if (from.own) {
++        off_t off = from.off + (off_t)(start - from.base);
++        from.fref->refs++;
++        regs[idx].fref = from.fref;
++        regs[idx].off = off;
++        regs[idx].own = true;
++        (void)__orivon_map_own(from.fref->fd, (void *)base, len, off, MAP_SHARED);
++    } else if (from.kind == R_FILE) {
+         off_t off = from.off + (off_t)(start - from.base);
+         size_t data = from.data_len > start - from.base ? from.data_len - (start - from.base) : 0;
+         if (data > kept)

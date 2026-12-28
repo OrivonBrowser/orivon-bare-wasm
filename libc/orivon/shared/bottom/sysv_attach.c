@@ -1,4 +1,4 @@
-// shmat and shmdt. A program that links shmat shares memory, so it says so from the start.
+// shmat and shmdt. A program that links shmat shares memory, so it says so (marker.c).
 #include <errno.h>
 #include <sys/shm.h>
 #include <unistd.h>
