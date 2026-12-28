@@ -1,0 +1,18 @@
+Subject: [PATCH] Leave a failed posix_spawn's error in errno, as Linux does
+
+---
+diff --git a/libc-top-half/musl/src/process/posix_spawn.c b/libc-top-half/musl/src/process/posix_spawn.c
+index 726277f..f936042 100644
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -479,6 +479,10 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 	if (err == 0 && res) {
+ 		*res = ret_pid;
+ 	}
++	/* glibc and musl leave the child's failure in errno too, and programs (Qt's forkfd) read it there. */
++	if (err != 0) {
++		errno = err;
++	}
+ 
+ 	return err;
+ }

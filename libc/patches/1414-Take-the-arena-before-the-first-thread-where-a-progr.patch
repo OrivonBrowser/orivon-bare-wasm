@@ -1,0 +1,29 @@
+Subject: [PATCH] Take the arena before the first thread where a program may come to share
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index f518185..b645f9e 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -391,6 +391,11 @@ static void init_file_lock(FILE *f)
+ 	if (f && f->lock<0) f->lock = 0;
+ }
+ 
++#if !defined(__wasilibc_unmodified_upstream) && !defined(__wasm_exception_handling__) && !defined(__PIC__)
++// Only a program that names what shares memory has it (orivon/shared/bottom/marker.c).
++extern void __orivon_share_before_threads(void) __attribute__((__weak__, __visibility__("hidden")));
++#endif
++
+ int __pthread_create(pthread_t *restrict res, const pthread_attr_t *restrict attrp, void *(*entry)(void *), void *restrict arg)
+ {
+ 	int ret, c11 = (attrp == __ATTRP_C11_THREAD);
+@@ -419,6 +424,9 @@ int __pthread_create(pthread_t *restrict res, const pthread_attr_t *restrict att
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ 	if (!libc.can_do_threads) return ENOSYS;
++#endif
++#if !defined(__wasilibc_unmodified_upstream) && !defined(__wasm_exception_handling__) && !defined(__PIC__)
++	if (__orivon_share_before_threads && !libc.threads_minus_1) __orivon_share_before_threads();
+ #endif
+ 	self = __pthread_self();
+ 	if (!libc.threaded) {

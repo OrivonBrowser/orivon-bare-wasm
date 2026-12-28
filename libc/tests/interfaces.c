@@ -15,6 +15,10 @@ int main(void)
 	CHECK(getifaddrs(&list) == 0 && list, "the host lists addresses");
 	int loop4 = 0, loop6 = 0;
 	for (struct ifaddrs *i = list; i; i = i->ifa_next) {
+		if (i->ifa_addr && i->ifa_addr->sa_family == AF_PACKET) {
+			CHECK(!i->ifa_netmask && if_nametoindex(i->ifa_name) > 0, "a card's packet entry, with no mask");
+			continue;
+		}
 		CHECK(i->ifa_addr && i->ifa_netmask && (i->ifa_addr->sa_family == AF_INET || i->ifa_addr->sa_family == AF_INET6), "an address with its mask");
 		unsigned index = if_nametoindex(i->ifa_name);
 		CHECK(index > 0 && if_indextoname(index, name) && strcmp(name, i->ifa_name) == 0, "its name and index agree");

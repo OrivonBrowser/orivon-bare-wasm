@@ -10,6 +10,7 @@
 | mmap: MAP_SHARED of a file | limit | Seen at once by memory, `read` and `write`; written back on `msync`, `munmap`, exit and each second. `MAP_FIXED` onto shared memory is `EINVAL`. |
 | mmap: two views of one file | full | Each sees what the other writes. |
 | memfd_create, /dev/shm, shm_open with mmap | full | Every program that maps one sees the same bytes. |
+| a memfd with `ORIVON_MEMFD_OWN=1` | limit | Mapped in the program's own memory, so no arena and no slower accesses; the host is told where (calls 10030, 10031; 10025 and 10026 in a program linked before them). Other programs do not see it, and a forked child has a copy. A second mapping inside what is mapped is that memory; one that reaches further replaces it. |
 | process-shared mutex, cond, rwlock, barrier, semaphore | full | Work between programs, as on Linux. |
 | robust mutex | full | The next to lock gets `EOWNERDEAD` when the owner exits or is killed. |
 | mremap of shared memory | limit | Grows in place where it can; shared with another program and unable to grow, it answers `ENOMEM`. |
@@ -25,6 +26,7 @@
 | a mapped file on a host that does not follow it | limit | The library writes back at `msync` and `munmap`, through a descriptor of its own from 512 on. If the program closed that, nothing is written, and a line says so. |
 | `syscall(SYS_shmat)`, `syscall(SYS_shmdt)` | limit | `ENOSYS` in a program that never calls `shmat` or `shmdt` itself. |
 | `MAP_SHARED` at a fixed address or with `MAP_32BIT` | limit | Writable ones fail with `ENOMEM` and a line: nothing is shared at such an address. |
+| when a program with fork takes the arena | full | At its first shared mapping or `shmat`, or before its first thread where it names `shm_open`, `sem_open` or `shmat`; a program that only names them and has one thread starts as it was built. One that makes a thread in a static constructor cannot take it then. |
 | speed of a program that shares | different | Every memory access is checked: in Chromium about 1.1 to 1.8 times slower. Programs that never share pay nothing. |
 | arena size | limit | All shared memory of a family fits in 1 GiB, and a program that shares has at most 3 GiB of its own. |
 | a stack placed in shared memory | limit | A thread or context whose stack is inside a shared mapping faults on its first local kept in memory. |

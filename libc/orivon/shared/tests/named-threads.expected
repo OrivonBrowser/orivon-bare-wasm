@@ -1,0 +1,10 @@
+pthread_create(&t, NULL, work, NULL) 0
+fd >= 0 1
+ftruncate(fd, 4096) 0
+m != MAP_FAILED 1
+s != SEM_FAILED 1
+sem_wait(s) 0
+m[0] 7
+m[1] 2
+kept[999] 999
+exit 0

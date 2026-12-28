@@ -36,7 +36,7 @@
 | `SO_BINDTODEVICE`, `SO_BINDTOIFINDEX`, `IP_UNICAST_IF` | needs orivon | The card choice is kept and read back only. |
 | `SO_MARK`, `SO_DEBUG`, `IP_TRANSPARENT`, `TCP_REPAIR`, `SO_*BUFFORCE` | full | Refused as to an ordinary Linux user. |
 | `SO_ATTACH_FILTER`, `IP_HDRINCL`, `TCP_ULP` | full | As a kernel without it, or without raw sockets. |
-| `AF_NETLINK` route dumps | different | Links `lo` and `eth0`, their addresses and local routes; no hardware address, no default route. |
+| `AF_NETLINK` route dumps | different | Links `lo` and `eth0`, their addresses, local routes and a default route on `eth0` for each version it has; no hardware address, no gateway. |
 | `NETLINK_KOBJECT_UEVENT` | full | Binds and stays silent. |
 | Other address families, `SOCK_RAW` | full | `EAFNOSUPPORT` and `EPERM`; every `AF_` name is in the header. |
 | `getifaddrs`, `if_nametoindex`, `if_nameindex` | different | Cards are `lo` and `eth0`; an outside address has no netmask wider than itself. |
@@ -61,7 +61,7 @@
 | `Datagram.tos`, `Datagram.dontFragment`, and `ttl` and `tos` on arrivals | QUIC and probing programs | not sent, not told |
 | `udp.discovery` grant, `UdpSocket.joinGroup(group, { address? })`, `leaveGroup`, `udpBind({ reuseAddress })` | multicast | used where present, else `ENODEV` |
 | `net.resolve({ hostname, type })` | MX, TXT, SRV and every other record, through the kernel's name server | no name server; no such records |
-| `net.localAddresses()` with prefix, card name, hardware address, gateway | true cards and routes | two made-up names, no netmask outside loopback |
+| `net.localAddresses()` with prefix, card name, hardware address, gateway | true cards and routes | two made-up names, no netmask outside loopback, hardware addresses of zeros; a card broadcasts to its 24-bit network |
 | `TcpSocket.sendUrgent` and urgent data on arrival | `MSG_OOB` | refused |
 | `connect` again after a refused one | full | The error once, then ECONNABORTED where it was read, then a new attempt. |
 | `accept` and other socket calls on `O_PATH` | full | EBADF. |

@@ -17,6 +17,25 @@ static int dump(int fd, int type, int family) {
   return sendto(fd, &request, request.h.nlmsg_len, 0, (struct sockaddr *)&kernel, sizeof kernel) < 0;
 }
 
+// Which versions a dump of `type` answers when asked for `family`: bit 1 IPv4, bit 2 IPv6.
+static int versions(int fd, int type, int family) {
+  int got = 0, done = 0;
+  if (dump(fd, type, family)) return -1;
+  while (!done) {
+    char buffer[65536];
+    int size = recv(fd, buffer, sizeof buffer, 0);
+    if (size <= 0) return -1;
+    for (struct nlmsghdr *h = (struct nlmsghdr *)buffer; NLMSG_OK(h, size); h = NLMSG_NEXT(h, size)) {
+      if (h->nlmsg_type == NLMSG_DONE) { done = 1; break; }
+      if (h->nlmsg_type == NLMSG_ERROR) return -1;
+      // The first byte of struct ifaddrmsg and of struct rtmsg is the family.
+      int f = *(unsigned char *)NLMSG_DATA(h);
+      got |= f == AF_INET ? 1 : f == AF_INET6 ? 2 : 0;
+    }
+  }
+  return got;
+}
+
 int main(void) {
   int fd = socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC, NETLINK_ROUTE);
   struct sockaddr_nl own = { 0 };
@@ -82,5 +101,12 @@ int main(void) {
   group.nl_groups = 1;
   RESULT(bind(uevent, (struct sockaddr *)&group, sizeof group));
   RESULT(recv(uevent, answer, sizeof answer, MSG_DONTWAIT));
+  // libtorrent asks for the addresses as AF_PACKET: a family with no dump of its own gets every family's.
+  static const int types[2] = { RTM_GETADDR, RTM_GETROUTE };
+  for (int i = 0; i < 2; i++) {
+    int all = versions(fd, types[i], AF_UNSPEC);
+    printf("%s: ipv4 %d, AF_PACKET as AF_UNSPEC %d, AF_INET alone %d\n", i ? "routes" : "addresses",
+           all & 1, versions(fd, types[i], AF_PACKET) == all, versions(fd, types[i], AF_INET) == 1);
+  }
   return 0;
 }

@@ -11,7 +11,7 @@
 | `getresuid`, `getresgid` | full | The same user three times: real, effective and saved. |
 | `getgroups` | full | Lists the user's own group, as Linux does for a user in no other. |
 | `umask` | limit | Kept and copied to children and returned; new files do not yet take their permissions from it. |
-| `dlfcn.h` without shared libraries | limit | The header is there for `dladdr`; `dlopen` needs the build with shared libraries. |
+| `dlopen` without shared libraries | limit | `dlopen` of a library answers NULL and `dlerror` says the program is linked statically. `dlopen(NULL)` and `dlsym` find what a program linked with `-rdynamic` exports. |
 | `syscall(n, ...)` called by a program | full | See `jobs/STATUS.md`. |
 | `malloc`, `calloc`, `realloc`, `aligned_alloc`, `posix_memalign` of 2 GiB or more | full | ENOMEM, as on 32-bit Linux; just under 2 GiB is allocated. |
 | `malloc` in one thread while another maps memory or calls `sbrk` | full | No memory is given out twice. A program built with the kit 0.1.0 can get it twice, and has to be built again. |

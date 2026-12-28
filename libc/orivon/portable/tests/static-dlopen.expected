@@ -1,0 +1,8 @@
+library: 0, says why 1, once 1
+function: 42
+same pointer: 1
+data: 41, same 1
+self: 1, finds 1
+close: 0
+missing: 1, says why 1
+exit 0

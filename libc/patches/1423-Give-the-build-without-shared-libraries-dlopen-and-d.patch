@@ -1,0 +1,24 @@
+Subject: [PATCH] Give the build without shared libraries dlopen and dlsym
+
+---
+diff --git a/Makefile-eh b/Makefile-eh
+index 3f591dd..2fc17ca 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -279,7 +279,7 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+                  $(wildcard $(LIBC_TOP_HALF_MUSL_SRC_DIR)/complex/*.c)) \
+     $(wildcard $(LIBC_TOP_HALF_MUSL_SRC_DIR)/crypt/*.c)
+ 
+-ifneq ($(PIC), no)
++# Also without shared libraries: dlopen() then answers that a static program loads none, and dlsym() finds what the program exports.
+ LIBC_TOP_HALF_MUSL_SOURCES += \
+     $(addprefix $(LIBC_TOP_HALF_MUSL_SRC_DIR)/, \
+         ldso/dlclose.c \
+@@ -287,7 +287,6 @@ LIBC_TOP_HALF_MUSL_SOURCES += \
+         ldso/dlopen.c \
+         ldso/dlsym.c \
+     )
+-endif
+ 
+ ifeq ($(THREAD_MODEL), posix)
+ LIBC_TOP_HALF_MUSL_SOURCES += \

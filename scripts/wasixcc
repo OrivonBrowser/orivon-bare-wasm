@@ -53,6 +53,11 @@ set -- ${kept[@]+"${kept[@]}"}
 system=(-D__linux__=1 -D__linux=1 -D__unix__=1 -D__unix=1 '-D__builtin_return_address(level)=((void *)0)' -D__common__=__weak__)
 [ $gnu = no ] || system+=(-Dlinux=1 -Dunix=1)
 system+=(-D__orivon__=1)
+# A symbol is visible outside its file as on Linux, where clang hides it for WebAssembly: a program linked with
+# -rdynamic then finds its own functions with dlsym(). A -fvisibility of the program's own comes later and wins.
+system+=(-fvisibility=default)
+# A build whose libraries are handed to others lists the folders it must not name, one old=new a line, beside the toolchain.
+if [ -f "$here/../prefix-map" ]; then while read -r map; do system+=("-ffile-prefix-map=$map"); done < "$here/../prefix-map"; fi
 # SIMDe, which many programs carry their own copy of, takes _Float16 for granted where it sees no __wasi__: the compiler has none.
 system+=(-DSIMDE_FLOAT16_API=1)
 # With relaxed SIMD, which the driver turns on, this clang writes the operands of the fused multiply-add in the wrong order (c, a, b for
@@ -168,6 +173,20 @@ if [ $link = yes ]; then
     esac
     args+=("$arg")
   done
+fi
+# A program built with fork that did not go through asyncify ends at its first fork or setjmp and says nothing, so a
+# link runs it whatever WASIXCC_RUN_WASM_OPT says. A configure script's probe is only linked, and takes it as said:
+# wasm-opt refuses some of them. ORIVON_NO_ASYNCIFY=1 is for a build that runs wasm-opt --asyncify itself.
+if [ $fork = yes ] && [ $link = yes ] && [ $shared = no ] && [[ ${WASIXCC_RUN_WASM_OPT:-} =~ ^(no|false|0)$ && -z ${ORIVON_NO_ASYNCIFY:-} ]]; then
+  out=a.out next= relocatable=no
+  for arg in "$@"; do
+    [ -z "$next" ] || { out=$arg next=; continue; }
+    case $arg in -o) next=out ;; -o?*) out=${arg#-o} ;; -r | -Wl,-r | -Wl,--relocatable) relocatable=yes ;; esac
+  done
+  case $relocatable:$out:$PWD in
+    yes:* | no:conftest* | no:*/conftest* | no:*cmTC_* | no:*meson-private*) ;;
+    *) export WASIXCC_RUN_WASM_OPT=yes ;;
+  esac
 fi
 if [ $fork = yes ] && [ -n "${WASIXCC_WASM_OPT_FLAGS:-}" ] && [ -z "${WASIXCC_WASM_OPT_SUPPRESS_DEFAULT:-}" ] &&
    [[ :$WASIXCC_WASM_OPT_FLAGS: != *:--asyncify:* ]]; then

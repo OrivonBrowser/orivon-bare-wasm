@@ -1,0 +1,9 @@
+s != (void *)-1 1
+seen 11
+shmdt(s) 0
+deep(20) 210
+ftruncate(fd, 4096) 0
+m[0] 9
+global 5
+kept across the switch
+exit 0

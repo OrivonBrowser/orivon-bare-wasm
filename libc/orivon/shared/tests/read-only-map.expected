@@ -1,0 +1,10 @@
+write(fd, "read by mapping", 16) 16
+read_only != MAP_FAILED 1
+OWN(read_only) 1
+read by mapping
+ftruncate(w, 4096) 0
+shared != MAP_FAILED 1
+from the child
+read by mapping
+munmap((void *)read_only, 4096) 0
+exit 0

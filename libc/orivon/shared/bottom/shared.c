@@ -1,11 +1,13 @@
 // Memory that several programs share. The host keeps it in the arena, a second memory every program of a family sees
-// from 3 GiB up, and answers for every address there. A program sees it when it was built to (shmat, shm_open and
-// sem_open bring that along) or, in the build with fork, from its first shared mapping on, when its stack is unwound and
-// it goes on in a module rewritten to reach the arena.
+// from 3 GiB up, and answers for every address there. In the build with fork a program sees it from its first shared
+// mapping on, when its stack is unwound and it goes on in a module rewritten to reach the arena (marker.c says when
+// sooner). Without fork it sees it only if it was built to: shmat, shm_open and sem_open bring that along.
 #define _GNU_SOURCE
 #include <errno.h>
+#include <fcntl.h>
 #include <sched.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
@@ -36,6 +38,14 @@ int __orivon_follow_protect(uintptr_t address, size_t length, int prot) {
 }
 
 enum { SHARED_MAP = 10020, SHARED_UNMAP = 10021, SHARED_SYNC = 10022, SHARED_REMAP = 10023, SHARED_ADVISE = 10024 };
+// A memfd the program holds in its own memory: where it lies, and that it lies there no more. OWN_UNMAP takes a mode: the
+// host waits for who holds the file and is behind, with the unmapping (0), alone and before it (1), or not at all (2).
+enum { OWN_MAP = 10030, OWN_UNMAP = 10031 };
+enum { OWN_UNMAP_AND_WAIT = 0, OWN_WAIT_ONLY = 1, OWN_UNMAP_NOW = 2 };
+
+// Set once the host has taken a mapping; and on a thread that has waited, so that it is not waited for under the lock.
+static _Bool owns;
+static _Thread_local _Bool waited;
 // proc_fork's "copy the memory" argument that asks for the arena instead.
 #define SHARE_MEMORY 2
 #define TMPFS_MAGIC 0x01021994
@@ -78,8 +88,60 @@ int __orivon_own_mapping(int fd, int prot) {
   return 0;
 }
 
-// 0: mapped at *out. -1: errno says why not. 1: this program cannot reach the arena, so the mapping is its own.
+// Whether `fd` is a memfd this program is to hold in its own memory, apart from the arena: only a memfd answers about seals.
+static int memfd_own(int fd) {
+  const char *set = fd < 0 ? 0 : getenv("ORIVON_MEMFD_OWN");
+  if (!set || set[0] != '1' || set[1]) return 0;
+  int before = errno;
+  int is = fcntl(fd, F_GET_SEALS) >= 0;
+  errno = before;
+  return is;
+}
+
+// 0 where the host took it, else why not.
+int __orivon_map_own(int fd, void *address, size_t length, long long offset, int flags) {
+  long result = __orivon_raw(OWN_MAP, fd, ORIVON_ADDRESS(address), length, offset, flags, 0);
+  if ((unsigned long)result <= -4096UL) owns = 1;
+  // The mapping goes on as a copy, which no server reads: what is drawn through it stays unseen.
+  static _Bool said;
+  if (result == -ENOSYS && !said) {
+    static const char why[] = "orivon: this host is older than the C library: a memory file passed to a display is a copy here, so windows drawn through shared memory stay empty. Update the browser, or the site's orivon-shim.\n";
+    write(2, why, sizeof why - 1);
+    said = 1;
+  }
+  return (unsigned long)result > -4096UL ? -result : 0;
+}
+
+void __orivon_unmap_own(void *address, size_t length) {
+  (void)__orivon_raw(OWN_UNMAP, ORIVON_ADDRESS(address), length, waited ? OWN_UNMAP_NOW : OWN_UNMAP_AND_WAIT, 0, 0, 0);
+}
+
+// Before munmap takes the lock of all mappings: what a server still has to read stays in place, and only this thread
+// waits for it. munmap says when it is done.
+void __orivon_await_own(void *address, size_t length) {
+  if (!owns) return;
+  (void)__orivon_raw(OWN_UNMAP, ORIVON_ADDRESS(address), length, OWN_WAIT_ONLY, 0, 0, 0);
+  waited = 1;
+}
+
+void __orivon_awaited_own(void) { waited = 0; }
+
+#ifndef __wasm_exception_handling__
+// A file with a name on disk, mapped to be read through a descriptor that cannot write it.
+static int only_read(int fd, int prot) {
+  struct statfs about;
+  int before = errno;
+  int is = fd >= 0 && !(prot & PROT_WRITE) && (fcntl(fd, F_GETFL) & O_ACCMODE) == O_RDONLY &&
+           fstatfs(fd, &about) == 0 && about.f_type != TMPFS_MAGIC;
+  errno = before;
+  return is;
+}
+#endif
+
+// 2: the program is to hold it in memory of its own and tell the host. 0: mapped at *out. -1: errno says why not. 1: this program cannot reach the arena, so the mapping is its own.
 int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot) {
+  // A memfd the program holds itself never takes the arena: whoever it is passed to reads it where the program sees it.
+  if (memfd_own(fd)) return 2;
 #ifdef __wasm_exception_handling__
   // A program without fork has the arena from its start or never. A host that does not follow has to hear of each mapping:
   // it recognises the library's copies by that.
@@ -88,7 +150,9 @@ int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int
 #endif
   long result = __orivon_raw(SHARED_MAP, fd, length, offset, flags, prot, 0);
 #ifndef __wasm_exception_handling__
-  if (result == -ENOSYS) {
+  // Taking the arena compiles the whole program again and slows every access from then on. Libraries map the files they
+  // only read this way (fontconfig, xkbcommon, the MIME database): those are a copy, as they are once threads run.
+  if (result == -ENOSYS && !only_read(fd, prot)) {
     __wasi_pid_t none;
     __wasi_errno_t error;
     // A thread that was joined may not have left the host yet. Alone in the list, the program waits for that; the

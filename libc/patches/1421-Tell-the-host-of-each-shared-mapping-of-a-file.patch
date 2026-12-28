@@ -4,7 +4,7 @@ The host fills it, keeps it and the file alike, and holds the file, so the libra
 
 ---
 diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
-index 28a5f90..d6ebe35 100644
+index 34ad3b4..1554511 100644
 --- a/libc-bottom-half/mman/mman.c
 +++ b/libc-bottom-half/mman/mman.c
 @@ -3,8 +3,9 @@
@@ -19,7 +19,7 @@ index 28a5f90..d6ebe35 100644
  
  #ifdef __wasilibc_unmodified_upstream
  #define _WASI_EMULATED_MMAN
-@@ -42,10 +43,18 @@ int __orivon_sync_shared(void *address, size_t length, int flags);
+@@ -44,10 +45,18 @@ int __orivon_sync_shared(void *address, size_t length, int flags);
  void *__orivon_remap_shared(void *address, size_t old_length, size_t new_length, int flags);
  int __orivon_advise_shared(void *address, size_t length, int advice);
  
@@ -41,7 +41,7 @@ index 28a5f90..d6ebe35 100644
      bool writable;
      size_t refs;
      dev_t device;
-@@ -69,10 +78,9 @@ struct region {
+@@ -71,10 +80,9 @@ struct region {
      bool dirty;
      int prot;
      int flags;
@@ -53,8 +53,8 @@ index 28a5f90..d6ebe35 100644
 +    size_t data_len;       // R_FILE: bytes actually backed by the file, where the host does not follow it
      uintptr_t block;       // of malloc's, when the memory could not grow: where it starts, and how long it is
      size_t block_len;
- };
-@@ -137,6 +145,13 @@ static size_t nregs;
+     // A memfd held in this memory, which the host is told of: its bytes are the file's, so nothing is read or written back.
+@@ -141,6 +149,13 @@ static size_t nregs;
  static size_t capregs = sizeof first_regs / sizeof *first_regs;
  static void *regs_block; // of malloc's, when the memory could not grow
  
@@ -68,7 +68,7 @@ index 28a5f90..d6ebe35 100644
  static size_t page_ceil(size_t n) {
      return (n + PAGE - 1) & ~(PAGE - 1);
  }
-@@ -159,7 +174,13 @@ static size_t first_overlap(uintptr_t addr) {
+@@ -163,7 +178,13 @@ static size_t first_overlap(uintptr_t addr) {
  // that the mutation itself cannot fail.
  static void *grow(size_t len);
  
@@ -82,7 +82,7 @@ index 28a5f90..d6ebe35 100644
      if (nregs + extra <= capregs)
          return 0;
      size_t newcap = capregs * 2;
-@@ -181,6 +202,48 @@ static int reserve(size_t extra) {
+@@ -185,6 +206,48 @@ static int reserve(size_t extra) {
      return 0;
  }
  
@@ -131,7 +131,7 @@ index 28a5f90..d6ebe35 100644
  // Callers must have reserved capacity.
  static void insert_at(size_t i, struct region r) {
      memmove(&regs[i + 1], &regs[i], (nregs - i) * sizeof *regs);
-@@ -195,30 +258,37 @@ static void remove_at(size_t i) {
+@@ -199,30 +262,37 @@ static void remove_at(size_t i) {
  
  static void fref_release(struct file_ref *fref) {
      if (fref && --fref->refs == 0) {
@@ -177,7 +177,7 @@ index 28a5f90..d6ebe35 100644
          if (!fref)
              errno = ENOMEM;
          free(fref);
-@@ -228,9 +298,8 @@ static struct file_ref *file_held(int fd, bool writable) {
+@@ -232,9 +302,8 @@ static struct file_ref *file_held(int fd, bool writable) {
      return fref;
  }
  
@@ -189,16 +189,16 @@ index 28a5f90..d6ebe35 100644
  extern void (*__orivon_written)(int, const __wasi_ciovec_t *, size_t, off_t, size_t);
  
  static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t offset, size_t length) {
-@@ -244,7 +313,7 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
+@@ -248,7 +317,7 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
              hold();
          for (size_t i = 0; i < nregs; i++) {
              struct region *r = &regs[i];
--            if (r->kind != R_FILE || !r->fref || r->fref->device != about.st_dev || r->fref->file != about.st_ino)
-+            if (!maps_file(i, &about) || r->fref->fd < 0)
+-            if (r->kind != R_FILE || r->own || !r->fref || r->fref->device != about.st_dev || r->fref->file != about.st_ino)
++            if (r->own || !maps_file(i, &about) || r->fref->fd < 0)
                  continue;
              off_t at = offset, end = offset + (off_t)length, last = r->off + (off_t)r->len;
              for (size_t k = 0; k < count && at < end && at < last; at += (off_t)iov[k++].buf_len) {
-@@ -265,10 +334,30 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
+@@ -269,10 +338,30 @@ static void view_written(int fd, const __wasi_ciovec_t *iov, size_t count, off_t
      errno = saved;
  }
  
@@ -229,15 +229,15 @@ index 28a5f90..d6ebe35 100644
      if (start >= end)
          return 0;
  
-@@ -368,7 +457,6 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+@@ -372,7 +461,6 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
          regs[i].fref = NULL;
          regs[i].off = 0;
          regs[i].data_len = 0;
 -        regs[i].views = 0;
+         regs[i].own = false;
          if (dirty)
              memset((void *)regs[i].base, 0, len);
-         *idx_out = i;
-@@ -422,106 +510,81 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+@@ -427,111 +515,84 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
      return 0;
  }
  
@@ -306,6 +306,9 @@ index 28a5f90..d6ebe35 100644
 +    unmap_run(start, end, keep);
 +}
  
+-        if (r->own)
+-            __orivon_unmap_own((void *)ostart, oend - ostart);
+-
 -        if (r->kind == R_FILE && r->fref && (r->prot & PROT_WRITE) != 0) {
 +static void unmap_run(uintptr_t start, uintptr_t end, bool keep) {
 +    split_at(start);
@@ -322,7 +325,9 @@ index 28a5f90..d6ebe35 100644
              // Best-effort, like the kernel's asynchronous writeback;
              // msync is the API that reports errors.
 -            (void)writeback(r, ostart, oend);
-+            if (fref->fd < 0)
++            if (r->own)
++                __orivon_unmap_own((void *)r->base, r->len);
++            else if (fref->fd < 0)
 +                (void)__orivon_unfollow(r->base, r->len);
 +            else if (r->prot & PROT_WRITE)
 +                (void)writeback(r, r->base, next);
@@ -333,6 +338,7 @@ index 28a5f90..d6ebe35 100644
 -            if (r->kind == R_FILE)
 -                fref_release(r->fref);
 -            r->kind = R_FREE;
+-            r->own = false;
 -            r->dirty = true;
 -            r->fref = NULL;
 -            // A block of malloc's unmapped as it was mapped is malloc's again, so that either can have it next.
@@ -355,6 +361,7 @@ index 28a5f90..d6ebe35 100644
 -            }
 -            r->len = oend - rbase;
 -            r->kind = R_FREE;
+-            r->own = false;
 -            r->dirty = true;
 -            r->fref = NULL;
 -            insert_at(i + 1, tail);
@@ -397,6 +404,7 @@ index 28a5f90..d6ebe35 100644
 -            insert_at(i + 2, tail);
 -            i += 3;
 +        r->kind = R_FREE;
++        r->own = false;
 +        r->dirty = true;
 +        r->fref = NULL;
 +        // A block of malloc's unmapped as it was mapped is malloc's again, so that either can have it next.
@@ -409,15 +417,15 @@ index 28a5f90..d6ebe35 100644
      }
      coalesce_around(start, end);
  }
-@@ -534,7 +597,6 @@ static void claim(size_t i, int kind, int prot, int flags) {
+@@ -544,7 +605,6 @@ static void claim(size_t i, int kind, int prot, int flags) {
      regs[i].fref = NULL;
      regs[i].off = 0;
      regs[i].data_len = 0;
 -    regs[i].views = 0;
+     regs[i].own = false;
  }
  
- // Takes [start, start + len) for a new region. What this table holds there is unmapped first (or refuses, with `keep`);
-@@ -546,13 +608,24 @@ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags
+@@ -557,13 +617,24 @@ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags
      for (size_t i = first_overlap(start); cursor < end && cursor < top; i++) {
          if (i >= nregs || regs[i].base > cursor) { errno = keep ? EEXIST : ENOMEM; return -1; }
          if (keep && regs[i].kind != R_FREE) { errno = EEXIST; return -1; }
@@ -443,7 +451,7 @@ index 28a5f90..d6ebe35 100644
      }
      unmap_range(start, end, true);
      size_t i = first_overlap(start);
-@@ -598,6 +671,51 @@ static void say_not_runnable(int prot) {
+@@ -609,6 +680,51 @@ static void say_not_runnable(int prot) {
      MAP_EXECUTABLE | MAP_LOCKED | MAP_POPULATE | MAP_NONBLOCK | MAP_STACK | MAP_HUGETLB | MAP_FIXED_NOREPLACE | MAP_32BIT | \
      (MAP_HUGE_MASK << MAP_HUGE_SHIFT))
  
@@ -495,7 +503,7 @@ index 28a5f90..d6ebe35 100644
  void *mmap(void *addr, size_t length, int prot, int flags,
             int fd, off_t offset) {
      int type = flags & MAP_TYPE;
-@@ -707,35 +825,22 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+@@ -719,35 +835,22 @@ void *mmap(void *addr, size_t length, int prot, int flags,
  
      hold();
  
@@ -540,9 +548,18 @@ index 28a5f90..d6ebe35 100644
      if (!failed && fixed)
          failed = acquire_at((uintptr_t)addr, len, kind, prot, flags, (flags & MAP_FIXED_NOREPLACE) != 0, &idx) ? errno : 0;
      // A hint is taken where nothing is in the way, and passed over where something is.
-@@ -752,6 +857,29 @@ void *mmap(void *addr, size_t length, int prot, int flags,
-     }
+@@ -765,7 +868,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
      uintptr_t base = regs[idx].base;
+ 
+     if (own) {
+-        struct file_ref *fref = file_held(fd, (prot & PROT_WRITE) != 0);
++        struct file_ref *fref = file_held(fd, false);
+         int refused = fref ? __orivon_map_own(fref->fd, (void *)base, len, offset, flags) : errno;
+         if (!refused) {
+             // The allocator that gave it may have mapped memory of its own, which moves the table.
+@@ -787,6 +890,29 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+         idx = first_overlap(base);
+     }
  
 +    if (shared && !anon && __orivon_follows()) {
 +        struct file_ref *fref = file_held(fd, true);
@@ -570,7 +587,7 @@ index 28a5f90..d6ebe35 100644
      if (!anon) {
          // Populate whole pages from the file, like a real mapping
          // would; reads stop naturally at EOF and the remainder is
-@@ -783,7 +911,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+@@ -818,7 +944,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
          regs[idx].data_len = total;
  
          if (shared) {
@@ -579,7 +596,7 @@ index 28a5f90..d6ebe35 100644
              if (!fref) {
                  int saved = errno;
                  unmap_range(base, base + len, false);
-@@ -819,7 +947,7 @@ int munmap(void *addr, size_t length) {
+@@ -854,7 +980,7 @@ int munmap(void *addr, size_t length) {
          return __orivon_unmap_shared(addr, len);
  
      hold();
@@ -588,7 +605,12 @@ index 28a5f90..d6ebe35 100644
          release();
          errno = ENOMEM;
          return -1;
-@@ -874,7 +1002,13 @@ int msync(void *addr, size_t length, int flags) {
+@@ -905,11 +1031,17 @@ int msync(void *addr, size_t length, int flags) {
+     int result = 0;
+     for (i = begin; i < nregs && regs[i].base < end; i++) {
+         struct region *r = &regs[i];
+-        if (r->kind != R_FILE || !r->fref || (r->prot & PROT_WRITE) == 0)
++        if (r->kind != R_FILE || r->own || !r->fref || (r->prot & PROT_WRITE) == 0)
              continue;
          uintptr_t ostart = r->base > start ? r->base : start;
          uintptr_t oend = r->base + r->len < end ? r->base + r->len : end;
@@ -603,7 +625,7 @@ index 28a5f90..d6ebe35 100644
              result = -1; // errno set by pwrite
      }
  
-@@ -935,6 +1069,28 @@ static void say_not_protected(int prot) {
+@@ -970,6 +1102,28 @@ static void say_not_protected(int prot) {
      write(2, line, sizeof line - 1);
  }
  
@@ -632,7 +654,7 @@ index 28a5f90..d6ebe35 100644
  int mprotect(void *address, size_t length, int prot) {
      uintptr_t start;
      size_t len;
-@@ -945,7 +1101,12 @@ int mprotect(void *address, size_t length, int prot) {
+@@ -980,7 +1134,12 @@ int mprotect(void *address, size_t length, int prot) {
          say_not_protected(prot);
          return 0;
      }
@@ -646,7 +668,7 @@ index 28a5f90..d6ebe35 100644
      if (!failed) {
          say_not_runnable(prot);
          say_not_protected(prot);
-@@ -1119,8 +1280,12 @@ static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
+@@ -1154,8 +1313,12 @@ static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
          if (end + free_after != top)
              return false;
          void *grown = grow(wanted - top);
@@ -660,18 +682,16 @@ index 28a5f90..d6ebe35 100644
          if (free_after)
              regs[next].len += wanted - top;
          else
-@@ -1137,7 +1302,9 @@ static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
-     if (dirty)
-         memset((void *)end, 0, wanted - end);
-     regs[i].len += wanted - end;
--    if (regs[i].kind == R_FILE && regs[i].fref)
-+    if (regs[i].kind == R_FILE && regs[i].fref && regs[i].fref->fd < 0)
+@@ -1175,6 +1338,8 @@ static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
+     if (regs[i].own)
+         // The whole of it, so that the file stays in one piece.
+         (void)__orivon_map_own(regs[i].fref->fd, (void *)regs[i].base, regs[i].len, regs[i].off, MAP_SHARED);
++    else if (regs[i].kind == R_FILE && regs[i].fref && regs[i].fref->fd < 0)
 +        (void)__orivon_follow_move(start, old, start, len, -1);
-+    else if (regs[i].kind == R_FILE && regs[i].fref)
+     else if (regs[i].kind == R_FILE && regs[i].fref)
          regs[i].data_len += fill(regs[i].fref->fd, (char *)end, wanted - end, regs[i].off + (off_t)(end - regs[i].base));
      return true;
- }
-@@ -1160,8 +1327,11 @@ static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
+@@ -1207,8 +1372,11 @@ static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
          size_t data = from.data_len > start - from.base ? from.data_len - (start - from.base) : 0;
          if (data > kept)
              data = kept;
@@ -684,7 +704,7 @@ index 28a5f90..d6ebe35 100644
              data += fill(from.fref->fd, (char *)base + kept, len - kept, off + kept);
          }
          regs[idx].fref = from.fref;
-@@ -1194,7 +1364,7 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
+@@ -1241,7 +1409,7 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
          return flags & MREMAP_FIXED ? (errno = EINVAL, MAP_FAILED) : __orivon_remap_shared(address, old, len, flags);
      void *result = address;
      hold();
@@ -693,7 +713,7 @@ index 28a5f90..d6ebe35 100644
          errno = ENOMEM;
          result = MAP_FAILED;
      } else if (region_of(start, old) == nregs) {
-@@ -1227,37 +1397,20 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
+@@ -1274,37 +1442,20 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
          failed = EINVAL;
      } else {
          int fd = regs[i].fref->fd;
