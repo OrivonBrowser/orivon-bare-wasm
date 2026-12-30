@@ -1,0 +1,42 @@
+#!/bin/bash
+# The rustc orivon-cargo gives cargo: the pinned compiler, with this kit's target, standard library (rust/eh or rust/fork) and
+# linker where it is asked for the kit's target, and as it is for what runs on the computer that builds (build scripts, macros).
+here=$(cd "$(dirname "$0")/.." && pwd -P)
+name=${0##*/} build=${ORIVON_BUILD:-eh}
+rust=$here/toolchain/rust/bin/$name
+case " $* " in
+  # cargo builds everything again when what the compiler says of itself changes, as it must between two builds or kits.
+  " -vV ") "$rust" -vV && echo "orivon-build: $build $(cat "$here/rust/version")"; exit ;;
+  *" --target wasm32-orivon-linux-musl "* | *" --target=wasm32-orivon-linux-musl "*) ;;
+  *) exec "$rust" "$@" ;;
+esac
+# A target that a file describes is not for every release of the compiler, so it wants to be asked for. This kit has its own.
+# No other unstable feature comes with it: a crate that looks for them finds what the stable compiler has.
+export RUSTC_BOOTSTRAP=1
+args=("--sysroot=$here/rust/$build" -Zunstable-options)
+case " $* " in *" -Zallow-features"* | *" -Z allow-features"*) ;; *) args+=(-Zallow-features=) ;; esac
+if [ "$name" = rustc ]; then
+  case $build in fork) sysroot=sysroot ;; *) sysroot=sysroot-exnref-eh ;; esac
+  args+=("-Clinker=$here/libexec/rust-ld" "-Lnative=$here/sysroots/$sysroot/lib/wasm32-wasi")
+  [ -z "${ORIVON_PREFIX:-}" ] || [ ! -d "$ORIVON_PREFIX/lib" ] || args+=("-Lnative=$ORIVON_PREFIX/lib")
+fi
+# A program that forks is rewritten after it is linked (libexec/rust-ld), which cannot be done to code that catches.
+last=(); [ "$build" != fork ] || last=(-Cpanic=abort)
+case " $* " in
+# The libc crate knows this architecture with another library's numbers and structures. Whichever 0.2 a program asks for, it
+# gets the kit's, which is a later one with this library's.
+*" --crate-name libc "*)
+  for arg in "$@"; do
+    case $arg in
+      */libc-0.2.*/src/lib.rs) args+=("$here/rust/libc/src/lib.rs" --cfg=musl_v1_2 --cfg=musl32_time64 --cfg=linux_time_bits64) ;;
+      --edition=*) args+=(--edition=2021) ;;
+      *) args+=("$arg") ;;
+    esac
+  done
+  exec "$rust" "${args[@]}" ${last[@]+"${last[@]}"} ;;
+# The kernel's numbers and structures by architecture: this one has those of a new 32-bit one, as riscv32 has.
+*" --crate-name linux_raw_sys "*) args+=(-Aexplicit_builtin_cfgs_in_flags '--cfg=target_arch="riscv32"') ;;
+# Of the newest architecture with musl it knows that the libc crate has every name of the kernel's, whichever release it is.
+*" --crate-name rustix "*) args+=(-Aexplicit_builtin_cfgs_in_flags '--cfg=target_arch="loongarch64"') ;;
+esac
+exec "$rust" "${args[@]}" "$@" ${last[@]+"${last[@]}"}

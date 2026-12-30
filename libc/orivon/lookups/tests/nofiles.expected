@@ -1,0 +1,9 @@
+root /root
+own user /orivon/app /bin/sh
+nobody found
+own group user
+group root found
+users 10
+login user
+USER user HOME /orivon/app
+exit 0

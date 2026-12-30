@@ -1,0 +1,154 @@
+== C 1
+000000 cntrl | 0 0
+000001 cntrl | 1 1
+000008 cntrl | 8 8
+000009 blank cntrl space | 9 9
+00000a cntrl space | a a
+00000b cntrl space | b b
+00000c cntrl space | c c
+00000d cntrl space | d d
+00001f cntrl | 1f 1f
+000020 blank print space | 20 20
+000021 graph print punct | 21 21
+00002f graph print punct | 2f 2f
+000030 alnum digit graph print xdigit | 30 30
+000039 alnum digit graph print xdigit | 39 39
+00003a graph print punct | 3a 3a
+000040 graph print punct | 40 40
+000041 alnum alpha graph print upper xdigit | 61 41
+000046 alnum alpha graph print upper xdigit | 66 46
+000047 alnum alpha graph print upper | 67 47
+00005a alnum alpha graph print upper | 7a 5a
+00005b graph print punct | 5b 5b
+00005f graph print punct | 5f 5f
+000060 graph print punct | 60 60
+000061 alnum alpha graph lower print xdigit | 61 41
+000066 alnum alpha graph lower print xdigit | 66 46
+000067 alnum alpha graph lower print | 67 47
+00007a alnum alpha graph lower print | 7a 5a
+00007b graph print punct | 7b 7b
+00007e graph print punct | 7e 7e
+00007f cntrl | 7f 7f
+== C.UTF-8 1
+000000 cntrl | 0 0
+000001 cntrl | 1 1
+000008 cntrl | 8 8
+000009 blank cntrl space | 9 9
+00000a cntrl space | a a
+00000b cntrl space | b b
+00000c cntrl space | c c
+00000d cntrl space | d d
+00001f cntrl | 1f 1f
+000020 blank print space | 20 20
+000021 graph print punct | 21 21
+00002f graph print punct | 2f 2f
+000030 alnum digit graph print xdigit | 30 30
+000039 alnum digit graph print xdigit | 39 39
+00003a graph print punct | 3a 3a
+000040 graph print punct | 40 40
+000041 alnum alpha graph print upper xdigit | 61 41
+000046 alnum alpha graph print upper xdigit | 66 46
+000047 alnum alpha graph print upper | 67 47
+00005a alnum alpha graph print upper | 7a 5a
+00005b graph print punct | 5b 5b
+00005f graph print punct | 5f 5f
+000060 graph print punct | 60 60
+000061 alnum alpha graph lower print xdigit | 61 41
+000066 alnum alpha graph lower print xdigit | 66 46
+000067 alnum alpha graph lower print | 67 47
+00007a alnum alpha graph lower print | 7a 5a
+00007b graph print punct | 7b 7b
+00007e graph print punct | 7e 7e
+00007f cntrl | 7f 7f
+000080 cntrl | 80 80
+00009f cntrl | 9f 9f
+0000a0 graph print punct | a0 a0
+0000a1 graph print punct | a1 a1
+0000ab graph print punct | ab ab
+0000b5 alnum alpha graph lower print | b5 39c
+0000c0 alnum alpha graph print upper | e0 c0
+0000d7 graph print punct | d7 d7
+0000df alnum alpha graph lower print | df df
+0000e0 alnum alpha graph lower print | e0 c0
+0000e9 alnum alpha graph lower print | e9 c9
+0000f7 graph print punct | f7 f7
+0000ff alnum alpha graph lower print | ff 178
+000100 alnum alpha graph print upper | 101 100
+000101 alnum alpha graph lower print | 101 100
+000130 alnum alpha graph print upper | 69 130
+000131 alnum alpha graph lower print | 131 49
+000178 alnum alpha graph print upper | ff 178
+00017f alnum alpha graph lower print | 17f 53
+0001c4 alnum alpha graph print upper | 1c6 1c4
+0001c5 alnum alpha graph lower print upper | 1c6 1c4
+0001c6 alnum alpha graph lower print | 1c6 1c4
+0002bc alnum alpha graph print | 2bc 2bc
+000391 alnum alpha graph print upper | 3b1 391
+0003a3 alnum alpha graph print upper | 3c3 3a3
+0003b1 alnum alpha graph lower print | 3b1 391
+0003c2 alnum alpha graph lower print | 3c2 3a3
+0003c3 alnum alpha graph lower print | 3c3 3a3
+0003c9 alnum alpha graph lower print | 3c9 3a9
+000410 alnum alpha graph print upper | 430 410
+000430 alnum alpha graph lower print | 430 410
+000401 alnum alpha graph print upper | 451 401
+000451 alnum alpha graph lower print | 451 401
+000531 alnum alpha graph print upper | 561 531
+000561 alnum alpha graph lower print | 561 531
+0005d0 alnum alpha graph print | 5d0 5d0
+000627 alnum alpha graph print | 627 627
+000660 alnum alpha graph print | 660 660
+000669 alnum alpha graph print | 669 669
+000966 alnum alpha graph print | 966 966
+00096f alnum alpha graph print | 96f 96f
+000e01 alnum alpha graph print | e01 e01
+0010a0 alnum alpha graph print upper | 2d00 10a0
+0010d0 alnum alpha graph lower print | 10d0 1c90
+001e00 alnum alpha graph print upper | 1e01 1e00
+001e9e alnum alpha graph print upper | df 1e9e
+001f00 alnum alpha graph lower print | 1f00 1f08
+001f88 alnum alpha graph print upper | 1f80 1f88
+002000 blank print space | 2000 2000
+002002 blank print space | 2002 2002
+002003 blank print space | 2003 2003
+002007 graph print punct | 2007 2007
+002009 blank print space | 2009 2009
+00200b graph print punct | 200b 200b
+002028 cntrl space | 2028 2028
+002029 cntrl space | 2029 2029
+00202f graph print punct | 202f 202f
+00205f blank print space | 205f 205f
+0020ac graph print punct | 20ac 20ac
+002160 alnum alpha graph print upper | 2170 2160
+002170 alnum alpha graph lower print | 2170 2160
+002190 graph print punct | 2190 2190
+003000 blank print space | 3000 3000
+003001 graph print punct | 3001 3001
+003042 alnum alpha graph print | 3042 3042
+0030a2 alnum alpha graph print | 30a2 30a2
+004e00 alnum alpha graph print | 4e00 4e00
+009fa5 alnum alpha graph print | 9fa5 9fa5
+00ac00 alnum alpha graph print | ac00 ac00
+00feff graph print punct | feff feff
+00ff10 alnum alpha graph print | ff10 ff10
+00ff19 alnum alpha graph print | ff19 ff19
+00ff21 alnum alpha graph print upper | ff41 ff21
+00ff41 alnum alpha graph lower print | ff41 ff21
+00fffd graph print punct | fffd fffd
+00fffe | fffe fffe
+00ffff | ffff ffff
+010400 alnum alpha graph print upper | 10428 10400
+010428 alnum alpha graph lower print | 10428 10400
+01d7ce alnum alpha graph print | 1d7ce 1d7ce
+01f600 graph print punct | 1f600 1f600
+020000 alnum alpha graph print | 20000 20000
+02a6d6 alnum alpha graph print | 2a6d6 2a6d6
+10ffff | 10ffff 10ffff
+110000 | 110000 110000
+7fffffff | 7fffffff 7fffffff
+WEOF:000000000000 1 1
+unknown: 1 1 0 1
+widths: 0=0 1=-1 7=-1 9=-1 a=-1 1f=-1 20=1 61=1 7e=1 7f=-1 80=-1 9f=-1 a0=1 ad=1 e9=1 300=0 301=0 36f=0 483=0 591=0 5d0=1 64b=0 903=1 93c=0 e31=0 1100=2 115f=2 200b=0 200d=0 200e=0 2060=0 20d0=0 2194=1 231a=2 2329=2 2e80=2 3000=2 3041=2 3099=0 30a2=2 3400=2 4dbf=2 4e00=2 9fff=2 a000=2 ac00=2 d7a3=2 f900=2 fe00=0 fe0f=0 fe10=2 fe20=0 feff=0 ff01=2 ff60=2 ff61=1 ffe0=2 fffd=1 1d165=1 1f004=2 1f300=2 1f600=2 1f64f=2 1f900=1 20000=2 30000=2 e0001=0 e0100=0 10fffd=1
+wcswidth: 3 2 3 -1 1 0
+C widths: 1 0 -1
+exit 0

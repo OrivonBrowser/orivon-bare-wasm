@@ -1,5 +1,6 @@
 // A program that takes its Linux path where it would take one of WASI's is built with -U__wasi__, and keeps the headers.
 // wasm: -U__wasi__
+// covers: f:pipe f:stat f:write
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

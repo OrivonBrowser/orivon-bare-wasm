@@ -1,0 +1,44 @@
+open missing: ENOENT
+create: yes
+new is empty, regular, 0600: yes
+cloexec set: yes
+create excl again: EEXIST
+long name: ENAMETOOLONG
+unlink missing: ENOENT
+truncate: yes
+map: yes
+child by name: yes
+mapping outlives close: yes
+unlink: yes
+open after unlink: ENOENT
+mapping outlives unlink: yes
+new object after unlink is empty: yes
+read only open: yes
+shared write of read only: EACCES
+O_TRUNC empties: yes
+sem open missing: ENOENT
+sem create: yes
+initial value: yes
+sem excl again: EEXIST
+sem value too big: EINVAL
+sem long name: ENAMETOOLONG
+second open same address: yes
+wait twice: yes
+trywait empty: EAGAIN
+timedwait expires: ETIMEDOUT
+timedwait past: ETIMEDOUT
+timedwait bad nsec: EINVAL
+wait interrupted: EINTR
+post from child wakes: yes
+child status: yes
+close: yes
+still usable after one close: yes
+sem unlink: yes
+waits work after unlink: yes
+unlink again: ENOENT
+new after unlink is new: yes
+init: yes
+init too big: EINVAL
+post overflow: EOVERFLOW
+destroy: yes
+exit 0

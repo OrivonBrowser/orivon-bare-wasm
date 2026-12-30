@@ -3,6 +3,7 @@ The licences of what this kit carries from others, and of its own.
 Libraries, linked into the programs you build (keep their notices where you distribute a program):
   libc.a and startup files   wasix-libc (wasix-libc-LICENSE*: Apache 2.0 with LLVM exceptions, Apache 2.0 or MIT), with
                              musl (musl-COPYRIGHT), cloudlibc (cloudlibc-LICENSE) and dlmalloc (CC0-1.0.txt) inside it
+                             and FreeBSD's inverse complex functions (notice-catrig.txt)
   libc++, libc++abi          libcxx-LICENSE.TXT, libcxxabi-LICENSE.TXT
   libunwind                  libunwind-LICENSE.TXT
   libclang_rt (compiler-rt)  compiler-rt-LICENSE.TXT

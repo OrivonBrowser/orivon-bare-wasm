@@ -1,0 +1,45 @@
+close_range
+  closed 1 1 1 1
+  stat . 0, / 0
+  open gives 3, write 1
+  chdir 0
+  from there 0
+  a child's child 5
+  said by a shell
+  a shell 6
+  ended with 7
+closefrom
+  closed 1 1 1 1
+  stat . 0, / 0
+  open gives 3, write 1
+  chdir 0
+  from there 0
+  a child's child 5
+  said by a shell
+  a shell 6
+  exec
+  ended with 7
+a walk of /proc/self/fd
+  closed 1 1 1 1
+  stat . 0, / 0
+  open gives 3, write 1
+  chdir 0
+  from there 0
+  a child's child 5
+  said by a shell
+  a shell 6
+  ended with 7
+close of each
+  closed 1 1 1 1
+  stat . 0, / 0
+  open gives 3, write 1
+  chdir 0
+  from there 0
+  a child's child 5
+  said by a shell
+  a shell 6
+  exec
+  ended with 7
+the program itself: open 3
+a child without any: 3
+exit 0

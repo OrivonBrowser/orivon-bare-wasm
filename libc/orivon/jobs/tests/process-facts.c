@@ -1,5 +1,6 @@
 // What an ordinary user is refused or told: raising a ceiling, the parent's group, and what `sh` adds to no environment.
 // build: fork
+// covers: f:getpgid f:getpgrp f:getppid f:posix_spawn f:waitpid
 #include <errno.h>
 #include <spawn.h>
 #include <stdio.h>

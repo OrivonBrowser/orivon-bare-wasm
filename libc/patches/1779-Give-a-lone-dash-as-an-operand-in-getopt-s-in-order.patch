@@ -1,0 +1,27 @@
+Subject: [PATCH] Give a lone dash as an operand in getopt's in-order mode
+
+---
+diff --git a/libc-top-half/musl/src/misc/getopt.c b/libc-top-half/musl/src/misc/getopt.c
+index 33cec6d..6de283b 100644
+--- a/libc-top-half/musl/src/misc/getopt.c
++++ b/libc-top-half/musl/src/misc/getopt.c
+@@ -42,7 +42,8 @@ int __posix_getopt(int argc, char * const argv[], const char *optstring)
+ 	if (optind >= argc || !argv[optind])
+ 		return -1;
+ 
+-	if (argv[optind][0] != '-') {
++	/* A lone "-" is an operand too. */
++	if (argv[optind][0] != '-' || !argv[optind][1]) {
+ 		if (optstring[0] == '-') {
+ 			optarg = argv[optind++];
+ 			return 1;
+@@ -50,9 +51,6 @@ int __posix_getopt(int argc, char * const argv[], const char *optstring)
+ 		return -1;
+ 	}
+ 
+-	if (!argv[optind][1])
+-		return -1;
+-
+ 	if (argv[optind][1] == '-' && !argv[optind][2])
+ 		return optind++, -1;
+ 

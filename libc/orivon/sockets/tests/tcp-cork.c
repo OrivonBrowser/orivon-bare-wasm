@@ -1,4 +1,5 @@
 // MSG_MORE and TCP_CORK on a stream: what is sent so is held back and arrives with what ends it.
+// covers: f:send f:setsockopt
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <stdio.h>

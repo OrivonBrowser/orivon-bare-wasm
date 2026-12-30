@@ -1,0 +1,5 @@
+clock counts the sleep 1
+times counts the sleep 1
+process clock counts the sleep 1
+times returns the wall 1
+exit 0

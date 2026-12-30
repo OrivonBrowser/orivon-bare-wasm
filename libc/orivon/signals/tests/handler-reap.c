@@ -1,5 +1,6 @@
 // build: fork
 // A SIGCHLD handler that blocks SIGCHLD while it reaps, as a shell's does, hears of every child after it.
+// covers: f:fork
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>

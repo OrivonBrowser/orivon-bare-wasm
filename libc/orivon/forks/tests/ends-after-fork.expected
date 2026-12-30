@@ -1,0 +1,41 @@
+  the child's only thread ends it: ~inner ~outer
+the parent's thread: child 0 ~inner ~outer
+value 4, the lock is free: 1
+  a thread the child made: caught ~of the child
+the parent's thread: child 3 ~thread
+after longjmp: ~after ~before
+in a try: ~in try all ~sleeper cancelled
+  a grandchild: ~grandchild thrown
+the parent's thread: child 6 ~vforker
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+  the child's only thread ends it: ~inner ~outer
+again and again: 30
+exit 0

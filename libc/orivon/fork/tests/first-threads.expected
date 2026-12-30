@@ -1,0 +1,5 @@
+children of a program whose threads begin: 0 hang
+call_once another thread was in: child 0
+and the parent ran it 1 time
+fork inside a static object's initialiser: child 0, started 1 time
+exit 0

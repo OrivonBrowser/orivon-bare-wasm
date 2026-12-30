@@ -1,0 +1,56 @@
+initparse 0 id 4660 counts 1 2 1 1 flags qr 1 rd 1 ra 1 rcode 0 opcode 0
+base 1 end 1 size 95
+sect 0 rr 0: www.example.com type 1 class 1 ttl 0 rdlen 0 off -1
+sect 0 rr 1: end 1
+sect 1 rr 0: www.example.com type 5 class 1 ttl 3600 rdlen 6 off 45
+  target 6 web.example.com
+sect 1 rr 1: web.example.com type 1 class 1 ttl 2147483648 rdlen 4 off 63
+sect 1 rr 2: end 1
+sect 2 rr 0: example.com type 2 class 1 ttl 60 rdlen 5 off 79
+  target 5 ns.example.com
+sect 2 rr 1: end 1
+sect 3 rr 0: . type 41 class 4096 ttl 0 rdlen 0 off 95
+sect 3 rr 1: end 1
+out of order 0 0 www.example.com
+negative -1 1
+skiprr all 21
+skiprr answers 34
+skiprr short -1 1
+cut short: 0 accepted 95 refused
+trailing byte -1 1
+expand pointer 2 web.example.com
+expand plain 17 www.example.com
+expand fits 16
+uncompress 2 web.example.com
+uncompress small -1 1
+skipname 17 2 -1
+expand loop -1
+expand outside -1
+expand bad label -1
+expand root 1 []
+comp [] 1: 00
+comp [.] 1: 00
+comp [a] 3: 01 61 00
+comp [a.] 3: 01 61 00
+comp [www.example.com] 17: 03 77 77 77 07 65 78 61 6d 70 6c 65 03 63 6f 6d 00
+comp [a..b] -1:
+comp [x\.y.z] 7: 03 78 2e 79 01 7a 00
+comp [\065bc] 5: 03 41 62 63 00
+comp [example.com.] 13: 07 65 78 61 6d 70 6c 65 03 63 6f 6d 00
+comp [-_.com] 8: 02 2d 5f 03 63 6f 6d 00
+label 63 65 64 -1
+too long -1
+no room -1
+room 8
+compressed 17 7 2
+back 7 mail.example.com
+get16 33154 get32 2172814212
+put16 23 45 00
+put32 fe dc ba 98 23
+mkquery 33: 01 00 00 01 00 00 00 00 00 00 03 77 77 77 07 65 78 61 6d 70 6c 65 03 63 6f 6d 00 00 0f 00 01
+mkquery dot 21 root 17
+mkquery small -1 21
+mkquery bad 1
+res_init 0
+options init 1
+exit 0

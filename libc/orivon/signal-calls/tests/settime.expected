@@ -1,0 +1,5 @@
+set the calendar clock: -1 EPERM
+set the steady clock: -1 EINVAL
+bad clock: -1 EINVAL
+bad nsec: -1 EINVAL
+exit 0

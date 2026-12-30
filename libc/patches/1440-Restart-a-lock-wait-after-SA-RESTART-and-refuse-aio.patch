@@ -1,0 +1,69 @@
+Subject: [PATCH] Restart a lock wait after SA_RESTART, and refuse aio_cancel of a closed descriptor
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index 913f414..80fd964 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -8,6 +8,9 @@
+ #include <fcntl.h>
+ #include <stdarg.h>
+ #include <orivon_syscall.h>
++#include <pthread.h>
++
++int __orivon_take_interrupted(void);
+ 
+ int fcntl(int fildes, int cmd, ...) {
+   switch (cmd) {
+@@ -136,7 +139,16 @@ int fcntl(int fildes, int cmd, ...) {
+       va_end(ap);
+ 
+       int command = cmd == F_GETLK ? 5 : cmd == F_SETLK ? 6 : cmd == F_SETLKW ? 7 : cmd;
+-      return __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
++      if (cmd != F_SETLKW && cmd != F_OFD_SETLKW)
++        return __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
++      // A wait goes on after a handler installed with SA_RESTART, and is a cancellation point.
++      __orivon_take_interrupted();
++      for (;;) {
++        pthread_testcancel();
++        int result = __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
++        if (result != -1 || errno != EINTR || __orivon_take_interrupted())
++          return result;
++      }
+     }
+     case F_ADD_SEALS:
+     case F_GET_SEALS:
+diff --git a/libc-bottom-half/sources/flock.c b/libc-bottom-half/sources/flock.c
+index 2ed8c93..b5cf659 100644
+--- a/libc-bottom-half/sources/flock.c
++++ b/libc-bottom-half/sources/flock.c
+@@ -1,6 +1,14 @@
+ #include <sys/file.h>
+ #include <orivon_syscall.h>
++#include <errno.h>
++
++int __orivon_take_interrupted(void);
+ 
+ int flock(int fd, int operation) {
+-  return __orivon_call(32, fd, operation, 0, 0, 0, 0);
++  // A wait goes on after a handler installed with SA_RESTART.
++  __orivon_take_interrupted();
++  int result;
++  do result = __orivon_call(32, fd, operation, 0, 0, 0, 0);
++  while (result == -1 && errno == EINTR && !__orivon_take_interrupted());
++  return result;
+ }
+diff --git a/libc-top-half/musl/src/aio/aio.c b/libc-top-half/musl/src/aio/aio.c
+index 7ffb543..c1ae4d6 100644
+--- a/libc-top-half/musl/src/aio/aio.c
++++ b/libc-top-half/musl/src/aio/aio.c
+@@ -432,7 +432,8 @@ int aio_cancel(int fd, struct aiocb *cb)
+ 
+ 	errno = ENOENT;
+ 	if (!(q = __aio_get_queue(fd, 0))) {
+-		if (errno == EBADF) ret = -1;
++		/* A descriptor with no request is looked at here, or a closed one answered AIO_ALLDONE. */
++		if (errno == EBADF || fcntl(fd, F_GETFD) < 0) ret = -1;
+ 		goto done;
+ 	}
+ 

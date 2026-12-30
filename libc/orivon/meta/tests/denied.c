@@ -1,5 +1,6 @@
 // What a mode refuses, and what access answers about it.
 // build: eh
+// covers: f:access f:chdir f:euidaccess f:mkdir f:rmdir f:stat f:unlink f:write
 #include "common.h"
 
 static void try_open(const char *label, const char *path, int flags) {

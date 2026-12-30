@@ -1,5 +1,6 @@
 // Control data: descriptors passed over a socket, who sent them, and what happens to the ones nobody takes.
 // build: fork
+// covers: f:getpid f:getuid f:lseek
 #include <fcntl.h>
 #include <sys/wait.h>
 #include "common.h"

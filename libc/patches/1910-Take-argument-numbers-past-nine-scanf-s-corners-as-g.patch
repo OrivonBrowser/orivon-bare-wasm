@@ -1,0 +1,411 @@
+Subject: [PATCH] Take argument numbers past nine, scanf's corners as glibc and %p in wide printing
+
+---
+diff --git a/libc-top-half/musl/src/internal/floatscan.c b/libc-top-half/musl/src/internal/floatscan.c
+index b5efbfe..4954c94 100644
+--- a/libc-top-half/musl/src/internal/floatscan.c
++++ b/libc-top-half/musl/src/internal/floatscan.c
+@@ -123,12 +123,7 @@ static long double decfloat(FILE *f, int c, int bits, int emin, int sign, int po
+ 	if (gotdig && (c|32)=='e') {
+ 		e10 = scanexp(f, pok);
+ 		if (e10 == LLONG_MIN) {
+-			if (pok) {
+-				shunget(f);
+-			} else {
+-				shlim(f, 0);
+-				return 0;
+-			}
++			if (pok) shunget(f);
+ 			e10 = 0;
+ 		}
+ 		lrp += e10;
+@@ -378,12 +373,8 @@ static long double hexfloat(FILE *f, int bits, int emin, int sign, int pok)
+ 	if ((c|32)=='p') {
+ 		e2 = scanexp(f, pok);
+ 		if (e2 == LLONG_MIN) {
+-			if (pok) {
+-				shunget(f);
+-			} else {
+-				shlim(f, 0);
+-				return 0;
+-			}
++			/* scanf() takes an exponent with no digits as none, as glibc's does: it cannot give it back. */
++			if (pok) shunget(f);
+ 			e2 = 0;
+ 		}
+ 	} else {
+@@ -481,6 +472,8 @@ long double __floatscan(FILE *f, int prec, int pok)
+ 	if (!i) for (i=0; i<3 && (c|32)=="nan"[i]; i++)
+ 		if (i<2) c = shgetc(f);
+ 	if (i==3) {
++		/* Only one character can be given back to a stream, so what follows is left in it, as glibc leaves it. */
++		if (!pok) return sign<0 ? -NAN : NAN;
+ 		if (shgetc(f) != '(') {
+ 			shunget(f);
+ 			return sign<0 ? -NAN : NAN;
+diff --git a/libc-top-half/musl/src/internal/intscan.c b/libc-top-half/musl/src/internal/intscan.c
+index 4667f91..9381c71 100644
+--- a/libc-top-half/musl/src/internal/intscan.c
++++ b/libc-top-half/musl/src/internal/intscan.c
+@@ -38,14 +38,18 @@ unsigned long long __intscan(FILE *f, unsigned base, int pok, unsigned long long
+ 		neg = -(c=='-');
+ 		c = shgetc(f);
+ 	}
+-	if ((base == 0 || base == 16) && c=='0') {
++	if (base == 2 && !pok && c=='0') {
++		/* scanf()'s %b takes the 0b that %#b writes. */
++		c = shgetc(f);
++		if ((c|32)=='b') c = shgetc(f);
++	} else if ((base == 0 || base == 16) && c=='0') {
+ 		c = shgetc(f);
+ 		if ((c|32)=='x') {
+ 			c = shgetc(f);
+ 			if (val[c]>=16) {
+ 				shunget(f);
++				/* scanf() cannot give back two characters: it takes them for the 0 they begin with, as glibc's does. */
+ 				if (pok) shunget(f);
+-				else shlim(f, 0);
+ 				return 0;
+ 			}
+ 			base = 16;
+@@ -56,6 +60,7 @@ unsigned long long __intscan(FILE *f, unsigned base, int pok, unsigned long long
+ 		if (base == 0) base = 10;
+ 		if (val[c] >= base) {
+ 			shunget(f);
++			/* glibc leaves errno alone where there is no number, and programs that look at it alone take that for 0. */
+ 			shlim(f, 0);
+ 			return 0;
+ 		}
+diff --git a/libc-top-half/musl/src/stdio/vfprintf.c b/libc-top-half/musl/src/stdio/vfprintf.c
+index afb0bf3..ed62627 100644
+--- a/libc-top-half/musl/src/stdio/vfprintf.c
++++ b/libc-top-half/musl/src/stdio/vfprintf.c
+@@ -432,6 +432,17 @@ static int getint(char **s) {
+ 	return i;
+ }
+ 
++/* The number of an argument before a $, stepped over; 0 where there is none. */
++static int position(char **s, int skip)
++{
++	int i = 0;
++	char *z = *s + skip;
++	while (isdigit(*z) && i <= NL_ARGMAX) i = 10*i + (*z++-'0');
++	if (*z != '$' || !i || i > NL_ARGMAX) return 0;
++	*s = z+1;
++	return i;
++}
++
+ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg, int *nl_type)
+ {
+ 	char *a, *z, *s=(char *)fmt;
+@@ -466,12 +477,9 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
+ 		if (f) out(f, a, l);
+ 		if (l) continue;
+ 
+-		if (isdigit(s[1]) && s[2]=='$') {
++		if ((argpos = position(&s, 1))) {
+ 			l10n=1;
+-			argpos = s[1]-'0';
+-			s+=3;
+ 		} else {
+-			argpos = -1;
+ 			s++;
+ 		}
+ 
+@@ -481,11 +489,10 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
+ 
+ 		/* Read field width */
+ 		if (*s=='*') {
+-			if (isdigit(s[1]) && s[2]=='$') {
++			if ((i = position(&s, 1))) {
+ 				l10n=1;
+-				nl_type[s[1]-'0'] = INT;
+-				w = nl_arg[s[1]-'0'].i;
+-				s+=3;
++				nl_type[i] = INT;
++				w = nl_arg[i].i;
+ 			} else if (!l10n) {
+ 				w = f ? va_arg(*ap, int) : 0;
+ 				s++;
+@@ -495,10 +502,9 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
+ 
+ 		/* Read precision */
+ 		if (*s=='.' && s[1]=='*') {
+-			if (isdigit(s[2]) && s[3]=='$') {
+-				nl_type[s[2]-'0'] = INT;
+-				p = nl_arg[s[2]-'0'].i;
+-				s+=4;
++			if ((i = position(&s, 2))) {
++				nl_type[i] = INT;
++				p = nl_arg[i].i;
+ 			} else if (!l10n) {
+ 				p = f ? va_arg(*ap, int) : 0;
+ 				s+=2;
+@@ -524,9 +530,9 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
+ 
+ 		/* Check validity of argument type (nl/normal) */
+ 		if (st==NOARG) {
+-			if (argpos>=0) goto inval;
++			if (argpos) goto inval;
+ 		} else {
+-			if (argpos>=0) nl_type[argpos]=st, arg=nl_arg[argpos];
++			if (argpos) nl_type[argpos]=st, arg=nl_arg[argpos];
+ 			else if (f) pop_arg(&arg, st, ap);
+ 			else return 0;
+ 		}
+@@ -557,7 +563,13 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
+ 			}
+ 			continue;
+ 		case 'p':
+-			p = MAX(p, 2*sizeof(void*));
++			/* As glibc writes them: the null pointer by its name, another as %#x does. */
++			if (!arg.i) {
++				a = "(nil)";
++				z = a + (p = 5);
++				fl &= ~ZERO_PAD;
++				break;
++			}
+ 			t = 'x';
+ 			fl |= ALT_FORM;
+ 		case 'x': case 'X':
+diff --git a/libc-top-half/musl/src/stdio/vfscanf.c b/libc-top-half/musl/src/stdio/vfscanf.c
+index cb0e5fe..e2933f2 100644
+--- a/libc-top-half/musl/src/stdio/vfscanf.c
++++ b/libc-top-half/musl/src/stdio/vfscanf.c
+@@ -57,6 +57,17 @@ static void *arg_n(va_list ap, unsigned int n)
+ 	return p;
+ }
+ 
++/* The number of an argument before a $, stepped over; 0 where there is none. */
++static int position(const unsigned char **p)
++{
++	int n = 0;
++	const unsigned char *z = *p;
++	while (isdigit(*z) && n <= NL_ARGMAX) n = 10*n + (*z++-'0');
++	if (*z != '$' || !n || n > NL_ARGMAX) return 0;
++	*p = z+1;
++	return n;
++}
++
+ int vfscanf(FILE *restrict f, const char *restrict fmt, va_list ap)
+ {
+ 	int width;
+@@ -115,8 +126,8 @@ int vfscanf(FILE *restrict f, const char *restrict fmt, va_list ap)
+ 		p++;
+ 		if (*p=='*') {
+ 			dest = 0; p++;
+-		} else if (isdigit(*p) && p[1]=='$') {
+-			dest = arg_n(ap, *p-'0'); p+=2;
++		} else if ((c = position(&p))) {
++			dest = arg_n(ap, c);
+ 		} else {
+ 			dest = va_arg(ap, void *);
+ 		}
+@@ -157,7 +168,7 @@ int vfscanf(FILE *restrict f, const char *restrict fmt, va_list ap)
+ 			break;
+ 		case 'd': case 'i': case 'o': case 'u': case 'x':
+ 		case 'a': case 'e': case 'f': case 'g':
+-		case 'A': case 'E': case 'F': case 'G': case 'X':
++		case 'A': case 'E': case 'F': case 'G': case 'X': case 'b':
+ 		case 's': case 'c': case '[':
+ 		case 'S': case 'C':
+ 		case 'p': case 'n':
+@@ -273,7 +284,6 @@ int vfscanf(FILE *restrict f, const char *restrict fmt, va_list ap)
+ 			}
+ 			shunget(f);
+ 			if (!shcnt(f)) goto match_fail;
+-			if (t == 'c' && shcnt(f) != width) goto match_fail;
+ 			if (alloc) {
+ 				if (size == SIZE_l) *(wchar_t **)dest = wcs;
+ 				else *(char **)dest = s;
+@@ -288,6 +298,9 @@ int vfscanf(FILE *restrict f, const char *restrict fmt, va_list ap)
+ 		case 'x':
+ 			base = 16;
+ 			goto int_common;
++		case 'b':
++			base = 2;
++			goto int_common;
+ 		case 'o':
+ 			base = 8;
+ 			goto int_common;
+diff --git a/libc-top-half/musl/src/stdio/vfwprintf.c b/libc-top-half/musl/src/stdio/vfwprintf.c
+index 896267d..c234ec2 100644
+--- a/libc-top-half/musl/src/stdio/vfwprintf.c
++++ b/libc-top-half/musl/src/stdio/vfwprintf.c
+@@ -144,10 +144,20 @@ static int getint(wchar_t **s) {
+ 
+ static const char sizeprefix['y'-'a'] = {
+ ['a'-'a']='L', ['e'-'a']='L', ['f'-'a']='L', ['g'-'a']='L',
+-['d'-'a']='j', ['i'-'a']='j', ['o'-'a']='j', ['u'-'a']='j', ['x'-'a']='j',
+-['p'-'a']='j'
++['d'-'a']='j', ['i'-'a']='j', ['o'-'a']='j', ['u'-'a']='j', ['x'-'a']='j', ['b'-'a']='j'
+ };
+ 
++/* The number of an argument before a $, stepped over; 0 where there is none. */
++static int position(wchar_t **s, int skip)
++{
++	int i = 0;
++	wchar_t *z = *s + skip;
++	while (iswdigit(*z) && i <= NL_ARGMAX) i = 10*i + (*z++-'0');
++	if (*z != '$' || !i || i > NL_ARGMAX) return 0;
++	*s = z+1;
++	return i;
++}
++
+ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_arg, int *nl_type)
+ {
+ 	wchar_t *a, *z, *s=(wchar_t *)fmt;
+@@ -181,12 +191,9 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
+ 		if (f) out(f, a, l);
+ 		if (l) continue;
+ 
+-		if (iswdigit(s[1]) && s[2]=='$') {
++		if ((argpos = position(&s, 1))) {
+ 			l10n=1;
+-			argpos = s[1]-'0';
+-			s+=3;
+ 		} else {
+-			argpos = -1;
+ 			s++;
+ 		}
+ 
+@@ -196,11 +203,10 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
+ 
+ 		/* Read field width */
+ 		if (*s=='*') {
+-			if (iswdigit(s[1]) && s[2]=='$') {
++			if ((i = position(&s, 1))) {
+ 				l10n=1;
+-				nl_type[s[1]-'0'] = INT;
+-				w = nl_arg[s[1]-'0'].i;
+-				s+=3;
++				nl_type[i] = INT;
++				w = nl_arg[i].i;
+ 			} else if (!l10n) {
+ 				w = f ? va_arg(*ap, int) : 0;
+ 				s++;
+@@ -210,10 +216,9 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
+ 
+ 		/* Read precision */
+ 		if (*s=='.' && s[1]=='*') {
+-			if (isdigit(s[2]) && s[3]=='$') {
+-				nl_type[s[2]-'0'] = INT;
+-				p = nl_arg[s[2]-'0'].i;
+-				s+=4;
++			if ((i = position(&s, 2))) {
++				nl_type[i] = INT;
++				p = nl_arg[i].i;
+ 			} else if (!l10n) {
+ 				p = f ? va_arg(*ap, int) : 0;
+ 				s+=2;
+@@ -239,9 +244,9 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
+ 
+ 		/* Check validity of argument type (nl/normal) */
+ 		if (st==NOARG) {
+-			if (argpos>=0) goto inval;
++			if (argpos) goto inval;
+ 		} else {
+-			if (argpos>=0) nl_type[argpos]=st, arg=nl_arg[argpos];
++			if (argpos) nl_type[argpos]=st, arg=nl_arg[argpos];
+ 			else if (f) pop_arg(&arg, st, ap);
+ 			else return 0;
+ 		}
+@@ -307,21 +312,24 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
+ 		}
+ 
+ 		if (xp && p<0) goto overflow;
+-		snprintf(charfmt, sizeof charfmt, "%%%s%s%s%s%s*.*%c%c",
++		snprintf(charfmt, sizeof charfmt, "%%%s%s%s%s%s*.*%s%c",
+ 			"#"+!(fl & ALT_FORM),
+ 			"+"+!(fl & MARK_POS),
+ 			"-"+!(fl & LEFT_ADJ),
+ 			" "+!(fl & PAD_POS),
+ 			"0"+!(fl & ZERO_PAD),
+-			sizeprefix[(t|32)-'a'], t);
++			(char[2]){ sizeprefix[(t|32)-'a'] }, t);
+ 
+ 		switch (t|32) {
+ 		case 'a': case 'e': case 'f': case 'g':
+ 			l = fprintf(f, charfmt, w, p, arg.f);
+ 			break;
+-		case 'd': case 'i': case 'o': case 'u': case 'x': case 'p': case 'b':
++		case 'd': case 'i': case 'o': case 'u': case 'x': case 'b':
+ 			l = fprintf(f, charfmt, w, p, arg.i);
+ 			break;
++		case 'p':
++			l = fprintf(f, charfmt, w, p, (void *)(uintptr_t)arg.i);
++			break;
+ 		}
+ 	}
+ 
+@@ -345,8 +353,8 @@ overflow:
+ int vfwprintf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ {
+ 	va_list ap2;
+-	int nl_type[NL_ARGMAX] = {0};
+-	union arg nl_arg[NL_ARGMAX];
++	int nl_type[NL_ARGMAX+1] = {0};
++	union arg nl_arg[NL_ARGMAX+1];
+ 	int olderr;
+ 	int ret;
+ 
+diff --git a/libc-top-half/musl/src/stdio/vfwscanf.c b/libc-top-half/musl/src/stdio/vfwscanf.c
+index 15f43f5..64e5af5 100644
+--- a/libc-top-half/musl/src/stdio/vfwscanf.c
++++ b/libc-top-half/musl/src/stdio/vfwscanf.c
+@@ -83,6 +83,17 @@ static int in_set(const wchar_t *set, int c)
+ 	((f)->rend && (c)<128U ? *--(f)->rpos : ungetwc((c),(f)))
+ #endif
+ 
++/* The number of an argument before a $, stepped over; 0 where there is none. */
++static int position(const wchar_t **p)
++{
++	int n = 0;
++	const wchar_t *z = *p;
++	while (iswdigit(*z) && n <= NL_ARGMAX) n = 10*n + (*z++-'0');
++	if (*z != '$' || !n || n > NL_ARGMAX) return 0;
++	*p = z+1;
++	return n;
++}
++
+ int vfwscanf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ {
+ 	int width;
+@@ -134,8 +145,8 @@ int vfwscanf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ 		p++;
+ 		if (*p=='*') {
+ 			dest = 0; p++;
+-		} else if (iswdigit(*p) && p[1]=='$') {
+-			dest = arg_n(ap, *p-'0'); p+=2;
++		} else if ((c = position(&p))) {
++			dest = arg_n(ap, c);
+ 		} else {
+ 			dest = va_arg(ap, void *);
+ 		}
+@@ -176,7 +187,7 @@ int vfwscanf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ 			break;
+ 		case 'd': case 'i': case 'o': case 'u': case 'x':
+ 		case 'a': case 'e': case 'f': case 'g':
+-		case 'A': case 'E': case 'F': case 'G': case 'X':
++		case 'A': case 'E': case 'F': case 'G': case 'X': case 'b':
+ 		case 's': case 'c': case '[':
+ 		case 'S': case 'C':
+ 		case 'p': case 'n':
+@@ -282,7 +293,7 @@ int vfwscanf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ 			}
+ 			if (width) {
+ 				ungetwc(c, f);
+-				if (t == 'c' || !gotmatch) goto match_fail;
++				if (!gotmatch) goto match_fail;
+ 			}
+ 
+ 			if (alloc) {
+@@ -298,7 +309,7 @@ int vfwscanf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ 		case 'd': case 'i': case 'o': case 'u': case 'x':
+ 		case 'a': case 'e': case 'f': case 'g':
+ 		case 'A': case 'E': case 'F': case 'G': case 'X':
+-		case 'p':
++		case 'p': case 'b':
+ 			if (width < 1) width = 0;
+ 			snprintf(tmp, sizeof tmp, "%.*s%.0d%s%c%%lln",
+ 				1+!dest, "%*", width, size_pfx[size+2], t);

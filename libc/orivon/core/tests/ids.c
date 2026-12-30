@@ -1,5 +1,6 @@
 // The ids, groups and mask of an ordinary user, and that a child starts with its parent's.
 // build: fork
+// covers: f:getegid f:geteuid f:getgid f:getgroups f:getresgid f:getresuid f:getuid f:umask
 #define _GNU_SOURCE
 #include <errno.h>
 #include <stdio.h>

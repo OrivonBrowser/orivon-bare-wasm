@@ -1,4 +1,5 @@
 // Every option a program may ask of a socket: what it reads before anything is set, what setting does, and what reads back.
+// covers: f:getsockopt f:setsockopt
 #include <errno.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>

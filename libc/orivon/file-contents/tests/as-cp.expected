@@ -1,0 +1,11 @@
+source size = 5242880
+out open = 0
+runs some, copied to past the last data
+ftruncate to size = 0
+futimens = 0
+fchmod = 0
+close = 0
+size = 5242880
+same bytes 1
+times kept 1 1
+exit 0

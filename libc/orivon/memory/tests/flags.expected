@@ -1,0 +1,27 @@
+MAP_ANON: yes
+MAP_DENYWRITE: yes
+MAP_EXECUTABLE: yes
+MAP_LOCKED: yes
+MAP_NONBLOCK: yes
+MAP_NORESERVE: yes
+MAP_POPULATE: yes
+MAP_STACK: yes
+MAP_POPULATE|MAP_NONBLOCK: yes
+MAP_GROWSDOWN: yes
+MAP_32BIT: yes
+MAP_SHARED_VALIDATE maps: yes
+MAP_SHARED_VALIDATE shares: yes
+MAP_SHARED_VALIDATE refuses an unknown flag: yes
+MAP_SHARED: yes
+read sees store before msync: yes
+other view sees store: yes
+views see write(): yes
+read sees store after msync: yes
+view sees write at offset: yes
+MAP_PRIVATE: yes
+private store not shared: yes
+PROT_NONE accepted: yes
+then readable after mprotect: yes
+PROT_EXEC accepted: yes
+exec page holds data: yes
+exit 0

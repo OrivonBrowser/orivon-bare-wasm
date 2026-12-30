@@ -1,0 +1,44 @@
+Subject: [PATCH] Name the large-file locking calls, fallocate64 and tmpfile64 as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index 503c3e6..04a89b5 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -228,9 +228,7 @@ struct f_owner_ex {
+ #define SPLICE_F_MORE 4
+ #define SPLICE_F_GIFT 8
+ int fallocate(int, int, off_t, off_t);
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no fallocate */
+ #define fallocate64 fallocate
+-#endif
+ int name_to_handle_at(int, const char *, struct file_handle *, int *, int);
+ int open_by_handle_at(int, struct file_handle *, int);
+ ssize_t readahead(int, off_t, size_t);
+@@ -242,12 +240,10 @@ ssize_t tee(int, int, size_t, unsigned);
+ #endif
+ 
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no POSIX file locking */
+ #define F_GETLK64 F_GETLK
+ #define F_SETLK64 F_SETLK
+ #define F_SETLKW64 F_SETLKW
+ #define flock64 flock
+-#endif
+ #define open64 open
+ #define openat64 openat
+ #define creat64 creat
+diff --git a/libc-top-half/musl/include/stdio.h b/libc-top-half/musl/include/stdio.h
+index 5ea25b3..779da87 100644
+--- a/libc-top-half/musl/include/stdio.h
++++ b/libc-top-half/musl/include/stdio.h
+@@ -239,9 +239,7 @@ FILE *fopencookie(void *, const char *, cookie_io_functions_t);
+ #endif
+ 
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no temp directories */
+ #define tmpfile64 tmpfile
+-#endif
+ #define fopen64 fopen
+ #define freopen64 freopen
+ #define fseeko64 fseeko

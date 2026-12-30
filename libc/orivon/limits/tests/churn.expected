@@ -1,0 +1,4 @@
+programs bad 0
+threads bad 0
+descriptors back 1
+exit 0

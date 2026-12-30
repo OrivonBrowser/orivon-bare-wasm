@@ -3,6 +3,7 @@
 // limit: 60
 // A signal that waits when a function is called through libffi: its handler's jump or fork happens before the function
 // runs, and the function is then called once, or not at all.
+// covers: f:fork f:getppid f:kill f:siglongjmp
 #include <ffi.h>
 #include <setjmp.h>
 #include <signal.h>

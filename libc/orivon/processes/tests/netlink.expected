@@ -1,0 +1,13 @@
+route socket 1
+bind: 0
+links some: 1
+addresses some: 1
+routes answered: 1
+uevent socket 1
+bind to the events: 0
+nothing to read: -1 EAGAIN
+poll is quiet: 0
+getifaddrs: 0
+loopback listed 1
+lo has an index 1
+exit 0

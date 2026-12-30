@@ -1,0 +1,7 @@
+# comment
+/bin/sh
+
+/bin/dash # trailing
+  /bin/indented
+relative
+/usr/bin/fish

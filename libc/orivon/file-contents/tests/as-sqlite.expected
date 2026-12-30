@@ -1,0 +1,20 @@
+sync = 0
+shared = 0
+reserved = 0
+journal = 0
+journal again = -1 EEXIST
+journal sync = 0
+folder sync = 0
+pending = 0
+reader pending lock = -1 EAGAIN
+exclusive = 0
+grow then cut = 0
+db sync = 0
+commit: unlink journal = 0
+folder sync = 0
+release = 0
+reader after commit: pending = 0
+reader shared = 0
+reader sees pages 1 1 1
+journal gone = -1 ENOENT
+exit 0

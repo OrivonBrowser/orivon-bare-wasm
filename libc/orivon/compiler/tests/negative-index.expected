@@ -1,0 +1,9 @@
+byte 3 short -14 int 4007
+wide 20000000000 float 1.5 double 1.25
+set 3 -9 -5 -2.5
+atomic 40 1 7 1
+four 4010 6012 8014 10016
+copied "ve index"
+block 24 250
+signed 2005 around 103406 fixed 21 87
+exit 0

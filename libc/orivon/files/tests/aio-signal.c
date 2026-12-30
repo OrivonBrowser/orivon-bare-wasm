@@ -1,4 +1,5 @@
 // What aio and lio_listio tell by a real-time signal carries the value the program gave, and a pipe looks like one.
+// covers: f:aio_return
 #include <aio.h>
 #include <fcntl.h>
 #include <signal.h>

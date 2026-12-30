@@ -1,4 +1,5 @@
 // The interfaces as ioctl and getifaddrs tell them. Every computer has lo; what else it has differs.
+// covers: f:if_indextoname f:if_nametoindex f:inet_ntoa
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>

@@ -1,0 +1,221 @@
+{a,b}.c                 400: 0 2 a.c b.c
+{b,a}.{h,c}             400: 0 4 b.h b.c a.h a.c
+*.{c,txt}               400: 0 3 a.c b.c c.txt
+{sub,sea}/*             400: 0 2 sub/a.c sub/in
+{a,b                    400: 3 0
+a.c}                    400: 3 0
+{}                      400: 3 0
+x{}y                    400: 3 0
+{a.c}                   400: 0 1 a.c
+{,a.}c                  400: 0 1 a.c
+x\{y                    400: 0 1 x{y
+{a\,b,z}                400: 0 2 a,b z
+{a,{b,c}}.*             400: 0 5 a.c a.h b.c b.h c.txt
+{no,none}               400: 3 0
+none                    400: 3 0
+no*                     400: 3 0
+s*                      400: 0 2 sea sub magic 1
+{s*,z}                  400: 0 3 sea sub z
+z                       400: 0 1 z magic 0
+x{y                     400: 0 1 x{y
+{a.*,b.*}               400: 0 4 a.c a.h b.c b.h
+s*/                     400: 0 2 sea/ sub/
+*/a.c                   400: 0 1 sub/a.c
+{sub/{in,a.c},z}        400: 0 3 sub/in sub/a.c z
+{a,b}.c                 410: 0 2 a.c b.c
+{b,a}.{h,c}             410: 0 4 b.h b.c a.h a.c
+*.{c,txt}               410: 0 3 a.c b.c c.txt
+{sub,sea}/*             410: 0 2 sub/a.c sub/in
+{a,b                    410: 0 1 {a,b
+a.c}                    410: 0 1 a.c} magic 0
+{}                      410: 0 1 {}
+x{}y                    410: 0 1 x{}y
+{a.c}                   410: 0 1 a.c
+{,a.}c                  410: 0 1 a.c
+x\{y                    410: 0 1 x{y
+{a\,b,z}                410: 0 2 a,b z
+{a,{b,c}}.*             410: 0 5 a.c a.h b.c b.h c.txt
+{no,none}               410: 0 1 {no,none}
+none                    410: 0 1 none magic 0
+no*                     410: 0 1 no* magic 1
+s*                      410: 0 2 sea sub magic 1
+{s*,z}                  410: 0 3 sea sub z
+z                       410: 0 1 z magic 0
+x{y                     410: 0 1 x{y
+{a.*,b.*}               410: 0 4 a.c a.h b.c b.h
+s*/                     410: 0 2 sea/ sub/
+*/a.c                   410: 0 1 sub/a.c
+{sub/{in,a.c},z}        410: 0 3 sub/in sub/a.c z
+{a,b}.c                 c00: 0 2 a.c b.c
+{b,a}.{h,c}             c00: 0 4 b.h b.c a.h a.c
+*.{c,txt}               c00: 0 3 a.c b.c c.txt
+{sub,sea}/*             c00: 0 2 sub/a.c sub/in
+{a,b                    c00: 0 1 {a,b
+a.c}                    c00: 0 1 a.c} magic 0
+{}                      c00: 0 1 {}
+x{}y                    c00: 0 1 x{}y
+{a.c}                   c00: 0 1 a.c
+{,a.}c                  c00: 0 1 a.c
+x\{y                    c00: 0 1 x{y
+{a\,b,z}                c00: 0 2 a,b z
+{a,{b,c}}.*             c00: 0 5 a.c a.h b.c b.h c.txt
+{no,none}               c00: 0 1 {no,none}
+none                    c00: 0 1 none magic 0
+no*                     c00: 3 0
+s*                      c00: 0 2 sea sub magic 1
+{s*,z}                  c00: 0 3 sea sub z
+z                       c00: 0 1 z magic 0
+x{y                     c00: 0 1 x{y
+{a.*,b.*}               c00: 0 4 a.c a.h b.c b.h
+s*/                     c00: 0 2 sea/ sub/
+*/a.c                   c00: 0 1 sub/a.c
+{sub/{in,a.c},z}        c00: 0 3 sub/in sub/a.c z
+{a,b}.c                 800: 0 1 {a,b}.c
+{b,a}.{h,c}             800: 0 1 {b,a}.{h,c}
+*.{c,txt}               800: 3 0
+{sub,sea}/*             800: 3 0
+{a,b                    800: 0 1 {a,b
+a.c}                    800: 0 1 a.c} magic 0
+{}                      800: 0 1 {}
+x{}y                    800: 0 1 x{}y
+{a.c}                   800: 0 1 {a.c}
+{,a.}c                  800: 0 1 {,a.}c
+x\{y                    800: 0 1 x{y
+{a\,b,z}                800: 3 0
+{a,{b,c}}.*             800: 3 0
+{no,none}               800: 0 1 {no,none}
+none                    800: 0 1 none magic 0
+no*                     800: 3 0
+s*                      800: 0 2 sea sub magic 1
+{s*,z}                  800: 3 0
+z                       800: 0 1 z magic 0
+x{y                     800: 0 1 x{y
+{a.*,b.*}               800: 3 0
+s*/                     800: 0 2 sea/ sub/
+*/a.c                   800: 0 1 sub/a.c
+{sub/{in,a.c},z}        800: 0 1 {sub/{in,a.c},z}
+{a,b}.c                 402: 0 2 a.c b.c
+{b,a}.{h,c}             402: 0 4 b.h b.c a.h a.c
+*.{c,txt}               402: 0 3 a.c b.c c.txt
+{sub,sea}/*             402: 0 2 sub/a.c sub/in/
+{a,b                    402: 3 0
+a.c}                    402: 3 0
+{}                      402: 3 0
+x{}y                    402: 3 0
+{a.c}                   402: 0 1 a.c
+{,a.}c                  402: 0 1 a.c
+x\{y                    402: 0 1 x{y
+{a\,b,z}                402: 0 2 a,b z
+{a,{b,c}}.*             402: 0 5 a.c a.h b.c b.h c.txt
+{no,none}               402: 3 0
+none                    402: 3 0
+no*                     402: 3 0
+s*                      402: 0 2 sea/ sub/ magic 1
+{s*,z}                  402: 0 3 sea/ sub/ z
+z                       402: 0 1 z magic 0
+x{y                     402: 0 1 x{y
+{a.*,b.*}               402: 0 4 a.c a.h b.c b.h
+s*/                     402: 0 2 sea/ sub/
+*/a.c                   402: 0 1 sub/a.c
+{sub/{in,a.c},z}        402: 0 3 sub/in/ sub/a.c z
+{a,b}.c                2000: 3 0
+{b,a}.{h,c}            2000: 3 0
+*.{c,txt}              2000: 3 0
+{sub,sea}/*            2000: 3 0
+{a,b                   2000: 3 0
+a.c}                   2000: 3 0
+{}                     2000: 3 0
+x{}y                   2000: 3 0
+{a.c}                  2000: 3 0
+{,a.}c                 2000: 3 0
+{a\,b,z}               2000: 3 0
+{a,{b,c}}.*            2000: 3 0
+{no,none}              2000: 3 0
+none                   2000: 3 0
+no*                    2000: 3 0
+s*                     2000: 0 2 sea sub magic 1
+{s*,z}                 2000: 3 0
+z                      2000: 0 1 z magic 0
+x{y                    2000: 0 1 x{y
+{a.*,b.*}              2000: 3 0
+s*/                    2000: 0 2 sea/ sub/
+*/a.c                  2000: 0 1 sub/a.c
+{sub/{in,a.c},z}       2000: 3 0
+{a,b}.c                 440: 0 2 a.c b.c
+{b,a}.{h,c}             440: 0 4 b.h b.c a.h a.c
+*.{c,txt}               440: 0 3 a.c b.c c.txt
+{sub,sea}/*             440: 0 2 sub/a.c sub/in
+{a,b                    440: 3 0
+a.c}                    440: 3 0
+{}                      440: 3 0
+x{}y                    440: 3 0
+{a.c}                   440: 0 1 a.c
+{,a.}c                  440: 0 1 a.c
+x\{y                    440: 3 0
+{a\,b,z}                440: 0 1 z
+{a,{b,c}}.*             440: 0 5 a.c a.h b.c b.h c.txt
+{no,none}               440: 3 0
+none                    440: 3 0
+no*                     440: 3 0
+s*                      440: 0 2 sea sub magic 1
+{s*,z}                  440: 0 3 sea sub z
+z                       440: 0 1 z magic 0
+x{y                     440: 0 1 x{y
+{a.*,b.*}               440: 0 4 a.c a.h b.c b.h
+s*/                     440: 0 2 sea/ sub/
+*/a.c                   440: 0 1 sub/a.c
+{sub/{in,a.c},z}        440: 0 3 sub/in sub/a.c z
+{a,b}.c                   0: 3 0
+{b,a}.{h,c}               0: 3 0
+*.{c,txt}                 0: 3 0
+{sub,sea}/*               0: 3 0
+{a,b                      0: 3 0
+a.c}                      0: 3 0
+{}                        0: 3 0
+x{}y                      0: 3 0
+{a.c}                     0: 3 0
+{,a.}c                    0: 3 0
+x\{y                      0: 0 1 x{y
+{a\,b,z}                  0: 3 0
+{a,{b,c}}.*               0: 3 0
+{no,none}                 0: 3 0
+none                      0: 3 0
+no*                       0: 3 0
+s*                        0: 0 2 sea sub magic 1
+{s*,z}                    0: 3 0
+z                         0: 0 1 z magic 0
+x{y                       0: 0 1 x{y
+{a.*,b.*}                 0: 3 0
+s*/                       0: 0 2 sea/ sub/
+*/a.c                     0: 0 1 sub/a.c
+{sub/{in,a.c},z}          0: 3 0
+offsets 0 0 4 1 a.c b.c b.h 1
+own calls 0 2 /made/one.x /made/three.x 1 1 1
+magic: 00 11 11 11 00 00 01 01 00 
+@(a|b)c ac 0 1
+@(a|b)c cc 1 1
+?(a|b)c c 0 1
+*(a|b)c ababc 0 1
++(a|b)c c 1 1
++(ab|c) abcab 0 1
+!(a|b) c 0 1
+!(a|b) a 1 1
+!(a|b) ab 0 1
+!(*.c) x.h 0 1
+!(*.c) x.c 1 1
+*.!(c|h) x.txt 0 1
+a!(b)c abc 1 1
+a!(b)c abbc 0 1
+@(a @(a 0 0
+@(a|(b)) b 1 1
++([0-9]).? 123.4 0 1
+@([)|]) ) 0 1
+@()  0 1
++(+(a)|b) aab 0 1
+@(foo|f|fo)*(f|of+(o)) foofoofo 0 1
+20: 2090 matched ea6f8d8c29c18fbc
+30: 2780 matched d009bc1ce528650c
+21: 2178 matched d8a5e5ad6b718a58
+24: 1991 matched 28a96a00cbe778f3
+25: 2037 matched 1ec9427ad4e8c2ab
+exit 0

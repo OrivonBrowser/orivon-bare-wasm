@@ -1,0 +1,74 @@
+[] 0: 0 n=0 end=1
+[  ] 0: 0 n=0 end=1
+[a b  c] 0: 0 n=3 <a> <b> <c> end=1
+['a b' "c d" e\ f] 0: 0 n=3 <a b> <c d> <e f> end=1
+[$V] 0: 0 n=2 <one> <two> end=1
+["$V"] 0: 0 n=1 <one  two> end=1
+[${V}x] 0: 0 n=2 <one> <twox> end=1
+[x$E] 0: 0 n=1 <x> end=1
+[$E] 0: 0 n=0 end=1
+[$U] 0: 0 n=0 end=1
+[${U}] 0: 0 n=0 end=1
+[~] 0: 0 n=1 </home/u> end=1
+[~/x] 0: 0 n=1 </home/u/x> end=1
+[a~] 0: 0 n=1 <a~> end=1
+["~"] 0: 0 n=1 <~> end=1
+[x=~] 0: 0 n=1 <x=/home/u> end=1
+[*.c] 0: 0 n=3 <a.c> <b.c> <sp ace.c> end=1
+["*.c"] 0: 0 n=1 <*.c> end=1
+[\*.c] 0: 0 n=1 <*.c> end=1
+[?.h] 0: 0 n=1 <c.h> end=1
+[[ab].c] 0: 0 n=2 <a.c> <b.c> end=1
+[*.none] 0: 0 n=1 <*.none> end=1
+[.*hid*] 0: 0 n=1 <.hidden> end=1
+[sub/*.c] 0: 0 n=1 <sub/x.c> end=1
+[*/x.c] 0: 0 n=1 <sub/x.c> end=1
+[$G] 0: 0 n=1 <*.c> end=1
+["$G"] 0: 0 n=1 <*.c> end=1
+[$((1+2*3))] 0: 0 n=1 <7> end=1
+[$(( (4-1) / 3 ))] 0: 0 n=1 <1> end=1
+[${#V}] 0: 0 n=1 <8> end=1
+[${U:-def ault}] 0: 0 n=2 <def> <ault> end=1
+["${U:-def ault}"] 0: 0 n=1 <def ault> end=1
+[${V:+yes}] 0: 0 n=1 <yes> end=1
+[${U:=set}] 0: 0 n=1 <set> end=1
+[${V%two}] 0: 0 n=1 <one> end=1
+[${V#one}] 0: 0 n=1 <two> end=1
+[a|b] 0: BADCHAR
+[a;b] 0: BADCHAR
+[a&b] 0: BADCHAR
+[a<b] 0: BADCHAR
+[a>b] 0: BADCHAR
+[(a)] 0: BADCHAR
+[a)] 0: BADCHAR
+[{a}] 0: BADCHAR
+[{] 0: BADCHAR
+[a
+b] 0: BADCHAR
+['unterminated] 0: SYNTAX
+["unterminated] 0: SYNTAX
+[end\] 0: SYNTAX
+[${] 0: SYNTAX
+[$] 0: 0 n=1 <$> end=1
+[a$] 0: 0 n=1 <a$> end=1
+[\$V] 0: 0 n=1 <$V> end=1
+['$V'] 0: 0 n=1 <$V> end=1
+[a#b] 0: 0 n=1 <a#b> end=1
+[#x y] 0: 0 n=2 <#x> <y> end=1
+['|;&<>(){}'] 0: 0 n=1 <|;&<>(){}> end=1
+["a|b"] 0: 0 n=1 <a|b> end=1
+[$U] 32: 0 n=1 <set> end=1
+[${U:-d}] 32: 0 n=1 <set> end=1
+[$V $U] 32: 0 n=3 <one> <two> <set> end=1
+[$(echo hi)] 4: CMDSUB
+[`echo hi`] 4: CMDSUB
+["$(echo hi)"] 4: CMDSUB
+['$(echo hi)'] 4: 0 n=1 <$(echo hi)> end=1
+[$((2+2))] 4: 0 n=1 <4> end=1
+[$P] 0: 0 n=4 <a> <b> <> <c> end=1
+offs: 0 n=2 1 1 x y 1
+append: 0 n=6 <x> <y> <z> <a.c> <b.c> <sp ace.c>
+reuse: 0 n=1 new
+freed: 1
+many: 0 900
+exit 0

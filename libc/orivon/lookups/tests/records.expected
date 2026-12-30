@@ -1,0 +1,33 @@
+pw root|x|0|0|root|/root|/bin/bash
+pw ann||1000|100||/home/ann|
+pw b|x|12|13|Bo, Room 1,,|/h/b|/bin/sh
+pw short|x|1|2|g|/h|
+pw big|x|4294967294|4294967295|g|/h|/s
+pw last|*|7|8|L|/l|/bin/false
+pw end again 1
+pw empty 1
+pw long long 5000 /s
+pw next next
+putpwent 0
+putpwent nulls 0
+new:x:42:43:New,,,:/home/new:/bin/sh
+nil::0:0:::
+--
+gr root|x|0|
+gr wheel|x|10|[ann][bo]
+gr empty|x|11|
+gr sp|x|12|[a][b]
+gr trail|x|13|[a][b]
+putgrent 0 0
+g1:x:5:x,y
+g2:*:6:
+--
+gr many 2000 u1999
+sp root|!|19000|0|99999|7|-1|-1|-1
+sp ann|$6$x$y|19001|1|2|3|4|5|6
+sp end|x|1|2|3|4|5|6|7
+putspent 0 0
+s1:h:1:2:3:4:5:6:7
+s2:!:::::::
+--
+exit 0

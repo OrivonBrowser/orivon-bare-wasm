@@ -1,0 +1,15 @@
+mkfifo: 0 
+realpath: ok
+access: 0 
+link fifo: 0 
+stat x: 0 
+fifo 1 nlink 2
+symlink to fifo: 0 
+realpath link: ok
+chmod: 0 
+rename: 0 
+mkdir 2755: 0 
+755
+link onto a fifo: -1 File exists
+access mode 0
+exit 0

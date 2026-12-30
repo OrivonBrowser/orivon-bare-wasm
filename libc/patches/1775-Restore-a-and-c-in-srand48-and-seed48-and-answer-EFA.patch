@@ -1,0 +1,46 @@
+Subject: [PATCH] Restore a and c in srand48 and seed48, and answer EFAULT for random bytes outside memory
+
+---
+diff --git a/libc-bottom-half/sources/getentropy.c b/libc-bottom-half/sources/getentropy.c
+index 2e49e13..a9660b9 100644
+--- a/libc-bottom-half/sources/getentropy.c
++++ b/libc-bottom-half/sources/getentropy.c
+@@ -12,7 +12,8 @@ int __getentropy(void *buffer, size_t len) {
+     int r = __wasi_random_get(buffer, len);
+ 
+     if (r != 0) {
+-        errno = r;
++        /* WASI's word for an address outside memory is not one a program knows */
++        errno = r == __WASI_ERRNO_MEMVIOLATION ? EFAULT : r;
+         return -1;
+     }
+ 
+diff --git a/libc-bottom-half/sources/getrandom.c b/libc-bottom-half/sources/getrandom.c
+index f9515c3..9c0d899 100644
+--- a/libc-bottom-half/sources/getrandom.c
++++ b/libc-bottom-half/sources/getrandom.c
+@@ -15,7 +15,8 @@ ssize_t getrandom(void *buf, size_t buflen, unsigned flags) {
+     pthread_setcancelstate(cs, 0);
+ 
+     if (r != 0) {
+-        errno = r;
++        /* WASI's word for an address outside memory is not one a program knows */
++        errno = r == __WASI_ERRNO_MEMVIOLATION ? EFAULT : r;
+         return -1;
+     }
+ 
+diff --git a/libc-top-half/musl/src/prng/seed48.c b/libc-top-half/musl/src/prng/seed48.c
+index bce7b33..822a40f 100644
+--- a/libc-top-half/musl/src/prng/seed48.c
++++ b/libc-top-half/musl/src/prng/seed48.c
+@@ -5,7 +5,10 @@
+ unsigned short *seed48(unsigned short *s)
+ {
+ 	static unsigned short p[3];
++	/* a new seed also brings back the multiplier and addend lcong48() may have changed */
++	static const unsigned short ac[4] = { 0xe66d, 0xdeec, 0x0005, 0x000b };
+ 	memcpy(p, __seed48, sizeof p);
+ 	memcpy(__seed48, s, sizeof p);
++	memcpy(__seed48 + 3, ac, sizeof ac);
+ 	return p;
+ }

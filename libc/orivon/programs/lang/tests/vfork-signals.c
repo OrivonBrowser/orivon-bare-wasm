@@ -2,6 +2,7 @@
 // parent's own are as they were: an ignored SIGPIPE stays ignored, and the folder it is in too. A child whose exec fails
 // says so on a pipe and ends.
 // build: fork
+// covers: f:chdir f:getcwd f:sigaction
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

@@ -1,0 +1,64 @@
+write: 5 0
+fsync: 0 0
+fdatasync: 0 0
+dir open: 0 0
+dir fsync: 0 0
+dir fdatasync: 0 0
+fsync read-only: 0 0
+syncfs: 0 0
+syncfs bad: -1 EBADF
+fsync bad: -1 EBADF
+fsync pipe: -1 EINVAL
+fdatasync pipe: -1 EINVAL
+sync_file_range: 0 0
+sync_file_range bad flags: -1 EINVAL
+sync_file_range neg: -1 EINVAL
+sync_file_range pipe: -1 ESPIPE
+fadvise: 0
+fadvise bad: EINVAL
+fadvise pipe: ESPIPE
+fallocate grow: 0
+size: 100 0
+fallocate inside: 0
+size kept: 100 0
+fallocate len0: EINVAL
+fallocate neg: EINVAL
+fallocate ro: EBADF
+fallocate pipe: ESPIPE
+fallocate bad: EBADF
+pread after: 8 0
+bytes hello 0 0
+ftruncate shrink: 0 0
+size: 3 0
+ftruncate grow: 0 0
+pread zeros: 6 0
+bytes hel 0 0
+ftruncate neg: -1 EINVAL
+ftruncate ro: -1 EINVAL
+ftruncate pipe: -1 EINVAL
+O_SYNC write: 1 0
+O_DSYNC write: 1 0
+flags 1 1
+rename over open: 0 0
+dir fsync after: 0 0
+old pread: 3 0
+old hel size now 3
+write old: 3 0
+name size 3
+fstat old: 0 0
+old nlink 0 size 4096
+link: 0 0
+link again: -1 EEXIST
+append both: 400 0
+p 200 c 200
+mmap: 0 0
+pread before msync: 6 0
+mapped
+msync: 0 0
+map sees called
+msync bad align: -1 EINVAL
+msync both: -1 EINVAL
+msync unmapped: -1 ENOMEM
+munmap: 0 0
+rmdir: 0 0
+exit 0

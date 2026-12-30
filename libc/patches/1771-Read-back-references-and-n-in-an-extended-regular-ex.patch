@@ -1,0 +1,33 @@
+Subject: [PATCH] Read back references and {,n} in an extended regular expression as GNU does
+
+---
+diff --git a/libc-top-half/musl/src/regex/regcomp.c b/libc-top-half/musl/src/regex/regcomp.c
+index 9eb40a9..d8e6e5a 100644
+--- a/libc-top-half/musl/src/regex/regcomp.c
++++ b/libc-top-half/musl/src/regex/regcomp.c
+@@ -732,9 +732,12 @@ static const char *parse_dup(const char *s, int ere, int *pmin, int *pmax)
+ 	int min, max;
+ 
+ 	s = parse_dup_count(s, &min);
+-	if (*s == ',')
++	if (*s == ',') {
++		/* {,n} is {0,n}, as GNU has it. */
++		if (min < 0 && isdigit(s[1]))
++			min = 0;
+ 		s = parse_dup_count(s+1, &max);
+-	else
++	} else
+ 		max = min;
+ 
+ 	if (
+@@ -866,8 +869,8 @@ static reg_errcode_t parse_atom(tre_parse_ctx_t *ctx, const char *s)
+ 			}
+ 			/* fallthrough */
+ 		default:
+-			if ((!ere || ctx->cflags & __REG_BACKREFS)
+-			    && (unsigned)*s-'1' < 9) {
++			/* POSIX leaves \1 open in an ERE; GNU reads it as in a BRE, and programs written there use it. */
++			if ((unsigned)*s-'1' < 9) {
+ 				/* back reference */
+ 				int val = *s - '0';
+ 				node = tre_ast_new_literal(ctx->mem, BACKREF, val, ctx->position++);

@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:sigaction f:signal
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>

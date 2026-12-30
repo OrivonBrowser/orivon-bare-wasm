@@ -1,0 +1,63 @@
+--- a/libcxx/src/call_once.cpp
++++ b/libcxx/src/call_once.cpp
+@@ -24,13 +24,28 @@
+ // call into dispatch_once_f instead of here. Relevant radar this code needs to
+ // keep in sync with:  7741191.
+ 
+-#if _LIBCPP_HAS_THREADS
++#if defined(__orivon__)
++extern "C" int __orivon_initialiser_starts(volatile int*);
++extern "C" void __orivon_initialiser_ends(volatile int*, int);
++#elif _LIBCPP_HAS_THREADS
+ static constinit __libcpp_mutex_t mut  = _LIBCPP_MUTEX_INITIALIZER;
+ static constinit __libcpp_condvar_t cv = _LIBCPP_CONDVAR_INITIALIZER;
+ #endif
+ 
+ void __call_once(volatile once_flag::_State_type& flag, void* arg, void (*func)(void*)) {
+-#if !_LIBCPP_HAS_THREADS
++#if defined(__orivon__)
++
++  // As the C library's own pthread_once: a forked child runs again what a thread it has not was running.
++  static_assert(sizeof(flag) == sizeof(int));
++  auto word = reinterpret_cast<volatile int*>(&flag);
++  if (__orivon_initialiser_starts(word)) {
++    auto guard = std::__make_exception_guard([word] { __orivon_initialiser_ends(word, 0); });
++    func(arg);
++    __orivon_initialiser_ends(word, static_cast<int>(once_flag::_Complete));
++    guard.__complete();
++  }
++
++#elif !_LIBCPP_HAS_THREADS
+ 
+   if (flag == once_flag::_Unset) {
+     auto guard = std::__make_exception_guard([&flag] { flag = once_flag::_Unset; });
+--- a/libcxxabi/src/cxa_guard.cpp
++++ b/libcxxabi/src/cxa_guard.cpp
+@@ -32,6 +32,20 @@
+ using guard_type = uint64_t;
+ #endif
+ 
++// As the C library's own pthread_once: a forked child runs again what a thread it has not was initialising. The first byte is what a
++// compiled program looks at, and is set by the word that means done.
++#if defined(__orivon__)
++static_assert(sizeof(guard_type) == sizeof(int), "");
++extern "C"
++{
++int __orivon_initialiser_starts(volatile int*);
++void __orivon_initialiser_ends(volatile int*, int);
++
++_LIBCXXABI_FUNC_VIS int __cxa_guard_acquire(guard_type* guard) { return __orivon_initialiser_starts(reinterpret_cast<int*>(guard)); }
++_LIBCXXABI_FUNC_VIS void __cxa_guard_release(guard_type* guard) { __orivon_initialiser_ends(reinterpret_cast<int*>(guard), 1); }
++_LIBCXXABI_FUNC_VIS void __cxa_guard_abort(guard_type* guard) { __orivon_initialiser_ends(reinterpret_cast<int*>(guard), 0); }
++} // extern "C"
++#else
+ extern "C"
+ {
+ _LIBCXXABI_FUNC_VIS int __cxa_guard_acquire(guard_type* raw_guard_object) {
+@@ -49,5 +63,6 @@
+   imp.cxa_guard_abort();
+ }
+ } // extern "C"
++#endif
+ 
+ }  // __cxxabiv1

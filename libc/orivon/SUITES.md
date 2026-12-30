@@ -4,7 +4,7 @@
 |---|---|---|
 | musl `libc-test`, `src/functional` and `src/regression` | `git.musl-libc.org/libc-test`, or a mirror of it | 110 of the 117 that pass on the Linux measured on (22 more do not pass there) |
 | Open POSIX conformance | `testcases/open_posix_testsuite` in `linux-test-project/ltp` | 1375 of the 1426 that pass on the Linux measured on, all nine parts |
-| LTP system call and IPC tests | `testcases/kernel/syscalls` in the same, listed in `../suites/ltp.list` | Parts 1 and 2 (folders a to c) run again: 26 of the 41 that pass on Linux; parts 6 to 9 (p to z, `ipc`): 219 of 313. The failures are in the tables below |
+| LTP system call and IPC tests | `testcases/kernel/syscalls` in the same, listed in `../suites/ltp.list` | 525 of the 727 that pass on the Linux measured on, in a browser tab. The failures are in the tables below |
 
 The Linux half of every test runs inside the sandbox of `libc/test.sh`: a test may signal every process it can see.
 
@@ -43,52 +43,79 @@ in `programs/`; counts are of the tests that pass on the Linux measured on.
 A null pointer given to a host call is `EFAULT`. A wrapper that works inside the program, such as one that measures a
 path first, has no fault to give.
 
-## LTP system calls, folders a to l
+## LTP in a browser tab
 
-`libc/test.sh --suite ltp` over `testcases/kernel/syscalls`, the folders `a` to `l` and the `ipc` folder, on LTP 20260130:
-215 of the 312 programs that pass on the Linux measured on, run as an ordinary user, pass here (351 more do not pass there). LTP's own library is built with
-the second numbers a 32-bit kernel gives the calls that carry a time, since every time here is 64 bits.
+LTP 20260130, run in an Orivon tab by a runner that takes the command line of the host's own (`SHIM` names it). The Linux measured
+on runs each program first, as an ordinary user; a program that does not pass there is not counted. A file call in a tab is a
+round trip to the browser, 1 to 6 ms on a busy machine against 0.1 to 0.5 ms under Node, and a program is ended at 40 seconds.
+Counts are from a machine of four cores with a load of 20 to 40. A system proxy in the browser's environment refuses every UDP
+bind outside the loopback, so the tab is run with none.
 
-Whose a failure is: **library** (this repository), **host**, **engine** (WebAssembly or the JavaScript engine) or **test**
-(it assumes something this system does not have, such as another layout of a structure).
+**System calls and System V (`../suites/ltp.list`): 525 of the 727 programs that pass on the Linux measured on pass** (692 more
+do not pass there). In parts (`../suites/parts/run.sh ltp 1` to `9`): 15 of 19, 21 of 35, 114 of 143, 95 of 133, 53 of 85,
+61 of 99, 79 of 107, 60 of 77, 27 of 29.
 
-### A program may notice
+### Not built here, and the program is told so
 
-| Test | Cause | Whose |
-|---|---|---|
-| `clone02`, `clone08`, `kcmp03` | `clone` with sharing flags and no thread answers `EINVAL` | library, engine |
-| `fork07` | No more than 64 programs at once: `fork` answers `EAGAIN` | host (a limit) |
-| `fcntl14` | Thousands of forks in a row take longer than the test's time: starting a program is slow here | host |
-| `kill10`, `epoll-ltp` | Stress of many processes or descriptors does not end in the test's time | host |
-| `futex_cmp_requeue01` | A waiter moved to another futex shared between programs is not woken by a wake on that one | host |
-| `link05`, `epoll_wait04` | A thousand links, or a wait of no time, take longer than the test allows on a busy machine | host |
-| `accept02` | Joining a multicast group on a stream socket answers `ENODEV` | host |
-| `epoll_wait02`, `epoll_pwait03`, `clock_nanosleep02` | A short sleep ends a fraction of a millisecond later than Linux's | engine |
-| `io_cancel01`, `io_destroy02`, `io_getevents01`, `io_setup02`, `io_submit02`, `io_submit03` | They read the kernel's build options, and the `io_*` calls answer `ENOSYS` | host |
-
-### A program would hardly notice
-
-| Test | Cause | Whose |
-|---|---|---|
-| `abort01`, `kill11` | No core dump, so the status never carries its bit | engine |
-| `chdir04`, `chroot03`, `fchmodat02`, `lstat02`, `capget02`, `getcpu02`, `epoll_wait03`, `epoll_pwait04`, `epoll_ctl02`, `fcntl13`, `getsockname01`, `getpeername01` | A pointer into protected or wrong memory is read or written where Linux answers `EFAULT` | engine |
-| `getcwd01`, `gettimeofday01` | The same, and the program traps: the pointer is past its memory | engine |
-| `add_key02`, `add_key04`, `keyctl01`, `keyctl03`, `keyctl04`, `keyctl06` | No kernel keyrings: `ENOSYS`, as a kernel built without them | host |
-| `process_vm_readv02`, `process_vm_readv03`, `process_vm_writev02`, `kcmp01`, `kcmp02` | One program may not look into another's memory or tables | host |
-| `close_range02`, `clone10` | `clone3` answers `ENOSYS`, as before Linux 5.3; programs fall back to `clone` | host |
-| `accept03` | `accept` on an `O_PATH` descriptor answers `ENOTSOCK` for `EBADF` | host |
-| `getpgid01` | There is no process 1 | host |
-| `epoll_wait06` | A full pipe is writable once 4 KiB are free; the test expects a page of `getpagesize` (64 KiB) | host |
-| `ioctl07` | The entropy count is not told by `ioctl` | host |
-
-### The test's own assumptions
-
-| Test | Cause |
+| What a program sees | Tests |
 |---|---|
-| `eventfd01` to `05`, `fcntl38`, `fcntl39`, `ioctl_pidfd02` to `05` | They read the kernel's build options, which are not told here |
-| `clock_nanosleep04`, `futex_wait_bitset01`, `getrlimit03` | The first number is given a 32-bit timespec or limit; every time and limit here is 64 bits |
-| `gethostbyname_r01` | A name too long to exist answers "not found" before "buffer too small" |
-| `clock_nanosleep01`, `getrandom05`, `arch_prctl01`, `cachestat02`, `file_attr04`, `fcntl34`, `fcntl36`, `fcntl40`, `futex_waitv01` to `03`, `futimesat01`, `ioctl10`, `ioctl_ns02` to `04`, `ioctl_pidfd01`, `listmount04`, `lseek11`, `lsm_list_modules01` | They skip themselves here: a newer kernel, namespaces or a call not asked for |
+| Linux AIO (`io_setup`, `io_submit`) answers `ENOSYS` | `io_cancel01`, `io_destroy02`, `io_getevents01`, `io_setup02`, `io_submit02`, `io_submit03` |
+| No kernel keyrings: `ENOSYS` | `add_key02`, `add_key04`, `keyctl01`, `keyctl03`, `keyctl04`, `keyctl06`, `request_key01` to `06` |
+| One program cannot look into, trace or count another | `kcmp01`, `kcmp02`, `kcmp03`, `process_vm_readv02`, `process_vm_readv03`, `process_vm_writev02`, `ptrace01`, `ptrace03`, `ptrace05`, `ptrace06`, `perf_event_open01` |
+| `clone` with sharing flags and no thread answers `EINVAL`; `clone3` answers `ENOSYS`, as before Linux 5.3 | `clone02`, `clone08`, `clone10`, `close_range02` |
+| `mseal` is `ENOSYS`, file handles `EOPNOTSUPP`, `profil`, `sysfs` and `ustat` are not there | `mseal01`, `mseal02`, `name_to_handle_at03`, `profil01`, `sysfs01` to `05`, `ustat01` |
+| There is no process 1; `personality(STICKY_TIMEOUTS)` changes nothing | `getpgid01`, `pidfd_send_signal02`, `personality02` |
+| A multicast group on a stream socket answers `ENODEV` | `accept02` |
+| `pipe2(O_DIRECT)` (packet mode) answers `EINVAL` | `pipe2_01` |
+
+### Limits of WebAssembly or of a web page
+
+| Limit | What a program sees | Tests |
+|---|---|---|
+| No pointer faults | A bad or null pointer inside the memory is read or written where Linux answers `EFAULT`; one outside may end the program | `capget02`, `chdir04`, `chroot03`, `epoll_pwait04`, `epoll_wait03`, `fchmodat02`, `fcntl13`, `getcpu02`, `getpeername01`, `getsockname01`, `gettimeofday01`, `lstat02`, `mq_timedreceive01`, `mq_timedsend01`, `name_to_handle_at02`, `openat203`, `pipe05`, `prctl02`, `preadv202`, `pwritev202`, `read02`, `readv02`, `recvfrom01`, `recvmmsg01`, `rt_sigaction02`, `rt_sigprocmask02`, `sched_getaffinity01`, `select03`, `semctl03`, `sendfile04`, `setrlimit05`, `sigpending02`, `sigsuspend02`, `socketpair01`, `sockioctl01`, `statfs02`, `statvfs02`, `statx03`, `timerfd_gettime01`, `timerfd_settime01`, `uname02`, `unlink07`, `write03`, `write05`, `writev02`, `writev05`, `writev07` |
+| No page protection | `PROT_NONE`, read-only and unmapped pages can be read and written | `memfd_create01`, `mmap05`, `mmap13`, `mmap18`, `mprotect01` to `04`, `msync03`, `munmap01` |
+| No fixed addresses, remapping or residency | | `mallinfo02`, `mincore01`, `mincore03`, `mlock05`, `mmap04`, `mmap12`, `mremap06`, `munlockall01`, `remap_file_pages02` |
+| Coarse timers | A short timed wait ends 0.3 to 1 ms later than on Linux | `clock_nanosleep02`, `epoll_wait02`, `nanosleep01`, `poll02`, `pselect01`, `prctl09` |
+| Processor time is counted between calls | | `times03` |
+| A process is a Worker: 64 run at once, and starting one takes milliseconds | | `fork07`, `pipe13` |
+| No moving of futex waiters, no barrier in another thread | A requeue wakes them; `membarrier` offers no command | `futex_cmp_requeue01`, `membarrier01` |
+
+### Ended at the time limit (slow, not wrong)
+
+`fcntl14`, `fork09`, `epoll-ltp`, `inotify11`, `link05`, `open04` (its checks pass; removing 1024 files takes the rest),
+`setrlimit06`, `timerfd_settime02`, and on a loaded machine `epoll_pwait03` and `select02`. `inotify05` asks for more events
+than it gets in its time. `futex_wait05` wakes late under load.
+
+### The test's own assumptions, or what the machine lacks
+
+| Cause | Tests |
+|---|---|
+| Reads the kernel's build configuration | `eventfd01` to `05`, `fcntl38`, `fcntl39`, `ioctl_pidfd02` to `05`, `sendmsg03`, `sendto03`, `setsockopt05`, `07`, `08`, `09`, `timer_create02` |
+| Skips itself: a newer kernel, namespaces, another processor, no number for `wasm32` | `arch_prctl01`, `cachestat02`, `clock_nanosleep01`, `fcntl34`, `fcntl36`, `fcntl40`, `file_attr04`, `futex_waitv01` to `03`, `futimesat01`, `ioctl10`, `ioctl_ns02` to `04`, `ioctl_pidfd01`, `listmount04`, `lseek11`, `lsm_list_modules01`, `mallinfo2_01`, `memfd_create04`, `prctl10`, `ptrace07`, `ptrace09`, `ptrace10`, `sendfile09`, `signal06` |
+| Gives a raw call a 32-bit structure; every time and limit here has 64 bits | `clock_nanosleep04`, `futex_wait_bitset01`, `getrlimit03`, `ppoll01`, `select04`, `setitimer01`, `timer_settime03`, `timerfd01` |
+| Expects glibc's headers or answers, or a page of 4 KiB (`getpagesize` answers 64 KiB) | `epoll_wait06`, `gethostbyname_r01`, `nftw`, `nftw64`, `pipe2_04`, `remap_file_pages01`, `timer_create03` |
+| Calls a function through a pointer of another type (`ORIVON_CALL_CASTS=1` runs such programs) | `prctl08` |
+| A System V limit is lower | `shmctl03` |
+| A signal to one thread also wakes others asleep on the same futex word, which Linux allows | `tgkill01` |
+
+**The other folders (`../suites/ltp-more.list`): 59 of the 79 programs that pass on the Linux measured on pass in a tab** (69 do
+not there). Files 20 of 29 (`fs`), direct and synchronous I/O 7 of 9 (`io`), memory 11 of 17 (`mem`), scheduling 3 of 4 (`sched`),
+terminals 11 of 11 (`pty`), IPv6 1 of 3 (`lib6`), arithmetic 5 of 5 (`math`), the one `utsname` program that passes on Linux.
+
+| Cause | Tests |
+|---|---|
+| Time limit: tens of thousands of file calls (Node ends `ftest01` in 41 seconds) | `ftest01`, `03`, `04`, `05`, `07`, `08`, `inode02`, `fsx-linux#small`, `dio_append`, `in6_02` |
+| `O_DIRECT` asks for no alignment here | `diotest4` |
+| No page protection; `MAP_FIXED` over memory the program took with `sbrk` or `malloc` answers `ENOMEM`; a private mapping is a copy | `mmapstress02` to `05` |
+| The test is for x86 | `mmapstress08` |
+| Needs `/proc` maps of the addresses it made | `vma01` |
+| More than 64 programs at once | `hackbench` |
+| A raw socket is refused with `EPERM`, as to any ordinary user (the machine measured on has no IPv6 and skips) | `asapi_01` |
+| The test's own assumption that a function pointer is at least 4096; a WebAssembly one is a table index | `fsstress` |
+
+`fsstress` with that line removed, `getpagesize` and `st_blksize` set to 4096 and one random generator on both sides prints the same
+result for every operation in a tab as on Linux: seeds 2 to 8, 800 operations each, and seed 1, 500 (no `mknod`, no direct I/O).
+Not run: the float tests, `rwtest`, `linktest.sh`, `sched_stress`, the realtime tests and what needs root or a shell script.
 
 ## Open POSIX conformance, all areas
 
@@ -109,181 +136,6 @@ Whose a failure is: **library** (this repository), **host**, **engine** (WebAsse
 | Priority ceilings are kept and read back and schedule nothing | `pthread_mutex_getprioceiling/*`, `pthread_mutex_setprioceiling/1-1` | Library. Realtime programs, and `pthread_rwlockattr_setkind_np` users, fail to build |
 | `mlockall` reports nothing locked | `mlockall/3-6 3-7` | Host. No memory is paged out, so nothing is lost |
 | Not a fault of the host | `mq_timedsend/5-1 5-2` (shifts a 32-bit number by 63), `fork/7-1` (needs `gencat`), `sigaltstack/9-1` (starts itself by its build name) | The test |
-
-## LTP system call tests, folders p to z, ipc and pipeio
-
-LTP 20260130, `syscalls/p*` to `z*`, `syscalls/ipc` and `ipc/pipeio`: **219 of the 313 that pass on the Linux measured on,
-as an ordinary user, pass here** (261 more do not pass there, most for want of root, and are not counted). Run as
-`../suites/parts/run.sh ltp 6` to `9`. A program's name is matched alone there, so `syscalls/u` no longer takes in those
-of other folders that include `syscalls/utils`. The folders m to o are not in this count.
-
-Of the 94 that fail, none is one an ordinary user on Linux fails too; 14 are this system's, 47 are a limit of WebAssembly,
-of a web page or of the host, and 33 are the test or the machine it expects.
-
-### This system's (14)
-
-| What a program meets | Whose | Tests |
-|---|---|---|
-| There is no process 1 | host | pidfd_send_signal02 |
-| `personality(STICKY_TIMEOUTS)` is not there | host | personality02 |
-| Kernel keyrings are not there: `ENOSYS`, as a kernel built without them | host | request_key01 to 06 |
-
-`tgkill01` passes or does not pass on this Linux run by run, so it is not counted. Run alone, a signal to one thread also
-wakes the others asleep on the same futex word, which then answers 0: Linux allows a spurious wake, the test does not.
-
-### A limit of WebAssembly, of a web page or of the host (47)
-
-| What a program meets | Tests |
-|---|---|
-| No page protection, and address 0 and any address inside the memory can be read and written: a bad or null pointer given on purpose is used, not answered `EFAULT` | pipe05, prctl02, preadv202, pwritev202, read02, readv02, recvfrom01, recvmmsg01, rt_sigaction02, rt_sigprocmask02, sched_getaffinity01, select03, semctl03, sendfile04, setrlimit05, sigpending02, sigsuspend02, socketpair01, sockioctl01, statfs02, statvfs02, statx03, timerfd_gettime01, timerfd_settime01, uname02, unlink07, write03, write05, writev02, writev05, writev07 |
-| Processor time is not measured inside a loop that makes no call | setrlimit06, times03 |
-| A timed wait ends about 0.5 ms late (fails alone as well as under load) | poll02, pselect01, prctl09, select02 |
-| No core dump | waitid10 |
-| No remapping of pages inside a mapping | remap_file_pages02 |
-| 64 programs at once, 1024 descriptors each | pipe13, pipe15 |
-| One program cannot trace or count another: `ptrace`, `perf_event_open` | ptrace01, ptrace03, ptrace05, ptrace06, perf_event_open01 |
-
-### The test's own assumptions, or what the machine lacks (33)
-
-| Cause | Tests |
-|---|---|
-| passes a 32-bit kernel's structures to a raw system call; here they hold 64-bit time under every number | select04, ppoll01, setitimer01, timerfd01, timer_settime03 |
-| reads the kernel's build configuration | sendmsg03, sendto03, setsockopt05, setsockopt07, setsockopt08, setsockopt09, timer_create02 |
-| expects glibc's headers: `PIPE_BUF` without `<limits.h>`, the members of `struct sigevent` | pipe11, timer_create03 |
-| needs another processor or an older call (`sysfs`, `ustat`, `profil`), and says so | prctl10, profil01, ptrace07, ptrace08, ptrace09, ptrace10, signal06, sysfs01 to 05, ustat01, ustat02 |
-| takes a pipe's page or the page size to be 4 KiB (`getpagesize` answers 64 KiB) | pipe2_04, remap_file_pages01 |
-| calls a function through a pointer of another type (`ORIVON_CALL_CASTS=1` runs such programs) | prctl08 |
-| `ulimit` answers in a 32-bit `long`, where no limit reads as -1 | ulimit01 |
-| a race run a million times does not end in the 40 seconds a program is given: a call costs more here | timerfd_settime02 |
-
-What the harness is told: LTP reads the clock through a raw system call and takes a 32-bit kernel's shape unless it
-knows the second numbers (403 to 423), so `libc/suites/ltp.list` names them.
-
-## LTP, the older causes for folders m to o
-
-From the run of m to z before the count above, kept for the folders it does not take in (m to o); a test of p to z
-named here is judged by the tables above.
-
-### Older: A program can notice (a real program notices: yes)
-
-| Cause | Whose | Tests |
-|---|---|---|
-| `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` are 1, 2 and 3 here, so a literal `shutdown(fd, 1)` or `shutdown(fd, 2)` shuts the other direction | library | send01, sendto01 |
-| a shared mapping of 8 MiB written by a child is not all there after `msync` | host | mmap21 |
-| the test declares `getipckey` otherwise than the library defines it, which is a trap in WebAssembly | the test | mremap04 |
-| `MREMAP_FIXED` on a `MAP_SHARED` file mapping answers EINVAL in the builds with fork, where the mapping is one the family shares | host | mremap06 |
-| 64 programs at once; the next `fork` answers EAGAIN | host limit | pipe13 |
-| the semaphore limits are lower than Linux's | host limit | semget05, shmctl03 |
-| a sealed memfd can still be mapped writable | library | memfd_create01 |
-| a signal handler gets a null `ucontext` | library | rt_sigqueueinfo01 |
-| a signal to one thread wakes every thread asleep on the same word; a `futex` wait ended by a handler returns 0, not EINTR | host; Linux allows spurious wakes, pthread's own waits look again | tgkill01 |
-| processor time is counted between system calls, so `RLIMIT_CPU` and `times` are late or coarse | engine | setrlimit06, times03 |
-| a timed wait ends 0.1 to 1 ms later than on Linux on a busy machine | engine | nanosleep01, poll02, pselect01, prctl09 |
-
-### Older: Memory the browser cannot protect or describe (engine) (a real program notices: rarely)
-
-| Cause | Whose | Tests |
-|---|---|---|
-| no page protection: PROT_NONE, read-only and unmapped pages can still be read and written | engine | mmap05, mmap13, mmap18, mprotect01, mprotect02, mprotect03, mprotect04, munmap01, sendfile04, write03 |
-| no fixed addresses, no residency, no locked-page accounting, no `sbrk` for large blocks | engine | mmap04, mincore01, mincore03, munlockall01, mallinfo02, msync03, remap_file_pages01, remap_file_pages02 |
-| `/proc` has no `smaps`, `pagemap` or `/proc/1` | host; diagnostic programs only | mlock05, mmap12, pidfd_send_signal02 |
-| no core dump | engine | waitid10, waitpid01 |
-
-### Older: A wrong or out-of-range argument answered differently (only a program with a bug sees it) (a real program notices: no)
-
-| Cause | Whose | Tests |
-|---|---|---|
-| a bad or null pointer that lies inside the program's memory is read or written; one outside may trap | engine | pipe05, preadv202, pwritev202, recvfrom01, recvmmsg01, rt_sigaction02, rt_sigprocmask02, select03, setrlimit05, sigpending02, sigsuspend02, socketpair01, sockioctl01, statfs02, statvfs02, statx03, openat203, timerfd_gettime01, timerfd_settime01, uname02, unlink07, write05, writev01, writev02, writev05, writev07, mq_timedreceive01, mq_timedsend01, name_to_handle_at02 |
-| another errno, or success, where Linux refuses an odd argument | library or host | mq_notify02, sched_setscheduler01, sched_getaffinity01, settimeofday02, sync_file_range01, splice07, tee02, open13, timer_gettime01, waitpid04, wait403, ulimit01, tgkill02, readahead01, read02 |
-| `SIG_ERR` and `SIG_IGN` are functions, not -1 and 1; the test compares with the numbers | test itself | signal01, signal02 |
-
-### Older: Not built here; the program is told so (a real program notices: rarely)
-
-| Cause | Whose | Tests |
-|---|---|---|
-| ENOSYS or EPERM: kernel keyrings, `ptrace`, `perf_event_open`, `sched_getattr`, `sysfs`, `ustat`-like numbers, `mseal`, `profil` | host | request_key01, request_key02, request_key03, request_key04, request_key05, request_key06, ptrace01, ptrace03, ptrace05, ptrace06, ptrace07, ptrace08, ptrace09, ptrace10, perf_event_open01, sched_getattr02, sysfs01, sysfs02, sysfs03, sysfs04, sysfs05, mseal01, mseal02, profil01 |
-| no file handles: `name_to_handle_at` answers EOPNOTSUPP, as a file system without them | host | name_to_handle_at03 |
-| a `/proc/PID` folder is not a pidfd | host | pidfd_send_signal01 |
-| `personality(STICKY_TIMEOUTS)` changes nothing | host | personality02, prctl02 |
-| `vmsplice` with `SPLICE_F_NONBLOCK` answers EOPNOTSUPP or waits | host | vmsplice01, vmsplice04 |
-| `readlinkat` with an empty path answers ENOTDIR | library | readlinkat01 |
-
-### Older: The test's own assumptions, or what this machine lacks (a real program notices: no)
-
-| Cause | Whose | Tests |
-|---|---|---|
-| passes the 32-bit kernel's structures to a raw system call; here the structures have 64-bit time under every number | test itself | select02, select04, ppoll01, setitimer01, timerfd01, timer_settime03 |
-| expects glibc's `nftw`, header contents or `struct sigevent` members; musl differs on Linux too | test itself | nftw, nftw64, pipe11, sendto03, setsockopt07, setsockopt09, timer_create03, ustat01, ustat02, pipeio |
-| reads the kernel's build configuration | test itself | sendmsg03, setsockopt05, setsockopt08, timer_create02 |
-| takes a pipe's page to be `getpagesize()`, 64 KiB here | test itself | pipe2_04 |
-| calls a function through a pointer of another type (`ORIVON_CALL_CASTS=1` runs such programs) | test itself | prctl08 |
-| answers TCONF here: the test knows no `wasm32`, or finds too little to work with | test itself | mallinfo2_01, memfd_create04, pipe15, prctl10, signal06 |
-| gives `semctl` a bad union and expects EFAULT | engine | semctl03 |
-
-### Older: Not explained (a real program notices: not known)
-
-| Cause | Whose | Tests |
-|---|---|---|
-| `membarrier` offers no command, where the test wants the global barrier always | engine: a running thread cannot be made to fence | membarrier01 |
-
-What the harness is told: LTP reads the clock through a raw system call and takes a 32-bit kernel's shape unless it
-knows the second numbers (403 to 423), so `libc/suites/ltp.list` names them.
-
-## LTP system calls, folders d to o, measured again (23 December 2026)
-
-LTP 20260130, `libc/suites/parts/run.sh ltp 3`, `4` and `5`, library 4942723c90 and host fe955e0b7, on 4 cores shared with other builds.
-These rows stand in place of the older ones for folders `d` to `o` in the two sections above.
-
-**272 of the 369 programs that pass on the Linux measured on pass here**; 394 more do not pass on that Linux as an ordinary
-user (most need root). Three of the 272 were run alone: two had only been slowed by the load, one was mended after the
-full run. Of the 97 left: 20 ask for something not built here, 42 meet a limit of WebAssembly or of a web page, and 35
-assume something of the machine or of themselves.
-
-### Not built here, and the program is told so (20)
-
-| What a program sees | Tests |
-|---|---|
-| Linux AIO (`io_setup`, `io_submit`) answers `ENOSYS`, as a kernel built without it | `io_cancel01`, `io_destroy02`, `io_getevents01`, `io_setup02`, `io_submit02`, `io_submit03` |
-| No kernel keyrings: `ENOSYS` | `keyctl01`, `keyctl03`, `keyctl04`, `keyctl06` |
-| `kcmp` of another program answers `EPERM`; `clone` with sharing flags and no thread is refused | `kcmp01`, `kcmp02`, `kcmp03` |
-| `mseal` answers `ENOSYS`; no file handles (`EOPNOTSUPP`, as such a file system) | `mseal01`, `mseal02`, `name_to_handle_at03` |
-| There is no process 1 | `getpgid01` |
-
-### Limits of WebAssembly or of a web page (42)
-
-| Limit | What a program sees | Tests |
-|---|---|---|
-| No pointer faults | A bad pointer inside memory is read or written where Linux answers `EFAULT`; one outside may end the program | `epoll_pwait04`, `epoll_wait03`, `fchmodat02`, `fcntl13`, `getcpu02`, `getpeername01`, `getsockname01`, `gettimeofday01`, `lstat02`, `mq_timedreceive01`, `mq_timedsend01`, `name_to_handle_at02`, `openat203`, `semctl03` |
-| No page protection | `PROT_NONE`, read-only and unmapped pages can be read and written | `mmap05`, `mmap13`, `mmap18`, `mprotect01`, `mprotect02`, `mprotect03`, `mprotect04`, `munmap01`, `memfd_create01`, `msync03` |
-| No fixed addresses or residency | No `MAP_FIXED` moves inside a file mapping, no `smaps` or `pagemap`, big blocks are not from `brk` | `mmap04`, `mmap12`, `mincore01`, `mincore03`, `mlock05`, `munlockall01`, `mallinfo02`, `mremap06` |
-| Coarse timers | A short timed wait ends 0.3 to 1 ms later than on Linux | `epoll_pwait03`, `epoll_wait02`, `nanosleep01` |
-| A process is a Worker | Starting one takes milliseconds, and 64 run at once | `epoll-ltp` (passes given 2 minutes), `fcntl14`, `fork07` |
-| A call to the host takes tens of microseconds | A race test that repeats two calls until they collide runs past its time | `inotify09` |
-| No moving of futex waiters | A requeue wakes them, and they look again | `futex_cmp_requeue01` |
-| No barrier in another thread | `membarrier` offers no command, and a program falls back to its own fences | `membarrier01` |
-
-### The test's or the machine's (35)
-
-| Cause | Tests |
-|---|---|
-| Reads the kernel's build configuration | `eventfd01` to `05`, `fcntl38`, `fcntl39`, `ioctl_pidfd02` to `05` |
-| Skips itself: a newer kernel, namespaces, or no number for `wasm32` | `fcntl34`, `fcntl36`, `fcntl40`, `file_attr04`, `futex_waitv01` to `03`, `futimesat01`, `ioctl10`, `ioctl_ns02` to `04`, `ioctl_pidfd01`, `listmount04`, `lseek11`, `lsm_list_modules01`, `mallinfo2_01`, `memfd_create04` |
-| Gives a raw call a 32-bit structure; here every time and limit has 64 bits | `futex_wait_bitset01`, `getrlimit03` |
-| Expects glibc's answers, or a page of 4 KiB | `gethostbyname_r01`, `nftw`, `nftw64`, `epoll_wait06` |
-
-Mended on the way, each with a C test: a forked child that only called `pause` was ended by a signal it had a handler
-for; a process just sent a signal read as asleep in `/proc`, so a parent could look before it had acted; a sealed memfd
-could be mapped for writing; `getrandom` took any flag; `mincore` of a shared range past the last address ran on;
-`getcwd` as a raw call answered `EFAULT` for `ERANGE`; `/proc/sys/kernel/sem` and `msgmni` named limits higher than
-the real ones. a signal kept for a child not ready for it left it reading as asleep, so two could become one. `mremap04` failed only because the list linked another library than LTP's Makefile does.
-
-## Mended since those counts
-
-`send02`, `waitpid01`, `signal01`, `signal02`, `tgkill02`, `kill11`, `open13`, `mq_notify02`, `ioctl07`, `accept03`,
-`pidfd_send_signal01` and `sched_getattr02` pass, each run by name. `tgkill01` does not: a signal to one thread also
-wakes the others asleep on the same futex word, which then answers 0. Linux allows that of a futex wait; the test does not.
-`poll02` and `pselect01` end about 0.3 to 0.5 ms later than on Linux; a shorter host timer changed nothing that could be
-measured. `times03` and `setrlimit06` need processor time counted inside a loop that makes no call.
 
 ## The shells and the everyday tools
 

@@ -1,0 +1,13 @@
+dup sees nodelay 1 idle 55 user 4000 tos 0 ttl 64
+thread sees nodelay 1 idle 55 user 4000 tos 0 ttl 64
+after thread nodelay 1 idle 55 user 4000 tos 0 ttl 33
+child sees nodelay 1 idle 55 user 4000 tos 0 ttl 33
+after child nodelay 1 idle 66 user 4000 tos 0 ttl 33
+exec sees nodelay 1 idle 66 user 4000 tos 0 ttl 33
+after exec nodelay 1 idle 66 user 4000 tos 8 ttl 33
+connect 0 ok
+connected nodelay 1 idle 66 user 4000 tos 8 ttl 33
+accepted nodelay 1 idle 77 user 0 tos 0 ttl 12
+accepted later nodelay 0 idle 77 user 0 tos 0 ttl 12
+listener nodelay 1 idle 88 user 0 tos 0 ttl 12
+exit 0

@@ -1,0 +1,9 @@
+default before: 1
+ignored, still here
+ignore before: 1
+handled: 1
+handler before: 1
+kill: 1
+epipe: 1
+own signal() was called: 5
+exit 0

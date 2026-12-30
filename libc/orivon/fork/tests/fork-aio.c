@@ -2,6 +2,7 @@
 // limit: 120
 // fork() while another thread starts asynchronous reads on new descriptors, which takes the lock of the requests and
 // then the allocator's: fork must take them in the same order.
+// covers: f:waitpid
 #include <aio.h>
 #include <errno.h>
 #include <fcntl.h>

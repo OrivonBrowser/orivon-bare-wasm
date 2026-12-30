@@ -1,0 +1,8 @@
+300 alive together: 300
+wrong 0, main tls 7
+items 10000000 sum right 1
+a8 0 a16 28928 a32 160000 a64 160000 cas 480000
+a128 160000 160000 dbl 160000 a3 160000 big 160000 320000 480000 flag 160000 xor 0
+others finished beside a computing thread: 400, it computed 1
+stopped by a flag
+exit 0

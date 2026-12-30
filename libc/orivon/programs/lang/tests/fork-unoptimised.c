@@ -2,6 +2,7 @@
 // wasm: -O0
 // A program built with fork and linked with no optimisation, as CPython's build links: its functions must not come out with
 // thousands of locals each, or the browser's compiler takes gigabytes to compile one and the program never starts.
+// covers: f:fread
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

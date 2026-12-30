@@ -1,0 +1,13 @@
+ip: 0
+hopopt: 0
+icmp: 1
+tcp: 6
+udp: 17
+nothing: none
+: none
+number 0: ip
+entry 0: ip 0
+entry 1: hopopt 0
+entry 2: icmp 1
+unknown number: none
+exit 0

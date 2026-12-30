@@ -1,6 +1,7 @@
 // build: fork
 // fcntl locks belong to the process, not to the descriptor: a second descriptor of one file in the same process takes
 // the same lock again, a child is refused, and closing either descriptor gives every lock back. SQLite stands on this.
+// covers: f:fork
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>

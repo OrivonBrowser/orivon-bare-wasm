@@ -1,0 +1,39 @@
+sleep 1: 0 - long enough 1 not far longer 1
+sleep 0: 0 - long enough 1 not far longer 1
+usleep: 0 - long enough 1 not far longer 1
+usleep 0: 0 - long enough 1 not far longer 1
+usleep over a second: 0 - long enough 1 not far longer 1
+nanosleep: 0 - long enough 1 not far longer 1
+rem untouched 9 9
+1 ns: 0 - long enough 1 not far longer 1
+nsec too big: -1 EINVAL long enough 1 not far longer 1
+nsec negative: -1 EINVAL long enough 1 not far longer 1
+seconds negative: -1 EINVAL long enough 1 not far longer 1
+100 sleeps of 1 ms: at least 100 1 under 2 s 1
+clock_nanosleep realtime: 0
+clock_nanosleep monotonic: 0
+clock_nanosleep boottime: 0
+clock_nanosleep tai: 0
+clock_nanosleep thread: EINVAL
+clock_nanosleep realalarm: EPERM
+clock_nanosleep bootalarm: EPERM
+clock_nanosleep bad: EINVAL
+realtime: 0 - long enough 1 not far longer 1
+again, now past: 0 - long enough 1 not far longer 1
+at zero: 0 - long enough 1 not far longer 1
+absolute bad nsec: EINVAL
+monotonic: 0 - long enough 1 not far longer 1
+again, now past: 0 - long enough 1 not far longer 1
+at zero: 0 - long enough 1 not far longer 1
+absolute bad nsec: EINVAL
+boottime: 0 - long enough 1 not far longer 1
+again, now past: 0 - long enough 1 not far longer 1
+at zero: 0 - long enough 1 not far longer 1
+absolute bad nsec: EINVAL
+tai: 0 - long enough 1 not far longer 1
+again, now past: 0 - long enough 1 not far longer 1
+at zero: 0 - long enough 1 not far longer 1
+absolute bad nsec: EINVAL
+relative monotonic: 0 - long enough 1 not far longer 1
+50 threads sleep together: 1
+exit 0

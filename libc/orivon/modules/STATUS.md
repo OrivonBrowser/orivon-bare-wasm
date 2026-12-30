@@ -4,9 +4,11 @@
 | dl_iterate_phdr, link.h | full | One entry a module; its segments hold every address of its data and functions. |
 | dladdr, dl_iterate_phdr, RTLD_NEXT on an older host | different | A host without them finds no module and no next symbol; the program runs on. |
 | dlinfo | full | RTLD_DI_LINKMAP, RTLD_DI_ORIGIN and RTLD_DI_LMID answer. |
-| RTLD_NEXT | full | Looks in libraries placed after the caller, then the program, where the C library is. |
+| RTLD_NEXT | full | Looks in what comes after the caller where its own names are looked for, then in the program, where the C library is. |
+| Two definitions of one name | full | The first one wins for every module, as on Linux; a library linked with -Bsymbolic keeps its own. clang puts a library's own exported functions in line where it can, unless it is given -fsemantic-interposition. |
+| RTLD_DEEPBIND, RTLD_NOW with a missing function, RTLD_LAZY | full | As on Linux. |
 | dlvsym | different | Looks the name up; libraries have no symbol versions. |
-| dlclose | different | The library stays loaded; its destructors run when the program ends, once. |
+| dlclose | full | The last one runs the library's destructors and lets go of it: its memory is used again, and the next dlopen begins afresh. |
 | setjmp, longjmp, sigsetjmp, siglongjmp | full | In every build, with the signal mask saved and restored as asked. |
 | gnu/lib-names.h | full | LIBC_SO, LIBM_SO and the others, each answered by the program itself. |
 | LD_PRELOAD | limit | Preloaded libraries load first and their functions replace those libraries and the C library give; calls inside the program to its own functions stay. |
@@ -45,7 +47,6 @@
 | a library built another way, in a forkpic program | different | dlopen refuses it and says so: every library is built for forkpic too. |
 | C++ with both fork and shared libraries | full | As on Linux, exceptions across libraries included; the libraries are built with `wasix++` in the forkpic build. |
 | dynamic_cast across a library, in forkpic | full | Works also for a class whose description the program and the library each hold. |
-| dynamic_cast across a library, in pic | different | Answers null between a class and a sibling base described both by the program and by the library. |
 | a library linked with -lc, in forkpic and pic | full | Takes the C library from the program: one allocator and one set of streams. |
 | shmat from a library, in forkpic | full | Attaches as anywhere, while the program has one thread. |
 | sharing memory once there are threads, in a forkpic program that loads its sharing code | different | Define `__orivon_shared_always` in the program, or what its libraries map after threads start is each process's own. |

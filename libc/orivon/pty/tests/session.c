@@ -1,6 +1,7 @@
 // build: fork
 // limit: 60
 // A program on the other end of forkpty: what a shell or a test driver does with it.
+// covers: f:ioctl f:isatty f:poll f:signal f:ttyname f:write
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>

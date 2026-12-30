@@ -1,0 +1,37 @@
+join 0 ok
+join twice -1 EADDRINUSE
+drop 0 ok
+drop twice -1 EADDRNOTAVAIL
+not a group -1 EINVAL
+not a card -1 ENODEV
+short -1 EINVAL
+zero len -1 EINVAL
+drop never -1 EADDRNOTAVAIL
+join by index 0 ok
+join index 9999 -1 ENODEV
+tcp join -1 EPROTO
+null -1 EFAULT
+if lo 0 ok
+if get 0 4 127.0.0.1
+if not ours -1 EADDRNOTAVAIL
+if any 0 ok
+if 9999 -1 EADDRNOTAVAIL
+bind 0 ok
+rx join 0 ok
+loop set 0 ok
+send 0 ok
+loop 1 got 2
+loop set 0 ok
+send 0 ok
+loop 0 got 2
+send to child 0 ok
+child got 3
+leave 0 ok
+send after leave 0 ok
+after leave got 0
+if by index 0 ok
+index get 0 4 0.0.0.0
+rejoin 0 ok
+send by index 0 ok
+by index got 4
+exit 0

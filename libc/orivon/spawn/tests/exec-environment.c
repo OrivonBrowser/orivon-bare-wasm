@@ -2,6 +2,7 @@
 // of its own: execv, execl and execvp.
 // build: fork
 // env: KEPT=yes
+// covers: f:execl f:execv f:execvp
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/wait.h>

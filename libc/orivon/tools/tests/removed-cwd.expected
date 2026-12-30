@@ -1,0 +1,9 @@
+getcwd before: a path
+rmdir: 0
+getcwd: No such file or directory
+realpath .: No such file or directory
+realpath "./": No such file or directory
+getcwd in a child: No such file or directory
+chdir ..: 0
+getcwd after: a path
+exit 0

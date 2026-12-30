@@ -1,5 +1,6 @@
 // Memory files with their seals, and the calls that move bytes between descriptors without the program's buffers.
 // build: eh
+// covers: f:copy_file_range f:fcntl f:lseek f:memfd_create f:pwrite f:sendfile f:splice f:tee f:vmsplice f:write
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

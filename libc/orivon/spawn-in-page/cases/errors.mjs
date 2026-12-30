@@ -1,0 +1,46 @@
+// covers: s:stdio
+import { tools } from './lib.mjs'
+export default async function (h) {
+  const { cp, fs, path, kid, dir } = h
+  const t = tools(h)
+  const { say, go, exec, sync, shape } = t
+  const at = (name) => path.join(dir, name)
+  await fs.promises.writeFile(at('plain.txt'), 'not a program\n', { mode: 0o644 })
+  await fs.promises.writeFile(at('script.sh'), '#!/bin/sh\necho script\n', { mode: 0o755 })
+  await fs.promises.writeFile(at('empty'), '', { mode: 0o755 })
+  await fs.promises.writeFile(at('junk'), Buffer.from([1, 2, 3, 4, 5, 6]), { mode: 0o755 })
+  await fs.promises.writeFile(at('damaged.wasm'), Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 1, 255, 255, 255]), { mode: 0o755 })
+  await fs.promises.writeFile(at('component.wasm'), Buffer.from([0, 97, 115, 109, 13, 0, 1, 0]), { mode: 0o755 })
+  for (const [what, program] of [['missing', at('nope')], ['missing name', 'no-such-program-xyz'], ['missing relative', './nope'], ['directory', dir], ['not executable', at('plain.txt')], ['below a file', at('plain.txt/x')], ['long name', at('x'.repeat(300))], ['empty file', at('empty')], ['junk', at('junk')], ['damaged', at('damaged.wasm')], ['component', at('component.wasm')], ['script', at('script.sh')]]) {
+    await go(`spawn ${what}`, ['a', 'b'], {}, { program, give: (c) => { c.on('error', (e) => { say(`spawn ${what} error`, shape(e), e.message) }); say(`spawn ${what} at once`, typeof c.pid, c.exitCode, c.signalCode, c.killed, c.stdin === null ? 'null' : 'obj') } })
+    sync(`sync ${what}`, () => cp.spawnSync(program, ['a'], { encoding: 'utf8' }))
+    sync(`execFileSync ${what}`, () => cp.execFileSync(program, ['a'], { encoding: 'utf8', stdio: 'pipe' }))
+    await exec(`execFile ${what}`, (cb) => { try { return cp.execFile(program, ['a'], cb) } catch (e) { say(`execFile ${what} threw`, shape(e)); return cp.execFile(kid, ['say', 'instead'], cb) } })
+  }
+  await exec('exec missing', (cb) => cp.exec('no-such-program-xyz a b', cb))
+  await exec('exec missing path', (cb) => cp.exec(`${at('nope')} a`, cb))
+  await exec('exec exit code', (cb) => cp.exec(`${kid} exit 7`, cb))
+  await exec('execFile exit code', (cb) => cp.execFile(kid, ['exit', '7'], cb))
+  await exec('execFile crash', (cb) => cp.execFile(kid, ['segv'], cb))
+  sync('execFileSync exit', () => cp.execFileSync(kid, ['exit', '7'], { stdio: 'pipe' }))
+  sync('execSync exit', () => cp.execSync(`${kid} exit 3`, { stdio: 'pipe' }))
+  sync('spawnSync exit', () => cp.spawnSync(kid, ['exit', '255'], { encoding: 'utf8' }))
+  sync('spawnSync exit 256', () => cp.spawnSync(kid, ['exit', '256'], { encoding: 'utf8' }))
+  sync('spawnSync crash', () => cp.spawnSync(kid, ['segv'], { encoding: 'utf8' }))
+  await go('crash', ['segv'])
+  sync('input string', () => cp.spawnSync(kid, ['cat'], { input: 'in é', encoding: 'utf8' }))
+  sync('input buffer', () => cp.execFileSync(kid, ['cat'], { input: Buffer.from([65, 0, 66]) }))
+  sync('input typed', () => cp.execFileSync(kid, ['cat'], { input: new Uint16Array([0x4141, 0x4242]) }))
+  sync('input hex', () => cp.execFileSync(kid, ['cat'], { input: '4141', encoding: 'hex' }))
+  sync('input execSync', () => cp.execSync(`${kid} count`, { input: 'x'.repeat(3000000), encoding: 'utf8' }))
+  sync('input ignored by child', () => cp.spawnSync(kid, ['say', 'ok'], { input: Buffer.alloc(8 << 20), encoding: 'utf8' }))
+  sync('input bad', () => cp.spawnSync(kid, ['cat'], { input: 5 }))
+  sync('no input reads end', () => cp.execFileSync(kid, ['count'], { encoding: 'utf8' }))
+  sync('big sync out', () => cp.execFileSync(kid, ['out', String(50 << 20)], { maxBuffer: Infinity }).length + '')
+  sync('both sync', () => cp.spawnSync(kid, ['both', '1000000', '900000'], { maxBuffer: Infinity }))
+  const gone = cp.spawn(kid + '.nope')
+  gone.on('error', (e) => say('dispose missing error', e.code))
+  say('dispose missing', String(gone[Symbol.dispose]()), gone.killed)
+  await t.sleep(500)
+  sync('sync in order', () => { const out = []; for (let i = 0; i < 20; i++) out.push(cp.execFileSync(kid, ['say', String(i)], { encoding: 'utf8' })); return out.join(',') })
+}

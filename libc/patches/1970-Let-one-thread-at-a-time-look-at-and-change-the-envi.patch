@@ -1,0 +1,187 @@
+Subject: [PATCH] Let one thread at a time look at and change the environment
+
+As glibc does: a thread that set a variable while another did left a freed string in the environment, or lost one.
+
+---
+diff --git a/libc-top-half/musl/src/env/clearenv.c b/libc-top-half/musl/src/env/clearenv.c
+index cf7bf52..538a13f 100644
+--- a/libc-top-half/musl/src/env/clearenv.c
++++ b/libc-top-half/musl/src/env/clearenv.c
+@@ -1,6 +1,7 @@
+ #define _GNU_SOURCE
+ #include <stdlib.h>
+ #include <unistd.h>
++#include "lock.h"
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ static void dummy(char *old, char *new) {}
+@@ -16,8 +17,10 @@ int clearenv()
+ // so don't remove or reorder it with respect to other code.
+ #include "wasi/libc-environ-compat.h"
+ #endif
++	LOCK(__env_lock);
+ 	char **e = __environ;
+ 	__environ = 0;
+ 	if (e) while (*e) __env_rm_add(*e++, 0);
++	UNLOCK(__env_lock);
+ 	return 0;
+ }
+diff --git a/libc-top-half/musl/src/env/getenv.c b/libc-top-half/musl/src/env/getenv.c
+index 460d2a4..e596c86 100644
+--- a/libc-top-half/musl/src/env/getenv.c
++++ b/libc-top-half/musl/src/env/getenv.c
+@@ -1,6 +1,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
++#include "lock.h"
+ 
+ // Weak: a program may bring its own environment functions, as shells do.
+ __attribute__((__weak__)) char *getenv(const char *name)
+@@ -13,9 +14,15 @@ __attribute__((__weak__)) char *getenv(const char *name)
+ #include "wasi/libc-environ-compat.h"
+ #endif
+ 	size_t l = __strchrnul(name, '=') - name;
+-	if (l && !name[l] && __environ)
++	char *found = 0;
++	if (!l || name[l]) return 0;
++	LOCK(__env_lock);
++	if (__environ)
+ 		for (char **e = __environ; *e; e++)
+-			if (!strncmp(name, *e, l) && l[*e] == '=')
+-				return *e + l+1;
+-	return 0;
++			if (!strncmp(name, *e, l) && l[*e] == '=') {
++				found = *e + l+1;
++				break;
++			}
++	UNLOCK(__env_lock);
++	return found;
+ }
+diff --git a/libc-top-half/musl/src/env/putenv.c b/libc-top-half/musl/src/env/putenv.c
+index cbafc3d..cc5325d 100644
+--- a/libc-top-half/musl/src/env/putenv.c
++++ b/libc-top-half/musl/src/env/putenv.c
+@@ -1,6 +1,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <unistd.h>
++#include "lock.h"
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ static void dummy(char *old, char *new) {}
+@@ -52,5 +53,8 @@ __attribute__((__weak__)) int putenv(char *s)
+ {
+ 	size_t l = __strchrnul(s, '=') - s;
+ 	if (!l || !s[l]) return unsetenv(s);
+-	return __putenv(s, l, 0);
++	LOCK(__env_lock);
++	int r = __putenv(s, l, 0);
++	UNLOCK(__env_lock);
++	return r;
+ }
+diff --git a/libc-top-half/musl/src/env/setenv.c b/libc-top-half/musl/src/env/setenv.c
+index 4dc3243..88575e1 100644
+--- a/libc-top-half/musl/src/env/setenv.c
++++ b/libc-top-half/musl/src/env/setenv.c
+@@ -1,6 +1,11 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <errno.h>
++#include <unistd.h>
++#include "lock.h"
++
++volatile int __env_lock[1];
++volatile int *const __env_lockptr = __env_lock;
+ 
+ void __env_rm_add(char *old, char *new)
+ {
+@@ -39,5 +44,19 @@ __attribute__((__weak__)) int setenv(const char *var, const char *value, int ove
+ 	memcpy(s, var, l1);
+ 	s[l1] = '=';
+ 	memcpy(s+l1+1, value, l2+1);
+-	return __putenv(s, l1, s);
++#ifndef __wasilibc_unmodified_upstream // Lazy environment variable init.
++#include "wasi/libc-environ-compat.h"
++#endif
++	LOCK(__env_lock);
++	/* Another thread may have set it since it was looked for. */
++	if (!overwrite && __environ)
++		for (char **e = __environ; *e; e++)
++			if (!strncmp(s, *e, l1+1)) {
++				UNLOCK(__env_lock);
++				free(s);
++				return 0;
++			}
++	int r = __putenv(s, l1, s);
++	UNLOCK(__env_lock);
++	return r;
+ }
+diff --git a/libc-top-half/musl/src/env/unsetenv.c b/libc-top-half/musl/src/env/unsetenv.c
+index e452464..6e77859 100644
+--- a/libc-top-half/musl/src/env/unsetenv.c
++++ b/libc-top-half/musl/src/env/unsetenv.c
+@@ -2,6 +2,7 @@
+ #include <string.h>
+ #include <errno.h>
+ #include <unistd.h>
++#include "lock.h"
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ static void dummy(char *old, char *new) {}
+@@ -23,6 +24,7 @@ __attribute__((__weak__)) int unsetenv(const char *name)
+ // so don't remove or reorder it with respect to other code.
+ #include "wasi/libc-environ-compat.h"
+ #endif
++	LOCK(__env_lock);
+ 	if (__environ) {
+ 		char **e = __environ, **eo = e;
+ 		for (; *e; e++)
+@@ -34,5 +36,6 @@ __attribute__((__weak__)) int unsetenv(const char *name)
+ 				eo++;
+ 		if (eo != e) *eo = 0;
+ 	}
++	UNLOCK(__env_lock);
+ 	return 0;
+ }
+diff --git a/libc-top-half/musl/src/include/stdlib.h b/libc-top-half/musl/src/include/stdlib.h
+index e9da201..7a961c8 100644
+--- a/libc-top-half/musl/src/include/stdlib.h
++++ b/libc-top-half/musl/src/include/stdlib.h
+@@ -5,6 +5,8 @@
+ 
+ hidden int __putenv(char *, size_t, char *);
+ hidden void __env_rm_add(char *, char *);
++/* Held by whatever reads or changes the environment, as glibc's own: `__putenv` and `__env_rm_add` are called with it held. */
++extern hidden volatile int __env_lock[1];
+ hidden int __mkostemps(char *, int, int);
+ hidden int __ptsname_r(int, char *, size_t);
+ hidden char *__randname(char *);
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index bda586e..98ef3d9 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -22,6 +22,7 @@ weak_alias(dummy_lockptr, __timezone_lockptr);
+ weak_alias(dummy_lockptr, __cwd_lockptr);
+ weak_alias(dummy_lockptr, __preopens_lockptr);
+ weak_alias(dummy_lockptr, __fmtmsg_lockptr);
++weak_alias(dummy_lockptr, __env_lockptr);
+ #endif
+ #ifdef __wasilibc_unmodified_upstream
+ weak_alias(dummy_lockptr, __vmlock_lockptr);
+@@ -42,12 +43,14 @@ static volatile int *const *const atfork_locks[] = {
+ 	&__stdio_ofl_lockptr,
+ 	&__syslog_lockptr,
+ 	&__timezone_lockptr,
+-	&__bump_lockptr,
+ #ifndef __wasilibc_unmodified_upstream
+ 	&__cwd_lockptr,
+ 	&__preopens_lockptr,
+ 	&__fmtmsg_lockptr,
++	/* The time zone and the message catalogues look at the environment while they hold theirs, and it asks for memory. */
++	&__env_lockptr,
+ #endif
++	&__bump_lockptr,
+ };
+ 
+ static void dummy(int x) { }

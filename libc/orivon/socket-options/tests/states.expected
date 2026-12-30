@@ -1,0 +1,29 @@
+fresh info 0 state 7 len>=104 1 retrans 0 lost 0 rtt>0 0
+listen 0 ok
+listen info 0 state 10 len>=104 1 retrans 0 lost 0 rtt>0 0
+connect 0 ok
+client info 0 state 1 len>=104 1 retrans 0 lost 0 rtt>0 1
+accepted info 0 state 1 len>=104 1 retrans 0 lost 0 rtt>0 1
+client cork 0 1
+client keepintvl 0 5
+client keepcnt 0 3
+accepted nodelay 0 1
+accepted keepidle 0 77
+accepted timeout 0 5000
+send corked 0 ok
+got 3
+corked, within a second got 1000
+nodelay got 100
+nodelay back 0 1
+quickack 0 0 0
+quickack 1 0 1
+mss>=500 1
+keepalive 0 ok
+send 0 ok
+got 1
+half: client info 0 state 5 len>=104 1 retrans 0 lost 0 rtt>0 1
+half: accepted info 0 state 8 len>=104 1 retrans 0 lost 0 rtt>0 1
+closed by peer info 0 state 7 len>=104 1 retrans 0 lost 0 rtt>0 1
+connect closed -1 ECONNREFUSED
+refused info 0 state 7 len>=104 1 retrans 0 lost 0 rtt>0 0
+exit 0

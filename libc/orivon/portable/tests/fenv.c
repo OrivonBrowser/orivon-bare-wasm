@@ -1,6 +1,7 @@
 // flags: -fno-builtin
 // The names a program that watches floating point exceptions asks for. Linux sets the flags and can trap; where neither
 // is possible, fetestexcept answers that nothing was raised and the asking calls fail, which a program is to check.
+// covers: f:fegetround f:feraiseexcept f:fesetexceptflag f:fetestexcept f:feupdateenv
 #include <fenv.h>
 #include <stdio.h>
 

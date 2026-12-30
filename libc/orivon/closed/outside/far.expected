@@ -1,0 +1,49 @@
+--- answers: exit 0
+read 8
+close 0, at once
+far end: read 100, then the end | gone at once
+--- says-nothing: exit 0
+read 8
+close 0, at once
+far end: read 0, then the end | gone at once
+--- exits: exit 3
+read 8
+far end: read 100, then the end | gone at once
+--- accepted: exit 0
+read 8
+close 0, at once
+far end: read 100, then the end | gone at once
+--- unread: exit 0
+read 8
+close 0, at once
+far end: read 100, then ConnectionResetError
+--- unread-silent: exit 0
+read 8
+close 0, at once
+far end: read 0, then ConnectionResetError
+--- large: exit 0
+sent 3000000
+close 0, at once
+far end: read 3000000, then the end
+--- half: exit 0
+shutdown 0
+read 500000
+close 0, at once
+far end: read 100, then the end | gone at once
+--- shared: exit 0
+read 8
+close 0, at once
+the child read 5
+far end: read 100, then the end | gone at once
+--- lingers: exit 0
+read 8
+close 0, at once
+far end: read 0, then ConnectionResetError
+--- udp: exit 0
+client 0 answered, SO_ERROR 0
+client 1 answered, SO_ERROR 0
+client 2 answered, SO_ERROR 0
+client 3 answered, SO_ERROR 0
+client 4 answered, SO_ERROR 0
+client 5 answered, SO_ERROR 0
+far end: ['client 1', 'client 3', 'client 5']

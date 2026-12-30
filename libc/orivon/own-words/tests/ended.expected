@@ -1,0 +1,14 @@
+0 ended by Aborted, stderr "mine" of 5
+1 ended by Terminated, stderr "mine" of 5
+2 ended by Quit, stderr "mine" of 5
+3 ended by Terminated, stderr "mine" of 5
+4 ended by User defined signal 1, stderr "mine" of 5
+5 ended by Segmentation fault, stderr "mine" of 5
+6 ended by Hangup, stderr "mine" of 5
+7 ended by Aborted, stderr "mine" of 5
+8 ended by Terminated, stderr "mine" of 5
+9 ended by Aborted, stderr "mine" of 5
+10 ended by Alarm clock, stderr "mine" of 5
+11 ended by Killed, stderr "mine" of 5
+12 ended by Broken pipe, stderr "mine" of 5
+exit 0

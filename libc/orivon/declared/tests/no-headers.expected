@@ -1,0 +1,15 @@
+open 1
+write 12
+access 0
+ioctl 0 12
+read 6 twelve
+fcntl 0 1
+copy made 9
+-1 text c  2.50 8589934592 0.25
+scan 3 12 abc 31
+1 3 5 9
+2.25 1.5 4
+env kept
+started again as again with word and kept
+status 7
+exit 0

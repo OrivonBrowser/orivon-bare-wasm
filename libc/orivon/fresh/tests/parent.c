@@ -1,5 +1,6 @@
 // What a program that watches the one that started it does: ask with signal 0 whether it is still there.
 // build: fork
+// covers: f:kill
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>

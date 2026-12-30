@@ -1,0 +1,4 @@
+mapped: 1, on stderr: 0 bytes
+first: 0123456789
+after write: ABCDE56789
+exit 0

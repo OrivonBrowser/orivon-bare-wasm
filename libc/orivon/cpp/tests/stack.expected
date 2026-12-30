@@ -1,0 +1,9 @@
+recursion 5000
+threw through 5000 frames
+list of 5000 destroyed
+recursion 5000
+threw through 5000 frames
+list of 5000 destroyed
+map 1000000
+end
+exit 0

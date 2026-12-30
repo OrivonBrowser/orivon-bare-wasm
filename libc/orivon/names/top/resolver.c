@@ -236,6 +236,10 @@ int res_ninit(res_state state)
 	state->options = RES_INIT | RES_DEFAULT;
 	state->ndots = 1;
 	if (__get_resolv_conf(&conf, state->defdname, sizeof state->defdname) < 0) return -1;
+	// As glibc: the search list's domains one by one, the first of them the default domain.
+	char *save, *domain = strtok_r(state->defdname, " \t\r\n", &save);
+	for (int i = 0; domain && i < MAXDNSRCH; i++, domain = strtok_r(0, " \t\r\n", &save))
+		state->dnsrch[i] = domain;
 	state->retrans = conf.timeout;
 	state->retry = conf.attempts;
 	state->ndots = conf.ndots;

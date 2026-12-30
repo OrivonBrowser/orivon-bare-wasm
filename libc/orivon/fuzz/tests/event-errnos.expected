@@ -1,0 +1,22 @@
+epoll add itself: Invalid argument
+epoll mod itself: Invalid argument
+epoll del itself: Invalid argument
+link folder onto a folder: File exists
+link folder onto a file: File exists
+link folder to a new name: Operation not permitted
+rename file onto the folder above: Directory not empty
+rename folder onto the folder above: Directory not empty
+setval -1: ERANGE
+setval -1 of no semaphore: ERANGE
+setval of no semaphore: Invalid argument
+copy into too little room: Invalid argument
+cut into too little room: 2
+eventfd access mode 2
+  anon_inode:[eventfd]
+timerfd access mode 2
+  write to it: Invalid argument
+  anon_inode:[timerfd]
+signalfd access mode 2
+  write to it: Invalid argument
+  anon_inode:[signalfd]
+exit 0

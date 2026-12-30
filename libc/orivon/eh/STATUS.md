@@ -5,6 +5,9 @@
 | C++ exceptions in a program that forks | full | throw, catch by type and base, rethrow, nested and stored exceptions, cleanups, in threads and across C frames, as on Linux. |
 | fork, vfork and setjmp inside a try, a catch or a destructor | full | Parent and child go on as on Linux; a child can rethrow what its parent was handling. |
 | an exception nobody catches | different | SIGABRT and a message naming it, as on Linux, but destructors on the way out have run first. |
+| pthread_exit and pthread_cancel | full | The destructors of the objects on the thread's stack run, `pthread_cleanup_push` handlers among them, as with glibc. A `catch (...)` on the way runs, and one that does not throw on is left all the same, where glibc ends the program. In `eh`, `pic` and `forkeh`; a C++ program built without exceptions ends its threads where they stand. |
+| `_Unwind_ForcedUnwind` | different | Its function is asked once, at the end of the stack, not at each frame. |
+| `_Unwind_Backtrace` | different | Finds no frame: a WebAssembly program cannot see its stack. |
 | exceptions thrown from a signal handler | different | A `try` round `raise` catches it, where Linux ends the program; the signal then stays blocked. |
 | time | different | A call inside a try costs about 8 ns more, a throw about as much as in the build without fork. |
 | C++ with fork and shared libraries (`forkpic`) | full | Exceptions cross libraries that `dlopen` loads, in parent and child, as on Linux. |
@@ -17,6 +20,10 @@ the sysroot `sysroot-forkeh` and `-fexceptions -mllvm -enable-emscripten-cxx-exc
 throw itself is one WebAssembly instruction, which asyncify takes. `runtime.cpp` stands for libc++abi's personality and libunwind, and
 `libc/cxx.sh` builds libc++ and libc++abi with `runtime.sh` (`libc/dev.sh forkeh`; `forkpiceh` for the build with shared libraries too). Every object of the program that catches is compiled this way: one
 built with `-fwasm-exceptions` holds instructions asyncify refuses.
+
+A thread's first function and `main` are called from `__orivon_catching` (`catching.cpp` in `eh` and `pic`, `catching-fork.cpp` here), and
+`pthread_exit` throws to it (`top/unwind.c`). A program linked by `wasixcc` as C alone has neither, so a C++ library it opens with `dlopen` ends its
+threads where they stand.
 
 ## Measured
 

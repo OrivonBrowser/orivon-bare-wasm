@@ -38,6 +38,9 @@ for kind in $kinds; do rm -rf "${ROOT:?}/build/llvm/$kind" "${ROOT:?}/build/dev/
 # shellcheck disable=SC2086
 OUT=$stage/sysroots bash "$ROOT/libc/dev.sh" $kinds
 
+# Rust's standard library over the library just built, the same on every platform.
+INCLUDE=$stage/sysroots/sysroot-exnref-eh/include bash "$KITSRC/rust/build.sh" "$stage/rust"
+
 src=$ROOT/src/wasix-libc
 patches=$(cd "$ROOT/libc" && find patches orivon -type f ! -path '*/tests/*' ! -path 'orivon/programs/*' ! -name '*.md' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)
 commit=$(node -p "require('$ROOT/deps.json').libraries['wasix-libc'].commit")
@@ -50,7 +53,7 @@ for platform in "$@"; do
   name=orivon-wasix-$version-$platform; top=$stage/$name
   mkdir -p "$top"/{bin,libexec,share,licenses}
   cp -a "$KITSRC/bin/." "$top/bin/"
-  cp "$KITSRC/libexec/env.sh" "$KITSRC/libexec/rust-ld" "$top/libexec/"
+  cp "$KITSRC/libexec/env.sh" "$KITSRC/libexec/rust-ld" "$KITSRC/libexec/rustc" "$top/libexec/"; ln -s rustc "$top/libexec/rustdoc"
   grep "^$platform " "$KITSRC/pins" > "$top/libexec/pins"
   grep "^$platform " "$KITSRC/pins-rust" > "$top/libexec/pins-rust" || true
   for w in $wrappers; do cp "$ROOT/scripts/$w" "$top/libexec/$w"; done
@@ -58,12 +61,15 @@ for platform in "$@"; do
   cp "$KITSRC/GUIDE.md" "$top/"
   cp -r "$KITSRC/examples" "$top/"
   cp -a "$stage/sysroots" "$top/sysroots"
+  cp -a "$stage/rust" "$top/rust"
 
   cp "$src/LICENSE" "$top/licenses/wasix-libc-LICENSE"
   for f in APACHE APACHE-LLVM MIT; do cp "$src/LICENSE-$f" "$top/licenses/wasix-libc-LICENSE-$f"; done
   cp "$src/libc-bottom-half/cloudlibc/LICENSE" "$top/licenses/cloudlibc-LICENSE"
   cp "$src/libc-top-half/musl/COPYRIGHT" "$top/licenses/musl-COPYRIGHT"
   cp "$KITSRC"/licenses/* "$top/licenses/"
+  for f in APACHE MIT; do cp "$stage/rust/libc/LICENSE-$f" "$top/licenses/rust-libc-LICENSE-$f"; done
+  cp "$ROOT/build/rust/COPYRIGHT-library.html" "$top/licenses/rust-library-COPYRIGHT.html"
   include=$top/sysroots/sysroot-exnref-eh/include
   cp "$include/compat/x86/LICENSE.emscripten" "$top/licenses/emscripten-LICENSE.txt"
   cp "$include/compat/simde/COPYING" "$top/licenses/simde-COPYING.txt"
@@ -71,6 +77,9 @@ for platform in "$@"; do
   for h in linux/fuse.h:fuse linux/can.h:can linux/nl80211.h:nl80211 linux/rfkill.h:rfkill linux/soundcard.h:soundcard linux/virtio_net.h:virtio_net linux/virtio_config.h:virtio_config sys/queue.h:queue; do
     awk '/\/\*/ { inside = 1; block = "" } inside { block = block $0 "\n" } inside && /\*\// { inside = 0; if (block ~ /opyright|Redistribution|Permission/) { printf "%s", block; exit } }' "$include/${h%:*}" > "$top/licenses/notice-${h#*:}.txt"
   done
+  # The inverse complex functions in libc.a, whose authors musl's own notice does not name.
+  sed -n '1,/\*\//p' "$src/libc-top-half/musl/src/complex/casinh.c" > "$top/licenses/notice-catrig.txt"
+  grep -q 'Redistributions in binary form' "$top/licenses/notice-catrig.txt" || { echo "make.sh: casinh.c no longer begins with its licence" >&2; exit 1; }
   for d in "$top"/sysroots/*/include; do bash "$KITSRC/licenses-check.sh" "$d" "$top/licenses" || exit 1; done
   for f in "$ROOT"/LICENSE* "$ROOT"/NOTICE*; do [ ! -f "$f" ] || cp "$f" "$top/licenses/orivon-${f##*/}"; done
 
@@ -89,7 +98,8 @@ END
 
   # Nothing of this computer may be in it.
   found=$(cd "$top" && grep -r -a -l -F -e "$ROOT" -e "$BW_TOOLS" -e "$stage" . || true)
-  found+=$(cd "$top" && grep -r -a -l -E '/(home|Users|root)/[A-Za-z0-9._-]+/' . || true)
+  # /home/xyz is in an example of Rust's own documentation, which its libraries hold.
+  found+=$(cd "$top" && grep -r -a -o -E '/(home|Users|root)/[A-Za-z0-9._-]+/' . | grep -v ':/home/xyz/$' | sort -u | head -5 || true)
   [ -z "$found" ] || { echo "make.sh: an absolute path of this computer is in: $found" >&2; exit 1; }
   [ -z "$(find "$top" -type l -lname '/*')" ] || { echo "make.sh: a link to an absolute path in $name" >&2; exit 1; }
 

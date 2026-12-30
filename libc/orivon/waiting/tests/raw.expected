@@ -1,0 +1,35 @@
+min0 time0 empty: 0 [] in time 1
+min0 time0 data: 3 [abc] in time 1
+min0 time3 empty: 0 [] in time 1
+min0 time3 data comes: 1 [z] in time 1
+min3 time0: 4 [abcd] in time 1
+poll with 2 of min 3: 0
+poll with 3 of min 3: 1
+then read: 3 [abc] in time 1
+min5 asks 2: 2 [ab] in time 1
+min5 time3 two bytes then silence: 2 [ab] in time 1
+min5 time3 timer starts at first byte: 1 [q] in time 1
+min5 time3 all there: 5 [abcde] in time 1
+nonblock min3 empty: -1 EAGAIN [] in time 1
+nonblock min3 one byte: 1 [a] in time 1
+FIONREAD: 0
+n 5
+TIOCINQ: 0
+n 5
+TCSANOW: 0
+waiting 5
+TCSADRAIN: 0
+waiting 5
+TCSAFLUSH: 0
+waiting 0
+bad action: -1 EINVAL
+TCSADRAIN on master: 0
+canonical half line readable: 0
+FIONREAD 0
+raw now: 1
+read: 4 [half] in time 1
+epoll add tty: 0
+epoll idle: 0
+epoll ready: 1
+read: 1 [k] in time 1
+exit 0

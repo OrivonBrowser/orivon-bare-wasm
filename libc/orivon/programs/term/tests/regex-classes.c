@@ -1,4 +1,5 @@
 // A collating symbol and an equivalence class of one character, as bash and grep programs write them.
+// covers: f:regexec
 #include <regex.h>
 #include <stdio.h>
 

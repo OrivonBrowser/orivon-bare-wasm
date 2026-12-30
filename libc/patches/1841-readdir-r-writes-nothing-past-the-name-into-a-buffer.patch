@@ -1,0 +1,22 @@
+Subject: [PATCH] readdir_r writes nothing past the name into a buffer sized as readdir_r(3) says
+
+---
+diff --git a/libc-top-half/musl/include/dirent.h b/libc-top-half/musl/include/dirent.h
+index 2f365db..87891fd 100644
+--- a/libc-top-half/musl/include/dirent.h
++++ b/libc-top-half/musl/include/dirent.h
+@@ -36,6 +36,14 @@ DIR           *opendir(const char *);
+ /* A name of its own: the plain one answers the struct dirent an earlier library had, for objects built with it. */
+ struct dirent *readdir(DIR *) __asm__("__orivon_readdir");
+ int            readdir_r(DIR *__restrict, struct dirent *__restrict, struct dirent **__restrict);
++/* d_off and d_reclen lie behind d_name here, past a buffer sized as readdir_r(3) says: they are set where the compiler sees a
++   whole struct, and nothing past the name is written otherwise. */
++int __orivon_readdir_r_whole(DIR *__restrict, struct dirent *__restrict, struct dirent **__restrict);
++static __inline__ __attribute__((__always_inline__)) int __orivon_readdir_r(DIR *__restrict d, struct dirent *__restrict e, struct dirent **__restrict r) {
++	return __builtin_object_size(e, 0) != (__SIZE_TYPE__)-1 && __builtin_object_size(e, 0) >= sizeof(struct dirent)
++		? __orivon_readdir_r_whole(d, e, r) : (readdir_r)(d, e, r);
++}
++#define readdir_r(d, e, r) __orivon_readdir_r(d, e, r)
+ void           rewinddir(DIR *);
+ int            dirfd(DIR *);
+ 

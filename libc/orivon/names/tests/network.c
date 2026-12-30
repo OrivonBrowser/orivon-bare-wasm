@@ -1,5 +1,7 @@
 // Addresses, hardware addresses and the resolver.
 // build: fork
+// covers: f:dn_expand f:dn_skipname f:ether_aton f:ether_aton_r f:ether_ntoa f:ether_ntoa_r f:inet_lnaof f:inet_netof f:inet_network f:inet_ntoa
+// covers: f:res_init
 #include <netdb.h>
 #include <arpa/inet.h>
 #include <arpa/nameser.h>

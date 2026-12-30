@@ -1,0 +1,6 @@
+touched 20 times, unequal 0 times
+utimensat: atime=mtime 1, ctime=mtime 1
+utime: atime=mtime 1, ctime=mtime 1
+utimes: atime=mtime 1, ctime=mtime 1
+a new file, futimens: atime=mtime 1, ctime=mtime 1
+exit 0

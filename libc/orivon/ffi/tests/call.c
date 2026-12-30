@@ -1,6 +1,7 @@
 // flags: -lffi
 // build: eh
 // Calls through libffi with the shapes of arguments and results a binding meets.
+// covers: f:cimag f:creal
 #include <complex.h>
 #include <ffi.h>
 #include <stdarg.h>

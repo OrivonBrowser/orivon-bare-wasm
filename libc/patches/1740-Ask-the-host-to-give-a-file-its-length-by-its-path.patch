@@ -1,0 +1,26 @@
+Subject: [PATCH] Ask the host to give a file its length by its path
+
+---
+diff --git a/libc-bottom-half/sources/truncate.c b/libc-bottom-half/sources/truncate.c
+index fba731b..be4105f 100644
+--- a/libc-bottom-half/sources/truncate.c
++++ b/libc-bottom-half/sources/truncate.c
+@@ -3,9 +3,18 @@
+ #include <errno.h>
+ #include <wasi/libc.h>
+ #include <sys/stat.h>
++#include <orivon_syscall.h>
+ 
+ int truncate(const char *path, off_t length)
+ {
++    // Linux's own call opens nothing, which who watches the file would see. A
++    // host without it is asked for an open file instead.
++    int before = errno;
++    if (__orivon_call(45, ORIVON_ADDRESS(path), length, 0, 0, 0, 0) == 0)
++        return 0;
++    if (errno != ENOSYS)
++        return -1;
++    errno = before;
+     // Opening a FIFO to write waits for a reader: what is neither a file nor a
+     // folder is refused first, and a FIFO put there meanwhile does not wait.
+     struct stat st;

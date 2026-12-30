@@ -1,4 +1,5 @@
 // vmsplice puts into a pipe what it has room for and says how much, so one thread can fill it and drain it.
+// covers: f:read
 #include <errno.h>
 #include <fcntl.h>
 #include <fcntl.h>

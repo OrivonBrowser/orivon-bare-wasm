@@ -1,4 +1,5 @@
 // Times before 1970, with a part of a second: kept and read back to the nanosecond.
+// covers: f:futimens f:utimensat f:utimes
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

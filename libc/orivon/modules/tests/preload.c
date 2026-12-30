@@ -3,6 +3,7 @@
 // env: LD_PRELOAD=./extra.so:./nowhere.so
 // LD_PRELOAD and dlopen by the names of the parts of glibc: a preloaded library's constructor runs first, its functions
 // answer the libraries', and RTLD_NEXT from it reaches the C library. $ORIGIN and the run path are the program's.
+// covers: f:dlopen f:write
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>

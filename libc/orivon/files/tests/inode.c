@@ -1,4 +1,5 @@
 // Inode numbers: positive when kept signed, the same by name and by descriptor, shared by hard links, and recorded by tar-like programs.
+// covers: f:chdir f:fstat f:link f:stat
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/stat.h>

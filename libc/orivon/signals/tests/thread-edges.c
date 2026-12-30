@@ -1,4 +1,6 @@
 // Threads and signals at their edges: numbers out of range, a detached thread joined, a small stack, an inherited priority.
+// covers: f:pthread_attr_setschedpolicy f:pthread_attr_setstacksize f:pthread_detach f:pthread_join f:pthread_kill f:pthread_mutex_unlock
+// covers: f:pthread_mutexattr_setprotocol f:pthread_self
 #include <errno.h>
 #include <limits.h>
 #include <pthread.h>

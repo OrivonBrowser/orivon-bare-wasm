@@ -1,0 +1,43 @@
+testcancel cancel 0 canceled cleaned 1
+read cancel 0 canceled cleaned 1
+readv cancel 0 canceled cleaned 1
+recv cancel 0 canceled cleaned 1
+recvfrom cancel 0 canceled cleaned 1
+recvmsg cancel 0 canceled cleaned 1
+accept cancel 0 canceled cleaned 1
+poll cancel 0 canceled cleaned 1
+ppoll cancel 0 canceled cleaned 1
+select cancel 0 canceled cleaned 1
+pselect cancel 0 canceled cleaned 1
+epoll_wait cancel 0 canceled cleaned 1
+sleep cancel 0 canceled cleaned 1
+usleep cancel 0 canceled cleaned 1
+nanosleep cancel 0 canceled cleaned 1
+clock_nanosleep cancel 0 canceled cleaned 1
+pause cancel 0 canceled cleaned 1
+sigsuspend cancel 0 canceled cleaned 1
+sigwait cancel 0 canceled cleaned 1
+sigwaitinfo cancel 0 canceled cleaned 1
+sigtimedwait cancel 0 canceled cleaned 1
+sem_wait cancel 0 canceled cleaned 1
+sem_timedwait cancel 0 canceled cleaned 1
+join cancel 0 canceled cleaned 1
+cond_wait cancel 0 canceled cleaned 71
+cond_timedwait cancel 0 canceled cleaned 71
+write_full cancel 0 canceled cleaned 1
+fifo_open cancel 0 canceled cleaned 1
+mutex free after cond waits 0
+disable 0 old enabled 1
+cancel 0
+went past testcancel while disabled
+enable 0 old disabled 1
+disabled then enabled: canceled 1, handlers 321
+pop: ran 5, returned 9
+exit: handlers 21 value 3
+handlers before destructors 16
+async in sleep canceled
+bad state EINVAL
+bad type EINVAL
+cancel self disabled 0
+still here
+exit 0

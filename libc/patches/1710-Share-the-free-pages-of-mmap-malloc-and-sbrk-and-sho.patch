@@ -1,0 +1,1388 @@
+Subject: [PATCH] Share the free pages of mmap, malloc and sbrk, and show a file part at one address
+
+Pages nobody has are in one table (orivon/core/bottom/pages.c), which munmap and free give to and mmap, malloc and sbrk take from.
+Mappings of one part of a file have one address; one that can only be at another is ENOMEM where either may be written.
+
+---
+diff --git a/Makefile b/Makefile
+index ae5da27..53ae654 100644
+--- a/Makefile
++++ b/Makefile
+@@ -629,6 +629,7 @@ $(OBJDIR)/%.o: %.s include_dirs
+ -include $(shell find $(OBJDIR) -name \*.d)
+ 
+ $(DLMALLOC_OBJS): CFLAGS += \
++    -Iorivon/core/private \
+     -I$(DLMALLOC_INC)
+ 
+ startup_files $(LIBC_BOTTOM_HALF_ALL_OBJS): CFLAGS += \
+diff --git a/Makefile-eh b/Makefile-eh
+index 2fc17ca..70298e8 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -655,6 +655,7 @@ $(OBJDIR)/%.o: %.s include_dirs
+ -include $(shell find $(OBJDIR) -name \*.d)
+ 
+ $(DLMALLOC_OBJS): CFLAGS += \
++    -Iorivon/core/private \
+     -I$(DLMALLOC_INC)
+ 
+ startup_files $(LIBC_BOTTOM_HALF_ALL_OBJS): CFLAGS += \
+diff --git a/dlmalloc/src/dlmalloc.c b/dlmalloc/src/dlmalloc.c
+index 799be8f..5902066 100644
+--- a/dlmalloc/src/dlmalloc.c
++++ b/dlmalloc/src/dlmalloc.c
+@@ -7,29 +7,47 @@
+ 
+ // Define configuration macros for dlmalloc.
+ 
+-// WebAssembly doesn't have mmap-style memory allocation.
+-#define HAVE_MMAP 0
+-
+-// Pages of its own, apart from the program break (sbrk): the end of the memory, grown.
+-// Nothing is given back, so what would be a negative increment is past the most and refused.
+-#define MORECORE_MOST ((size_t)0xc0000000u)
+-int __orivon_may_grow(size_t bytes);
+-static void *morecore(size_t increment) {
+-    if (increment && !__orivon_may_grow(increment)) return (void *)-1;
+-    size_t old = increment ? (increment > MORECORE_MOST ? (size_t)-1 : __builtin_wasm_memory_grow(0, increment / 65536)) : __builtin_wasm_memory_size(0);
+-    return old == (size_t)-1 ? (void *)-1 : (void *)(old * 65536);
+-}
+-#define MORECORE morecore
+-// mman.c's, in a program that maps memory: weak, so that one that does not takes none of it in.
+-void *__orivon_mman_spare(size_t length) __attribute__((weak));
+-static void *spare_pages(size_t length) {
+-    void *found = __orivon_mman_spare ? __orivon_mman_spare(length) : 0;
+-    return found ? found : (void *)-1;
+-}
+-#define MORECORE_SPARE spare_pages
+-
+-// WebAssembly doesn't support shrinking linear memory.
+-#define MORECORE_CANNOT_TRIM 1
++// Whole pages come from the ones nobody has, which mmap takes from and gives back to as well (orivon/core/bottom/pages.c), and go
++// back there: what is free here is there for a mapping, and the other way round.
++#include <orivon_pages.h>
++#define HAVE_MORECORE 0
++#define HAVE_MMAP 1
++#define HAVE_MREMAP 1
++#define MFAILED ((void *)~(size_t)0)
++static void *segment_pages(size_t length);
++static void *block_pages(size_t length) {
++    bool dirty;
++    uintptr_t base = __orivon_pages_take(length, &dirty);
++    return base ? (void *)base : MFAILED;
++}
++static int give_pages(void *base, size_t length) {
++    __orivon_pages_give((uintptr_t)base, length, true);
++    return 0;
++}
++// Where it stands or not at all: realloc copies a block itself, with no lock held.
++static void *resize_pages(void *base, size_t from, size_t to) {
++    uintptr_t end = (uintptr_t)base + from;
++    bool dirty;
++    if (to < from) __orivon_pages_give(end - (from - to), from - to, true);
++    else if (to > from && __orivon_pages_take_at(end, to - from, &dirty)) return MFAILED;
++    return base;
++}
++#define MMAP(s) segment_pages(s)
++#define DIRECT_MMAP(s) block_pages(s)
++#define MUNMAP(a, s) give_pages(a, s)
++#define MREMAP(a, from, to, may_move) resize_pages(a, from, to)
++// From here on a block has pages of its own, so at most a sixteenth of it is lost to whole pages.
++#define DEFAULT_MMAP_THRESHOLD ((size_t)1 << 20)
++// What is free at the end of the heap goes back at once only when it is this much: whoever finds no pages asks for the rest.
++#define DEFAULT_TRIM_THRESHOLD ((size_t)64 << 20)
++// Pages used before are given as they are.
++#define MMAP_CLEARS 0
++#define LACKS_SYS_MMAN_H
++#define LACKS_FCNTL_H
++// mman.c's, in a program that maps memory: what it keeps free beside mapped files. Weak, so that a program that maps nothing takes
++// none of it in.
++__attribute__((weak)) int __orivon_mman_spare(void);
++#define MORE_PAGES_GIVEN_BACK() (__orivon_mman_spare && __orivon_mman_spare())
+ 
+ // Disable sanity checks to reduce code size.
+ #define ABORT __builtin_unreachable()
+@@ -85,6 +103,22 @@ static size_t dlmalloc_usable_size(void*);
+ #include "malloc.c"
+ #undef mallinfo
+ 
++// Behind the newest pages where those are free, so that they become one piece.
++static void *segment_pages(size_t length) {
++    bool dirty;
++    msegmentptr last = gm->top ? segment_holding(gm, (char *)gm->top) : 0;
++    if (last) {
++        char *end = last->base + last->size;
++        if (!__orivon_pages_take_at((uintptr_t)end, length, &dirty)) return end;
++    }
++    return block_pages(length);
++}
++
++// For mmap when no pages are left: gives back what is free here. Its caller's lock is taken before this one.
++int __orivon_malloc_spare(void) {
++    return dlmalloc_trim(0);
++}
++
+ #ifdef _REENTRANT
+ /* fork: the heap is whole in the copy, and its lock free in the child. */
+ void __malloc_atfork(int who) {
+@@ -171,10 +205,10 @@ int mallopt(int parameter, int value) {
+     return 1;
+ }
+ 
+-// Nothing can be given back: the memory of a program does not shrink.
++// What it gives back is the program's other allocations' to take: the memory itself does not shrink.
+ __attribute__((weak))
+ int malloc_trim(size_t pad) {
+-    return 0;
++    return dlmalloc_trim(pad);
+ }
+ 
+ __attribute__((weak))
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 02d0c4c..2dd8dec 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -4042,13 +4042,10 @@ static void add_segment(mstate m, char* tbase, size_t tsize, flag_t mmapped) {
+ 
+ /* -------------------------- System allocation -------------------------- */
+ 
+-/* The most one call of MORECORE is asked for. Half of a 32-bit size would refuse a request just under 2 GiB,
+-   which with its header and rounding is just over it. */
+-#ifndef MORECORE_MOST
+-#define MORECORE_MOST HALF_MAX_SIZE_T
+-#endif
+-
+ /* Get memory from system using MORECORE or MMAP */
++#ifndef __wasilibc_unmodified_upstream
++static int sys_trim(mstate m, size_t pad);
++#endif
+ static void* sys_alloc(mstate m, size_t nb) {
+   char* tbase = CMFAIL;
+   size_t tsize = 0;
+@@ -4123,7 +4120,7 @@ static void* sys_alloc(mstate m, size_t nb) {
+         if (!is_page_aligned(base))
+           ssize += (page_align((size_t)base) - (size_t)base);
+         fp = m->footprint + ssize; /* recheck limits */
+-        if (ssize > nb && ssize < MORECORE_MOST &&
++        if (ssize > nb && ssize < HALF_MAX_SIZE_T &&
+             (m->footprint_limit == 0 ||
+              (fp > m->footprint && fp <= m->footprint_limit)) &&
+             (br = (char*)(CALL_MORECORE(ssize))) == base) {
+@@ -4136,7 +4133,7 @@ static void* sys_alloc(mstate m, size_t nb) {
+       /* Subtract out existing available top space from MORECORE request. */
+       ssize = granularity_align(nb - m->topsize + SYS_ALLOC_PADDING);
+       /* Use mem here only if it did continuously extend old space */
+-      if (ssize < MORECORE_MOST &&
++      if (ssize < HALF_MAX_SIZE_T &&
+           (br = (char*)(CALL_MORECORE(ssize))) == ss->base+ss->size) {
+         tbase = br;
+         tsize = ssize;
+@@ -4145,22 +4142,13 @@ static void* sys_alloc(mstate m, size_t nb) {
+ 
+     if (tbase == CMFAIL) {    /* Cope with partial failure */
+       if (br != CMFAIL) {    /* Try to use/extend the space we did get */
+-        if (ssize < MORECORE_MOST &&
++        if (ssize < HALF_MAX_SIZE_T &&
+             ssize < nb + SYS_ALLOC_PADDING) {
+           size_t esize = granularity_align(nb + SYS_ALLOC_PADDING - ssize);
+-          if (esize < MORECORE_MOST) {
++          if (esize < HALF_MAX_SIZE_T) {
+             char* end = (char*)CALL_MORECORE(esize);
+-#ifdef __wasilibc_unmodified_upstream // Bug fix: others grow the memory too, between the two calls
+             if (end != CMFAIL)
+               ssize += esize;
+-#else
+-            if (end == br + ssize)
+-              ssize += esize;
+-            else if (end != CMFAIL) { /* What lies between is another's: all of it in one piece, and the two are left unused */
+-              br = (char*)CALL_MORECORE(asize);
+-              ssize = asize;
+-            }
+-#endif
+             else {            /* Can't use; try to release */
+               (void) CALL_MORECORE(-ssize);
+               br = CMFAIL;
+@@ -4181,6 +4169,10 @@ static void* sys_alloc(mstate m, size_t nb) {
+ 
+   if (HAVE_MMAP && tbase == CMFAIL) {  /* Try MMAP */
+     char* mp = (char*)(CALL_MMAP(asize));
++#ifndef __wasilibc_unmodified_upstream // What is free here in whole pages, and what others keep free, is given back first
++    if (mp == CMFAIL && (sys_trim(m, 0) | MORE_PAGES_GIVEN_BACK()))
++      mp = (char*)(CALL_MMAP(asize));
++#endif
+     if (mp != CMFAIL) {
+       tbase = mp;
+       tsize = asize;
+@@ -4189,16 +4181,12 @@ static void* sys_alloc(mstate m, size_t nb) {
+   }
+ 
+   if (HAVE_MORECORE && tbase == CMFAIL) { /* Try noncontiguous MORECORE */
+-    if (asize < MORECORE_MOST) {
++    if (asize < HALF_MAX_SIZE_T) {
+       char* br = CMFAIL;
+       char* end = CMFAIL;
+       ACQUIRE_MALLOC_GLOBAL_LOCK();
+       br = (char*)(CALL_MORECORE(asize));
+-#ifdef __wasilibc_unmodified_upstream // Bug fix: the memory may have grown for another since, and MORECORE gives what it was asked for
+       end = (char*)(CALL_MORECORE(0));
+-#else
+-      end = br == CMFAIL ? CMFAIL : br + asize;
+-#endif
+       RELEASE_MALLOC_GLOBAL_LOCK();
+       if (br != CMFAIL && end != CMFAIL && br < end) {
+         size_t ssize = end - br;
+@@ -4210,17 +4198,6 @@ static void* sys_alloc(mstate m, size_t nb) {
+     }
+   }
+ 
+-#ifdef MORECORE_SPARE
+-  /* The memory cannot grow: whole pages that mappings have given back are a segment as good as new ones. */
+-  if (tbase == CMFAIL && asize < MORECORE_MOST) {
+-    char* spare = (char*)(MORECORE_SPARE(asize));
+-    if (spare != CMFAIL) {
+-      tbase = spare;
+-      tsize = asize;
+-    }
+-  }
+-#endif
+-
+   if (tbase != CMFAIL) {
+ 
+     if ((m->footprint += tsize) > m->max_footprint)
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index ed16df7..3020102 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -4,8 +4,13 @@
+ // answers), grown directly and kept in a table. Freshly grown pages are zero, so the host commits them only when they are
+ // written; recycled ones are cleared. No protection is enforced: a mapping can be read and written whatever `prot` says, and
+ // none can be run. A file mapping is a copy. The host is told of the shared ones and keeps each and the file alike (orivon/shared);
+-// a host that does not is written to on msync and munmap. Pages given back are reused by later mappings; the memory itself
+-// never shrinks.
++// a host that does not is written to on msync and munmap. Pages given back are there for later mappings and for malloc
++// (orivon/core/bottom/pages.c); the memory itself never shrinks.
++//
++// One piece of memory cannot be at two addresses. So all mappings of one part of a file have one address, and a mapping that
++// can only be at another one, as a mirrored ring buffer's second half, is refused with ENOMEM where either of the two may be
++// written: a store through one would not be in the other, and nothing would say so. Room is kept beside a file's mapping for
++// the rest of the file, so that mappings which only overlap have one address too.
+ 
+ #ifdef __wasilibc_unmodified_upstream
+ #define _WASI_EMULATED_MMAN
+@@ -29,6 +34,7 @@
+ #include <unistd.h>
+ 
+ #include <__macro_PAGESIZE.h>
++#include <orivon_pages.h>
+ 
+ #define PAGE ((size_t)PAGESIZE)
+ 
+@@ -67,20 +73,23 @@ struct file_ref {
+ };
+ 
+ enum {
+-    R_FREE, // pages in the pool, available for reuse
++    R_HELD, // nobody's: room beside a file's mapping, or a part given back of a block of malloc's
+     R_ANON, // live anonymous mapping
+     R_FILE, // live file-backed mapping
+ };
+ 
++// Which file it is, whatever descriptor or name led to it.
++struct id {
++    dev_t device;
++    ino_t file;
++};
++
+ struct region {
+     uintptr_t base; // page-aligned
+     size_t len;     // whole pages, > 0
+     int kind;
+-    // R_FREE only: contents may be non-zero (recycled), so they must be
+-    // zeroed when handed out again. Pages fresh from sbrk are never
+-    // entered into the table as free, so this is always true today; the
+-    // flag exists so future changes (e.g. pre-grown pools) stay honest.
+-    bool dirty;
++    bool dirty;     // R_HELD: may hold something else than zeros
++    struct id room; // R_HELD: the file it is kept for
+     int prot;
+     int flags;
+     struct file_ref *fref; // R_FILE with MAP_SHARED, else NULL
+@@ -179,7 +188,7 @@ static size_t first_overlap(uintptr_t addr) {
+ 
+ // Make room for `extra` more regions. Called before any mutation so
+ // that the mutation itself cannot fail.
+-static void *grow(size_t len);
++static void *table_pages(size_t len);
+ 
+ static int reserve_views(void);
+ 
+@@ -195,7 +204,7 @@ static int reserve(size_t extra) {
+         newcap *= 2;
+     size_t bytes = page_ceil(newcap * sizeof *regs);
+     // The pages a table leaves behind are not used again: all of them together are less than the table in use.
+-    struct region *newregs = grow(bytes);
++    struct region *newregs = table_pages(bytes);
+     void *block = NULL;
+     if (!newregs) {
+         if (!__orivon_library_malloc() || !(newregs = block = malloc(bytes)))
+@@ -214,7 +223,7 @@ static int reserve_views(void) {
+     if (nviews * 2 + 2 <= capviews)
+         return 0;
+     size_t bytes = page_ceil(capviews * 4 * sizeof *views);
+-    struct view *more = grow(bytes);
++    struct view *more = table_pages(bytes);
+     if (!more)
+         return -1;
+     memcpy(more, views, nviews * sizeof *views);
+@@ -387,133 +396,117 @@ static int writeback(const struct region *r, uintptr_t start, uintptr_t end) {
+     return 0;
+ }
+ 
+-// Merge adjacent free regions in the vicinity of [start, end).
+-static void coalesce_around(uintptr_t start, uintptr_t end) {
+-    size_t i = first_overlap(start);
+-    if (i > 0)
+-        i--;
+-    while (i + 1 < nregs && regs[i].base <= end) {
+-        if (regs[i].kind == R_FREE && regs[i + 1].kind == R_FREE &&
+-            regs[i].base + regs[i].len == regs[i + 1].base) {
+-            regs[i].len += regs[i + 1].len;
+-            regs[i].dirty = regs[i].dirty || regs[i + 1].dirty;
+-            remove_at(i + 1);
+-        } else {
++static uintptr_t memory_size(void) {
++    return (uintptr_t)__builtin_wasm_memory_size(0) * PAGE;
++}
++
++// Zeroed pages for a table: they are never given back.
++static void *table_pages(size_t len) {
++    bool dirty;
++    void *base = (void *)__orivon_pages_take(len, &dirty);
++    return base && dirty ? memset(base, 0, len) : base;
++}
++
++static struct id id_of(const struct file_ref *fref) { return (struct id){ fref->device, fref->file }; }
++static bool same(struct id a, struct id b) { return a.device == b.device && a.file == b.file; }
++
++// Gives back the room kept beside files, or beside one. A part of a block of malloc's stays: malloc has the rest of it.
++static int let_go(const struct id *of) {
++    bool some = false;
++    for (size_t i = 0; i < nregs;) {
++        struct region r = regs[i];
++        if (r.kind != R_HELD || r.block || (of && !same(r.room, *of))) {
+             i++;
++            continue;
+         }
++        remove_at(i);
++        __orivon_pages_give(r.base, r.len, r.dirty);
++        some = true;
+     }
++    return some;
+ }
+ 
+-static uintptr_t memory_size(void) {
+-    return (uintptr_t)__builtin_wasm_memory_size(0) * PAGE;
++// For malloc, which holds its own lock here and so must not wait for this one.
++int __orivon_mman_spare(void) {
++    if (pthread_mutex_trylock(&mman_lock) != 0)
++        return false;
++    bool some = let_go(NULL);
++    pthread_mutex_unlock(&mman_lock);
++    return some;
+ }
+ 
+-int __orivon_may_grow(size_t bytes);
++int __orivon_malloc_spare(void);
+ 
+-static void *grow(size_t len) {
+-    if (!__orivon_may_grow(len)) return NULL;
+-    size_t old = __builtin_wasm_memory_grow(0, len / PAGE);
+-    return old == SIZE_MAX ? NULL : (void *)(old * PAGE);
++// Region `i`, a part given back of a block of malloc's, joins the parts beside it. Once that is all of it, it is malloc's again.
++static void join_block(size_t i) {
++    while (i > 0 && regs[i - 1].kind == R_HELD && regs[i - 1].block == regs[i].block && regs[i - 1].base + regs[i - 1].len == regs[i].base)
++        i--;
++    while (i + 1 < nregs && regs[i + 1].kind == R_HELD && regs[i + 1].block == regs[i].block && regs[i].base + regs[i].len == regs[i + 1].base) {
++        regs[i].len += regs[i + 1].len;
++        remove_at(i + 1);
++    }
++    if (regs[i].base != regs[i].block || regs[i].len != regs[i].block_len)
++        return;
++    void *block = (void *)regs[i].block;
++    remove_at(i);
++    free(block);
+ }
+ 
+-// For malloc when the memory cannot grow: free pool pages, which are its from then on. NULL where there are none, or where
+-// the pool is in use: this file calls malloc with its lock held, so malloc must not wait for it.
+-void *__orivon_mman_spare(size_t len) {
+-    if (pthread_mutex_trylock(&mman_lock) != 0)
+-        return NULL;
+-    void *found = NULL;
+-    for (size_t i = 0; i < nregs && !found; i++) {
+-        if (regs[i].kind != R_FREE || regs[i].len < len)
+-            continue;
+-        found = (void *)regs[i].base;
+-        if (regs[i].len == len) {
+-            remove_at(i);
+-        } else {
+-            regs[i].base += len;
+-            regs[i].len -= len;
+-        }
++// Region `i` takes the one behind it in. Pages of a block of malloc's never leave this table but as that whole block, so what
++// was joined with some stays here.
++static void join_next(size_t i) {
++    regs[i].len += regs[i + 1].len;
++    regs[i].dirty |= regs[i + 1].dirty;
++    if (!regs[i].block) {
++        regs[i].block = regs[i + 1].block;
++        regs[i].block_len = regs[i + 1].block_len;
+     }
+-    pthread_mutex_unlock(&mman_lock);
+-    return found;
++    remove_at(i + 1);
+ }
+ 
+-// Take `len` bytes (page multiple) of pool pages: first-fit over free
+-// regions, falling back to growing linear memory, and past that to memory malloc holds free. On success the new
+-// region is in the table at *idx_out with kind/prot/flags set to the
+-// given values and its contents zero-filled (either fresh pages, or
+-// recycled pages that get memset here). Returns -1 with errno set on
+-// failure. Requires 2 reserved slots.
+-static int acquire_pages(size_t len, int kind, int prot, int flags,
+-                         size_t *idx_out) {
+-    for (size_t i = 0; i < nregs; i++) {
+-        if (regs[i].kind != R_FREE || regs[i].len < len)
++static void live(size_t i, int kind, int prot, int flags) {
++    regs[i] = (struct region){ .base = regs[i].base, .len = regs[i].len, .kind = kind, .prot = prot, .flags = flags,
++        .block = regs[i].block, .block_len = regs[i].block_len };
++}
++
++// `len` bytes of zeroed pages in one piece as a region of its own, in the table at *idx_out: from the pages nobody has, else from
++// what is kept beside files and what malloc holds free. Returns -1 with errno set where there are none. Requires 2 reserved slots.
++static int acquire_pages(size_t len, int kind, int prot, int flags, size_t *idx_out) {
++    bool dirty = false;
++    uintptr_t base = __orivon_pages_take(len, &dirty);
++    if (!base && (let_go(NULL) | __orivon_malloc_spare()))
++        base = __orivon_pages_take(len, &dirty);
++    for (size_t i = 0; !base && i < nregs; i++) {
++        if (regs[i].kind != R_HELD || regs[i].len < len)
+             continue;
+-        bool dirty = regs[i].dirty;
+         if (regs[i].len > len) {
+-            // Take from the front, keep the rest free.
+-            struct region taken = regs[i];
+-            taken.len = len;
+-            regs[i].base += len;
+-            regs[i].len -= len;
+-            insert_at(i, taken);
++            struct region rest = regs[i];
++            rest.base += len;
++            rest.len -= len;
++            regs[i].len = len;
++            insert_at(i + 1, rest);
+         }
+-        regs[i].kind = kind;
+-        regs[i].dirty = false;
+-        regs[i].prot = prot;
+-        regs[i].flags = flags;
+-        regs[i].fref = NULL;
+-        regs[i].off = 0;
+-        regs[i].data_len = 0;
+-        regs[i].own = false;
+-        if (dirty)
+-            memset((void *)regs[i].base, 0, len);
++        live(i, kind, prot, flags);
++        memset((void *)regs[i].base, 0, len);
+         *idx_out = i;
+         return 0;
+     }
+-
+-    // A free run at the end of the memory needs only what it lacks: the memory never shrinks, so a mapping a little
+-    // larger than one just given back must not take its size again.
+-    if (nregs && regs[nregs - 1].kind == R_FREE && regs[nregs - 1].base + regs[nregs - 1].len == memory_size()) {
+-        struct region *tail = &regs[nregs - 1];
+-        size_t have = tail->len;
+-        uintptr_t more = (uintptr_t)grow(len - have);
+-        if (more == tail->base + have) {
+-            if (tail->dirty)
+-                memset((void *)tail->base, 0, have);
+-            *tail = (struct region){ .base = tail->base, .len = len, .kind = kind, .prot = prot, .flags = flags };
+-            *idx_out = nregs - 1;
+-            return 0;
+-        }
+-        // Another allocator grew the memory in between: what was taken joins the pool.
+-        if (more)
+-            insert_at(nregs, (struct region){ .base = more, .len = len - have, .kind = R_FREE });
+-    }
+-
+-    // No free run fits; grow linear memory. The new pages are zero by the wasm spec.
+-    void *grown = grow(len), *block = NULL;
+-    if (!grown) {
+-        grown = block = __orivon_library_malloc() ? aligned_alloc(PAGE, len) : NULL;
+-        if (!grown) {
++    void *block = NULL;
++    if (!base) {
++        // Whole pages may still lie free between blocks in use.
++        block = __orivon_library_malloc() ? aligned_alloc(PAGE, len) : NULL;
++        base = (uintptr_t)block;
++        dirty = true;
++        if (!base) {
+             errno = ENOMEM;
+             return -1;
+         }
+-        memset(grown, 0, len);
+-    }
+-    struct region fresh = {
+-        .base = (uintptr_t)grown,
+-        .len = len,
+-        .kind = kind,
+-        .dirty = false,
+-        .prot = prot,
+-        .flags = flags,
+-        .fref = NULL,
+-        .off = 0,
+-        .data_len = 0,
+-        .block = (uintptr_t)block,
+-        .block_len = block ? len : 0,
+-    };
+-    size_t i = first_overlap(fresh.base);
+-    insert_at(i, fresh);
++    }
++    if (dirty)
++        memset((void *)base, 0, len);
++    size_t i = first_overlap(base);
++    insert_at(i, (struct region){ .base = base, .len = len, .kind = kind, .prot = prot, .flags = flags,
++        .block = (uintptr_t)block, .block_len = block ? len : 0 });
+     *idx_out = i;
+     return 0;
+ }
+@@ -521,7 +514,7 @@ static int acquire_pages(size_t len, int kind, int prot, int flags,
+ // Makes `at` an edge of the regions, where a live one lies across it. Requires a slot.
+ static void split_at(uintptr_t at) {
+     size_t i = first_overlap(at);
+-    if (i >= nregs || regs[i].kind == R_FREE || regs[i].base >= at)
++    if (i >= nregs || regs[i].base >= at)
+         return;
+     struct region tail = regs[i];
+     size_t cut = at - tail.base;
+@@ -541,11 +534,9 @@ static void split_at(uintptr_t at) {
+ 
+ static void unmap_run(uintptr_t start, uintptr_t end, bool keep);
+ 
+-// Unmap [start, end) (page-aligned). Live pages become free (dirty)
+-// pool pages; gaps and already-free pages in the range are skipped,
+-// matching POSIX/Linux munmap semantics. What was stored in shared file pages is
+-// written back best-effort before they are freed. Caller holds the lock
+-// and has reserved 2 slots. With `keep` a block of malloc's stays in the pool, for a mapping about to take its place.
++// Unmap [start, end) (page-aligned). Pages no mapping holds are skipped, matching POSIX/Linux munmap semantics. What was stored
++// in shared file pages is written back best-effort before they are given back. Caller holds the lock and has reserved 2 slots.
++// With `keep` the pages stay in the table as R_HELD, for a mapping about to take their place.
+ static void unmap_range(uintptr_t start, uintptr_t end, bool keep) {
+     if (viewed(start, end)) {
+         // The pages of several views stay for the others, which are these very bytes; each run between them goes.
+@@ -564,6 +555,17 @@ static void unmap_range(uintptr_t start, uintptr_t end, bool keep) {
+     unmap_run(start, end, keep);
+ }
+ 
++// Whether any shared mapping of the file is left.
++static bool still_mapped(struct id of) {
++    for (size_t i = 0; i < nregs; i++)
++        if (regs[i].kind == R_FILE && regs[i].fref && same(id_of(regs[i].fref), of))
++            return true;
++    return false;
++}
++
++// How much of a file, from its start, room is kept for.
++#define ROOM ((off_t)16 << 20)
++
+ static void unmap_run(uintptr_t start, uintptr_t end, bool keep) {
+     split_at(start);
+     split_at(end);
+@@ -572,7 +574,7 @@ static void unmap_run(uintptr_t start, uintptr_t end, bool keep) {
+     for (uintptr_t at = start, next; (i = first_overlap(at)) < nregs && regs[i].base < end; at = next) {
+         struct region *r = &regs[i];
+         next = r->base + r->len;
+-        if (r->kind == R_FREE)
++        if (r->kind == R_HELD)
+             continue;
+         struct file_ref *fref = r->fref;
+         if (fref) {
+@@ -585,82 +587,75 @@ static void unmap_run(uintptr_t start, uintptr_t end, bool keep) {
+             else if (r->prot & PROT_WRITE)
+                 (void)writeback(r, r->base, next);
+         }
+-        r->kind = R_FREE;
+-        r->own = false;
+-        r->dirty = true;
+-        r->fref = NULL;
+-        // A block of malloc's unmapped as it was mapped is malloc's again, so that either can have it next.
+-        if (!keep && r->base == r->block && r->len == r->block_len) {
+-            void *block = (void *)r->block;
++        bool room = fref && r->off + (off_t)r->len <= ROOM;
++        *r = (struct region){ .base = r->base, .len = r->len, .kind = R_HELD, .dirty = true, .block = r->block, .block_len = r->block_len };
++        bool left = fref && still_mapped(id_of(fref));
++        if (keep) {
++            // It is taken next.
++        } else if (r->block) {
++            join_block(i);
++        } else if (room && left) {
++            r->room = id_of(fref);
++        } else {
++            __orivon_pages_give(r->base, r->len, true);
+             remove_at(i);
+-            free(block);
++        }
++        if (fref && !left) {
++            struct id gone = id_of(fref);
++            (void)let_go(&gone);
+         }
+         fref_release(fref);
+     }
+-    coalesce_around(start, end);
+-}
+-
+-static void claim(size_t i, int kind, int prot, int flags) {
+-    regs[i].kind = kind;
+-    regs[i].dirty = false;
+-    regs[i].prot = prot;
+-    regs[i].flags = flags;
+-    regs[i].fref = NULL;
+-    regs[i].off = 0;
+-    regs[i].data_len = 0;
+-    regs[i].own = false;
+ }
+ 
+ // Takes [start, start + len) for a new region. What this table holds there is unmapped first (or refuses, with `keep`);
+ // memory past the end is grown; anything else there is the program's own, which no mapping may replace. Requires 4 slots.
+ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags, bool keep, size_t *idx_out) {
+-    uintptr_t end = start + len, top = memory_size();
++    uintptr_t end = start + len;
+     if (end < start) { errno = ENOMEM; return -1; }
+-    uintptr_t cursor = start;
+-    for (size_t i = first_overlap(start); cursor < end && cursor < top; i++) {
+-        if (i >= nregs || regs[i].base > cursor) { errno = keep ? EEXIST : ENOMEM; return -1; }
+-        if (keep && regs[i].kind != R_FREE) { errno = EEXIST; return -1; }
+-        if (viewed(start, end)) {
+-            // Two mappings of one part of a file are one memory here, so what replaces one would replace the other.
+-            static bool said;
+-            static const char line[] = "orivon: mmap(MAP_FIXED) fails: that part of the file is mapped twice, at one address, and the other mapping is still in use\n";
+-            if (!said) write(2, line, sizeof line - 1);
+-            said = true;
+-            errno = ENOMEM;
+-            return -1;
++    for (size_t i = first_overlap(start); i < nregs && regs[i].base < end; i++)
++        if (keep && regs[i].kind != R_HELD) { errno = EEXIST; return -1; }
++    if (viewed(start, end)) {
++        // Two mappings of one part of a file are one memory here, so what replaces one would replace the other.
++        static bool said;
++        static const char line[] = "orivon: mmap(MAP_FIXED) fails: that part of the file is mapped twice, at one address, and the other mapping is still in use\n";
++        if (!said) write(2, line, sizeof line - 1);
++        said = true;
++        errno = ENOMEM;
++        return -1;
++    }
++    // What lies between the table's regions has to be free. Each piece is taken at once: malloc on another thread may want it too.
++    int failed = 0;
++    for (uintptr_t at = start; at < end && !failed;) {
++        size_t i = first_overlap(at);
++        if (i < nregs && regs[i].base <= at) {
++            at = regs[i].base + regs[i].len;
++            continue;
+         }
+-        cursor = regs[i].base + regs[i].len;
++        uintptr_t to = i < nregs && regs[i].base < end ? regs[i].base : end;
++        bool dirty;
++        // As many pieces as there are regions in the way, which may be more than is reserved.
++        failed = reserve(6) ? ORIVON_PAGES_NONE : __orivon_pages_take_at(at, to - at, &dirty);
++        if (!failed)
++            insert_at(first_overlap(at), (struct region){ .base = at, .len = to - at, .kind = R_HELD, .dirty = dirty });
++        at = to;
+     }
+-    if (end > top) {
+-        void *grown = grow(end - top);
+-        if (!grown) { errno = ENOMEM; return -1; }
+-        struct region fresh = { .base = (uintptr_t)grown, .len = end - top, .kind = R_FREE };
+-        insert_at(first_overlap(fresh.base), fresh);
+-        // Another thread's malloc grew the memory in between: these pages are not the ones asked for, and join the pool.
+-        if (fresh.base != top) { errno = keep ? EEXIST : ENOMEM; return -1; }
++    if (failed) {
++        struct id none = { 0, 0 };
++        (void)let_go(&none);
++        errno = keep && failed == ORIVON_PAGES_TAKEN ? EEXIST : ENOMEM;
++        return -1;
+     }
+     unmap_range(start, end, true);
++    split_at(start);
++    split_at(end);
+     size_t i = first_overlap(start);
+-    if (i >= nregs || regs[i].kind != R_FREE || regs[i].base > start || regs[i].base + regs[i].len < end) { errno = ENOMEM; return -1; }
+-    bool dirty = regs[i].dirty;
+-    if (regs[i].base < start) {
+-        struct region head = regs[i];
+-        head.len = start - head.base;
+-        regs[i].len -= head.len;
+-        regs[i].base = start;
+-        insert_at(i, head);
+-        i++;
+-    }
+-    if (regs[i].len > len) {
+-        struct region taken = regs[i];
+-        taken.len = len;
+-        regs[i].base += len;
+-        regs[i].len -= len;
+-        insert_at(i, taken);
+-    }
+-    claim(i, kind, prot, flags);
+-    if (dirty)
+-        memset((void *)start, 0, len);
++    for (size_t k = i; k < nregs && regs[k].base < end; k++)
++        if (regs[k].dirty)
++            memset((void *)regs[k].base, 0, regs[k].len);
++    while (regs[i].len < len)
++        join_next(i);
++    live(i, kind, prot, flags);
+     *idx_out = i;
+     return 0;
+ }
+@@ -683,23 +678,53 @@ static void say_not_runnable(int prot) {
+     MAP_EXECUTABLE | MAP_LOCKED | MAP_POPULATE | MAP_NONBLOCK | MAP_STACK | MAP_HUGETLB | MAP_FIXED_NOREPLACE | MAP_32BIT | \
+     (MAP_HUGE_MASK << MAP_HUGE_SHIFT))
+ 
+-// Where the whole of a part of the file is mapped shared in one piece, or 0. Caller holds the lock.
+-static uintptr_t view_of(const struct stat *about, off_t offset, size_t len) {
++// Fills a mapping of a shared file from the file, as far as the file goes.
++static size_t fill(int fd, char *body, size_t len, off_t off) {
++    size_t total = 0;
++    while (total < len) {
++        ssize_t n = pread(fd, body + total, len - total, off + total);
++        if (n < 0 && errno == EINTR)
++            continue;
++        if (n <= 0)
++            break;
++        total += n;
++    }
++    return total;
++}
++
++static bool maps(size_t i, struct id of) {
++    return regs[i].kind == R_FILE && regs[i].fref && same(id_of(regs[i].fref), of);
++}
++
++// Whether [offset, offset + len) of the file is mapped anywhere else than from `at` on, where that mapping or this one may be
++// written. What is only mapped in [start, end), which is about to go, does not count.
++static bool elsewhere(struct id of, off_t offset, size_t len, uintptr_t at, bool write, uintptr_t start, uintptr_t end) {
+     for (size_t i = 0; i < nregs; i++) {
+-        if (!maps_file(i, about) || offset < regs[i].off || offset >= regs[i].off + (off_t)regs[i].len)
++        const struct region *r = &regs[i];
++        if (!maps(i, of) || !(write || (r->prot & PROT_WRITE)))
+             continue;
+-        off_t end = offset + (off_t)len;
+-        size_t last = i;
+-        while (regs[last].off + (off_t)regs[last].len < end && last + 1 < nregs && maps_file(last + 1, about) &&
+-               regs[last + 1].base == regs[last].base + regs[last].len && regs[last + 1].off == regs[last].off + (off_t)regs[last].len)
+-            last++;
+-        if (regs[last].off + (off_t)regs[last].len >= end)
+-            return regs[i].base + (uintptr_t)(offset - regs[i].off);
++        off_t from = offset > r->off ? offset : r->off, to = offset + (off_t)len, last = r->off + (off_t)r->len;
++        if (to > last)
++            to = last;
++        if (from >= to)
++            continue;
++        uintptr_t there = r->base + (uintptr_t)(from - r->off), there_end = there + (uintptr_t)(to - from);
++        if (there == at + (uintptr_t)(from - offset) || (there >= start && there_end <= end && !viewed(there, there_end)))
++            continue;
++        return true;
+     }
+-    return 0;
++    return false;
++}
++
++static int refuse_second(int error) {
++    static bool said;
++    static const char line[] = "orivon: a part of a file that is mapped to be written cannot be mapped at a second address as well: memory is at one address here\n";
++    if (!said) write(2, line, sizeof line - 1);
++    said = true;
++    return error;
+ }
+ 
+-// Another mapping of those pages, at their address. Answers 0 or an errno. Caller holds the lock.
++// Another mapping of those pages, at their address; `fd` is -1 where it is mremap's. Answers 0 or an errno. Caller holds the lock.
+ static int view_again(uintptr_t view, size_t len, int fd, off_t offset, int prot) {
+     bool write = (prot & PROT_WRITE) != 0;
+     if (reserve_views())
+@@ -708,16 +733,19 @@ static int view_again(uintptr_t view, size_t len, int fd, off_t offset, int prot
+         struct region *r = &regs[first_overlap(at)];
+         size_t size = r->base + r->len < view + len ? r->base + r->len - at : view + len - at;
+         if (write && !r->fref->writable) {
+-            struct file_ref *writable = file_held(fd, r->fref->fd < 0);
++            struct file_ref *writable = fd < 0 ? NULL : file_held(fd, r->fref->fd < 0);
+             if (!writable)
+-                return errno;
++                return fd < 0 ? ENOMEM : errno;
+             // Asking for it may have moved the table.
+             r = &regs[first_overlap(at)];
+-            fref_release(r->fref);
+-            r = &regs[first_overlap(at)];
++            struct file_ref *was = r->fref;
+             r->fref = writable;
++            fref_release(was);
++            r = &regs[first_overlap(at)];
+         }
+-        int failed = r->fref->fd < 0 ? __orivon_follow(at, size, fd, offset + (off_t)(at - view), prot, true) : 0;
++        // The host takes no store from pages it was told are only read.
++        int failed = r->fref->fd >= 0 ? 0 : fd >= 0 ? __orivon_follow(at, size, fd, offset + (off_t)(at - view), prot, true) :
++            write ? __orivon_follow_protect(at, size, prot) : 0;
+         if (failed)
+             return failed;
+         at += size;
+@@ -728,6 +756,142 @@ static int view_again(uintptr_t view, size_t len, int fd, off_t offset, int prot
+     return 0;
+ }
+ 
++// Makes the fresh region at `base` show the file from `offset` on, as the mapping of it that has `like`: through `fd`, or, where that is
++// -1, as what mremap adds behind the page before it. Answers 0 or an errno.
++static int attach(uintptr_t base, size_t len, off_t offset, int prot, int fd, struct file_ref *like, bool own) {
++    struct file_ref *fref = like;
++    if (fd < 0)
++        fref->refs++;
++    else if (!(fref = file_held(fd, like->fd < 0)))
++        return errno;
++    size_t data = len;
++    int failed = 0;
++    if (own)
++        failed = __orivon_map_own(fref->fd, (void *)base, len, offset, MAP_SHARED);
++    else if (fref->fd >= 0)
++        data = fill(fref->fd, (char *)base, len, offset);
++    else if (fd >= 0)
++        failed = __orivon_follow(base, len, fd, offset, prot, false);
++    else
++        failed = __orivon_follow_move(base - PAGE, PAGE, base - PAGE, PAGE + len, -1);
++    if (failed) {
++        fref_release(fref);
++        return failed;
++    }
++    // The allocator that gave the record may have mapped memory of its own, which moves the table.
++    size_t i = first_overlap(base);
++    regs[i].fref = fref;
++    regs[i].off = offset;
++    regs[i].data_len = data;
++    regs[i].own = own;
++    if (!own)
++        return 0;
++    // Whoever is given the file reads it here: it stays in one piece.
++    size_t pieces = 1;
++    while (i > 0 && regs[i - 1].own && regs[i - 1].fref == fref && regs[i - 1].base + regs[i - 1].len == regs[i].base &&
++           regs[i - 1].off + (off_t)regs[i - 1].len == regs[i].off)
++        i--, pieces++;
++    while (i + pieces < nregs && regs[i + pieces].own && regs[i + pieces].fref == fref &&
++           regs[i + pieces - 1].base + regs[i + pieces - 1].len == regs[i + pieces].base &&
++           regs[i + pieces - 1].off + (off_t)regs[i + pieces - 1].len == regs[i + pieces].off)
++        pieces++;
++    if (pieces > 1) {
++        for (size_t k = 1; k < pieces; k++) {
++            regs[i].data_len += regs[i + 1].data_len;
++            regs[i].prot |= regs[i + 1].prot;
++            join_next(i);
++            fref->refs--;
++        }
++        (void)__orivon_map_own(fref->fd, (void *)regs[i].base, regs[i].len, regs[i].off, MAP_SHARED);
++    }
++    return 0;
++}
++
++// Maps [offset, offset + len) of a file that is mapped already so that it starts at `at`: the pages that show it there are shared
++// with whoever has them, and the others are new. Answers 0, or an errno where something else is in the way. Caller holds the lock.
++static int view_at(struct id of, uintptr_t at, off_t offset, size_t len, int prot, int flags, int fd, struct file_ref *like, bool own) {
++    uintptr_t end = at + len;
++    if (!at || end < at)
++        return ENOMEM;
++    for (size_t i = first_overlap(at); i < nregs && regs[i].base < end; i++)
++        if (regs[i].kind != R_HELD && (!maps(i, of) || (off_t)regs[i].base - regs[i].off != (off_t)at - offset))
++            return EEXIST;
++    int failed = 0;
++    uintptr_t done = at;
++    // Held for the while: a page's mapping that goes with the undoing below may be the last with it.
++    like->refs++;
++    while (done < end) {
++        if (reserve(8)) {
++            failed = ENOMEM;
++            break;
++        }
++        size_t i = first_overlap(done);
++        while (i < nregs && regs[i].kind == R_HELD)
++            i++;
++        bool here = i < nregs && regs[i].base <= done;
++        uintptr_t to = i >= nregs ? end : here ? regs[i].base + regs[i].len : regs[i].base;
++        if (to > end)
++            to = end;
++        off_t from = offset + (off_t)(done - at);
++        if (here) {
++            failed = view_again(done, to - done, fd, from, prot);
++        } else {
++            size_t idx;
++            failed = acquire_at(done, to - done, R_FILE, prot, flags, true, &idx) ? errno : attach(done, to - done, from, prot, fd, like, own);
++            if (failed && (i = first_overlap(done)) < nregs && regs[i].base == done && regs[i].kind == R_FILE && !regs[i].fref)
++                unmap_run(done, to, false);
++        }
++        if (failed)
++            break;
++        done = to;
++    }
++    if (failed && done > at)
++        unmap_range(at, done, false);
++    fref_release(like);
++    return failed;
++}
++
++// A new place for a mapping of a file that has none, or none it could join, with room beside it for the rest of the file.
++static int acquire_window(struct id of, off_t size, off_t offset, size_t len, int prot, int flags, size_t *idx_out) {
++    off_t all = offset + (off_t)len;
++    if (size > all)
++        all = size;
++    if (all <= ROOM) {
++        // As much again, for a file that grows.
++        size_t room = page_ceil((size_t)all) * 2;
++        bool dirty;
++        uintptr_t base = __orivon_pages_take(room, &dirty);
++        if (base) {
++            insert_at(first_overlap(base), (struct region){ .base = base, .len = room, .kind = R_HELD, .dirty = dirty, .room = of });
++            return acquire_at(base + (uintptr_t)offset, len, R_FILE, prot, flags, true, idx_out);
++        }
++    }
++    return acquire_pages(len, R_FILE, prot, flags, idx_out);
++}
++
++// Maps a part of a file that is mapped already where its other mappings say it is. Answers its address; or 0, with `*failed` 0 where
++// no mapping stands in the way of one at any address, and an errno where one does. Caller holds the lock.
++static uintptr_t beside(struct id of, off_t offset, size_t len, int prot, int flags, int fd, int *failed) {
++    bool write = (prot & PROT_WRITE) != 0;
++    uintptr_t tried = 0;
++    *failed = 0;
++    for (size_t i = 0; i < nregs; i++) {
++        if (!maps(i, of))
++            continue;
++        off_t at = (off_t)regs[i].base - regs[i].off + offset;
++        if (at <= 0 || at > (off_t)UINTPTR_MAX || (uintptr_t)at == tried)
++            continue;
++        tried = (uintptr_t)at;
++        if (elsewhere(of, offset, len, tried, write, 0, 0))
++            continue;
++        if (!view_at(of, tried, offset, len, prot, flags, fd, regs[i].fref, regs[i].own))
++            return tried;
++    }
++    if (tried && elsewhere(of, offset, len, 0, write, 0, 0))
++        *failed = refuse_second(ENOMEM);
++    return 0;
++}
++
+ void *mmap(void *addr, size_t length, int prot, int flags,
+            int fd, off_t offset) {
+     int type = flags & MAP_TYPE;
+@@ -838,27 +1002,53 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+ 
+     hold();
+ 
+-    int failed = reserve(6) != 0 ? ENOMEM : 0;
++    int failed = reserve(8) != 0 ? ENOMEM : 0;
+     struct stat about;
+-    // A second view of a file range this program holds is that range, so that each sees what the other writes.
+-    if (!failed && shared && !fixed && !anon && fstat(fd, &about) == 0) {
+-        uintptr_t view = view_of(&about, offset, len);
+-        if (view) {
+-            failed = view_again(view, len, fd, offset, prot);
++    bool file = shared && !anon && fstat(fd, &about) == 0;
++    struct id of = { 0, 0 };
++    if (file)
++        of = (struct id){ about.st_dev, about.st_ino };
++    size_t idx;
++    int kind = anon ? R_ANON : R_FILE;
++    uintptr_t wanted = (uintptr_t)addr;
++    if (!failed && file && fixed) {
++        // The mapping that is there already, once more: it stays.
++        size_t i = first_overlap(wanted);
++        uintptr_t at = wanted;
++        while (at < wanted + len && i < nregs && regs[i].base <= at && maps(i, of) && regs[i].off + (off_t)(at - regs[i].base) == offset + (off_t)(at - wanted))
++            at = regs[i].base + regs[i].len, i++;
++        if (at >= wanted + len && wanted + len > wanted && !(flags & MAP_FIXED_NOREPLACE)) {
++            failed = view_again(wanted, len, fd, offset, prot);
++            if (!failed)
++                nviews--;
+             release();
+             if (failed)
+                 errno = failed;
+-            return failed ? MAP_FAILED : (void *)view;
++            return failed ? MAP_FAILED : addr;
++        }
++        if (elsewhere(of, offset, len, wanted, (prot & PROT_WRITE) != 0, wanted, wanted + len))
++            failed = refuse_second(ENOMEM);
++    } else if (!failed && file) {
++        uintptr_t view = beside(of, offset, len, prot, flags, fd, &failed);
++        if (view && (flags & MAP_32BIT) && view + len > 0x80000000u) {
++            unmap_range(view, view + len, false);
++            view = 0;
++            failed = ENOMEM;
++        }
++        if (view) {
++            release();
++            return (void *)view;
+         }
+     }
+ 
+-    size_t idx;
+-    int kind = anon ? R_ANON : R_FILE;
+-    if (!failed && fixed)
+-        failed = acquire_at((uintptr_t)addr, len, kind, prot, flags, (flags & MAP_FIXED_NOREPLACE) != 0, &idx) ? errno : 0;
+-    // A hint is taken where nothing is in the way, and passed over where something is.
+-    else if (!failed && (!addr || ((uintptr_t)addr & (PAGE - 1)) || acquire_at((uintptr_t)addr, len, kind, prot, flags, true, &idx) != 0))
+-        failed = acquire_pages(len, kind, prot, flags, &idx) ? errno : 0;
++    if (failed) {
++        // Nothing was done.
++    } else if (fixed) {
++        failed = acquire_at(wanted, len, kind, prot, flags, (flags & MAP_FIXED_NOREPLACE) != 0, &idx) ? errno : 0;
++    } else if (!wanted || (wanted & (PAGE - 1)) || acquire_at(wanted, len, kind, prot, flags, true, &idx) != 0) {
++        // A hint is taken where nothing is in the way, and passed over where something is.
++        failed = (file ? acquire_window(of, about.st_size, offset, len, prot, flags, &idx) : acquire_pages(len, kind, prot, flags, &idx)) ? errno : 0;
++    }
+     if (!failed && (flags & MAP_32BIT) && regs[idx].base + len > 0x80000000u) {
+         unmap_range(regs[idx].base, regs[idx].base + len, false);
+         failed = ENOMEM;
+@@ -1025,7 +1215,7 @@ int msync(void *addr, size_t length, int flags) {
+     size_t i = first_overlap(start);
+     size_t begin = i;
+     while (cursor < end) {
+-        if (i >= nregs || regs[i].kind == R_FREE || regs[i].base > cursor) {
++        if (i >= nregs || regs[i].kind == R_HELD || regs[i].base > cursor) {
+             release();
+             errno = ENOMEM;
+             return -1;
+@@ -1075,9 +1265,9 @@ static int pages(const void *address, size_t length, uintptr_t *start, size_t *l
+ // Whether any of the range is pages this table holds as unmapped. Caller holds the lock.
+ static bool unmapped_in(uintptr_t start, uintptr_t end) {
+     for (size_t i = first_overlap(start); i < nregs && regs[i].base < end; i++)
+-        if (regs[i].kind == R_FREE)
++        if (regs[i].kind == R_HELD)
+             return true;
+-    return false;
++    return __orivon_pages_free_in(start, end);
+ }
+ 
+ static int checked_range(const void *address, size_t length, uintptr_t *start, size_t *len) {
+@@ -1114,8 +1304,15 @@ static int protect_files(uintptr_t start, uintptr_t end, int prot) {
+     bool write = (prot & PROT_WRITE) != 0;
+     size_t first = first_overlap(start);
+     for (size_t i = first; write && i < nregs && regs[i].base < end; i++)
+-        if (regs[i].fref && !regs[i].fref->writable)
+-            return EACCES;
++        if (regs[i].fref) {
++            uintptr_t from = regs[i].base > start ? regs[i].base : start, to = regs[i].base + regs[i].len < end ? regs[i].base + regs[i].len : end;
++            if (!regs[i].fref->writable)
++                return EACCES;
++            // A copy that is only read may be one of two. From now on it could be written.
++            from &= ~(PAGE - 1);
++            if (elsewhere(id_of(regs[i].fref), regs[i].off + (off_t)(from - regs[i].base), page_ceil(to - from), from, true, 0, 0))
++                return refuse_second(EACCES);
++        }
+     for (size_t i = first; i < nregs && regs[i].base < end; i++) {
+         struct region *r = &regs[i];
+         uintptr_t from = r->base > start ? r->base : start, to = r->base + r->len < end ? r->base + r->len : end;
+@@ -1285,80 +1482,58 @@ int mlockall(int flags) {
+ }
+ int munlockall(void) { return 0; }
+ 
+-// The region that holds the whole range, or nregs. Caller holds the lock.
++// The first of the regions that hold the whole range as one mapping, or nregs. Caller holds the lock.
+ static size_t region_of(uintptr_t start, size_t len) {
+     size_t i = first_overlap(start);
+-    if (i < nregs && regs[i].kind != R_FREE && regs[i].base <= start && regs[i].base + regs[i].len >= start + len)
+-        return i;
+-    return nregs;
+-}
+-
+-// Fills a mapping of a shared file from the file, as far as the file goes.
+-static size_t fill(int fd, char *body, size_t len, off_t off) {
+-    size_t total = 0;
+-    while (total < len) {
+-        ssize_t n = pread(fd, body + total, len - total, off + total);
+-        if (n < 0 && errno == EINTR)
+-            continue;
+-        if (n <= 0)
+-            break;
+-        total += n;
+-    }
+-    return total;
++    if (i >= nregs || regs[i].kind == R_HELD || regs[i].base > start || start + len < start)
++        return nregs;
++    // A file's mapping is made of several where parts of it were there before, and mappings with no file join on Linux.
++    for (size_t k = i; regs[k].base + regs[k].len < start + len; k++) {
++        const struct region *r = &regs[k], *next = r + 1;
++        if (k + 1 >= nregs || next->base != r->base + r->len || next->kind != r->kind || (next->flags & MAP_TYPE) != (r->flags & MAP_TYPE) ||
++            (r->kind == R_FILE && (!r->fref || !maps(k + 1, id_of(r->fref)) || next->off != r->off + (off_t)r->len)))
++            return nregs;
++    }
++    return i;
+ }
+ 
+-// Makes the region at `start` of `old` bytes `len` long where it stands, if what follows it is free. Caller holds the lock.
++// Makes the mapping at `start` of `old` bytes `len` long where it stands, if what follows it is free. Caller holds the lock.
+ static bool grow_in_place(uintptr_t start, size_t old, size_t len) {
+-    uintptr_t end = start + old, wanted = start + len, top = memory_size();
+-    size_t i = region_of(start, old);
+-    if (regs[i].base + regs[i].len != end)
++    uintptr_t end = start + old;
++    size_t i = first_overlap(end - 1), idx;
++    struct region r = regs[i];
++    if (start + len < start)
+         return false;
+-    size_t next = i + 1;
+-    size_t free_after = next < nregs && regs[next].kind == R_FREE && regs[next].base == end ? regs[next].len : 0;
+-    if (end + free_after < wanted) {
+-        if (end + free_after != top)
+-            return false;
+-        void *grown = grow(wanted - top);
+-        if (!grown)
+-            return false;
+-        if (grown != (void *)top) { // another thread grew the memory: what was had is left to the pool
+-            insert_at(first_overlap((uintptr_t)grown), (struct region){ .base = (uintptr_t)grown, .len = wanted - top, .kind = R_FREE });
+-            return false;
+-        }
+-        if (free_after)
+-            regs[next].len += wanted - top;
+-        else
+-            insert_at(next, (struct region){ .base = end, .len = wanted - end, .kind = R_FREE }), regs[next].dirty = false;
+-        free_after = wanted - end;
+-    }
+-    bool dirty = regs[next].dirty;
+-    if (regs[next].len > wanted - end) {
+-        regs[next].base = wanted;
+-        regs[next].len -= wanted - end;
+-    } else {
+-        remove_at(next);
++    if (r.kind == R_FILE && r.fref) {
++        struct id of = id_of(r.fref);
++        off_t offset = r.off + (off_t)(end - r.base);
++        return !elsewhere(of, offset, len - old, end, (r.prot & PROT_WRITE) != 0, 0, 0) &&
++            !view_at(of, end, offset, len - old, r.prot, r.flags, -1, r.fref, r.own);
+     }
+-    if (dirty)
+-        memset((void *)end, 0, wanted - end);
+-    regs[i].len += wanted - end;
+-    if (regs[i].own)
+-        // The whole of it, so that the file stays in one piece.
+-        (void)__orivon_map_own(regs[i].fref->fd, (void *)regs[i].base, regs[i].len, regs[i].off, MAP_SHARED);
+-    else if (regs[i].kind == R_FILE && regs[i].fref && regs[i].fref->fd < 0)
+-        (void)__orivon_follow_move(start, old, start, len, -1);
+-    else if (regs[i].kind == R_FILE && regs[i].fref)
+-        regs[i].data_len += fill(regs[i].fref->fd, (char *)end, wanted - end, regs[i].off + (off_t)(end - regs[i].base));
++    if (r.base + r.len != end || acquire_at(end, len - old, r.kind, r.prot, r.flags, true, &idx))
++        return false;
++    join_next(first_overlap(end - 1));
+     return true;
+ }
+ 
+-// The whole of a region, or its tail, at a new place; `to` is where the caller wants it, 0 for anywhere. Caller holds the lock.
++// The mapping at a new place; `to` is where the caller wants it, 0 for anywhere. Caller holds the lock.
+ static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
+     struct region from = regs[region_of(start, old)];
+     size_t idx;
++    off_t off = from.off + (off_t)(start - from.base);
++    struct id of = { 0, 0 };
++    if (from.fref) {
++        of = id_of(from.fref);
++        // Whoever else has these pages goes on seeing them where they are.
++        if (elsewhere(of, off, len, to, (from.prot & PROT_WRITE) != 0, start, start + old)) {
++            errno = refuse_second(ENOMEM);
++            return MAP_FAILED;
++        }
++    }
+     if (to) {
+         if (acquire_at(to, len, from.kind, from.prot, from.flags, false, &idx))
+             return MAP_FAILED;
+-    } else if (acquire_pages(len, from.kind, from.prot, from.flags, &idx)) {
++    } else if (from.fref ? acquire_window(of, 0, off, len, from.prot, from.flags, &idx) : acquire_pages(len, from.kind, from.prot, from.flags, &idx)) {
+         return MAP_FAILED;
+     }
+     uintptr_t base = regs[idx].base;
+@@ -1367,23 +1542,30 @@ static void *move(uintptr_t start, size_t old, size_t len, uintptr_t to) {
+     if (!from.own)
+         memcpy((void *)base, (void *)start, kept);
+     if (from.own) {
+-        off_t off = from.off + (off_t)(start - from.base);
+         from.fref->refs++;
+         regs[idx].fref = from.fref;
+         regs[idx].off = off;
+         regs[idx].own = true;
+         (void)__orivon_map_own(from.fref->fd, (void *)base, len, off, MAP_SHARED);
+     } else if (from.kind == R_FILE) {
+-        off_t off = from.off + (off_t)(start - from.base);
+-        size_t data = from.data_len > start - from.base ? from.data_len - (start - from.base) : 0;
+-        if (data > kept)
+-            data = kept;
+-        if (from.fref)
++        size_t data = 0;
++        if (from.fref) {
+             from.fref->refs++;
+-        if (from.fref && from.fref->fd < 0) {
+-            (void)__orivon_follow_move(start, old, base, len, -1);
+-        } else if (from.fref) {
+-            data += fill(from.fref->fd, (char *)base + kept, len - kept, off + kept);
++            data = len;
++            if (from.fref->fd < 0) {
++                (void)__orivon_follow_move(start, old, base, len, -1);
++            } else {
++                // The bytes the file backs, in each of the regions the mapping is made of.
++                data = 0;
++                for (size_t i = first_overlap(start); i < nregs && regs[i].base < start + kept; i++)
++                    if (regs[i].base + regs[i].data_len > start)
++                        data = regs[i].base + regs[i].data_len - start;
++                data = (data > kept ? kept : data) + fill(from.fref->fd, (char *)base + kept, len - kept, off + kept);
++                idx = first_overlap(base);
++            }
++        } else {
++            data = from.data_len > start - from.base ? from.data_len - (start - from.base) : 0;
++            data = data > kept ? kept : data;
+         }
+         regs[idx].fref = from.fref;
+         regs[idx].off = off;
+@@ -1446,6 +1628,10 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
+     size_t i = region_of(start, len);
+     if (prot || !len || i == nregs || regs[i].kind != R_FILE || !(regs[i].flags & MAP_SHARED) || !regs[i].fref || reserve(4)) {
+         failed = EINVAL;
++    } else if (regs[i].base + regs[i].len < start + len) {
++        failed = EINVAL;
++    } else if (viewed(start, start + len) || elsewhere(id_of(regs[i].fref), (off_t)offset * PAGE, len, start, true, start, start + len)) {
++        failed = refuse_second(ENOMEM);
+     } else {
+         int fd = regs[i].fref->fd;
+         // These pages get a region of their own, with their own place in the file.
+diff --git a/libc-bottom-half/sources/sbrk.c b/libc-bottom-half/sources/sbrk.c
+index 4e4e8dc..6523a3a 100644
+--- a/libc-bottom-half/sources/sbrk.c
++++ b/libc-bottom-half/sources/sbrk.c
+@@ -1,5 +1,6 @@
+ // The program break: a stretch of memory of the program's own, apart from what malloc and mmap take, so that what sbrk
+-// gives stays in one piece. It is grown in one go the first time, and its end can move by any number of bytes.
++// gives stays in one piece. It is grown in one go the first time, and its end can move by any number of bytes. Its pages come from
++// the ones nobody has, where there are some (orivon/core/bottom/pages.c), and are kept.
+ #include <errno.h>
+ #include <pthread.h>
+ #include <stdint.h>
+@@ -7,6 +8,7 @@
+ #include <unistd.h>
+ #include <sys/resource.h>
+ #include <__macro_PAGESIZE.h>
++#include <orivon_pages.h>
+ 
+ #define FIRST_PAGES 256
+ 
+@@ -35,22 +37,41 @@ int __orivon_may_grow(size_t bytes) {
+   return limit == RLIM_INFINITY || (now <= limit && bytes <= limit - now);
+ }
+ 
+-// `pages` more pages, at least `least`: where they start, or SIZE_MAX.
+-static size_t grow(size_t least, size_t *pages) {
+-  if (*pages < least) *pages = least;
+-  if (!__orivon_may_grow(*pages * PAGESIZE)) *pages = least;
+-  if (!__orivon_may_grow(*pages * PAGESIZE)) return SIZE_MAX;
+-  size_t old = __builtin_wasm_memory_grow(0, *pages);
+-  if (old == SIZE_MAX && *pages > least) old = __builtin_wasm_memory_grow(0, *pages = least);
+-  return old;
++// What malloc and mmap keep free, in a program that has them.
++#pragma weak __orivon_malloc_spare
++#pragma weak __orivon_mman_spare
++int __orivon_malloc_spare(void);
++int __orivon_mman_spare(void);
++
++// Zeroed pages for `bytes`, or for `more` where there are as many: at `at`, or anywhere where that is 0. Their address, or 0.
++static uintptr_t take(uintptr_t at, size_t bytes, size_t more, size_t *length) {
++  size_t least = (bytes + PAGESIZE - 1) / PAGESIZE * PAGESIZE;
++  if (least < bytes) return 0;
++  for (int tries = 0; tries < 2; tries++) {
++    for (size_t most = more > least ? more : least;; most = least) {
++      bool dirty;
++      uintptr_t found = !at ? __orivon_pages_take(most, &dirty) : __orivon_pages_take_at(at, most, &dirty) ? 0 : at;
++      if (found) {
++        if (dirty) memset((void *)found, 0, most);
++        *length = most;
++        return found;
++      }
++      if (most == least) break;
++    }
++    if (tries || at) break;
++    int some = __orivon_malloc_spare ? __orivon_malloc_spare() : 0;
++    if (__orivon_mman_spare) some |= __orivon_mman_spare();
++    if (!some) break;
++  }
++  return 0;
+ }
+ 
+ static int move(intptr_t increment) {
++  size_t length;
+   if (!mark) {
+-    size_t pages = FIRST_PAGES, old = grow(1, &pages);
+-    if (old == SIZE_MAX) return -1;
+-    low = mark = old * PAGESIZE;
+-    high = low + pages * PAGESIZE;
++    low = mark = take(0, 1, FIRST_PAGES * PAGESIZE, &length);
++    if (!mark) return -1;
++    high = low + length;
+   }
+   if (increment < 0) {
+     uintptr_t down = -(uintptr_t)increment;
+@@ -61,16 +82,14 @@ static int move(intptr_t increment) {
+     return 0;
+   }
+   if ((uintptr_t)increment > high - mark) {
+-    size_t pages = FIRST_PAGES / 4, old = grow(((uintptr_t)increment - (high - mark) + PAGESIZE - 1) / PAGESIZE, &pages);
+-    if (old == SIZE_MAX) return -1;
+-    if (old * PAGESIZE != high) {
+-      // Another allocator grew the memory in between: the break goes on in a new stretch, which has to hold it all.
+-      size_t least = ((uintptr_t)increment + PAGESIZE - 1) / PAGESIZE, more = least > pages ? least - pages : 0;
+-      if (more && (!__orivon_may_grow(more * PAGESIZE) || __builtin_wasm_memory_grow(0, more) != old + pages)) return -1;
+-      low = mark = old * PAGESIZE;
+-      high = low + (pages + more) * PAGESIZE;
++    if (take(high, (uintptr_t)increment - (high - mark), FIRST_PAGES / 4 * PAGESIZE, &length)) {
++      high += length;
+     } else {
+-      high += pages * PAGESIZE;
++      // Another allocator has what follows: the break goes on in a new stretch, which has to hold it all.
++      uintptr_t next = take(0, increment, FIRST_PAGES / 4 * PAGESIZE, &length);
++      if (!next) return -1;
++      low = mark = next;
++      high = low + length;
+     }
+   }
+   mark += increment;
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index 978ca1c..bda586e 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -65,6 +65,7 @@ weak_alias(dummy, __orivon_protoent_atfork);
+ weak_alias(dummy, __pthread_key_atfork);
+ weak_alias(dummy, __orivon_mman_atfork);
+ weak_alias(dummy, __orivon_sbrk_atfork);
++weak_alias(dummy, __orivon_pages_atfork);
+ weak_alias(dummy, __orivon_atomic_atfork);
+ static void dummy_files(int was, int is) { }
+ weak_alias(dummy_files, __orivon_stdio_forked);
+@@ -116,6 +117,9 @@ pid_t _fork_internal(int copy_mem)
+ 		__orivon_mman_atfork(-1);
+ #endif
+ 		__malloc_atfork(-1);
++#ifndef __wasilibc_unmodified_upstream
++		__orivon_pages_atfork(-1);
++#endif
+ 		__tl_lock();
+ 	}
+ 	pthread_t self=__pthread_self(), next=self->next;
+@@ -143,6 +147,9 @@ pid_t _fork_internal(int copy_mem)
+ 			}
+ 		}
+ 		__tl_unlock();
++#ifndef __wasilibc_unmodified_upstream
++		__orivon_pages_atfork(!ret);
++#endif
+ 		__malloc_atfork(!ret);
+ 		for (int i=0; i<sizeof atfork_locks/sizeof *atfork_locks; i++)
+ 			if (*atfork_locks[i])

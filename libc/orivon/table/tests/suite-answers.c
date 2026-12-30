@@ -1,5 +1,6 @@
 // What programs ask of these and Linux answers: a second descriptor, the working folder, the host's name, a call named by
 // its number for a 64-bit time.
+// covers: f:chdir f:eventfd f:fcntl f:fpathconf f:gethostname
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>

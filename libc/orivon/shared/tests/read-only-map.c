@@ -2,6 +2,7 @@
 // A file mapped shared through a descriptor that only reads it, before any thread, and then one that is written and shared
 // with a child: both as on Linux. The first lies in the program's own memory: reading a file does not move the program to
 // the arena, which would compile it a second time.
+// covers: f:fork f:ftruncate f:munmap f:write
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

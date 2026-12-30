@@ -1,0 +1,124 @@
+Subject: [PATCH] Check the modes of fopen fdopen and popen and start an append at the end
+
+---
+diff --git a/libc-top-half/musl/src/stdio/__fdopen.c b/libc-top-half/musl/src/stdio/__fdopen.c
+index 83160f7..066c874 100644
+--- a/libc-top-half/musl/src/stdio/__fdopen.c
++++ b/libc-top-half/musl/src/stdio/__fdopen.c
+@@ -4,6 +4,7 @@
+ #include <fcntl.h>
+ #include <errno.h>
+ #include <string.h>
++#include <unistd.h>
+ #include "libc.h"
+ #ifdef __wasilibc_unmodified_upstream // WASI has no syscall
+ #else
+@@ -18,7 +19,7 @@ FILE *__fdopen(int fd, const char *mode)
+ #endif
+ 
+ 	/* Check for valid initial mode character */
+-	if (!strchr("rwa", *mode)) {
++	if (!*mode || !strchr("rwa", *mode)) {
+ 		errno = EINVAL;
+ 		return 0;
+ 	}
+@@ -53,6 +54,12 @@ FILE *__fdopen(int fd, const char *mode)
+ 			fcntl(fd, F_SETFL, flags | O_APPEND);
+ #endif
+ 		f->flags |= F_APP;
++		/* ftell() of a stream that only appends answers the end from the start, as glibc's. */
++		if (!strchr(mode, '+')) {
++			int before_seek = errno;
++			lseek(fd, 0, SEEK_END);
++			errno = before_seek;
++		}
+ 	}
+ 
+ 	f->fd = fd;
+@@ -89,4 +96,19 @@ FILE *__fdopen(int fd, const char *mode)
+ 	return __ofl_add(f);
+ }
+ 
+-weak_alias(__fdopen, fdopen);
++/* fopen() has just opened its descriptor; one a program hands over may be closed, or not open for what the mode asks. */
++FILE *fdopen(int fd, const char *mode)
++{
++	if (!*mode || !strchr("rwa", *mode)) {
++		errno = EINVAL;
++		return 0;
++	}
++	int flags = fcntl(fd, F_GETFL);
++	if (flags < 0) return 0;
++	int access = flags & O_ACCMODE, plus = !!strchr(mode, '+');
++	if ((access == O_RDONLY && (*mode != 'r' || plus)) || (access == O_WRONLY && (*mode == 'r' || plus))) {
++		errno = EINVAL;
++		return 0;
++	}
++	return __fdopen(fd, mode);
++}
+diff --git a/libc-top-half/musl/src/stdio/fmemopen.c b/libc-top-half/musl/src/stdio/fmemopen.c
+index 711283e..5f3deb7 100644
+--- a/libc-top-half/musl/src/stdio/fmemopen.c
++++ b/libc-top-half/musl/src/stdio/fmemopen.c
+@@ -100,7 +100,7 @@ FILE *fmemopen(void *restrict buf, size_t size, const char *restrict mode)
+ 	struct mem_FILE *f;
+ 	int plus = !!strchr(mode, '+');
+ 	
+-	if (!strchr("rwa", *mode)) {
++	if (!*mode || !strchr("rwa", *mode)) {
+ 		errno = EINVAL;
+ 		return 0;
+ 	}
+diff --git a/libc-top-half/musl/src/stdio/fopen.c b/libc-top-half/musl/src/stdio/fopen.c
+index 670f438..3a5d8bb 100644
+--- a/libc-top-half/musl/src/stdio/fopen.c
++++ b/libc-top-half/musl/src/stdio/fopen.c
+@@ -15,7 +15,7 @@ FILE *fopen(const char *restrict filename, const char *restrict mode)
+ 	int flags;
+ 
+ 	/* Check for valid initial mode character */
+-	if (!strchr("rwa", *mode)) {
++	if (!*mode || !strchr("rwa", *mode)) {
+ 		errno = EINVAL;
+ 		return 0;
+ 	}
+diff --git a/libc-top-half/musl/src/stdio/fopencookie.c b/libc-top-half/musl/src/stdio/fopencookie.c
+index 1d197b5..0d05501 100644
+--- a/libc-top-half/musl/src/stdio/fopencookie.c
++++ b/libc-top-half/musl/src/stdio/fopencookie.c
+@@ -102,7 +102,7 @@ FILE *fopencookie(void *cookie, const char *mode, cookie_io_functions_t iofuncs)
+ 	struct cookie_FILE *f;
+ 
+ 	/* Check for valid initial mode character */
+-	if (!strchr("rwa", *mode)) {
++	if (!*mode || !strchr("rwa", *mode)) {
+ 		errno = EINVAL;
+ 		return 0;
+ 	}
+diff --git a/libc-top-half/musl/src/stdio/popen.c b/libc-top-half/musl/src/stdio/popen.c
+index 7550386..6c53217 100644
+--- a/libc-top-half/musl/src/stdio/popen.c
++++ b/libc-top-half/musl/src/stdio/popen.c
+@@ -22,17 +22,16 @@ FILE *popen(const char *cmd, const char *mode)
+ 	__wasilibc_ensure_environ();
+ #endif
+ 
+-	if (*mode == 'r') {
+-		op = 0;
+-	} else if (*mode == 'w') {
+-		op = 1;
+-	} else {
++	/* One of r and w, and beside it only e, as glibc takes it. */
++	int reads = !!strchr(mode, 'r'), writes = !!strchr(mode, 'w');
++	if (reads == writes || mode[strspn(mode, "rwe")]) {
+ 		errno = EINVAL;
+ 		return 0;
+ 	}
++	op = writes;
+ 	
+ 	if (pipe2(p, O_CLOEXEC)) return NULL;
+-	f = fdopen(p[op], mode);
++	f = fdopen(p[op], writes ? "w" : "r");
+ 	if (!f) {
+ #ifdef __wasilibc_unmodified_upstream
+ 		__syscall(SYS_close, p[0]);

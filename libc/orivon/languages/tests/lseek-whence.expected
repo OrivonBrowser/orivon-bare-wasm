@@ -1,0 +1,11 @@
+lseek whence 5: -1 Invalid argument, at 4
+lseek whence 100: -1 Invalid argument, at 4
+lseek whence 512: -1 Invalid argument, at 4
+lseek whence -1: -1 Invalid argument, at 4
+lseek whence 1048576: -1 Invalid argument, at 4
+fseek whence 5: -1 Invalid argument, at 4
+fseek whence 100: -1 Invalid argument, at 4
+fseek whence 512: -1 Invalid argument, at 4
+fseek whence -1: -1 Invalid argument, at 4
+fseek whence 1048576: -1 Invalid argument, at 4
+exit 0

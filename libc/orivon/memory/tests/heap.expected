@@ -1,0 +1,29 @@
+malloc 0 twice gives distinct: yes
+malloc aligned and usable: yes
+usable size of NULL is 0: yes
+calloc zero after reuse: yes
+malloc huge: yes
+calloc overflow: yes
+calloc 65536x65536: yes
+calloc 0 members: yes
+realloc NULL: yes
+realloc grow keeps: yes
+realloc shrink keeps: yes
+realloc huge fails: yes
+realloc failure keeps block: yes
+reallocarray: yes
+reallocarray overflow: yes
+reallocarray grow: yes
+posix_memalign, aligned_alloc, memalign align: yes
+posix_memalign not power of two: yes
+posix_memalign too small: yes
+posix_memalign zero alignment: yes
+posix_memalign huge: yes
+posix_memalign leaves pointer on error: yes
+aligned_alloc huge: yes
+memalign huge: yes
+valloc page aligned: yes
+pvalloc whole page: yes
+free makes memory usable again: yes
+success and free keep errno: yes
+exit 0

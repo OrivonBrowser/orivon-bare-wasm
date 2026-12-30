@@ -1,4 +1,5 @@
 // A port that is bound and not listening refuses a connection, blocking or not, and takes one once it listens.
+// covers: f:accept
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>

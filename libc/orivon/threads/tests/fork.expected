@@ -1,0 +1,21 @@
+atfork 0 0 0
+child order baxy
+parent order ba12
+atfork lock 0
+20 forks while a thread takes the lock, children stuck 0
+child: lock another thread held is held
+child: key 5
+child: create 0
+child: joined 8
+child: own lock 0 0
+child status 3
+child signal 0 broadcast 0
+status 0
+== from a thread
+child of a thread: self ok 1, joined 8
+forked from a thread, status 4
+== between programs
+barrier 0
+child 0, both counted 4000, 20 turns
+named semaphore across programs, child 0
+exit 0

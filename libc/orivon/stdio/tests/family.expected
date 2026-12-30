@@ -1,0 +1,35 @@
+vprintf 1 x
+12
+vfprintf  2.00|
+16
+fprintf 4611686018427387904
+28
+vsnprintf 8 abcde
+vsnprintf0 6
+vsprintf 2 hi
+puts line
+puts 1
+fputs text
+fputs 1
+A 65
+A 65
+ÿ
+255
+15
+12
+27 dprintf 9 nine|vdprintf ff|
+epipe -1 1
+badfd -1 1
+badfd2 -1 1
+long 100004 100004
+tail 0007|end
+asprintf 6 5-five
+empty 0 0
+vasprintf 50000 50000 003
+huge -1
+errno kept 1
+open: No such file or directory
+Success
+Permission denied
+a: b: Broken pipe
+exit 0

@@ -1,0 +1,81 @@
+wait with no child: -1 ECHILD
+waitpid -1 none: -1 ECHILD
+waitpid 0 none: -1 ECHILD
+waitpid own pid: -1 ECHILD
+waitpid 1: -1 ECHILD
+wait3 none: -1 ECHILD
+wait4 none: -1 ECHILD
+waitid none: -1 ECHILD
+waitid no option: -1 EINVAL
+waitid bad option: -1 EINVAL
+waitid bad type: -1 EINVAL
+waitid pid -1: -1 EINVAL
+waitpid bad option: -1 EINVAL
+running: waitpid WNOHANG: 0
+status untouched 1
+running: waitid WNOHANG: 0
+pid 0 signo 0
+waitid WNOWAIT: 0
+peek: signo 1 code exited status 5 pid-is-child 1
+waitid again: 0
+peek: signo 1 code exited status 5 pid-is-child 1
+zombie can be signalled: 0
+waitpid after peek: 1
+then: exit 5
+reaped: waitpid: -1 ECHILD
+reaped: kill 0: -1 ESRCH
+wait gives the child: 1
+wait: exit 6
+wait null status: 1
+waitpid -1: 1
+any: exit 8
+waitpid 0: 1
+group: exit 9
+wait4: 1
+wait4: exit 10
+usage sane 1 1
+wait3: 1
+wait3: exit 11
+usage sane 1
+kill TERM: 0
+TERM: signal 15
+KILL 1 9 0 0
+quit: killed-or-dumped 1 status 3
+waitpid WUNTRACED: 1
+stopped 1 sig 19 exited 0 signalled 0 continued 0
+stop reported once: 0
+stopped is running without WUNTRACED: 0
+waitpid WCONTINUED: 1
+continued 1 stopped 0 exited 0
+continue reported once: 0
+waitid WSTOPPED: 0
+tstp: signo 1 code stopped status 20 pid-is-child 1
+waitid WCONTINUED: 0
+cont: signo 1 code continued status 18 pid-is-child 1
+goes on to end: exit 13
+kill a stopped one: 0
+stopped then killed: signal 9
+wait with handler: 1
+chld 1 code-exited 1 status 14
+NOCLDSTOP: chld 0
+stop raises chld 1 code-stopped 1
+ignored: waitpid: -1 ECHILD
+ignored: gone: -1 ESRCH
+ignored: wait: -1 ECHILD
+NOCLDWAIT: waitpid: -1 ECHILD
+interrupted: -1 EINTR
+restarted: 1
+restarted: exit 18
+parent of the orphan: exit 0
+no grandchild to wait for: -1 ECHILD
+orphan has another parent 1 1
+30 reaped 30 sum 435
+no more: -1 ECHILD
+getrusage self: 0
+getrusage children: 0
+getrusage thread: 0
+getrusage bad: -1 EINVAL
+time counted 1 maxrss 1
+child not counted before it is waited for 1
+child's time counted after 1
+exit 0

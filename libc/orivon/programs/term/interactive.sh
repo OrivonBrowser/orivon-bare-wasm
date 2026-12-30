@@ -8,13 +8,13 @@ set +e
 work=$OUT/interactive
 rm -rf "$work"; mkdir -p "$work/linux" "$work/root/bin" "$work/root/tmp" "$work/root/etc"
 cp "$OUT/bash-wasm/bash" "$work/root/bin/bash"
-cp "$OUT/bin-wasm/sleep" "$OUT/bin-wasm/cat" "$work/root/bin/"
+cp "$OUT/bin-wasm/sleep" "$OUT/bin-wasm/cat" "$OUT/bin-wasm/wc" "$OUT/bin-wasm/tr" "$work/root/bin/"
 only=${1:-} good_linux=0 good_host=0 total=0
 # The shell may be gone before the last keys are typed at it.
 trap '' PIPE
 
-# Waits until the file holds the text, for at most ten seconds.
-await () { local i; for ((i = 0; i < 100; i++)); do grep -aqF -- "$2" "$1" 2> /dev/null && return 0; sleep 0.1; done; return 1; }
+# Waits until the file holds the text, for at most ten seconds; PATIENCE (tenths of a second) and CASE_SECONDS give a slow or loaded computer longer.
+await () { local i; for ((i = 0; i < ${PATIENCE:-100}; i++)); do grep -aqF -- "$2" "$1" 2> /dev/null && return 0; sleep 0.1; done; return 1; }
 # Types a case at a shell already started (pid $1, its terminal's log $2, its input on descriptor 9) and ends it: the
 # shell is told to leave, and whatever is still there ten seconds later is stopped.
 converse () {
@@ -39,21 +39,21 @@ check () {
   local result="$name:"
   prepare "$work/linux"
   rm -f "$work/linux/in"; mkfifo "$work/linux/in"; : > "$work/linux/log"; chmod a+rw "$work/linux/in" "$work/linux/log"
-  TEST_STDIN=$work/linux/in timeout -k 5 45 bash "$ROOT/libc/test.sh" --run "$work/linux/work" \
+  TEST_STDIN=$work/linux/in timeout -k 5 ${CASE_SECONDS:-45} bash "$ROOT/libc/test.sh" --run "$work/linux/work" \
     script -qfec "stty cols 80 rows 24; env $vars $OUT/bash-linux/bash --norc --noprofile -i" "$work/linux/log" > /dev/null 2>&1 &
   local pid=$!
   exec 9<> "$work/linux/in"
   converse "$pid" "$work/linux/log" "$@"
   if lines "$work/linux/log" | grep -Fxq -- "$want"; then good_linux=$((good_linux + 1)); result+=" linux ok"; else result+=" linux NOT"; cp "$work/linux/log" "$work/linux/$total.log"; fi
   prepare "$work/root"
-  rm -f "$work/root/in"; mkfifo "$work/root/in"; : > "$work/root/log"
-  timeout -k 5 45 script -qfec "stty cols 80 rows 24; node --experimental-wasm-exnref '$SHIM/scripts/wasix-run.mjs' --tty --dir '$work/root' \
+  rm -f "$work/host-in"; mkfifo "$work/host-in"; : > "$work/host-log"
+  timeout -k 5 ${CASE_SECONDS:-45} script -qfec "stty cols 80 rows 24; node --experimental-wasm-exnref '$SHIM/scripts/wasix-run.mjs' --tty --dir '$work/root' \
     --env HOME=. --env INPUTRC=rc --env TERM=xterm --env 'PS1=\$ ' --env 'PS2=> ' --env HISTFILE=history --env PATH=/bin --cwd /work '$work/root/bin/bash' --norc --noprofile -i" \
-    "$work/root/log" < "$work/root/in" > /dev/null 2>&1 &
+    "$work/host-log" < "$work/host-in" > "$work/host-script.out" 2>&1 &
   pid=$!
-  exec 9> "$work/root/in"
-  converse "$pid" "$work/root/log" "$@"
-  if lines "$work/root/log" | grep -Fxq -- "$want"; then good_host=$((good_host + 1)); result+=", host ok"; else result+=", host NOT"; cp "$work/root/log" "$work/root/$total.log"; fi
+  exec 9> "$work/host-in"
+  converse "$pid" "$work/host-log" "$@"
+  if lines "$work/host-log" | grep -Fxq -- "$want"; then good_host=$((good_host + 1)); result+=", host ok"; else result+=", host NOT"; cp "$work/host-log" "$work/host-$total.log"; fi
   echo "$result"
 }
 
@@ -82,4 +82,23 @@ check 'interrupt the line' here 'echo gone\003' '~1' 'echo here\r'
 check 'stop, continue in the background, kill' end1 'sleep 30\r' '~1' '\032' '~1' 'jobs\r' 'bg\r' '~1' 'kill %1; wait; echo end$((1))\r' '~1'
 check 'stop and bring to the front' through 'cat\r' '~1' '\032' '~1' 'fg\r' '~1' 'through\r' '~1' '\004'
 check 'a job done in the background' after-job 'sleep 1 &\r' '~3' '\r' 'jobs; echo after-job\r'
+check 'a pipeline stopped whole and brought back' piped 'cat | cat | cat\r' '~2' '\032' '~2' 'jobs\r' 'fg\r' '~2' 'piped\r' '~2' '\004'
+check 'a pipeline stopped names every process' 3 'sleep 30 | sleep 30 | sleep 30\r' '~2' '\032' '~1' 'jobs -p %1 | wc -l; jobs -l | wc -l\r' '~1' 'kill -9 %1\r' '~1'
+check 'a stopped job ends by kill' gone7 'sleep 30\r' '~2' '\032' '~1' 'kill %1; wait %1; echo gone7\r' '~3'
+check 'quit a program' status-131 'sleep 30\r' '~2' '\034' '~2' 'echo status-$?\r'
+check 'here-document' TWO 'tr a-z A-Z <<E\r' 'two\r' 'E\r' '~1'
+check 'here-string through a pipe' 4 'wc -c <<<abc | tr -d " "\r' '~1'
+check 'trap on interrupt' trapped 'trap "echo trap\"\"ped" INT\r' 'sleep 30\r' '~2' '\003' '~2' 'echo\r'
+check 'trap on exit of a subshell' bye '(trap "echo bye" EXIT)\r' '~1'
+check 'process substitution' 2 'cat <(echo a) <(echo b) | wc -l | tr -d " "\r' '~2'
+check 'process substitution written to' OUT 'echo out | tee >(tr a-z A-Z) >/dev/null\r' '~3'
+check 'ulimit of open files' 64 'ulimit -n 64; ulimit -n\r' '~1'
+check 'ulimit stops a descriptor' refused 'ulimit -n 12; exec 20>/dev/null || echo refused\r' '~1'
+check 'a prompt with colours' colour-ok "PS1='\\[\\e[1;32m\\]green\\[\\e[0m\\]$ '\r" 'echo colour-ok\r' '~1'
+check 'editing under a coloured prompt' abXc "PS1='\\[\\e[31m\\]red\\[\\e[0m\\]> '\r" 'echo abc\033[DX\r' '~1'
+check 'the size of the window' '24 80' 'stty size\r' '~1'
+check 'the size kept in the shell' 80x24 'shopt -s checkwinsize; (:); echo ${COLUMNS}x$LINES\r' '~1'
+check 'a line longer than the window' 200 'x='"$(printf 'y%.0s' {1..200})"'; echo ${#x}\r' '~2'
+check 'many lines pasted at once' 1275 'n=0\r'"$(for i in {1..50}; do printf '((n+=%d))\\r' $i; done)"'echo $n\r' '~5'
+check 'bracketed paste is one line' 'pasted 1' 'bind "set enable-bracketed-paste on"\r' '\033[200~echo pasted 1\033[201~' '~1' '\r' '~1'
 echo "RESULT interactive bash: $good_linux of $total on Linux, $good_host of $total on the host"

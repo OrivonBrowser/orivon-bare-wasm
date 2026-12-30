@@ -1,5 +1,6 @@
 // Times set on a file are read back to the nanosecond.
 // build: eh
+// covers: f:futimens f:futimes f:lstat f:lutimes f:stat f:utime f:utimensat f:utimes
 #include "common.h"
 #include <sys/time.h>
 #include <time.h>

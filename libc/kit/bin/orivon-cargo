@@ -10,30 +10,18 @@ for arg in "$@"; do
   [ "$arg" != -- ] || own=no
   case $own$arg in yes--orivon-build=*) build=${arg#*=} ;; *) args+=("$arg") ;; esac
 done
-case $build in
-  eh) root=sysroot-exnref-eh ;;
-  fork) root=sysroot ;;
-  *) die "Rust has the builds eh and fork, not \"$build\"" ;;
-esac
+case $build in eh|fork) ;; *) die "Rust has the builds eh and fork, not \"$build\"" ;; esac
 need_toolchain
-rust=$KIT/toolchain/rust
-[ -x "$rust/bin/rustc" ] || die "the Rust compiler is not there yet: run \"$KIT/bin/orivon-setup\" rust (about 420 MB, once)"
+rust=$KIT/toolchain/rust target=wasm32-orivon-linux-musl
+[ -x "$rust/bin/rustc" ] || die "the Rust compiler is not there yet: run \"$KIT/bin/orivon-setup\" rust (about 120 MB, once)"
 command -v cargo > /dev/null || die "cargo is not installed: see https://rustup.rs"
-lib=$KIT/sysroots/$root/lib/wasm32-wasi
 
 export PATH="$KIT/bin:$PATH" ORIVON_BUILD=$build
-export CARGO_BUILD_TARGET=${CARGO_BUILD_TARGET:-wasm32-wasmer-wasi} RUSTC="$rust/bin/rustc" RUSTDOC="$rust/bin/rustdoc"
-# One flag after another with this byte between them, so that a path may hold a blank. RUSTFLAGS is read as cargo reads it.
-flags=(-Clink-self-contained=no "-Clinker=$KIT/libexec/rust-ld" "-Clink-arg=$lib/crt1-command.o" -L "native=$lib")
-[ -z "${ORIVON_PREFIX:-}" ] || [ ! -d "$ORIVON_PREFIX/lib" ] || flags+=(-L "native=$ORIVON_PREFIX/lib")
-# A program that forks is rewritten after it is linked (libexec/rust-ld), which cannot be done to code that catches.
-[ $build = eh ] || flags+=(-Cpanic=abort)
-# shellcheck disable=SC2206
-[ -z "${RUSTFLAGS:-}" ] || flags+=($RUSTFLAGS)
-CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; printf %s "${flags[*]}"); export CARGO_ENCODED_RUSTFLAGS
-export CARGO_TARGET_WASM32_WASMER_WASI_RUNNER="${CARGO_TARGET_WASM32_WASMER_WASI_RUNNER:-${ORIVON_WASIX_RUN:-wasix-run} --dir .}"
+# What the target needs is said by libexec/rustc, so RUSTFLAGS and a project's own .cargo/config.toml count as they always do.
+export CARGO_BUILD_TARGET=${CARGO_BUILD_TARGET:-$target} RUSTC="$KIT/libexec/rustc" RUSTDOC="$KIT/libexec/rustdoc" CARGO_CACHE_RUSTC_INFO=0
+export CARGO_TARGET_WASM32_ORIVON_LINUX_MUSL_RUNNER="${CARGO_TARGET_WASM32_ORIVON_LINUX_MUSL_RUNNER:-${ORIVON_WASIX_RUN:-wasix-run} --dir .}"
 # The cc crate would name a target of its own to the compiler.
-export CC_wasm32_wasmer_wasi=orivon-cc CXX_wasm32_wasmer_wasi=orivon-c++ AR_wasm32_wasmer_wasi=orivon-ar RANLIB_wasm32_wasmer_wasi=orivon-ranlib
-export CRATE_CC_NO_DEFAULTS=1 CFLAGS_wasm32_wasmer_wasi="${CFLAGS_wasm32_wasmer_wasi:--O2}" CXXFLAGS_wasm32_wasmer_wasi="${CXXFLAGS_wasm32_wasmer_wasi:--O2}"
-export PKG_CONFIG_wasm32_wasmer_wasi=orivon-pkg-config PKG_CONFIG_ALLOW_CROSS=1
+export CC_wasm32_orivon_linux_musl=orivon-cc CXX_wasm32_orivon_linux_musl=orivon-c++ AR_wasm32_orivon_linux_musl=orivon-ar RANLIB_wasm32_orivon_linux_musl=orivon-ranlib
+export CRATE_CC_NO_DEFAULTS=1 CFLAGS_wasm32_orivon_linux_musl="${CFLAGS_wasm32_orivon_linux_musl:--O2}" CXXFLAGS_wasm32_orivon_linux_musl="${CXXFLAGS_wasm32_orivon_linux_musl:--O2}"
+export PKG_CONFIG_wasm32_orivon_linux_musl=orivon-pkg-config PKG_CONFIG_ALLOW_CROSS=1
 exec cargo ${args[@]+"${args[@]}"}

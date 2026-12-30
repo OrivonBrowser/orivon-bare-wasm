@@ -1,0 +1,150 @@
+Subject: [PATCH] Ask a wait again while no handler without SA_RESTART has run
+
+waitpid(), waitid(), wait4() and tcsetpgrp() answered EINTR for a handler that had run before the call, as in a handler whose own signal came again. A handler's own waits took the news from the call it had interrupted.
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index 073beeb..daa392c 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -10,7 +10,7 @@
+ #include <orivon_syscall.h>
+ #include <pthread.h>
+ 
+-int __orivon_take_interrupted(void);
++int __orivon_interrupted(void);
+ 
+ int fcntl(int fildes, int cmd, ...) {
+   switch (cmd) {
+@@ -145,11 +145,11 @@ int fcntl(int fildes, int cmd, ...) {
+       if (cmd != F_SETLKW && cmd != F_OFD_SETLKW)
+         return __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
+       // A wait goes on after a handler installed with SA_RESTART, and is a cancellation point.
+-      __orivon_take_interrupted();
++      int before = __orivon_interrupted();
+       for (;;) {
+         pthread_testcancel();
+         int result = __orivon_call(25, fildes, command, ORIVON_ADDRESS(lock), 0, 0, 0);
+-        if (result != -1 || errno != EINTR || __orivon_take_interrupted())
++        if (result != -1 || errno != EINTR || __orivon_interrupted() != before)
+           return result;
+       }
+     }
+diff --git a/libc-bottom-half/sources/flock.c b/libc-bottom-half/sources/flock.c
+index b5cf659..f14a830 100644
+--- a/libc-bottom-half/sources/flock.c
++++ b/libc-bottom-half/sources/flock.c
+@@ -2,13 +2,12 @@
+ #include <orivon_syscall.h>
+ #include <errno.h>
+ 
+-int __orivon_take_interrupted(void);
++int __orivon_interrupted(void);
+ 
+ int flock(int fd, int operation) {
+   // A wait goes on after a handler installed with SA_RESTART.
+-  __orivon_take_interrupted();
+-  int result;
++  int before = __orivon_interrupted(), result;
+   do result = __orivon_call(32, fd, operation, 0, 0, 0, 0);
+-  while (result == -1 && errno == EINTR && !__orivon_take_interrupted());
++  while (result == -1 && errno == EINTR && __orivon_interrupted() == before);
+   return result;
+ }
+diff --git a/libc-top-half/musl/src/internal/syscall.h b/libc-top-half/musl/src/internal/syscall.h
+index abcd2e2..512ba58 100644
+--- a/libc-top-half/musl/src/internal/syscall.h
++++ b/libc-top-half/musl/src/internal/syscall.h
+@@ -404,8 +404,9 @@ hidden long __syscall_ret(unsigned long);
+ #include <sys/syscall.h>
+ typedef long syscall_arg_t;
+ long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+-/* True once a handler installed without SA_RESTART has run since the last call, so a wait it ended is not asked again. */
+-hidden int __orivon_take_interrupted(void);
++/* How many handlers installed without SA_RESTART have run on this thread. A wait that ended with EINTR is asked again while the number
++ * is what it was before: a handler's own waits change nothing for the call it interrupted. */
++int __orivon_interrupted(void);
+ 
+ #define __scc(X) ((long long) (X))
+ #define __syscall0(n) __orivon_raw(n,0,0,0,0,0,0)
+diff --git a/libc-top-half/musl/src/linux/wait4.c b/libc-top-half/musl/src/linux/wait4.c
+index 273b17f..70a6727 100644
+--- a/libc-top-half/musl/src/linux/wait4.c
++++ b/libc-top-half/musl/src/linux/wait4.c
+@@ -6,8 +6,9 @@
+ 
+ pid_t wait4(pid_t pid, int *status, int options, struct rusage *ru)
+ {
++	int before = __orivon_interrupted();
+ 	long r;
+ 	do r = __syscall(SYS_wait4, pid, status, options, ru);
+-	while (r == -EINTR && !__orivon_take_interrupted());
++	while (r == -EINTR && __orivon_interrupted() == before);
+ 	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/musl/src/process/waitid.c b/libc-top-half/musl/src/process/waitid.c
+index 7f7b00c..968a79d 100644
+--- a/libc-top-half/musl/src/process/waitid.c
++++ b/libc-top-half/musl/src/process/waitid.c
+@@ -5,8 +5,9 @@
+ 
+ int waitid(idtype_t type, id_t id, siginfo_t *info, int options)
+ {
++	int before = __orivon_interrupted();
+ 	long r;
+ 	do r = __syscall_cp(SYS_waitid, type, id, info, options, 0);
+-	while (r == -EINTR && !__orivon_take_interrupted());
++	while (r == -EINTR && __orivon_interrupted() == before);
+ 	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/musl/src/process/waitpid.c b/libc-top-half/musl/src/process/waitpid.c
+index 44787f9..6f50752 100644
+--- a/libc-top-half/musl/src/process/waitpid.c
++++ b/libc-top-half/musl/src/process/waitpid.c
+@@ -4,8 +4,9 @@
+ 
+ pid_t waitpid(pid_t pid, int *status, int options)
+ {
++	int before = __orivon_interrupted();
+ 	long r;
+ 	do r = __syscall_cp(SYS_wait4, pid, status, options, 0);
+-	while (r == -EINTR && !__orivon_take_interrupted());
++	while (r == -EINTR && __orivon_interrupted() == before);
+ 	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 01cf14e..0ce1843 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -37,15 +37,6 @@ __thread int __sig_defaulting;
+ static __thread int __sig_interrupting;
+ /* The alternate stack of this thread, if it has one. */
+ __thread stack_t __sig_altstack = { .ss_flags = SS_DISABLE };
+-static __thread int __sig_answered;
+-
+-/* True once a handler installed without SA_RESTART has run since the last call, so a wait it ended is not asked again. */
+-int __orivon_take_interrupted(void)
+-{
+-	int was = __sig_interrupting != __sig_answered;
+-	__sig_answered = __sig_interrupting;
+-	return was;
+-}
+ /* Set by setitimer, to hear of each SIGALRM as it arrives, blocked or not. */
+ void (*__itimer_alarm)(void);
+ #endif
+diff --git a/libc-top-half/musl/src/unistd/tcsetpgrp.c b/libc-top-half/musl/src/unistd/tcsetpgrp.c
+index 0eecdbb..5432a77 100644
+--- a/libc-top-half/musl/src/unistd/tcsetpgrp.c
++++ b/libc-top-half/musl/src/unistd/tcsetpgrp.c
+@@ -6,9 +6,9 @@
+ 
+ int tcsetpgrp(int fd, pid_t pgrp)
+ {
+-	int value = pgrp, r;
++	int value = pgrp, r, before = __orivon_interrupted();
+ 	/* A caller behind is stopped by SIGTTOU and asks again when it goes on. */
+ 	do r = __syscall(SYS_ioctl, fd, TIOCSPGRP_HOST, &value);
+-	while (r == -EINTR && !__orivon_take_interrupted());
++	while (r == -EINTR && __orivon_interrupted() == before);
+ 	return __syscall_ret(r);
+ }

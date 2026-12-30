@@ -1,5 +1,6 @@
 // Two names of one file.
 // build: eh
+// covers: f:link f:linkat f:rename f:stat f:unlink
 #include "common.h"
 
 static void show(const char *label, const char *path) {

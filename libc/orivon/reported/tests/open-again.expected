@@ -1,0 +1,54 @@
+-- /proc/self/fd/%d
+the new one at 0
+the first at 4
+read of the new one: 10 "0123456789" none
+the first at 4
+read of the first: 6 "456789" none
+a writer from a reader: 2
+read of the writer: -1 "" EBADF
+an appender: 2, flag 1, the first's 0
+what is in it: 12 "AB23456789xy" none
+O_TRUNC leaves 0, the same file 1
+O_CREAT|O_EXCL: 1 EEXIST
+O_DIRECTORY: 1 ENOTDIR
+closed: 1 ENOENT
+once renamed, by its number: 5 "after" none
+once removed at 0
+  its bytes: 5 "after" none
+  with the first one closed: 6 "after+" none
+  names 0, size 6
+  emptied by O_TRUNC: 1 0
+-- /dev/fd/%d
+the new one at 0
+the first at 4
+read of the new one: 10 "0123456789" none
+the first at 4
+read of the first: 6 "456789" none
+a writer from a reader: 2
+read of the writer: -1 "" EBADF
+an appender: 2, flag 1, the first's 0
+what is in it: 12 "AB23456789xy" none
+O_TRUNC leaves 0, the same file 1
+O_CREAT|O_EXCL: 1 EEXIST
+O_DIRECTORY: 1 ENOTDIR
+closed: 1 ENOENT
+once renamed, by its number: 5 "after" none
+once removed at 0
+  its bytes: 5 "after" none
+  with the first one closed: 6 "after+" none
+  names 0, size 6
+  emptied by O_TRUNC: 1 0
+-- standard input
+/dev/stdin: 8 "one
+two
+" none
+the one it had at 4
+a child, by its parent's number: 8 "one
+two
+" none
+-- a pipe is the same pipe
+its reading end again: 5 "hello" none
+a second writer: 4
+read: 4 "more" none
+and its end: 0 "" none
+exit 0

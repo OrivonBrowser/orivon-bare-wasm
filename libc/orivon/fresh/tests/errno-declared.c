@@ -1,6 +1,7 @@
 // build: fork
 // What older programs and headers ask of <errno.h> and <limits.h>: their own `extern int errno;` compiles and names the
 // same errno, and PIPE_BUF is there.
+// covers: f:close
 #include <errno.h>
 #include <limits.h>
 #include <pthread.h>

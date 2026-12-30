@@ -1,6 +1,7 @@
 // build: fork
 // SYS_futex as programs call it themselves: waits, wakes, time limits, bitsets, requeue, wake_op, priority locks,
 // between threads and between processes, and on one queue with the C library's own waits.
+// covers: f:syscall
 #define _GNU_SOURCE
 #include "errname.h"
 #include <limits.h>

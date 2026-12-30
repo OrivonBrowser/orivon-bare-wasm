@@ -1,9 +1,9 @@
 // ffi_prep_cif and ffi_call: the arguments are packed as the host's call by type takes them.
 #include <alloca.h>
 #include <errno.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <syslog.h>
 #include <wasix/call_dynamic.h>
 #include "internal.h"
 
@@ -126,7 +126,8 @@ void ffi_call (ffi_cif *cif, void (*fn) (void), void *rvalue, void **avalue)
   size_t expected = through || returned->type == FFI_TYPE_VOID ? 0 :
     __ffi_values(returned, kinds) && kinds[0] != WASIX_VALUE_TYPE_I32 && kinds[0] != WASIX_VALUE_TYPE_F32 ? 8 : 4;
   if (wasix_call_dynamic((wasix_function_pointer_t)fn, values, length, &result, expected, 0) != 0) {
-    fprintf(stderr, "libffi: the function cannot be called (%s)\n", strerror(errno));
+    /* To the page's console: the program's stderr is its own. */
+    syslog(LOG_ERR, "libffi: the function cannot be called (%s)", strerror(errno));
     abort();
   }
 #undef PUT

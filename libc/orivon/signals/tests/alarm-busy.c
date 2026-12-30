@@ -3,6 +3,7 @@
 // limit: 90
 // A handled timer signal never ends a program that computes for long, also where it was first held back by the mask, or
 // where the same signal had been sent with kill() before.
+// covers: f:timer_create
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>

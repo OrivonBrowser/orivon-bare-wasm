@@ -1,0 +1,17 @@
+Subject: [PATCH] Declare truncate64 where the other names with 64 are
+
+---
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 2c06a51..e02de65 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -280,9 +280,7 @@ pid_t gettid(void);
+ #define lseek64 lseek
+ #define pread64 pread
+ #define pwrite64 pwrite
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no truncate */
+ #define truncate64 truncate
+-#endif
+ #define ftruncate64 ftruncate
+ #define lockf64 lockf
+ #define off64_t off_t

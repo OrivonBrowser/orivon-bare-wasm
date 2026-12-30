@@ -1,0 +1,132 @@
+Subject: [PATCH] Keep the plain clock and getrusage symbols answering objects built elsewhere
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/common/clock.h b/libc-bottom-half/cloudlibc/src/common/clock.h
+index 58d40a1..2499b0d 100644
+--- a/libc-bottom-half/cloudlibc/src/common/clock.h
++++ b/libc-bottom-half/cloudlibc/src/common/clock.h
+@@ -17,3 +17,21 @@ struct __clockid {
+ };
+ 
+ #endif
++
++// A guard of its own: __typedef_clockid_t.h takes the one above.
++#ifndef COMMON_CLOCK_PLAIN_H
++#define COMMON_CLOCK_PLAIN_H
++
++// Objects built elsewhere (Rust's libc crate from crates.io) keep the pointer type: there CLOCK_MONOTONIC is the address of
++// one of these two objects, where the headers here give programs Linux's small numbers.
++extern const struct __clockid _CLOCK_MONOTONIC, _CLOCK_REALTIME;
++
++static inline int __orivon_clock(int id) {
++  if (id == (int)&_CLOCK_REALTIME)
++    return 0;
++  if (id == (int)&_CLOCK_MONOTONIC)
++    return 1;
++  return id;
++}
++
++#endif
+diff --git a/libc-bottom-half/cloudlibc/src/libc/time/clock_getres.c b/libc-bottom-half/cloudlibc/src/libc/time/clock_getres.c
+index 88ed8f7..696442b 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/time/clock_getres.c
++++ b/libc-bottom-half/cloudlibc/src/libc/time/clock_getres.c
+@@ -11,7 +11,7 @@
+ 
+ int clock_getres(clockid_t clock_id, struct timespec *res) {
+   __wasi_timestamp_t ts;
+-  __wasi_errno_t error = __wasi_clock_res_get(clock_id, &ts);
++  __wasi_errno_t error = __wasi_clock_res_get(__orivon_clock(clock_id), &ts);
+   if (error != 0) {
+     errno = error;
+     return -1;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/time/clock_gettime.c b/libc-bottom-half/cloudlibc/src/libc/time/clock_gettime.c
+index d2a4ac3..4405c15 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/time/clock_gettime.c
++++ b/libc-bottom-half/cloudlibc/src/libc/time/clock_gettime.c
+@@ -11,7 +11,7 @@
+ 
+ int __clock_gettime(clockid_t clock_id, struct timespec *tp) {
+   __wasi_timestamp_t ts;
+-  __wasi_errno_t error = __wasi_clock_time_get(clock_id, 1, &ts);
++  __wasi_errno_t error = __wasi_clock_time_get(__orivon_clock(clock_id), 1, &ts);
+   if (error != 0) {
+     errno = error;
+     return -1;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/time/clock_nanosleep.c b/libc-bottom-half/cloudlibc/src/libc/time/clock_nanosleep.c
+index 3d98b0e..3fdb694 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/time/clock_nanosleep.c
++++ b/libc-bottom-half/cloudlibc/src/libc/time/clock_nanosleep.c
+@@ -19,6 +19,7 @@ static_assert(TIMER_ABSTIME == __WASI_SUBCLOCKFLAGS_SUBSCRIPTION_CLOCK_ABSTIME,
+ 
+ int clock_nanosleep(clockid_t clock_id, int flags, const struct timespec *rqtp,
+                     struct timespec *rmtp) {
++  clock_id = __orivon_clock(clock_id);
+   if (clock_id == CLOCK_THREAD_CPUTIME_ID)
+     return EINVAL;
+   if ((flags & ~TIMER_ABSTIME) != 0)
+diff --git a/libc-bottom-half/headers/public/__header_sys_resource.h b/libc-bottom-half/headers/public/__header_sys_resource.h
+index c62d143..7765797 100644
+--- a/libc-bottom-half/headers/public/__header_sys_resource.h
++++ b/libc-bottom-half/headers/public/__header_sys_resource.h
+@@ -40,7 +40,7 @@
+ extern "C" {
+ #endif
+ 
+-int getrusage(int who, struct rusage *usage);
++int getrusage(int who, struct rusage *usage) __asm__("__orivon_getrusage");
+ int getpriority(int which, id_t who);
+ int setpriority(int which, id_t who, int value);
+ #ifdef _GNU_SOURCE
+diff --git a/libc-top-half/musl/include/sys/resource.h b/libc-top-half/musl/include/sys/resource.h
+index 10ce51b..3abf90e 100644
+--- a/libc-top-half/musl/include/sys/resource.h
++++ b/libc-top-half/musl/include/sys/resource.h
+@@ -54,7 +54,8 @@ struct rusage {
+ 	long    __reserved[16];
+ };
+ 
+-int getrusage (int, struct rusage *);
++/* A name of its own: the plain one writes only the two times, the whole struct rusage of objects built elsewhere. */
++int getrusage (int, struct rusage *) __asm__("__orivon_getrusage");
+ 
+ int getpriority (int, id_t);
+ int setpriority (int, id_t, int);
+diff --git a/libc-top-half/musl/src/misc/getrusage.c b/libc-top-half/musl/src/misc/getrusage.c
+index 28fbeb2..849cd42 100644
+--- a/libc-top-half/musl/src/misc/getrusage.c
++++ b/libc-top-half/musl/src/misc/getrusage.c
+@@ -1,8 +1,20 @@
++#include <string.h>
+ #include <sys/resource.h>
+ #include "syscall.h"
+ 
+ /* The host writes struct rusage as this sysroot lays it out. */
+-int getrusage(int who, struct rusage *ru)
++int __orivon_getrusage(int who, struct rusage *ru)
+ {
+ 	return syscall(SYS_getrusage, who, ru);
+ }
++
++/* The plain symbol, for objects built elsewhere (Rust's libc crate), whose struct rusage holds the two times and nothing more:
++ * writing the whole of ours would write past theirs. */
++int __orivon_plain_getrusage(int who, struct timeval *times) __asm__("getrusage");
++int __orivon_plain_getrusage(int who, struct timeval *times)
++{
++	struct rusage ru;
++	int r = __orivon_getrusage(who, &ru);
++	if (!r) memcpy(times, &ru, 2 * sizeof *times);
++	return r;
++}
+diff --git a/libc-top-half/musl/src/thread/pthread_condattr_setclock.c b/libc-top-half/musl/src/thread/pthread_condattr_setclock.c
+index 0146034..e34773a 100644
+--- a/libc-top-half/musl/src/thread/pthread_condattr_setclock.c
++++ b/libc-top-half/musl/src/thread/pthread_condattr_setclock.c
+@@ -6,6 +6,7 @@
+ 
+ int pthread_condattr_setclock(pthread_condattr_t *a, clockid_t clk)
+ {
++	clk = __orivon_clock(clk);
+ 	if (clk != CLOCK_REALTIME && clk != CLOCK_MONOTONIC) return EINVAL;
+ 	a->__attr &= 0x80000000;
+ 	a->__attr |= clk;

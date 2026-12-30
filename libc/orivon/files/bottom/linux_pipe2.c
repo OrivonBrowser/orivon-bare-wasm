@@ -5,5 +5,6 @@
 
 int __orivon_pipe2(int ends[2], int flags) {
   int wire;
-  return only(flags, L_CLOEXEC | L_NONBLOCK | L_DIRECT, &wire) ? -1 : pipe2(ends, wire);
+  // O_DIRECT is refused: a pipe here keeps no packets, and Linux before it had them answers EINVAL.
+  return only(flags, L_CLOEXEC | L_NONBLOCK, &wire) ? -1 : pipe2(ends, wire);
 }

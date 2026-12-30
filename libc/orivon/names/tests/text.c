@@ -1,6 +1,7 @@
 // err and warn, qsort_r, aligned memory, the message codeset.
 // build: fork
 // flags:
+// covers: f:errx f:getdtablesize f:pipe f:waitpid
 #include <err.h>
 #include <errno.h>
 #include <stdio.h>

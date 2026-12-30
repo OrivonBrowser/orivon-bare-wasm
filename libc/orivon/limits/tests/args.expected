@@ -1,0 +1,34 @@
+ARG_MAX>=131072 1
+child argc 1 bytes 131071 env 1 bytes 3
+child argc 1 bytes 131071 env 1 bytes 3
+one of 131071: status 0
+one of 131071: forked status 0
+one of 131072: spawn E2BIG
+one of 131072: exec E2BIG
+one of 131072: spawn E2BIG
+one of 131072: forked status 3
+env of 131072: spawn E2BIG
+env of 131072: exec E2BIG
+env of 131072: spawn E2BIG
+env of 131072: forked status 3
+child argc 10 bytes 1000000 env 1 bytes 3
+child argc 10 bytes 1000000 env 1 bytes 3
+1 MB in 10: status 0
+1 MB in 10: forked status 0
+3.2 MB: spawn E2BIG
+3.2 MB: exec E2BIG
+3.2 MB: spawn E2BIG
+3.2 MB: forked status 3
+child argc 100000 bytes 100000 env 1 bytes 3
+child argc 100000 bytes 100000 env 1 bytes 3
+100000 args: status 0
+100000 args: forked status 0
+child argc 0 bytes 0 env 4000 bytes 37780
+child argc 0 bytes 0 env 4000 bytes 37780
+4000 env: status 0
+4000 env: forked status 0
+child argc 2 bytes 0 env 0 bytes 0
+child argc 2 bytes 0 env 0 bytes 0
+empty: status 0
+empty: forked status 0
+exit 0

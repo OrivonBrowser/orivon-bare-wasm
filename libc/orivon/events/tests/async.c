@@ -1,4 +1,5 @@
 // SIGIO, the other owner commands, pipe sizes, hints, leases and folder notices of fcntl.
+// covers: f:fcntl f:getpid f:ioctl f:read f:write
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

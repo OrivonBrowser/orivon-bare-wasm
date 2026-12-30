@@ -1,5 +1,6 @@
 // What programs do with folders and names: fchdir back to where they were, list entries, walk a tree, make temporary names.
 // build: eh
+// covers: f:access f:chdir f:eaccess f:fchdir f:lseek f:posix_fadvise f:preadv2 f:pwritev2 f:readahead f:sync_file_range f:syncfs f:tmpnam
 #define _GNU_SOURCE
 #include <dirent.h>
 #include "errname.h"

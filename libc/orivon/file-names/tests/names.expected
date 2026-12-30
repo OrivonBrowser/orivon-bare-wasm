@@ -1,0 +1,90 @@
+ls .: ../ ./ f
+ls .: ../ ./ d/ f h l@
+stat: 0
+size: 3
+regular: yes
+nlink: 2
+mtime recent: yes
+atime recent: yes
+ctime recent: yes
+fstat: 0
+size: 3
+fstat closed: -1 EBADF
+stat no file: -1 ENOENT
+stat through file: -1 ENOTDIR
+stat empty: -1 ENOENT
+lstat: 0
+is link: yes
+size: 1
+fstatat nofollow: 0
+is link: yes
+fstatat bad flag: -1 EINVAL
+utimensat: 0
+atime: 100
+mtime: 200
+mtime ns: 6000000
+by hard link: 0
+mtime: 200
+through link: 0
+target mtime: 300
+of the link: 0
+link mtime: 400
+target kept: 300
+bad nsec: -1 EINVAL
+no file: -1 ENOENT
+null times: 0
+now: yes
+futimens: 0
+mtime: 500
+futimens closed: -1 EBADF
+utime: 0
+mtime: 700
+utimes: 0
+mtime: 900
+mtime ns: 500000000
+before 1970: 0
+mtime: -5
+after 2106: 0
+mtime: 5000000000
+folder times: 0
+folder mtime: 1234
+folder moves with a new entry: yes
+and with a removal: yes
+readlink: 1
+to f
+readlink short: -1 EINVAL
+truncated: 3
+to abc
+readlink zero: -1 EINVAL
+readlink file: -1 EINVAL
+readlink no: -1 ENOENT
+readlink dir: -1 EINVAL
+symlink exists: -1 EEXIST
+symlink empty target: -1 ENOENT
+symlink empty name: -1 ENOENT
+symlink no parent: -1 ENOENT
+long target: 0
+read it: 299
+open through long name: -1 ENAMETOOLONG
+linkat of link itself: 0
+linked the link: yes
+linkat follow: 0
+linked the file: yes
+link no parent: -1 ENOENT
+rmdir full: -1 ENOTEMPTY
+rmdir: 0
+rmdir again: -1 ENOENT
+rmdir link to folder: -1 ENOTDIR
+rmdir slash: 0
+rmdir dotdot: -1 ENOTEMPTY
+rmdir empty: -1 ENOENT
+ls .: ../ ./ f far@ h hf hl@ l@ long@ rl@
+entries: 702
+seekdir returns there: yes
+again: 702
+removed while reading: 700
+rmdir: 0
+opendir file: 0
+opendir no: 0
+ls w: ../ ./ f far@ h hf hl@ l@ long@ rl@
+exit 0

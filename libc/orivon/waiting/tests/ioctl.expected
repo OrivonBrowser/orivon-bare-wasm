@@ -1,0 +1,39 @@
+file at 3: 0 0 7
+file: nbio 0 1 0, clex 0 1 0 0
+pipe empty: 0 0 0
+pipe: 0 0 4
+pipe write end: 0 0 4
+pipe: nbio 0 1 0, clex 0 1 0 0
+unix empty: 0 0 0
+unix: 0 0 5
+unix: nbio 0 1 0, clex 0 1 0 0
+unix dgram first: 0 0 3
+tcp idle: 0 0 0
+tcp data: 0 0 5
+tcp: nbio 0 1 0, clex 0 1 0 0
+udp empty: 0 0 0
+udp first datagram: 0 0 7
+udp: nbio 0 1 0, clex 0 1 0 0
+eventfd: -1 ENOTTY -1
+eventfd: nbio 0 1 0, clex 0 1 0 0
+tty empty: 0 0 0
+tty canonical: 0 0 3
+master has echo: 0 0 6
+tty: nbio 0 1 0, clex 0 1 0 0
+master: nbio 0 1 0, clex 0 1 0 0
+/dev/null: -1 ENOTTY -1
+closed: -1 EBADF -1
+FIONBIO closed: -1 EBADF
+FIOCLEX closed: -1 EBADF
+FIONCLEX closed: -1 EBADF
+FIONREAD bad pointer: -1 EFAULT
+FIONBIO bad pointer: -1 EFAULT
+dup read: -1 EAGAIN
+SIOCGPGRP fresh socket: 0
+owner 0
+SIOCSPGRP: 0
+SIOCGPGRP: 0
+owner is me 1, fcntl 1
+SIOCGPGRP on file: -1 ENOTTY
+SIOCGPGRP on pipe: -1 ENOTTY
+exit 0

@@ -1,5 +1,6 @@
 // build: pic
 // lib: plugin
+// covers: f:dlerror
 #include <dlfcn.h>
 #include <stdatomic.h>
 #include <stdio.h>

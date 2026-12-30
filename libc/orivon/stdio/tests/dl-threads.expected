@@ -1,0 +1,23 @@
+noload before 0
+lib ctor 101
+lib ctor 102
+lib ctor default
+noload after 1 same 1
+count 111
+main bump 102
+threads 102 102 102 distinct 1
+late thread bump 102
+a|b|c
+callback 42
+dladdr 1 say 1
+phdr 1
+default finds 1
+missing 1 err 1 again 1
+nofile 1 1
+junk 1 1
+self 1
+openers bad 0
+end
+lib atexit
+lib dtor
+exit 0

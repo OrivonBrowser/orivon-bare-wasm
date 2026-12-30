@@ -1,4 +1,5 @@
 // A program that has made a macro of a wctype name before <wchar.h>, as glibc allows: it declares none of them there.
+// covers: f:wcslen
 #include <wctype.h>
 static int mine(int c) { return c == 'x'; }
 #define iswalpha mine

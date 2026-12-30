@@ -1,4 +1,5 @@
 // select() on the bitmap: a set of the program's own size, descriptors past FD_SETSIZE's words, fds_bits read directly.
+// covers: f:pipe f:write
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

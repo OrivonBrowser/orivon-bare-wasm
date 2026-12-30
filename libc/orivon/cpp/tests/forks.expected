@@ -1,0 +1,17 @@
+gone inner (child)
+caught child
+child ended 4
+gone inner
+caught parent
+gone frame
+child rethrew held
+parent rethrew held
+child kept
+caught 5
+gone main tl
+gone static
+child of dtor 0
+caught 5
+gone main tl
+gone static
+exit 0

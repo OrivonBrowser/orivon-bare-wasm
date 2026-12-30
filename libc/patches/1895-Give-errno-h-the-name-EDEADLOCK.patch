@@ -1,0 +1,15 @@
+Subject: [PATCH] Give errno.h the name EDEADLOCK
+
+---
+diff --git a/libc-bottom-half/headers/public/__errno_values.h b/libc-bottom-half/headers/public/__errno_values.h
+index f90286d..43ed6be 100644
+--- a/libc-bottom-half/headers/public/__errno_values.h
++++ b/libc-bottom-half/headers/public/__errno_values.h
+@@ -86,6 +86,7 @@
+ #define EPENDING __WASI_ERRNO_PENDING
+ #define EOPNOTSUPP ENOTSUP
+ #define EWOULDBLOCK EAGAIN
++#define EDEADLOCK EDEADLK
+ 
+ // The defines below are unused and only provided for compatibility with the error codes defined in common libc implementations.
+ // If we start using an errorcode, it will be changed to an actual error code.

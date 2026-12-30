@@ -1,0 +1,29 @@
+chdir 0
+in /: getcwd / realpath / above / link / name /
+system
+/
+popen
+/
+posix_spawn
+/
+/
+/
+fork and exec
+/
+/
+/
+vfork and exec
+/
+/
+/
+one folder 1
+chdir .. 0
+above /: getcwd / realpath / above / link / name /
+fchdir 0
+by its descriptor: getcwd / realpath / above / link / name /
+a child of it
+/
+by /tmp/..: getcwd / realpath / above / link / name /
+back 0 0
+a child is there too 0
+exit 0

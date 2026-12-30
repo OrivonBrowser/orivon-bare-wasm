@@ -1,5 +1,6 @@
 // build: fork
 // A program's first chdir, by a relative name, just after it was started in a folder: as `env -C` does it.
+// covers: f:access f:chdir f:fork f:getcwd
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>

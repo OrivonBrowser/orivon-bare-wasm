@@ -1,0 +1,31 @@
+Subject: [PATCH] Take the blanks of iswblank and leave sharp s as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/ctype/iswblank.c b/libc-top-half/musl/src/ctype/iswblank.c
+index 68c8800..45de81f 100644
+--- a/libc-top-half/musl/src/ctype/iswblank.c
++++ b/libc-top-half/musl/src/ctype/iswblank.c
+@@ -3,7 +3,9 @@
+ 
+ int iswblank(wint_t wc)
+ {
+-	return isblank(wc);
++	/* The spaces of a line, as glibc has them: none that forbids a break. */
++	return wc == ' ' || wc == '\t' || wc == 0x1680 || (wc >= 0x2000 && wc <= 0x200a && wc != 0x2007)
++		|| wc == 0x205f || wc == 0x3000;
+ }
+ 
+ int __iswblank_l(wint_t c, locale_t l)
+diff --git a/libc-top-half/musl/src/ctype/towctrans.c b/libc-top-half/musl/src/ctype/towctrans.c
+index 76d1376..5e52773 100644
+--- a/libc-top-half/musl/src/ctype/towctrans.c
++++ b/libc-top-half/musl/src/ctype/towctrans.c
+@@ -67,6 +67,8 @@ wint_t towlower(wint_t wc)
+ 
+ wint_t towupper(wint_t wc)
+ {
++	/* Unicode gives the German sharp s no single capital, and glibc leaves it. */
++	if (wc == 0xdf) return wc;
+ 	return casemap(wc, 1);
+ }
+ 

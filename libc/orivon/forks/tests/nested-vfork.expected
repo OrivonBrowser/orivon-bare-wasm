@@ -1,0 +1,25 @@
+1 deep: 1, 1 ran
+2 deep: 2, 2 ran
+3 deep: 3, 3 ran
+4 deep: 4, 4 ran
+5 deep: 5, 5 ran
+6 deep: 6, 6 ran
+the grandchild begins with the child's action: 2
+and mask: 1
+and moves in its own folder: 1
+its status: 3
+the child has its own action: 2
+mask: 10
+nothing pending: 0
+folder: 1
+posix_spawn: 9
+system: 8
+an exec that fails, one level down: 7
+the child's program: 6
+the parent has its own action: 1
+mask: 0
+folder: 1
+handlers ran 1 1
+again and again: 50
+from three threads at once: 333
+exit 0

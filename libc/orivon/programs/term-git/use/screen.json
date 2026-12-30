@@ -1,0 +1,1 @@
+[["echo hi\r", "one"], ["\u0001S", "split"], ["\u0001\t", "focus"], ["\u0001c", "neww"], ["echo two\r", "two"], ["\u0001p", "prev"], ["\u0001Q", "only"], ["\u0001d", "detach"], ["", "after"], ["exit\r", "exit1"], ["exit\r", "exit2"]]

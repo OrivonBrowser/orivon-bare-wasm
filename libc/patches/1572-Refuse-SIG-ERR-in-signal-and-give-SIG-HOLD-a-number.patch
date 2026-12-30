@@ -1,0 +1,37 @@
+Subject: [PATCH] Refuse SIG_ERR in signal and give SIG_HOLD a number of its own
+
+---
+diff --git a/libc-top-half/musl/include/signal.h b/libc-top-half/musl/include/signal.h
+index 94d9b69..f3fdbd2 100644
+--- a/libc-top-half/musl/include/signal.h
++++ b/libc-top-half/musl/include/signal.h
+@@ -67,7 +67,7 @@ typedef struct __ucontext {
+   unsigned long long __jb[32];
+ } ucontext_t;
+ 
+-#define SIG_HOLD ((void (*)(int)) 2)
++#define SIG_HOLD ((void (*)(int)) -2)
+ 
+ #define FPE_INTDIV 1
+ #define FPE_INTOVF 2
+diff --git a/libc-top-half/musl/src/signal/signal.c b/libc-top-half/musl/src/signal/signal.c
+index 41d4668..1eee027 100644
+--- a/libc-top-half/musl/src/signal/signal.c
++++ b/libc-top-half/musl/src/signal/signal.c
+@@ -1,4 +1,5 @@
+ #include <signal.h>
++#include <errno.h>
+ #ifdef __wasilibc_unmodified_upstream
+ #include "syscall.h"
+ #endif
+@@ -17,6 +18,10 @@ void __SIG_ERR(int sig) {
+ void (*signal(int sig, void (*func)(int)))(int)
+ {
+ 	struct sigaction sa_old, sa = { .sa_handler = func, .sa_flags = SA_RESTART };
++	if (func == SIG_ERR) {
++		errno = EINVAL;
++		return SIG_ERR;
++	}
+ 	if (__sigaction(sig, &sa, &sa_old) < 0)
+ 		return SIG_ERR;
+ 	return sa_old.sa_handler;

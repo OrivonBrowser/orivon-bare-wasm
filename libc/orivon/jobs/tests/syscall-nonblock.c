@@ -1,4 +1,5 @@
 // syscall() with a number whose argument holds O_NONBLOCK, as event loops and language runtimes call them.
+// covers: f:syscall
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

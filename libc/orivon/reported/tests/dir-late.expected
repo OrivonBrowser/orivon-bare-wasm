@@ -1,0 +1,14 @@
+made since: 1
+removed since: 0
+after rewinddir: 1
+its own name: 1
+fdopendir: 1 1, dirfd is it 1
+closedir 0
+the descriptor is closed: 1
+fdopendir of a file: 0 ENOTDIR
+  and it stays open: 1
+fdopendir of nothing: 0 EBADF
+fdopendir of O_PATH: 0 EBADF
+opendir of a file: 0 ENOTDIR
+a removed folder: 0
+exit 0

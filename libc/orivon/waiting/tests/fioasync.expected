@@ -1,0 +1,19 @@
+pipe: own 0
+async on: 0
+O_ASYNC 1
+input: signal 1
+input again: signal 1
+async off: 0
+O_ASYNC 0
+off: signal 0
+room: signal 1
+socket: own 0
+async on: 0
+O_ASYNC 1
+input: signal 1
+input again: signal 1
+async off: 0
+O_ASYNC 0
+off: signal 0
+async closed: -1 EBADF
+exit 0

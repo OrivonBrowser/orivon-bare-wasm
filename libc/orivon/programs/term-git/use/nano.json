@@ -1,0 +1,1 @@
+[["hello world\r", "type"], ["second line\r", "type2"], ["\u0017", "search"], ["line 150\r", "found"], ["\u000b", "cut"], ["\u000b", "cut2"], ["\u0015", "paste"], ["\u001f", "goto"], ["3\r", "goline"], ["\u001c", "replace"], ["line\r", "what"], ["LINE\r", "with"], ["a", "all"], ["\u001b/", "end"], ["\u001b\\", "top"], ["\u000f", "write"], ["\r", "confirm"], ["\u0018", "exit"]]

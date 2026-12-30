@@ -1,5 +1,6 @@
 // Abstract Unix socket names are bytes of a stated length, NULs among them: what a program bound is what it reads back.
 // build: fork
+// covers: f:bind f:connect f:getpeername f:getsockname
 #define _GNU_SOURCE
 #include <errno.h>
 #include <stddef.h>

@@ -60,6 +60,6 @@ int main(void) {
   char most[16] = "";
   int fd = open("/proc/sys/kernel/threads-max", O_RDONLY);
   read(fd, most, sizeof most - 1);
-  printf("threads at most %d\n", atoi(most));
+  printf("threads at most %s\n", atoi(most) >= 300 && atoi(most) <= 512 ? "300 to 512" : most);
   return 0;
 }

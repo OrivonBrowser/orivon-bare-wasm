@@ -1,0 +1,28 @@
+Subject: [PATCH] Refuse to map a device other than the zero one
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index ed16df7..fa9e1b7 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -25,6 +25,7 @@
+ #include <string.h>
+ #include <sys/mman.h>
+ #include <sys/stat.h>
++#include <sys/sysmacros.h>
+ #include <sys/types.h>
+ #include <unistd.h>
+ 
+@@ -806,9 +807,10 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+             }
+             errno = before;
+         }
+-        // A pipe, a socket or a folder holds no bytes to map.
++        // A pipe, a socket or a folder holds no bytes to map, nor does a device other than /dev/zero.
+         struct stat what;
+-        if (fstat(fd, &what) == 0 && (S_ISFIFO(what.st_mode) || S_ISSOCK(what.st_mode) || S_ISDIR(what.st_mode))) {
++        if (fstat(fd, &what) == 0 && (S_ISFIFO(what.st_mode) || S_ISSOCK(what.st_mode) || S_ISDIR(what.st_mode) ||
++                                     (S_ISCHR(what.st_mode) && what.st_rdev != makedev(1, 5)))) {
+             errno = ENODEV;
+             return MAP_FAILED;
+         }

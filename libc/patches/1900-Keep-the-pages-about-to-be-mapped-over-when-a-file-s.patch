@@ -1,0 +1,19 @@
+Subject: [PATCH] Keep the pages about to be mapped over when a file's last mapping goes
+
+MAP_FIXED over the last mapping of a file and the room kept behind it crashed, or left pages in it that others were given.
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index a895c9c..bb650a4 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -584,6 +584,9 @@ static bool still_mapped(struct id of) {
+ static void unmap_run(uintptr_t start, uintptr_t end, bool keep) {
+     split_at(start);
+     split_at(end);
++    // Room kept beside a file goes with the file's last mapping, but not what is about to be taken.
++    for (size_t k = first_overlap(start); keep && k < nregs && regs[k].base < end; k++)
++        regs[k].room = (struct id){ 0, 0 };
+     size_t i;
+     // By address: releasing a file's record may unmap memory of the program's own allocator, which moves the table.
+     for (uintptr_t at = start, next; (i = first_overlap(at)) < nregs && regs[i].base < end; at = next) {

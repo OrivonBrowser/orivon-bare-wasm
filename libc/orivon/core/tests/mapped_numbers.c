@@ -1,5 +1,6 @@
 // build: fork
 // A shared mapping costs the program none of its low descriptor numbers, and a program it execs finds no file of it open.
+// covers: f:fork f:write
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>

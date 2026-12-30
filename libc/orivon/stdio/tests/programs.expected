@@ -1,0 +1,17 @@
+number 12
+number 31
+number -350
+line [ word]
+line [last line]
+end 32 1
+seek read 2 12
+popen a
+popen b
+popen status 2
+rotated
+d.log.1:# header|first message|second message|after a restart|
+d.log:# header|and more|and yet more|
+collected 11 [to-out
+sub
+]
+exit 0

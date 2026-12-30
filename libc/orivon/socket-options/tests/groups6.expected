@@ -1,0 +1,9 @@
+v6 join 0 ok
+v6 join twice -1 EADDRINUSE
+v6 leave 0 ok
+v6 leave twice -1 EADDRNOTAVAIL
+v6 short -1 EINVAL
+v6 join index 9999 -1 ENODEV
+v6 not a group -1 EINVAL
+v6 join on v4 -1 ENOPROTOOPT
+exit 0

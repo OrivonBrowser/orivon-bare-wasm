@@ -1,5 +1,6 @@
 // A stream opened or written on what is not a terminal leaves errno alone: programs print $! or strerror(errno) after
 // their output and expect no "Not a tty" there.
+// covers: f:pipe
 #include <errno.h>
 #include <stdio.h>
 #include <unistd.h>

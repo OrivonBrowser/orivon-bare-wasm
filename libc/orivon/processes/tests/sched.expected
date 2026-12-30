@@ -1,0 +1,51 @@
+yield: 0
+policy 0: max 0 0 min 0
+policy 1: max 99 0 min 1
+policy 2: max 99 0 min 1
+policy 3: max 0 0 min 0
+policy 5: max 0 0 min 0
+policy 4: max -1 EINVAL min -1
+policy 99: max -1 EINVAL min -1
+policy -1: max -1 EINVAL min -1
+getscheduler 0: 0
+getscheduler own: 0
+getscheduler -1: -1 EINVAL
+getscheduler nobody: -1 ESRCH
+getparam: 0
+priority 0
+getparam -1: -1 EINVAL
+getparam NULL: -1 EINVAL
+getparam nobody: -1 ESRCH
+setparam 0: 0
+setparam 1 under OTHER: -1 EINVAL
+setparam NULL: -1 EINVAL
+setparam -1: -1 EINVAL
+setparam nobody: -1 ESRCH
+set OTHER: 0
+set OTHER with priority: -1 EINVAL
+set FIFO: -1 EPERM
+set RR: -1 EPERM
+set FIFO priority 0: -1 EINVAL
+set FIFO priority 100: -1 EINVAL
+set policy 99: -1 EINVAL
+set nobody: -1 ESRCH
+set NULL: -1 EINVAL
+set BATCH: 0
+now BATCH: 3
+child has policy 3
+child: exit 0
+back to OTHER: 0
+set IDLE: 0
+now IDLE: 5
+set back: -1 EPERM
+rr interval: 0
+interval sane 1
+rr interval -1: -1 EINVAL
+rr interval nobody: -1 ESRCH
+rr interval NULL: -1 EFAULT
+child's scheduler: 5
+set child BATCH: -1 EPERM
+child's now: 5
+mine stays: 5
+child: exit 0
+exit 0

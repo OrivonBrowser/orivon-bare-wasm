@@ -1,0 +1,5 @@
+int arg: r=0 val=5
+union arg: r=0 val=7
+stat by pointer: r=0 n=1
+setall by array: r=0 val=3
+exit 0

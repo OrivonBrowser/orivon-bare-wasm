@@ -1,0 +1,21 @@
+/dev/zero 0: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/zero 1: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/zero 2: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/zero 3: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/zero 4: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/full 0: lseek 1 read 8 ok pread 8 ok write -1 No space left on device pwrite -1 No space left on device
+/dev/full 1: lseek 1 read 8 ok pread 8 ok write -1 No space left on device pwrite -1 No space left on device
+/dev/full 2: lseek 1 read 8 ok pread 8 ok write -1 No space left on device pwrite -1 No space left on device
+/dev/full 3: lseek 1 read 8 ok pread 8 ok write -1 No space left on device pwrite -1 No space left on device
+/dev/full 4: lseek 1 read 8 ok pread 8 ok write -1 No space left on device pwrite -1 No space left on device
+/dev/null 0: lseek 1 read 0 ok pread 0 ok write 1 ok pwrite 1 ok
+/dev/null 1: lseek 1 read 0 ok pread 0 ok write 1 ok pwrite 1 ok
+/dev/null 2: lseek 1 read 0 ok pread 0 ok write 1 ok pwrite 1 ok
+/dev/null 3: lseek 1 read 0 ok pread 0 ok write 1 ok pwrite 1 ok
+/dev/null 4: lseek 1 read 0 ok pread 0 ok write 1 ok pwrite 1 ok
+/dev/urandom 0: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/urandom 1: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/urandom 2: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/urandom 3: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+/dev/urandom 4: lseek 1 read 8 ok pread 8 ok write 1 ok pwrite 1 ok
+exit 0

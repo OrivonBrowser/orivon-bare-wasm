@@ -1,0 +1,86 @@
+create 0
+join 0
+value 42 same id 1, not main 1
+self equals self 1, not a joined one 1
+create for null join 0
+join no value 0
+exit create 0
+from a nested call 77
+join self EDEADLK
+thread joins self EDEADLK
+tryjoin running EBUSY
+timedjoin running ETIMEDOUT
+tryjoin got 5
+timedjoin 0
+timedjoin got 5
+== detach
+detach running 0
+join detached EINVAL
+detach ended 0
+setdetachstate 0
+detached 1
+create detached 0
+join it EINVAL
+bad detachstate EINVAL
+500 detached threads started
+500 start and join
+== attributes
+init 0
+getdetach 0
+joinable 1
+getguard 0
+guard is a page or more 1
+getstacksize 0
+default at least 16K 1
+setstacksize small EINVAL
+setstacksize 0
+kept 1
+setguard 0
+kept 1
+setguard 65536 0
+kept 1
+getscope 0
+system 1
+setscope system 0
+setscope process ENOTSUP
+setscope bad EINVAL
+getinherit 0
+inherit 1
+setinherit 0
+explicit 1
+setinherit bad EINVAL
+setpolicy fifo 0
+fifo 1
+setparam 0
+getparam 0
+priority 5
+setpolicy other 0
+other 1
+destroy 0
+setstack small EINVAL
+setstack 0
+getstack 0
+same 1 1
+create on it 0
+ran on the given stack 1
+getattr_default 0
+default at least 80K 1
+setattr_default 0
+default now 6M or more 1
+create with default 0
+4.8MB deep 1200
+64M stack 0
+create 0
+join 0
+pages right 15360
+getschedparam 0
+other 1 priority 0
+setschedparam other 0
+setschedprio 0 0
+setschedparam other bad priority EINVAL
+setschedparam bad policy EINVAL
+setconcurrency 0
+getconcurrency 3
+setconcurrency negative EINVAL
+setconcurrency 0 0
+exit 0

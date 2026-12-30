@@ -1,0 +1,4 @@
+kill 0
+after a call 1, in that thread 1
+thread_sleep 0, handler 1, slept it all 1
+exit 0

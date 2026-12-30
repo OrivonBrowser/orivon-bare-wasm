@@ -1,4 +1,5 @@
 // iconv converts non-ASCII text, and a locale set with uselocale stays with the thread that set it.
+// covers: f:newlocale f:setlocale
 #include <iconv.h>
 #include <langinfo.h>
 #include <locale.h>

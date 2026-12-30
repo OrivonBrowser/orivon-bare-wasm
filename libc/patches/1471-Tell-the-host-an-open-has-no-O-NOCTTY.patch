@@ -1,0 +1,51 @@
+Subject: [PATCH] Tell the host an open has no O_NOCTTY
+
+A session leader with no terminal gets the one it opens; a host that does not know the bit leaves it unread.
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
+index 16eec43..02bf6a3 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/openat.c
+@@ -67,6 +67,8 @@ int __wasilibc_nocwd_openat_nomode(int fd, const char *path, int oflag) {
+   __wasi_lookupflags_t lookup_flags = 0;
+   if ((oflag & O_NOFOLLOW) == 0)
+     lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
++  if ((oflag & __O_NO_TERMINAL) == 0)
++    lookup_flags |= __LOOKUP_TAKES_TERMINAL;
+ 
+   // Open file with appropriate rights.
+   __wasi_fdflags_t fs_flags = oflag & 0xfff;
+diff --git a/libc-bottom-half/headers/public/__header_fcntl.h b/libc-bottom-half/headers/public/__header_fcntl.h
+index b61275a..36a6525 100644
+--- a/libc-bottom-half/headers/public/__header_fcntl.h
++++ b/libc-bottom-half/headers/public/__header_fcntl.h
+@@ -43,6 +43,10 @@
+ #define __O_TMPFILE (0x00020000)
+ #define O_TMPFILE  (__O_TMPFILE | O_DIRECTORY)
+ #define O_NOATIME  (0x00040000)
++// Linux's O_NOCTTY as it goes to the host: O_NOCTTY itself is 0 here, in objects built with the numbers beside it.
++#define __O_NO_TERMINAL (0x00080000)
++// A lookup flag of the host's own: the open has no O_NOCTTY, so a session leader gets the terminal it opens.
++#define __LOOKUP_TAKES_TERMINAL (0x10000)
+ #define O_NDELAY   O_NONBLOCK
+ #define O_LARGEFILE (0)
+ 
+diff --git a/libc-top-half/musl/src/process/posix_spawn.c b/libc-top-half/musl/src/process/posix_spawn.c
+index f936042..bd02c2b 100644
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -353,10 +353,12 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 			__wasi_lookupflags_t lookup_flags = 0;
+ 			if ((op->oflag & O_NOFOLLOW) == 0)
+ 				lookup_flags |= __WASI_LOOKUPFLAGS_SYMLINK_FOLLOW;
++			if ((op->oflag & __O_NO_TERMINAL) == 0)
++				lookup_flags |= __LOOKUP_TAKES_TERMINAL;
+ 
+ 			// Open file with appropriate rights.
+ 			__wasi_fdflags_t fs_flags = op->oflag & 0xfff;
+-			__wasi_oflags_t oflags = (op->oflag >> 12) & 0xfff;
++			__wasi_oflags_t oflags = ((op->oflag & ~__O_NO_TERMINAL) >> 12) & 0xfff;
+ 			__wasi_fdflagsext_t fd_flags = (op->oflag >> 30) & 0x03;
+ 
+ 			__wasi_rights_t rights =

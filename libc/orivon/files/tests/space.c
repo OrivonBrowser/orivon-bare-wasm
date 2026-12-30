@@ -1,5 +1,6 @@
 // Holes, reserving space, exchanging two names, and what a program asks of the file system itself.
 // build: eh
+// covers: f:fallocate f:fstatvfs f:lseek f:renameat2 f:statfs f:statvfs
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

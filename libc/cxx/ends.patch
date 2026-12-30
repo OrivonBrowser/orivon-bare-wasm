@@ -1,0 +1,231 @@
+--- a/libcxx/include/__condition_variable/condition_variable.h
++++ b/libcxx/include/__condition_variable/condition_variable.h
+@@ -104,7 +104,7 @@
+   void notify_one() _NOEXCEPT;
+   void notify_all() _NOEXCEPT;
+ 
+-  void wait(unique_lock<mutex>& __lk) _NOEXCEPT;
++  void wait(unique_lock<mutex>& __lk);
+ 
+   template <class _Predicate>
+   _LIBCPP_HIDE_FROM_ABI void wait(unique_lock<mutex>& __lk, _Predicate __pred) {
+@@ -174,14 +174,14 @@
+ 
+ private:
+   void
+-  __do_timed_wait(unique_lock<mutex>& __lk, chrono::time_point<chrono::system_clock, chrono::nanoseconds>) _NOEXCEPT;
++  __do_timed_wait(unique_lock<mutex>& __lk, chrono::time_point<chrono::system_clock, chrono::nanoseconds>);
+ #  if _LIBCPP_HAS_COND_CLOCKWAIT
+   _LIBCPP_HIDE_FROM_ABI void
+-  __do_timed_wait(unique_lock<mutex>& __lk, chrono::time_point<chrono::steady_clock, chrono::nanoseconds>) _NOEXCEPT;
++  __do_timed_wait(unique_lock<mutex>& __lk, chrono::time_point<chrono::steady_clock, chrono::nanoseconds>);
+ #  endif
+   template <class _Clock>
+   _LIBCPP_HIDE_FROM_ABI void
+-  __do_timed_wait(unique_lock<mutex>& __lk, chrono::time_point<_Clock, chrono::nanoseconds>) _NOEXCEPT;
++  __do_timed_wait(unique_lock<mutex>& __lk, chrono::time_point<_Clock, chrono::nanoseconds>);
+ };
+ #endif // _LIBCPP_HAS_THREADS
+ 
+@@ -195,7 +195,7 @@
+ 
+ #  if _LIBCPP_HAS_COND_CLOCKWAIT
+ inline void condition_variable::__do_timed_wait(
+-    unique_lock<mutex>& __lk, chrono::time_point<chrono::steady_clock, chrono::nanoseconds> __tp) _NOEXCEPT {
++    unique_lock<mutex>& __lk, chrono::time_point<chrono::steady_clock, chrono::nanoseconds> __tp) {
+   using namespace chrono;
+   if (!__lk.owns_lock())
+     std::__throw_system_error(EPERM, "condition_variable::timed wait: mutex not locked");
+@@ -219,7 +219,7 @@
+ 
+ template <class _Clock>
+ inline void condition_variable::__do_timed_wait(unique_lock<mutex>& __lk,
+-                                                chrono::time_point<_Clock, chrono::nanoseconds> __tp) _NOEXCEPT {
++                                                chrono::time_point<_Clock, chrono::nanoseconds> __tp) {
+   wait_for(__lk, __tp - _Clock::now());
+ }
+ 
+--- a/libcxx/include/__thread/support/pthread.h
++++ b/libcxx/include/__thread/support/pthread.h
+@@ -191,6 +191,13 @@
+ 
+ inline _LIBCPP_HIDE_FROM_ABI int __libcpp_thread_detach(__libcpp_thread_t* __t) { return pthread_detach(*__t); }
+ 
++// Held round a wait that is no cancellation point with libstdc++, and may be inside a noexcept function: the thread is cancelled after it.
++struct __orivon_no_cancel {
++  int __was_;
++  _LIBCPP_HIDE_FROM_ABI __orivon_no_cancel() { pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &__was_); }
++  _LIBCPP_HIDE_FROM_ABI ~__orivon_no_cancel() { pthread_setcancelstate(__was_, nullptr); }
++};
++
+ inline _LIBCPP_HIDE_FROM_ABI void __libcpp_thread_yield() { sched_yield(); }
+ 
+ inline _LIBCPP_HIDE_FROM_ABI void __libcpp_thread_sleep_for(const chrono::nanoseconds& __ns) {
+--- a/libcxx/include/__thread/timed_backoff_policy.h
++++ b/libcxx/include/__thread/timed_backoff_policy.h
+@@ -26,9 +26,9 @@
+ struct __libcpp_timed_backoff_policy {
+   _LIBCPP_HIDE_FROM_ABI bool operator()(chrono::nanoseconds __elapsed) const {
+     if (__elapsed > chrono::milliseconds(128))
+-      __libcpp_thread_sleep_for(chrono::milliseconds(8));
++      (__orivon_no_cancel(), __libcpp_thread_sleep_for(chrono::milliseconds(8)));
+     else if (__elapsed > chrono::microseconds(64))
+-      __libcpp_thread_sleep_for(__elapsed / 2);
++      (__orivon_no_cancel(), __libcpp_thread_sleep_for(__elapsed / 2));
+     else if (__elapsed > chrono::microseconds(4))
+       __libcpp_thread_yield();
+     else {
+--- a/libcxx/include/future
++++ b/libcxx/include/future
+@@ -566,7 +566,7 @@
+     if (__state_ & deferred)
+       return future_status::deferred;
+     while (!(__state_ & ready) && _Clock::now() < __abs_time)
+-      __cv_.wait_until(__lk, __abs_time);
++      (__orivon_no_cancel(), __cv_.wait_until(__lk, __abs_time));
+     if (__state_ & ready)
+       return future_status::ready;
+     return future_status::timeout;
+--- a/libcxx/include/mutex
++++ b/libcxx/include/mutex
+@@ -263,7 +263,7 @@
+     unique_lock<mutex> __lk(__m_);
+     bool __no_timeout = _Clock::now() < __t;
+     while (__no_timeout && __locked_)
+-      __no_timeout = __cv_.wait_until(__lk, __t) == cv_status::no_timeout;
++      __no_timeout = (__orivon_no_cancel(), __cv_.wait_until(__lk, __t)) == cv_status::no_timeout;
+     if (!__locked_) {
+       __locked_ = true;
+       return true;
+@@ -307,7 +307,7 @@
+     }
+     bool __no_timeout = _Clock::now() < __t;
+     while (__no_timeout && __count_ != 0)
+-      __no_timeout = __cv_.wait_until(__lk, __t) == cv_status::no_timeout;
++      __no_timeout = (__orivon_no_cancel(), __cv_.wait_until(__lk, __t)) == cv_status::no_timeout;
+     if (__count_ == 0) {
+       __count_ = 1;
+       __id_    = __id;
+--- a/libcxx/include/shared_mutex
++++ b/libcxx/include/shared_mutex
+@@ -235,7 +235,7 @@
+     unique_lock<mutex> __lk(__base_.__mut_);
+     if (__base_.__state_ & __base_.__write_entered_) {
+       while (true) {
+-        cv_status __status = __base_.__gate1_.wait_until(__lk, __abs_time);
++        cv_status __status = (__orivon_no_cancel(), __base_.__gate1_.wait_until(__lk, __abs_time));
+         if ((__base_.__state_ & __base_.__write_entered_) == 0)
+           break;
+         if (__status == cv_status::timeout)
+@@ -245,7 +245,7 @@
+     __base_.__state_ |= __base_.__write_entered_;
+     if (__base_.__state_ & __base_.__n_readers_) {
+       while (true) {
+-        cv_status __status = __base_.__gate2_.wait_until(__lk, __abs_time);
++        cv_status __status = (__orivon_no_cancel(), __base_.__gate2_.wait_until(__lk, __abs_time));
+         if ((__base_.__state_ & __base_.__n_readers_) == 0)
+           break;
+         if (__status == cv_status::timeout) {
+@@ -276,7 +276,7 @@
+     if ((__base_.__state_ & __base_.__write_entered_) ||
+         (__base_.__state_ & __base_.__n_readers_) == __base_.__n_readers_) {
+       while (true) {
+-        cv_status __status = __base_.__gate1_.wait_until(__lk, __abs_time);
++        cv_status __status = (__orivon_no_cancel(), __base_.__gate1_.wait_until(__lk, __abs_time));
+         if ((__base_.__state_ & __base_.__write_entered_) == 0 &&
+             (__base_.__state_ & __base_.__n_readers_) < __base_.__n_readers_)
+           break;
+--- a/libcxx/src/condition_variable.cpp
++++ b/libcxx/src/condition_variable.cpp
+@@ -30,7 +30,7 @@
+ 
+ void condition_variable::notify_all() noexcept { __libcpp_condvar_broadcast(&__cv_); }
+ 
+-void condition_variable::wait(unique_lock<mutex>& lk) noexcept {
++void condition_variable::wait(unique_lock<mutex>& lk) {
+   if (!lk.owns_lock())
+     std::__throw_system_error(EPERM, "condition_variable::wait: mutex not locked");
+   int ec = __libcpp_condvar_wait(&__cv_, lk.mutex()->native_handle());
+@@ -39,7 +39,7 @@
+ }
+ 
+ void condition_variable::__do_timed_wait(unique_lock<mutex>& lk,
+-                                         chrono::time_point<chrono::system_clock, chrono::nanoseconds> tp) noexcept {
++                                         chrono::time_point<chrono::system_clock, chrono::nanoseconds> tp) {
+   using namespace chrono;
+   if (!lk.owns_lock())
+     std::__throw_system_error(EPERM, "condition_variable::timed wait: mutex not locked");
+--- a/libcxx/src/future.cpp
++++ b/libcxx/src/future.cpp
+@@ -118,7 +118,7 @@
+       __execute();
+     } else
+       while (!__is_ready())
+-        __cv_.wait(__lk);
++        (__orivon_no_cancel(), __cv_.wait(__lk));
+   }
+ }
+ 
+--- a/libcxx/src/mutex.cpp
++++ b/libcxx/src/mutex.cpp
+@@ -79,7 +79,7 @@
+ void timed_mutex::lock() {
+   unique_lock<mutex> lk(__m_);
+   while (__locked_)
+-    __cv_.wait(lk);
++    (__orivon_no_cancel(), __cv_.wait(lk));
+   __locked_ = true;
+ }
+ 
+@@ -114,7 +114,7 @@
+     return;
+   }
+   while (__count_ != 0)
+-    __cv_.wait(lk);
++    (__orivon_no_cancel(), __cv_.wait(lk));
+   __count_ = 1;
+   __id_    = id;
+ }
+--- a/libcxx/src/shared_mutex.cpp
++++ b/libcxx/src/shared_mutex.cpp
+@@ -22,10 +22,10 @@
+ void __shared_mutex_base::lock() {
+   unique_lock<mutex> lk(__mut_);
+   while (__state_ & __write_entered_)
+-    __gate1_.wait(lk);
++    (__orivon_no_cancel(), __gate1_.wait(lk));
+   __state_ |= __write_entered_;
+   while (__state_ & __n_readers_)
+-    __gate2_.wait(lk);
++    (__orivon_no_cancel(), __gate2_.wait(lk));
+ }
+ 
+ bool __shared_mutex_base::try_lock() {
+@@ -50,7 +50,7 @@
+ void __shared_mutex_base::lock_shared() {
+   unique_lock<mutex> lk(__mut_);
+   while ((__state_ & __write_entered_) || (__state_ & __n_readers_) == __n_readers_)
+-    __gate1_.wait(lk);
++    (__orivon_no_cancel(), __gate1_.wait(lk));
+   unsigned num_readers = (__state_ & __n_readers_) + 1;
+   __state_ &= ~__n_readers_;
+   __state_ |= num_readers;
+--- a/libcxxabi/src/cxa_personality.cpp
++++ b/libcxxabi/src/cxa_personality.cpp
+@@ -972,12 +972,12 @@
+             exc->languageSpecificData = results.languageSpecificData;
+             exc->catchTemp = reinterpret_cast<void*>(results.landingPad);
+             exc->adjustedPtr = results.adjustedPtr;
++        }
+ #ifdef __WASM_EXCEPTIONS__
+-            // Wasm only uses a single phase (_UA_SEARCH_PHASE), so save the
+-            // results here.
+-            set_registers(unwind_exception, context, results);
++        // Wasm only uses a single phase (_UA_SEARCH_PHASE), so save the
++        // results here, a foreign exception's as well: catch (...) takes it.
++        set_registers(unwind_exception, context, results);
+ #endif
+-        }
+         return _URC_HANDLER_FOUND;
+     }
+ 

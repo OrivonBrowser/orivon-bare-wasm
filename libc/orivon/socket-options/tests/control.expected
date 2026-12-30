@@ -1,0 +1,16 @@
+send 0 ok
+asked nothing n 4 ctrunc 0 trunc 0
+IP_PKTINFO 0 ok
+IP_RECVTTL 0 ok
+IP_RECVTOS 0 ok
+all n 3 ctrunc 0 trunc 0 [level 0 type 1 len 1 val 0] [level 0 type 2 len 4 val 64] [pktinfo if 1 addr 127.0.0.1]
+IP_TTL 0 ok
+IP_TOS 0 ok
+set n 3 ctrunc 0 trunc 0 [level 0 type 1 len 1 val 32] [level 0 type 2 len 4 val 9] [pktinfo if 1 addr 127.0.0.1]
+room 0 n 3 ctrunc 1 trunc 0
+room 8 n 3 ctrunc 1 trunc 0
+IP_RECVORIGDSTADDR 0 ok
+origdst n 4 ctrunc 0 trunc 0 [level 0 type 1 len 1 val 32] [level 0 type 2 len 4 val 9] [origdst 127.0.0.1 len 16 port 1] [pktinfo if 1 addr 127.0.0.1]
+peek n 3 control 1
+after peek n 3 ctrunc 0 trunc 0 [level 0 type 1 len 1 val 32] [level 0 type 2 len 4 val 9] [origdst 127.0.0.1 len 16 port 1] [pktinfo if 1 addr 127.0.0.1]
+exit 0

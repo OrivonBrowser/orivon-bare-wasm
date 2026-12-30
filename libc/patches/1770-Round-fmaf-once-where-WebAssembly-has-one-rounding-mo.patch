@@ -1,0 +1,36 @@
+From 0f2dee73ea75c1875b323bb4a2e30ec7d0663b1f Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 29 Dec 2026 13:21:20 +0000
+Subject: [PATCH] Round fmaf once where WebAssembly has one rounding mode
+
+---
+ libc-top-half/musl/src/math/fmaf.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/libc-top-half/musl/src/math/fmaf.c b/libc-top-half/musl/src/math/fmaf.c
+index 111c0ae..e2d49d0 100644
+--- a/libc-top-half/musl/src/math/fmaf.c
++++ b/libc-top-half/musl/src/math/fmaf.c
+@@ -47,6 +47,19 @@ float fmaf(float x, float y, float z)
+ 	result = xy + z;
+ 	u.f = result;
+ 	e = u.i>>52 & 0x7ff;
++#ifdef __wasm__
++	/* WebAssembly rounds only to nearest, so the sum is rounded to odd instead: the
++	 * error of xy + z is exact (two-sum), and one more rounding, to float, is then
++	 * correct, subnormal results too. */
++	if (e != 0x7ff) {
++		double bv = result - xy;
++		double err = (xy - (result - bv)) + (z - bv);
++		if (err != 0 && !(u.i & 1))
++			u.i += (err > 0) == (result > 0) ? 1 : -1;
++	}
++	z = u.f;
++	return z;
++#endif
+ 	/* Common case: The double precision result is fine. */
+ 	if ((u.i & 0x1fffffff) != 0x10000000 || /* not a halfway case */
+ 		e == 0x7ff ||                   /* NaN */
+-- 
+2.43.0
+

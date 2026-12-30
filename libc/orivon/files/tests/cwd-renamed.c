@@ -1,5 +1,6 @@
 // A program's working folder is the folder, not its name: it may be renamed, or a folder above it, and relative names go on working.
 // build: fork
+// covers: f:open f:rename f:rmdir f:stat f:unlink
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

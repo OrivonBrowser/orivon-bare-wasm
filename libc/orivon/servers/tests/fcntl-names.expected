@@ -1,0 +1,4 @@
+S_ISREG after <fcntl.h> alone: 0
+S_IFMT after <fcntl.h> alone: 1
+chr 1 reg 0 dir 0
+exit 0

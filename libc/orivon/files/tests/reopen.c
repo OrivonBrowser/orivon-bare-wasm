@@ -1,4 +1,5 @@
 // A memory file opened again through /proc/self/fd reads from its own position, unlike a duplicate.
+// covers: f:lseek f:write
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

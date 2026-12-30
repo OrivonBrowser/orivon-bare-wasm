@@ -1,3 +1,6 @@
+// covers: f:pthread_attr_getschedparam f:pthread_attr_getschedpolicy f:pthread_attr_init f:pthread_create f:pthread_getschedparam f:pthread_join
+// covers: f:pthread_kill f:pthread_mutex_consistent f:pthread_mutex_lock f:pthread_mutex_unlock f:pthread_mutexattr_init
+// covers: f:pthread_mutexattr_setprotocol f:pthread_self f:pthread_setschedparam
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>

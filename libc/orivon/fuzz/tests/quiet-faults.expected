@@ -1,0 +1,12 @@
+new terminal: 0x0
+read 2 bytes
+echo: 5e 08 5e 4a 0d 0a
+wait for a stop of an ended child: -1 ECHILD
+wait for any going on: -1 ECHILD
+stream: 7 waiting
+stream shut both ways: hang-up 1, end of input 1
+datagram: 3 waiting
+datagram shut both ways: hang-up 1, end of input 1
+seqpacket: 7 waiting
+seqpacket shut both ways: hang-up 1, end of input 1
+exit 0

@@ -1,0 +1,11 @@
+fork and _exit: ran 40, good 40, loops whole 40
+fork and exec: ran 5, good 5, loops whole 5
+vfork: ran 20, good 20, loops whole 20
+system: ran 5, good 5, loops whole 5
+jumps inside the handler: ran 40, good 40, loops whole 40
+a child that jumps out: ran 10, good 10, loops whole 10
+a handler in a handler: ran 10, good 10, loops whole 10
+the inner one ran 10
+out of one handler into another: 10 of 10
+again: ran 5, good 5, loops whole 5
+exit 0

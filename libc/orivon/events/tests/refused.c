@@ -1,4 +1,5 @@
 // What an ordinary user is refused, and a lease a writer breaks.
+// covers: f:fcntl
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

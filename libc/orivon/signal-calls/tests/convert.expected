@@ -1,0 +1,248 @@
+zone UTC0: names UTC - offset 0 daylight 0
+zone UTC0: gmtime e8c9ba64ce97aa97 local d354ddb069b32b1 mktime a94eff63d435331d strftime 532aeeefe99dfbd7 ctime c9d7eebfe7d36195
+  -2177452800 1901-01-01 00:00:00 +0000 UTC w2 j001 dst 0
+  -1125961993 1934-04-28 00:46:47 +0000 UTC w6 j118 dst 0
+  -74471186 1967-08-23 01:33:34 +0000 UTC w3 j235 dst 0
+  977019621 2000-12-17 02:20:21 +0000 UTC w0 j352 dst 0
+  2028510428 2034-04-13 03:07:08 +0000 UTC w4 j103 dst 0
+  3080001235 2067-08-08 03:53:55 +0000 UTC w1 j220 dst 0
+  4131492042 2100-12-03 04:40:42 +0000 UTC w5 j337 dst 0
+zone UTC0: names UTC - offset 0 daylight 0
+zone UTC0: gmtime 162c1bb69eba474 local 88cf748a0b5f0051 mktime b9c9aa0303bc442d strftime 865c4d30e87f1b26 ctime 497d79296ebea67d
+zone UTC0: names UTC - offset 0 daylight 0
+zone UTC0: gmtime 89f79e9f9ead0ec1 local 770d8b34bb180005 mktime 98ddc2fa467a925d strftime a96e151a5ececc87 ctime 8d33d3f01ce3aed
+zone EST5EDT,M3.2.0,M11.1.0: names EST EDT offset 18000 daylight 1
+zone EST5EDT,M3.2.0,M11.1.0: gmtime c62ecef38fc8ee1a local 34a41b927ba2bfcd mktime 9250b7ed8b1f3f05 strftime e7de4f38ba5b3f9e ctime 87b8e1beec5f55
+  31536000 1970-12-31 19:00:00 -0500 EST w4 j365 dst 0
+  391654007 1982-05-30 20:46:47 -0400 EDT w0 j150 dst 1
+  751772014 1993-10-27 21:33:34 -0400 EDT w3 j300 dst 1
+  1111890021 2005-03-26 22:20:21 -0400 EDT w6 j085 dst 1
+  1472008028 2016-08-23 23:07:08 -0400 EDT w2 j236 dst 1
+  1832126035 2028-01-21 22:53:55 -0500 EST w5 j021 dst 0
+  2192244042 2039-06-21 00:40:42 -0400 EDT w2 j172 dst 1
+  2552362049 2050-11-18 00:27:29 -0500 EST w5 j322 dst 0
+  2912480056 2062-04-17 02:14:16 -0400 EDT w1 j107 dst 1
+  3272598063 2073-09-14 03:01:03 -0400 EDT w4 j257 dst 1
+  3632716070 2085-02-11 02:47:50 -0500 EST w0 j042 dst 0
+  3992834077 2096-07-11 04:34:37 -0400 EDT w3 j193 dst 1
+zone CET-1CEST,M3.5.0,M10.5.0/3: names CET CEST offset -3600 daylight 1
+zone CET-1CEST,M3.5.0,M10.5.0/3: gmtime c62ecef38fc8ee1a local 705603ee1a3bedf mktime 7a6489c3aa140a39 strftime 8f08130ebcf2dbb7 ctime c29e1080cfd9cc75
+  31536000 1971-01-01 01:00:00 +0100 CET w5 j001 dst 0
+  391654007 1982-05-31 02:46:47 +0200 CEST w1 j151 dst 1
+  751772014 1993-10-28 03:33:34 +0200 CEST w4 j301 dst 1
+  1111890021 2005-03-27 04:20:21 +0200 CEST w0 j086 dst 1
+  1472008028 2016-08-24 05:07:08 +0200 CEST w3 j237 dst 1
+  1832126035 2028-01-22 04:53:55 +0100 CET w6 j022 dst 0
+  2192244042 2039-06-21 06:40:42 +0200 CEST w2 j172 dst 1
+  2552362049 2050-11-18 06:27:29 +0100 CET w5 j322 dst 0
+  2912480056 2062-04-17 08:14:16 +0200 CEST w1 j107 dst 1
+  3272598063 2073-09-14 09:01:03 +0200 CEST w4 j257 dst 1
+  3632716070 2085-02-11 08:47:50 +0100 CET w0 j042 dst 0
+  3992834077 2096-07-11 10:34:37 +0200 CEST w3 j193 dst 1
+zone NZST-12NZDT,M9.5.0,M4.1.0/3: names NZST NZDT offset -43200 daylight 1
+zone NZST-12NZDT,M9.5.0,M4.1.0/3: gmtime 95e0b401e4f6db08 local 60e8c5e4dca00dd5 mktime 8d8072ca052e8003 strftime 253ec404644bfa9f ctime 499e4c40bf8bc27d
+  31536000 1971-01-01 13:00:00 +1300 NZDT w5 j001 dst 1
+  730138607 1993-02-20 05:16:47 +1300 NZDT w6 j051 dst 1
+  1428741214 2015-04-11 20:33:34 +1200 NZST w6 j101 dst 0
+  2127343821 2037-05-31 12:50:21 +1200 NZST w0 j151 dst 0
+  2825946428 2059-07-21 05:07:08 +1200 NZST w1 j202 dst 0
+  3524549035 2081-09-08 21:23:55 +1200 NZST w1 j251 dst 0
+zone <+0545>-5:45: names +0545 - offset -20700 daylight 0
+zone <+0545>-5:45: gmtime 7a42aeddac28e70a local 8c4d770f77fa4c29 mktime 62a932e9cf521221 strftime 482ca50aef4ea754 ctime 628eacb89e1866a5
+  -2177452800 1901-01-01 05:45:00 +0545 +0545 w2 j001 dst 0
+  -1656458589 1917-07-06 06:21:51 +0545 +0545 w5 j187 dst 0
+  -1135464378 1934-01-08 06:58:42 +0545 +0545 w1 j008 dst 0
+  -614470167 1950-07-13 07:35:33 +0545 +0545 w4 j194 dst 0
+  -93475956 1967-01-15 08:12:24 +0545 +0545 w0 j015 dst 0
+  427518255 1983-07-20 08:49:15 +0545 +0545 w3 j201 dst 0
+  948512466 2000-01-22 09:26:06 +0545 +0545 w6 j022 dst 0
+  1469506677 2016-07-26 10:02:57 +0545 +0545 w2 j208 dst 0
+  1990500888 2033-01-28 10:39:48 +0545 +0545 w5 j028 dst 0
+  2511495099 2049-08-02 11:16:39 +0545 +0545 w1 j214 dst 0
+  3032489310 2066-02-04 11:53:30 +0545 +0545 w4 j035 dst 0
+  3553483521 2082-08-09 12:30:21 +0545 +0545 w0 j221 dst 0
+  4074477732 2099-02-11 13:07:12 +0545 +0545 w3 j042 dst 0
+zone <-03>3<-02>,M3.5.0/-2,M10.5.0/-1: names -03 -02 offset 10800 daylight 1
+zone <-03>3<-02>,M3.5.0/-2,M10.5.0/-1: gmtime 64cc123bfa5535a8 local 7b128f1506a3d1d mktime f57365175045c2b1 strftime fa665e0bfe4048d ctime 7da1f7e28b12f8a5
+  31536000 1970-12-31 21:00:00 -0300 -03 w4 j365 dst 0
+  560909399 1987-10-10 22:09:59 -0200 -02 w6 j283 dst 1
+  1090282798 2004-07-19 22:19:58 -0200 -02 w1 j201 dst 1
+  1619656197 2021-04-28 22:29:57 -0200 -02 w3 j118 dst 1
+  2149029596 2038-02-05 21:39:56 -0300 -03 w5 j036 dst 0
+  2678402995 2054-11-15 21:49:55 -0300 -03 w0 j319 dst 0
+  3207776394 2071-08-25 22:59:54 -0200 -02 w2 j237 dst 1
+  3737149793 2088-06-03 23:09:53 -0200 -02 w4 j155 dst 1
+zone IST-2IDT,M3.4.4/26,M10.5.0: names IST IDT offset -7200 daylight 1
+zone IST-2IDT,M3.4.4/26,M10.5.0: gmtime 64cc123bfa5535a8 local 1824404724dac7d9 mktime 9539b3e66090df39 strftime d7a6a5406cd64c1a ctime a361be7d14e8415d
+  31536000 1971-01-01 02:00:00 +0200 IST w5 j001 dst 0
+  560909399 1987-10-11 03:09:59 +0300 IDT w0 j284 dst 1
+  1090282798 2004-07-20 03:19:58 +0300 IDT w2 j202 dst 1
+  1619656197 2021-04-29 03:29:57 +0300 IDT w4 j119 dst 1
+  2149029596 2038-02-06 02:39:56 +0200 IST w6 j037 dst 0
+  2678402995 2054-11-16 02:49:55 +0200 IST w1 j320 dst 0
+  3207776394 2071-08-26 03:59:54 +0300 IDT w3 j238 dst 1
+  3737149793 2088-06-04 04:09:53 +0300 IDT w5 j156 dst 1
+zone XXX3:30YYY,J60/2,J300/2: names XXX YYY offset 12600 daylight 1
+zone XXX3:30YYY,J60/2,J300/2: gmtime 64cc123bfa5535a8 local b0eff777fba3a649 mktime 5f074a0555023261 strftime 53c687b26b0ff5e1 ctime 6e45c1655ffb23fd
+  31536000 1970-12-31 20:30:00 -0330 XXX w4 j365 dst 0
+  560909399 1987-10-10 21:39:59 -0230 YYY w6 j283 dst 1
+  1090282798 2004-07-19 21:49:58 -0230 YYY w1 j201 dst 1
+  1619656197 2021-04-28 21:59:57 -0230 YYY w3 j118 dst 1
+  2149029596 2038-02-05 21:09:56 -0330 XXX w5 j036 dst 0
+  2678402995 2054-11-15 21:19:55 -0330 XXX w0 j319 dst 0
+  3207776394 2071-08-25 22:29:54 -0230 YYY w2 j237 dst 1
+  3737149793 2088-06-03 22:39:53 -0230 YYY w4 j155 dst 1
+zone AAA-1BBB,59,299: names AAA BBB offset -3600 daylight 1
+zone AAA-1BBB,59,299: gmtime 64cc123bfa5535a8 local 5ec2157ad0a00fcd mktime 8ac1eb71c5c587c1 strftime a8a08ba8aebd87c2 ctime ee0f18b5e7861d4d
+  31536000 1971-01-01 01:00:00 +0100 AAA w5 j001 dst 0
+  560909399 1987-10-11 02:09:59 +0200 BBB w0 j284 dst 1
+  1090282798 2004-07-20 02:19:58 +0200 BBB w2 j202 dst 1
+  1619656197 2021-04-29 02:29:57 +0200 BBB w4 j119 dst 1
+  2149029596 2038-02-06 01:39:56 +0100 AAA w6 j037 dst 0
+  2678402995 2054-11-16 01:49:55 +0100 AAA w1 j320 dst 0
+  3207776394 2071-08-26 02:59:54 +0200 BBB w3 j238 dst 1
+  3737149793 2088-06-04 03:09:53 +0200 BBB w5 j156 dst 1
+zone PST8PDT: names PST PDT offset 28800 daylight 1
+zone PST8PDT: gmtime 7bd3dbba1123ead2 local fea0fbc6b32ee0ad mktime b57a19e4e750f6d strftime 13e1732f470ccc44 ctime ad3acc1e2ca27a55
+  0 1969-12-31 16:00:00 -0800 PST w3 j365 dst 0
+  529373399 1986-10-10 17:09:59 -0700 PDT w5 j283 dst 1
+  1058746798 2003-07-20 17:19:58 -0700 PDT w0 j201 dst 1
+  1588120197 2020-04-28 17:29:57 -0700 PDT w2 j119 dst 1
+  2117493596 2037-02-05 16:39:56 -0800 PST w4 j036 dst 0
+  2646866995 2053-11-15 16:49:55 -0800 PST w6 j319 dst 0
+  3176240394 2070-08-25 17:59:54 -0700 PDT w1 j237 dst 1
+  3705613793 2087-06-04 18:09:53 -0700 PDT w3 j155 dst 1
+zone garbage!!: names garbage - offset 0 daylight 0
+zone garbage!!: gmtime a5bd18ae27123f82 local d2c2f73a1239f8a5 mktime 8fbc8369f75a22c1 strftime a1da3b7430924880 ctime 1153ea855d48f37d
+  0 1970-01-01 00:00:00 +0000 garbage w4 j001 dst 0
+  25920000 1970-10-28 00:00:00 +0000 garbage w3 j301 dst 0
+  51840000 1971-08-24 00:00:00 +0000 garbage w2 j236 dst 0
+  77760000 1972-06-19 00:00:00 +0000 garbage w1 j171 dst 0
+zone : names UTC - offset 0 daylight 0
+zone : gmtime a5bd18ae27123f82 local b8caa71650b6ab7d mktime d8d7927517c9cf1 strftime a976eeb37ec575f4 ctime 1153ea855d48f37d
+  0 1970-01-01 00:00:00 +0000 UTC w4 j001 dst 0
+  25920000 1970-10-28 00:00:00 +0000 UTC w3 j301 dst 0
+  51840000 1971-08-24 00:00:00 +0000 UTC w2 j236 dst 0
+  77760000 1972-06-19 00:00:00 +0000 UTC w1 j171 dst 0
+zone GMT+0: names GMT - offset 0 daylight 0
+zone GMT+0: gmtime a5bd18ae27123f82 local b8caa71650b6ab7d mktime d8d7927517c9cf1 strftime e6e6ecb2b73c9b80 ctime 1153ea855d48f37d
+zone CET-1CEST,M3.5.0,M10.5.0/3: names CET CEST offset -3600 daylight 1
+zone CET-1CEST,M3.5.0,M10.5.0/3: gmtime adb50026afc3084 local c2a7205a2c345443 mktime 2a61f3e905a00875 strftime a190165ef3972189 ctime 36e474550d3a4e4d
+zone CET-1CEST,M3.5.0,M10.5.0/3: names CET CEST offset -3600 daylight 1
+zone CET-1CEST,M3.5.0,M10.5.0/3: gmtime e93cb1b1c96b917d local cda9999cc50f4d25 mktime c8b8c3bfaa389919 strftime 7c0f4027debed3ab ctime 7d611e96bdc1a3b5
+  0 Sat|Saturday|Feb|February|Sat Feb  3 04:05:06 2001
+  1 20|03|02/03/01| 3|2001-02-03
+  2 01|2001|05|Feb|04|04|034
+  3  4| 4|02|05|
+|AM|am
+  4 04:05:06 AM|04:05|981173106|06|	|04:05:06
+  5 6|04|6|05|02/03/01|04:05:06
+  6 01|2001|+0000|GMT|%
+  7 Sat Feb  3 04:05:06 2001|20|02/03/01|04:05:06|01|2001
+  8 03| 3|04|04|02|05|06|6|04|05|6|05|01
+  9 3| 3|03|SAT|FEBRUARY|SAT|gmt|0000002001|2|0020
+mktime 0: 1706742000 - -> 124-1-1 0:0:0 dst 0 w 4 j 31 off 3600
+timegm 0: 1706745600 -> 124-1-1 0:0:0 dst 0 w 4 j 31
+mktime 1: 1735686000 - -> 125-0-1 0:0:0 dst 0 w 3 j 0 off 3600
+timegm 1: 1735689600 -> 125-0-1 0:0:0 dst 0 w 3 j 0
+mktime 2: 1701385200 - -> 123-11-1 0:0:0 dst 0 w 5 j 334 off 3600
+timegm 2: 1701388800 -> 123-11-1 0:0:0 dst 0 w 5 j 334
+mktime 3: 1703977200 - -> 123-11-31 0:0:0 dst 0 w 0 j 364 off 3600
+timegm 3: 1703980800 -> 123-11-31 0:0:0 dst 0 w 0 j 364
+mktime 4: 1709254921 - -> 124-2-1 2:2:1 dst 0 w 5 j 60 off 3600
+timegm 4: 1709258521 -> 124-2-1 2:2:1 dst 0 w 5 j 60
+mktime 5: 1677625200 - -> 123-2-1 0:0:0 dst 0 w 3 j 59 off 3600
+timegm 5: 1677628800 -> 123-2-1 0:0:0 dst 0 w 3 j 59
+mktime 6: -3601 - -> 69-11-31 23:59:59 dst 0 w 3 j 364 off 3600
+timegm 6: -1 -> 69-11-31 23:59:59 dst 0 w 3 j 364
+mktime 7: 99996400 - -> 73-2-3 9:46:40 dst 0 w 6 j 61 off 3600
+timegm 7: 100000000 -> 73-2-3 9:46:40 dst 0 w 6 j 61
+mktime 8: 1790377200 - -> 126-8-26 1:0:0 dst 1 w 6 j 268 off 7200
+timegm 8: 1790380800 -> 126-8-26 0:0:0 dst 0 w 6 j 268
+mktime 9: 1711848600 - -> 124-2-31 3:30:0 dst 1 w 0 j 90 off 7200
+timegm 9: 1711852200 -> 124-2-31 2:30:0 dst 0 w 0 j 90
+mktime 10: 1711848600 - -> 124-2-31 3:30:0 dst 1 w 0 j 90 off 7200
+timegm 10: 1711852200 -> 124-2-31 2:30:0 dst 0 w 0 j 90
+mktime 11: 1711845000 - -> 124-2-31 1:30:0 dst 0 w 0 j 90 off 3600
+timegm 11: 1711852200 -> 124-2-31 2:30:0 dst 0 w 0 j 90
+mktime 12: 1729989000 - -> 124-9-27 2:30:0 dst 1 w 0 j 300 off 7200
+timegm 12: 1729996200 -> 124-9-27 2:30:0 dst 0 w 0 j 300
+mktime 13: 1729992600 - -> 124-9-27 2:30:0 dst 0 w 0 j 300 off 3600
+timegm 13: 1729996200 -> 124-9-27 2:30:0 dst 0 w 0 j 300
+mktime 14: 1729989000 - -> 124-9-27 2:30:0 dst 1 w 0 j 300 off 7200
+timegm 14: 1729996200 -> 124-9-27 2:30:0 dst 0 w 0 j 300
+mktime 15: 1719831600 - -> 124-6-1 13:0:0 dst 1 w 1 j 182 off 7200
+timegm 15: 1719835200 -> 124-6-1 12:0:0 dst 0 w 1 j 182
+mktime 16: 1704103200 - -> 124-0-1 11:0:0 dst 0 w 1 j 0 off 3600
+timegm 16: 1704110400 -> 124-0-1 12:0:0 dst 0 w 1 j 0
+mktime 17: -2177456400 - -> 1-0-1 0:0:0 dst 0 w 2 j 0 off 3600
+timegm 17: -2177452800 -> 1-0-1 0:0:0 dst 0 w 2 j 0
+mktime 18: 4133977199 - -> 200-11-31 23:59:59 dst 0 w 5 j 364 off 3600
+timegm 18: 4133980799 -> 200-11-31 23:59:59 dst 0 w 5 j 364
+mktime 19: -65322896400 - -> -2000-0-1 0:0:0 dst 0 w 1 j 0 off 3600
+timegm 19: -65322892800 -> -2000-0-1 0:0:0 dst 0 w 1 j 0
+mktime 20: 313360527600 - -> 10000-0-1 0:0:0 dst 0 w 1 j 0 off 3600
+timegm 20: 313360531200 -> 10000-0-1 0:0:0 dst 0 w 1 j 0
+year INT_MAX: fits 1
+gmtime too far: null 1 errno75
+localtime too far: null 1 errno75
+gmtime_r too far null 1 0
+ctime_r too far null 1
+difftime 7.0 -7.0 8000000000.0
+strftime too small 0
+strftime just fits 4 1970
+strftime empty 0
+strftime size 0 0
+unknown 4 %Q|%
+strftime_l 35 Thu Jan AM Thu Jan  1 00:00:00 1970
+strptime %Y-%m-%d %H:%M:%S: [2001-02-03 04:05:06] rest none -> 101-1-3 4:5:6 w 6 j 33 off 0; all cfd5efd30eadce09 failed 0
+strptime %d/%b/%Y %I:%M:%S %p: [03/Feb/2001 04:05:06 AM] rest none -> 101-1-3 4:5:6 w 6 j 33 off 0; all cfd5efd30eadce09 failed 0
+strptime %A, %B %d %Y: [Saturday, February 03 2001] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all 2542bb752b735bde failed 0
+strptime %Y %j: [2001 034] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all 2542bb752b735bde failed 0
+strptime %y-%m-%d: [01-02-03] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all c1d418b8c8b88700 failed 0
+strptime %C%y%m%d: [20010203] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all 2542bb752b735bde failed 0
+strptime %D %R: [02/03/01 04:05] rest none -> 101-1-3 4:5:0 w 6 j 33 off 0; all 64eb1129fbecd40e failed 0
+strptime %T %F: [04:05:06 2001-02-03] rest none -> 101-1-3 4:5:6 w 6 j 33 off 0; all cfd5efd30eadce09 failed 0
+strptime %c: [Sat Feb  3 04:05:06 2001] rest none -> 101-1-3 4:5:6 w 6 j 33 off 0; all cfd5efd30eadce09 failed 0
+strptime %x %X: [02/03/01 04:05:06] rest none -> 101-1-3 4:5:6 w 6 j 33 off 0; all 674add4656c4f0f3 failed 0
+strptime %r: [04:05:06 AM] rest none -> 0-0-0 4:5:6 w 0 j 0 off 0; all 8911c25d77336f99 failed 0
+strptime %e %h %Y: [ 3 Feb 2001] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all 2542bb752b735bde failed 0
+strptime %n%Y%t%m: [
+2001	02] rest none -> 101-1-0 0:0:0 w 3 j 30 off 0; all f1ea6fea97cabc19 failed 0
+strptime %s: [981173106] rest none -> 101-1-3 4:5:6 w 6 j 33 off 0; all a0ea7a41531bfcf7 failed 1359
+strptime %Y %U %a: [2001 04 Sat] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all 2542bb752b735bde failed 0
+strptime %Y %W %w: [2001 05 6] rest none -> 101-1-3 0:0:0 w 6 j 33 off 0; all 2542bb752b735bde failed 0
+strptime %G-W%V-%u: [2001-W05-6] rest none -> 0-0-0 0:0:0 w 6 j 0 off 0; all df01734b7bbe2d68 failed 0
+strptime %z %Y: [+0000 2001] rest none -> 101-0-0 0:0:0 w 0 j -1 off 0; all ce16dec23424b54 failed 0
+strptime %Z %Y: [GMT 2001] rest none -> 101-0-0 0:0:0 w 0 j -1 off 0; all ce16dec23424b54 failed 0
+strptime %Ey %Od %Y: [01 03 2001] rest none -> -1899-0-20 0:0:0 w 6 j 19 off 0; all 6cd00c3fe455dae5 failed 0
+strptime '13' '%m': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '0' '%m': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '32' '%d': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '24' '%H': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '60' '%M': 1 rest 0 -> 0 0 0 0 6 0 off 0
+strptime '61' '%S': 1 rest  -> 0 0 0 0 0 61 off 0
+strptime '62' '%S': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '367' '%j': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime 'Foo' '%a': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime 'abc' '%Y': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '' '%Y': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '2024x' '%Y': 1 rest x -> 124 0 0 0 0 0 off 0
+strptime '  7' '%d': 1 rest  -> 0 0 7 0 0 0 off 0
+strptime '7' '  %d': 1 rest  -> 0 0 7 0 0 0 off 0
+strptime 'jAnUaRy' '%b': 1 rest  -> 0 0 0 0 0 0 off 0
+strptime 'Jan' '%B': 1 rest  -> 0 0 0 0 0 0 off 0
+strptime 'sun' '%A': 1 rest  -> 0 0 0 0 0 0 off 0
+strptime 'pm 3' '%p %I': 1 rest  -> 0 0 0 15 0 0 off 0
+strptime '3 PM' '%I %p': 1 rest  -> 0 0 0 15 0 0 off 0
+strptime '12 am' '%I %p': 1 rest  -> 0 0 0 0 0 0 off 0
+strptime '+0130' '%z': 1 rest  -> 0 0 0 0 0 0 off 5400
+strptime '-08:00' '%z': 1 rest  -> 0 0 0 0 0 0 off -28800
+strptime 'Z' '%z': 1 rest  -> 0 0 0 0 0 0 off 0
+strptime '+1' '%z': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '%' '%%': 1 rest  -> 0 0 0 0 0 0 off 0
+strptime 'x' 'y': 0 rest - -> 0 0 0 0 0 0 off 0
+strptime '2024-02-30' '%F': 1 rest  -> 124 1 30 0 0 0 off 0
+strptime '1234567890123' '%s': 1 rest  -> 39191 10 25 5 2 3 off 0
+strptime '-5' '%Y': 0 rest - -> 0 0 0 0 0 0 off 0
+exit 0

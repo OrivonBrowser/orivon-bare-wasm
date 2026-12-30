@@ -1,4 +1,5 @@
 // setjmp, longjmp, sigsetjmp and siglongjmp: out of nested calls, from a handler, and the mask each restores.
+// covers: f:longjmp f:raise f:siglongjmp f:sigprocmask
 #include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>

@@ -1,0 +1,3 @@
+a low bad pointer wrote without a fault
+handler ran: SIGSEGV
+exit 139

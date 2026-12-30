@@ -1,0 +1,7 @@
+# The functional and behaviour halves of the same Open POSIX suite. How a line reads: libc/test.sh.
+url https://codeload.github.com/linux-test-project/ltp/tar.gz/refs/tags/20260130
+root testcases/open_posix_testsuite
+functional/*/*.c -Iinclude
+functional/threads/*/*.c -Iinclude
+functional/timers/*/*.c -Iinclude
+conformance/behavior/*/*.c -Iinclude

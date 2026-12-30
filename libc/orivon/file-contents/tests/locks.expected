@@ -1,0 +1,65 @@
+read lock = 0
+  0+0 held read at 0 len 10 by parent 1
+  5+1 held read at 0 len 10 by parent 1
+  20+10 free
+child write lock = -1 EAGAIN
+child read lock = 0
+child other range = 0
+upgrade a byte = 0
+  0+0 held read at 0 len 5 by parent 1
+  5+1 held write at 5 len 1 by parent 1
+  20+10 free
+unlock all = 0
+  0+0 free
+  5+1 free
+  20+10 free
+lock to the end = 0
+  0+0 held write at 20 len 0 by parent 1
+  5+1 free
+  20+10 held write at 20 len 0 by parent 1
+unlock the middle = 0
+  0+0 held write at 20 len 5 by parent 1
+  5+1 free
+  20+10 held write at 20 len 5 by parent 1
+read lock on write only = -1 EBADF
+write lock on read only = -1 EBADF
+negative start = -1 EINVAL
+negative length is before start = 0
+  0+0 held write at 5 len 5 by parent 1
+  5+1 held write at 5 len 5 by parent 1
+  20+10 free
+bad type = -1 EINVAL
+  0+0 free
+  5+1 free
+  20+10 free
+child F_SETLKW got it = 0
+child F_SETLKW with a signal = -1 EINTR
+OFD lock = 0
+OFD conflicts with another description = -1 EAGAIN
+but not with itself = 0
+OFD unlock = 0
+LOCK_EX = 0
+child LOCK_EX|NB = -1 EAGAIN
+child LOCK_SH|NB = -1 EAGAIN
+convert to shared = 0
+child LOCK_EX|NB = -1 EAGAIN
+child LOCK_SH|NB = 0
+another open conflicts = -1 EAGAIN
+unlock = 0
+child LOCK_EX|NB = 0
+child LOCK_SH|NB = 0
+on read only = 0
+on a dup = 0
+flock bad op = -1 EINVAL
+flock bad fd = -1 EBADF
+F_LOCK = 0
+child F_TEST = -1 EACCES
+child F_TLOCK = -1 EAGAIN
+F_TEST own = 0
+F_ULOCK = 0
+child F_TEST = 0
+child F_TLOCK = 0
+lockf read only = -1 EBADF
+lockf bad command = -1 EINVAL
+lockf bad fd = -1 EBADF
+exit 0

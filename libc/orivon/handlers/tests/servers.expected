@@ -1,0 +1,7 @@
+sigsuspend: started 1000 reaped 1000 wrong 0 refused 0
+read across the handlers: 1 x
+read: started 200 reaped 201 wrong 0 refused 0
+a loop: started 100 reaped 100 wrong 0 refused 0
+left: -1 ECHILD
+ignored: -1 ECHILD
+exit 0

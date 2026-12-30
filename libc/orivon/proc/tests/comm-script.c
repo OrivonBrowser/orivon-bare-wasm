@@ -1,5 +1,6 @@
 // The name a process goes by when a script, or another program, was started: after execv, after posix_spawn, through a link.
 // build: fork
+// covers: f:execv f:fork f:posix_spawn
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>

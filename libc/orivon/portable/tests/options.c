@@ -1,5 +1,7 @@
 // flags: -pthread
 // The options <unistd.h> names, each with a use of what it names, and sysconf saying the same.
+// covers: f:aio_return f:aio_suspend f:fdatasync f:fsync f:ftruncate f:mmap f:mq_receive f:mq_send f:sem_post f:sem_wait f:setpgid f:sysconf
+// covers: f:waitpid
 #include <aio.h>
 #include <fcntl.h>
 #include <mqueue.h>

@@ -1,5 +1,6 @@
 // What accept answers a descriptor that only names a file, and what is no socket.
 // build: eh
+// covers: f:accept
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

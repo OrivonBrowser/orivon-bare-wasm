@@ -1,0 +1,2172 @@
+Subject: [PATCH] Declare and answer the names glibc has
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_inttypes.h b/libc-bottom-half/headers/public/__header_inttypes.h
+index 47c5c9b..e955286 100644
+--- a/libc-bottom-half/headers/public/__header_inttypes.h
++++ b/libc-bottom-half/headers/public/__header_inttypes.h
+@@ -179,4 +179,49 @@ uintmax_t wcstoumax(const wchar_t *__restrict, wchar_t **__restrict, int);
+ }
+ #endif
+ 
++#if defined(_GNU_SOURCE) || __STDC_VERSION__+0 > 201710L
++#define PRIb8 "b"
++#define PRIb16 "b"
++#define PRIb32 "b"
++#define PRIb64 "llb"
++#define PRIbLEAST8 "b"
++#define PRIbLEAST16 "b"
++#define PRIbLEAST32 "b"
++#define PRIbLEAST64 "llb"
++#define PRIbFAST8 "b"
++#define PRIbFAST16 "b"
++#define PRIbFAST32 "b"
++#define PRIbFAST64 "llb"
++#define PRIbMAX "llb"
++#define PRIbPTR "lb"
++#define PRIB8 "B"
++#define PRIB16 "B"
++#define PRIB32 "B"
++#define PRIB64 "llB"
++#define PRIBLEAST8 "B"
++#define PRIBLEAST16 "B"
++#define PRIBLEAST32 "B"
++#define PRIBLEAST64 "llB"
++#define PRIBFAST8 "B"
++#define PRIBFAST16 "B"
++#define PRIBFAST32 "B"
++#define PRIBFAST64 "llB"
++#define PRIBMAX "llB"
++#define PRIBPTR "lB"
++#define SCNb8 "hhb"
++#define SCNb16 "hb"
++#define SCNb32 "b"
++#define SCNb64 "llb"
++#define SCNbLEAST8 "hhb"
++#define SCNbLEAST16 "hb"
++#define SCNbLEAST32 "b"
++#define SCNbLEAST64 "llb"
++#define SCNbFAST8 "hhb"
++#define SCNbFAST16 "b"
++#define SCNbFAST32 "b"
++#define SCNbFAST64 "llb"
++#define SCNbMAX "llb"
++#define SCNbPTR "lb"
++#endif
++
+ #endif
+diff --git a/libc-bottom-half/headers/public/__header_sys_resource.h b/libc-bottom-half/headers/public/__header_sys_resource.h
+index 7765797..266b7cb 100644
+--- a/libc-bottom-half/headers/public/__header_sys_resource.h
++++ b/libc-bottom-half/headers/public/__header_sys_resource.h
+@@ -6,6 +6,9 @@
+ #define RUSAGE_SELF 1
+ #define RUSAGE_CHILDREN 2
+ #define RUSAGE_THREAD 3
++#ifdef _GNU_SOURCE
++#define RUSAGE_LWP RUSAGE_THREAD
++#endif
+ 
+ // TODO: We don't support any of these yet, but they are defined for compatibility.
+ #define RLIMIT_CPU     0
+@@ -29,6 +32,7 @@
+ #define RLIMIT_NLIMITS 16
+ 
+ #define RLIM_NLIMITS RLIMIT_NLIMITS
++#define RLIMIT_OFILE RLIMIT_NOFILE
+ 
+ #define PRIO_MIN (-20)
+ #define PRIO_MAX 20
+diff --git a/libc-top-half/musl/include/arpa/inet.h b/libc-top-half/musl/include/arpa/inet.h
+index 73a8766..b68cf3e 100644
+--- a/libc-top-half/musl/include/arpa/inet.h
++++ b/libc-top-half/musl/include/arpa/inet.h
+@@ -35,6 +35,11 @@ in_addr_t inet_lnaof(struct in_addr);
+ in_addr_t inet_netof(struct in_addr);
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++char *inet_net_ntop(int, const void *, int, char *, size_t);
++int inet_net_pton(int, const char *, void *, size_t);
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/arpa/nameser.h b/libc-top-half/musl/include/arpa/nameser.h
+index 581925a..e37b98c 100644
+--- a/libc-top-half/musl/include/arpa/nameser.h
++++ b/libc-top-half/musl/include/arpa/nameser.h
+@@ -196,6 +196,41 @@ typedef enum __ns_type {
+ 	ns_t_maila = 254,
+ 	ns_t_any = 255,
+ 	ns_t_zxfr = 256,
++	ns_t_ds = 43,
++	ns_t_sshfp = 44,
++	ns_t_ipseckey = 45,
++	ns_t_rrsig = 46,
++	ns_t_nsec = 47,
++	ns_t_dnskey = 48,
++	ns_t_dhcid = 49,
++	ns_t_nsec3 = 50,
++	ns_t_nsec3param = 51,
++	ns_t_tlsa = 52,
++	ns_t_smimea = 53,
++	ns_t_hip = 55,
++	ns_t_ninfo = 56,
++	ns_t_rkey = 57,
++	ns_t_talink = 58,
++	ns_t_cds = 59,
++	ns_t_cdnskey = 60,
++	ns_t_openpgpkey = 61,
++	ns_t_csync = 62,
++	ns_t_spf = 99,
++	ns_t_uinfo = 100,
++	ns_t_uid = 101,
++	ns_t_gid = 102,
++	ns_t_unspec = 103,
++	ns_t_nid = 104,
++	ns_t_l32 = 105,
++	ns_t_l64 = 106,
++	ns_t_lp = 107,
++	ns_t_eui48 = 108,
++	ns_t_eui64 = 109,
++	ns_t_uri = 256,
++	ns_t_caa = 257,
++	ns_t_avc = 258,
++	ns_t_ta = 32768,
++	ns_t_dlv = 32769,
+ 	ns_t_max = 65536
+ } ns_type;
+ 
+@@ -436,6 +471,47 @@ typedef struct {
+ #define T_MAILB		ns_t_mailb
+ #define T_MAILA		ns_t_maila
+ #define T_ANY		ns_t_any
++#define T_KX ns_t_kx
++#define T_CERT ns_t_cert
++#define T_SINK ns_t_sink
++#define T_OPT ns_t_opt
++#define T_APL ns_t_apl
++#define T_DS ns_t_ds
++#define T_SSHFP ns_t_sshfp
++#define T_IPSECKEY ns_t_ipseckey
++#define T_RRSIG ns_t_rrsig
++#define T_NSEC ns_t_nsec
++#define T_DNSKEY ns_t_dnskey
++#define T_DHCID ns_t_dhcid
++#define T_NSEC3 ns_t_nsec3
++#define T_NSEC3PARAM ns_t_nsec3param
++#define T_TLSA ns_t_tlsa
++#define T_SMIMEA ns_t_smimea
++#define T_HIP ns_t_hip
++#define T_NINFO ns_t_ninfo
++#define T_RKEY ns_t_rkey
++#define T_TALINK ns_t_talink
++#define T_CDS ns_t_cds
++#define T_CDNSKEY ns_t_cdnskey
++#define T_OPENPGPKEY ns_t_openpgpkey
++#define T_CSYNC ns_t_csync
++#define T_SPF ns_t_spf
++#define T_UINFO ns_t_uinfo
++#define T_UID ns_t_uid
++#define T_GID ns_t_gid
++#define T_UNSPEC ns_t_unspec
++#define T_NID ns_t_nid
++#define T_L32 ns_t_l32
++#define T_L64 ns_t_l64
++#define T_LP ns_t_lp
++#define T_EUI48 ns_t_eui48
++#define T_EUI64 ns_t_eui64
++#define T_TKEY ns_t_tkey
++#define T_URI ns_t_uri
++#define T_CAA ns_t_caa
++#define T_AVC ns_t_avc
++#define T_TA ns_t_ta
++#define T_DLV ns_t_dlv
+ 
+ #define C_IN		ns_c_in
+ #define C_CHAOS		ns_c_chaos
+@@ -448,6 +524,8 @@ typedef struct {
+ #define	PUTSHORT		NS_PUT16
+ #define	PUTLONG			NS_PUT32
+ 
++#include <bits/gnu/nameser.h>
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/assert.h b/libc-top-half/musl/include/assert.h
+index d14ec94..7a85825 100644
+--- a/libc-top-half/musl/include/assert.h
++++ b/libc-top-half/musl/include/assert.h
+@@ -4,7 +4,11 @@
+ 
+ #ifdef NDEBUG
+ #define	assert(x) (void)0
++#undef assert_perror
++#define assert_perror(e) (void)0
+ #else
++#undef assert_perror
++#define assert_perror(e) ((void)(!(e) || (__assert_perror_fail((e), __FILE__, __LINE__, __func__),0)))
+ #define assert(x) ((void)((x) || (__assert_fail(#x, __FILE__, __LINE__, __func__),0)))
+ #endif
+ 
+@@ -17,6 +21,7 @@ extern "C" {
+ #endif
+ 
+ _Noreturn void __assert_fail (const char *, const char *, int, const char *);
++_Noreturn void __assert_perror_fail (int, const char *, int, const char *);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/libc-top-half/musl/include/dirent.h b/libc-top-half/musl/include/dirent.h
+index 87891fd..0003d0e 100644
+--- a/libc-top-half/musl/include/dirent.h
++++ b/libc-top-half/musl/include/dirent.h
+@@ -77,6 +77,7 @@ typedef unsigned short reclen_t;
+ #endif
+ 
+ #ifdef _GNU_SOURCE
++ssize_t getdirentries(int, char *__restrict, size_t, off_t *__restrict);
+ int versionsort(const struct dirent **, const struct dirent **);
+ #endif
+ 
+@@ -87,6 +88,8 @@ int versionsort(const struct dirent **, const struct dirent **);
+ #define readdir64_r readdir_r
+ #endif
+ #define scandir64 scandir
++#define scandirat64 scandirat
++#define getdirentries64 getdirentries
+ #define alphasort64 alphasort
+ #define versionsort64 versionsort
+ #define off64_t off_t
+diff --git a/libc-top-half/musl/include/errno.h b/libc-top-half/musl/include/errno.h
+index 0252e1b..cd3c2d6 100644
+--- a/libc-top-half/musl/include/errno.h
++++ b/libc-top-half/musl/include/errno.h
+@@ -20,7 +20,15 @@ int *__errno_location(void);
+ #include <__errno_values.h>
+ #endif
+ 
++#ifndef EDEADLOCK
++#define EDEADLOCK EDEADLK
++#endif
++
+ #ifdef _GNU_SOURCE
++#ifndef __error_t_defined
++typedef int error_t;
++#define __error_t_defined 1
++#endif
+ extern char *program_invocation_short_name, *program_invocation_name;
+ #endif
+ 
+diff --git a/libc-top-half/musl/include/fcntl.h b/libc-top-half/musl/include/fcntl.h
+index a88b066..d3611d2 100644
+--- a/libc-top-half/musl/include/fcntl.h
++++ b/libc-top-half/musl/include/fcntl.h
+@@ -265,6 +265,19 @@ ssize_t tee(int, int, size_t, unsigned);
+ // The functions are left to <sys/stat.h>: Postfix renames them with macros, which a second declaration here would meet.
+ #if (defined(_GNU_SOURCE) || defined(_BSD_SOURCE))
+ #include <__struct_stat.h>
++#ifndef UTIME_NOW
++#define UTIME_NOW 0x3fffffff
++#define UTIME_OMIT 0x3ffffffe
++#endif
++#ifndef LOCK_SH
++#define LOCK_SH 1
++#define LOCK_EX 2
++#define LOCK_NB 4
++#define LOCK_UN 8
++#endif
++#ifndef O_FSYNC
++#define O_FSYNC O_SYNC
++#endif
+ #define st_atime st_atim.tv_sec
+ #define st_mtime st_mtim.tv_sec
+ #define st_ctime st_ctim.tv_sec
+diff --git a/libc-top-half/musl/include/fnmatch.h b/libc-top-half/musl/include/fnmatch.h
+index f959321..eb68ff4 100644
+--- a/libc-top-half/musl/include/fnmatch.h
++++ b/libc-top-half/musl/include/fnmatch.h
+@@ -11,6 +11,7 @@ extern "C" {
+ #define	FNM_LEADING_DIR	0x8           
+ #define	FNM_CASEFOLD	0x10
+ #define	FNM_FILE_NAME	FNM_PATHNAME
++#define	FNM_EXTMATCH	0x20
+ 
+ #define	FNM_NOMATCH 1
+ #define FNM_NOSYS   (-1)
+diff --git a/libc-top-half/musl/include/ftw.h b/libc-top-half/musl/include/ftw.h
+index b15c062..8781003 100644
+--- a/libc-top-half/musl/include/ftw.h
++++ b/libc-top-half/musl/include/ftw.h
+@@ -21,6 +21,15 @@ extern "C" {
+ #define FTW_CHDIR 4
+ #define FTW_DEPTH 8
+ 
++#ifdef _GNU_SOURCE
++/* The function's answer says how to go on. */
++#define FTW_ACTIONRETVAL 16
++#define FTW_CONTINUE 0
++#define FTW_STOP 1
++#define FTW_SKIP_SUBTREE 2
++#define FTW_SKIP_SIBLINGS 3
++#endif
++
+ struct FTW {
+ 	int base;
+ 	int level;
+diff --git a/libc-top-half/musl/include/glob.h b/libc-top-half/musl/include/glob.h
+index 4a562a2..2a794e6 100644
+--- a/libc-top-half/musl/include/glob.h
++++ b/libc-top-half/musl/include/glob.h
+@@ -11,12 +11,20 @@ extern "C" {
+ 
+ #include <bits/alltypes.h>
+ 
++struct dirent;
++struct stat;
++
+ typedef struct {
+ 	size_t gl_pathc;
+ 	char **gl_pathv;
+ 	size_t gl_offs;
+-	int __dummy1;
+-	void *__dummy2[5];
++	int gl_flags;
++	/* The calls GLOB_ALTDIRFUNC asks for in place of the system's. */
++	void (*gl_closedir)(void *);
++	struct dirent *(*gl_readdir)(void *);
++	void *(*gl_opendir)(const char *);
++	int (*gl_lstat)(const char *__restrict, struct stat *__restrict);
++	int (*gl_stat)(const char *__restrict, struct stat *__restrict);
+ } glob_t;
+ 
+ int  glob(const char *__restrict, int, int (*)(const char *, int), glob_t *__restrict);
+@@ -34,10 +42,22 @@ void globfree(glob_t *);
+ #define GLOB_TILDE       0x1000
+ #define GLOB_TILDE_CHECK 0x4000
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define GLOB_MAGCHAR     0x0100
++#define GLOB_ALTDIRFUNC  0x0200
++#define GLOB_BRACE       0x0400
++#define GLOB_NOMAGIC     0x0800
++#define GLOB_ONLYDIR     0x2000
++#endif
++
+ #define GLOB_NOSPACE 1
+ #define GLOB_ABORTED 2
+ #define GLOB_NOMATCH 3
+ #define GLOB_NOSYS   4
++#ifdef _GNU_SOURCE
++#define GLOB_ABEND   GLOB_ABORTED
++int glob_pattern_p(const char *, int);
++#endif
+ 
+ #if defined(_LARGEFILE64_SOURCE) || defined(_GNU_SOURCE)
+ #define glob64 glob
+diff --git a/libc-top-half/musl/include/grp.h b/libc-top-half/musl/include/grp.h
+index 27e8c5e..cbaa87a 100644
+--- a/libc-top-half/musl/include/grp.h
++++ b/libc-top-half/musl/include/grp.h
+@@ -46,6 +46,10 @@ int setgroups(size_t, const gid_t *);
+ int initgroups(const char *, gid_t);
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/accounts.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/langinfo.h b/libc-top-half/musl/include/langinfo.h
+index 519c061..8da6bfe 100644
+--- a/libc-top-half/musl/include/langinfo.h
++++ b/libc-top-half/musl/include/langinfo.h
+@@ -91,6 +91,8 @@ extern "C" {
+ char *nl_langinfo(nl_item);
+ char *nl_langinfo_l(nl_item, locale_t);
+ 
++#include <bits/gnu/langinfo.h>
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/limits.h b/libc-top-half/musl/include/limits.h
+index f12c72f..7b38b73 100644
+--- a/libc-top-half/musl/include/limits.h
++++ b/libc-top-half/musl/include/limits.h
+@@ -32,6 +32,20 @@
+ #define LLONG_MAX  0x7fffffffffffffffLL
+ #define ULLONG_MAX (2ULL*LLONG_MAX+1)
+ 
++#if defined(_GNU_SOURCE) || __STDC_VERSION__+0 > 201710L
++#include <bits/gnu/widths.h>
++#undef BOOL_MAX
++#undef BOOL_WIDTH
++#define BOOL_MAX 1
++#define BOOL_WIDTH 1
++#endif
++
++#ifdef _GNU_SOURCE
++#define LONG_LONG_MIN LLONG_MIN
++#define LONG_LONG_MAX LLONG_MAX
++#define ULONG_LONG_MAX ULLONG_MAX
++#endif
++
+ #define MB_LEN_MAX 4
+ 
+ #if defined(_POSIX_SOURCE) || defined(_POSIX_C_SOURCE) \
+@@ -87,7 +101,7 @@
+ #define LINE_MAX 4096
+ #define RE_DUP_MAX 0x7fff
+ 
+-#define NL_ARGMAX 9
++#define NL_ARGMAX 64
+ #define NL_MSGMAX 32767
+ #define NL_SETMAX 255
+ #define NL_TEXTMAX 2048
+diff --git a/libc-top-half/musl/include/link.h b/libc-top-half/musl/include/link.h
+index 8150185..dc27cb5 100644
+--- a/libc-top-half/musl/include/link.h
++++ b/libc-top-half/musl/include/link.h
+@@ -1,6 +1,8 @@
+ #ifndef _LINK_H
+ #define _LINK_H
+ 
++#include <dlfcn.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+diff --git a/libc-top-half/musl/include/locale.h b/libc-top-half/musl/include/locale.h
+index 228e502..ba640dc 100644
+--- a/libc-top-half/musl/include/locale.h
++++ b/libc-top-half/musl/include/locale.h
+@@ -25,6 +25,14 @@ extern "C" {
+ #define LC_MONETARY 4
+ #define LC_MESSAGES 5
+ #define LC_ALL      6
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define LC_PAPER          7
++#define LC_NAME           8
++#define LC_ADDRESS        9
++#define LC_TELEPHONE      10
++#define LC_MEASUREMENT    11
++#define LC_IDENTIFICATION 12
++#endif
+ 
+ struct lconv {
+ 	char *decimal_point;
+@@ -75,6 +83,14 @@ struct lconv *localeconv(void);
+ #define LC_MONETARY_MASK (1<<LC_MONETARY)
+ #define LC_MESSAGES_MASK (1<<LC_MESSAGES)
+ #define LC_ALL_MASK      0x7fffffff
++#ifdef LC_PAPER
++#define LC_PAPER_MASK          (1<<LC_PAPER)
++#define LC_NAME_MASK           (1<<LC_NAME)
++#define LC_ADDRESS_MASK        (1<<LC_ADDRESS)
++#define LC_TELEPHONE_MASK      (1<<LC_TELEPHONE)
++#define LC_MEASUREMENT_MASK    (1<<LC_MEASUREMENT)
++#define LC_IDENTIFICATION_MASK (1<<LC_IDENTIFICATION)
++#endif
+ 
+ locale_t duplocale(locale_t);
+ void freelocale(locale_t);
+diff --git a/libc-top-half/musl/include/malloc.h b/libc-top-half/musl/include/malloc.h
+index dfa350a..abb41af 100644
+--- a/libc-top-half/musl/include/malloc.h
++++ b/libc-top-half/musl/include/malloc.h
+@@ -5,6 +5,8 @@
+ #else
+ #include <__functions_malloc.h>
+ #endif
++#include <stdio.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+diff --git a/libc-top-half/musl/include/math.h b/libc-top-half/musl/include/math.h
+index dc7d3c9..68a5872 100644
+--- a/libc-top-half/musl/include/math.h
++++ b/libc-top-half/musl/include/math.h
+@@ -378,7 +378,7 @@ float       truncf(float);
+ long double truncl(long double);
+ 
+ 
+-#if defined(_XOPEN_SOURCE) || defined(_BSD_SOURCE)
++#if defined(_XOPEN_SOURCE) || defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ #undef  MAXFLOAT
+ #define MAXFLOAT        3.40282346638528859812e+38F
+ #endif
+@@ -452,6 +452,10 @@ float       pow10f(float);
+ long double pow10l(long double);
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/math.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/mqueue.h b/libc-top-half/musl/include/mqueue.h
+index 60245b2..e5e7915 100644
+--- a/libc-top-half/musl/include/mqueue.h
++++ b/libc-top-half/musl/include/mqueue.h
+@@ -2,6 +2,8 @@
+ #define _MQUEUE_H
+ 
+ #include <__orivon_names.h>
++#include <fcntl.h>
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+diff --git a/libc-top-half/musl/include/netdb.h b/libc-top-half/musl/include/netdb.h
+index 12db17a..2541e31 100644
+--- a/libc-top-half/musl/include/netdb.h
++++ b/libc-top-half/musl/include/netdb.h
+@@ -154,6 +154,10 @@ int getservbyname_r(const char *, const char *, struct servent *, char *, size_t
+ #endif
+ 
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/netdb.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/netinet/in.h b/libc-top-half/musl/include/netinet/in.h
+index 1df10e3..a7832e6 100644
+--- a/libc-top-half/musl/include/netinet/in.h
++++ b/libc-top-half/musl/include/netinet/in.h
+@@ -78,6 +78,33 @@ uint32_t ntohl(uint32_t);
+ uint16_t ntohs(uint16_t);
+ 
+ #define IPPORT_RESERVED 1024
++#define IPPORT_USERRESERVED 5000
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define IPPORT_ECHO 7
++#define IPPORT_DISCARD 9
++#define IPPORT_SYSTAT 11
++#define IPPORT_DAYTIME 13
++#define IPPORT_NETSTAT 15
++#define IPPORT_FTP 21
++#define IPPORT_TELNET 23
++#define IPPORT_SMTP 25
++#define IPPORT_TIMESERVER 37
++#define IPPORT_NAMESERVER 42
++#define IPPORT_WHOIS 43
++#define IPPORT_MTP 57
++#define IPPORT_TFTP 69
++#define IPPORT_RJE 77
++#define IPPORT_FINGER 79
++#define IPPORT_TTYLINK 87
++#define IPPORT_SUPDUP 95
++#define IPPORT_EXECSERVER 512
++#define IPPORT_LOGINSERVER 513
++#define IPPORT_CMDSERVER 514
++#define IPPORT_EFSSERVER 520
++#define IPPORT_BIFFUDP 512
++#define IPPORT_WHOSERVER 513
++#define IPPORT_ROUTESERVER 520
++#endif
+ 
+ #ifdef __wasilibc_unmodified_upstream /* Use alternate WASI libc headers */
+ #define IPPROTO_IP       0
+diff --git a/libc-top-half/musl/include/netinet/tcp.h b/libc-top-half/musl/include/netinet/tcp.h
+index a11e18a..6cc5576 100644
+--- a/libc-top-half/musl/include/netinet/tcp.h
++++ b/libc-top-half/musl/include/netinet/tcp.h
+@@ -22,6 +22,10 @@
+ #define TCP_USER_TIMEOUT 18
+ #define TCP_REPAIR       19
+ #define TCP_REPAIR_QUEUE 20
++#define TCP_NO_QUEUE 0
++#define TCP_RECV_QUEUE 1
++#define TCP_SEND_QUEUE 2
++#define TCP_QUEUES_NR 3
+ #define TCP_QUEUE_SEQ    21
+ #define TCP_REPAIR_OPTIONS 22
+ #define TCP_FASTOPEN     23
+diff --git a/libc-top-half/musl/include/pthread.h b/libc-top-half/musl/include/pthread.h
+index 509d696..90d0e4a 100644
+--- a/libc-top-half/musl/include/pthread.h
++++ b/libc-top-half/musl/include/pthread.h
+@@ -269,6 +269,10 @@ __REDIR(pthread_timedjoin_np, __pthread_timedjoin_np_time64);
+ #endif
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/pthread.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/pwd.h b/libc-top-half/musl/include/pwd.h
+index 4f470b5..6835e02 100644
+--- a/libc-top-half/musl/include/pwd.h
++++ b/libc-top-half/musl/include/pwd.h
+@@ -43,6 +43,10 @@ struct passwd *fgetpwent(FILE *);
+ int putpwent(const struct passwd *, FILE *);
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/accounts.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/sched.h b/libc-top-half/musl/include/sched.h
+index 5a26273..ff0aa8c 100644
+--- a/libc-top-half/musl/include/sched.h
++++ b/libc-top-half/musl/include/sched.h
+@@ -48,6 +48,7 @@ int     sched_yield(void);
+ #define SCHED_RESET_ON_FORK 0x40000000
+ 
+ #ifdef _GNU_SOURCE
++int getcpu(unsigned *, unsigned *);
+ #define CSIGNAL		0x000000ff
+ #define CLONE_NEWTIME	0x00000080
+ #define CLONE_VM	0x00000100
+diff --git a/libc-top-half/musl/include/search.h b/libc-top-half/musl/include/search.h
+index 02e407e..a40ea3c 100644
+--- a/libc-top-half/musl/include/search.h
++++ b/libc-top-half/musl/include/search.h
+@@ -56,6 +56,10 @@ struct qelem {
+ void tdestroy(void *, void (*)(void *));
+ #endif
+ 
++#if defined(_GNU_SOURCE)
++#include <bits/gnu/search.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/semaphore.h b/libc-top-half/musl/include/semaphore.h
+index c08d51c..0ab3101 100644
+--- a/libc-top-half/musl/include/semaphore.h
++++ b/libc-top-half/musl/include/semaphore.h
+@@ -9,6 +9,7 @@ extern "C" {
+ #include <features.h>
+ 
+ #define __NEED_time_t
++#define __NEED_clockid_t
+ #define __NEED_struct_timespec
+ #include <bits/alltypes.h>
+ 
+@@ -27,6 +28,9 @@ int    sem_init(sem_t *, int, unsigned);
+ sem_t *sem_open(const char *, int, ...) __ORIVON_LINUX("sem_open");
+ int    sem_post(sem_t *);
+ int    sem_timedwait(sem_t *__restrict, const struct timespec *__restrict);
++#ifdef _GNU_SOURCE
++int    sem_clockwait(sem_t *__restrict, clockid_t, const struct timespec *__restrict);
++#endif
+ int    sem_trywait(sem_t *);
+ int    sem_unlink(const char *);
+ int    sem_wait(sem_t *);
+diff --git a/libc-top-half/musl/include/shadow.h b/libc-top-half/musl/include/shadow.h
+index 2b1be41..7b7ba93 100644
+--- a/libc-top-half/musl/include/shadow.h
++++ b/libc-top-half/musl/include/shadow.h
+@@ -37,6 +37,8 @@ int getspnam_r(const char *, struct spwd *, char *, size_t, struct spwd **);
+ int lckpwdf(void);
+ int ulckpwdf(void);
+ 
++#include <bits/gnu/accounts.h>
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/signal.h b/libc-top-half/musl/include/signal.h
+index f3fdbd2..44bf543 100644
+--- a/libc-top-half/musl/include/signal.h
++++ b/libc-top-half/musl/include/signal.h
+@@ -326,6 +326,10 @@ __REDIR(sigtimedwait, __sigtimedwait_time64);
+ #endif
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/signal.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/spawn.h b/libc-top-half/musl/include/spawn.h
+index 15d121b..d1cf66e 100644
+--- a/libc-top-half/musl/include/spawn.h
++++ b/libc-top-half/musl/include/spawn.h
+@@ -78,6 +78,10 @@ int posix_spawn_file_actions_addchdir_np(posix_spawn_file_actions_t *__restrict,
+ int posix_spawn_file_actions_addfchdir_np(posix_spawn_file_actions_t *, int);
+ #endif
+ 
++#if defined(_GNU_SOURCE)
++#include <bits/gnu/spawn.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/stdint.h b/libc-top-half/musl/include/stdint.h
+index a296819..e3876d5 100644
+--- a/libc-top-half/musl/include/stdint.h
++++ b/libc-top-half/musl/include/stdint.h
+@@ -114,4 +114,8 @@ typedef uint64_t uint_least64_t;
+ #define UINTMAX_C(c) c ## ULL
+ #endif
+ 
++#if defined(_GNU_SOURCE) || __STDC_VERSION__+0 > 201710L
++#include <bits/gnu/stdint.h>
++#endif
++
+ #endif
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index dfdf1f5..f4aa884 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -218,6 +218,10 @@ int unlockpt (int);
+ char *ptsname (int);
+ int ptsname_r(int, char *, size_t);
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/stdlib.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/string.h b/libc-top-half/musl/include/string.h
+index 39711d4..07206fb 100644
+--- a/libc-top-half/musl/include/string.h
++++ b/libc-top-half/musl/include/string.h
+@@ -119,6 +119,10 @@ char *basename(const char *) __asm__("__orivon_gnu_basename");
+ #endif
+ #endif
+ 
++#if defined(_GNU_SOURCE)
++#include <bits/gnu/string.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/sys/mman.h b/libc-top-half/musl/include/sys/mman.h
+index fe35e4b..a6ecf2a 100644
+--- a/libc-top-half/musl/include/sys/mman.h
++++ b/libc-top-half/musl/include/sys/mman.h
+@@ -100,6 +100,10 @@ extern "C" {
+ #define MADV_KEEPONFORK  19
+ #define MADV_COLD        20
+ #define MADV_PAGEOUT     21
++#define MADV_POPULATE_READ 22
++#define MADV_POPULATE_WRITE 23
++#define MADV_DONTNEED_LOCKED 24
++#define MADV_COLLAPSE    25
+ #define MADV_HWPOISON    100
+ #define MADV_SOFT_OFFLINE 101
+ #endif
+@@ -114,6 +118,10 @@ extern "C" {
+ #define MFD_CLOEXEC 0x0001U
+ #define MFD_ALLOW_SEALING 0x0002U
+ #define MFD_HUGETLB 0x0004U
++#define MFD_NOEXEC_SEAL 0x0008U
++#define MFD_EXEC 0x0010U
++#define PKEY_DISABLE_ACCESS 1
++#define PKEY_DISABLE_WRITE 2
+ #endif
+ 
+ #include <bits/mman.h>
+@@ -135,6 +143,11 @@ int munlockall (void);
+ void *mremap (void *, size_t, size_t, int, ...);
+ int remap_file_pages (void *, size_t, int, size_t, int);
+ int memfd_create (const char *, unsigned);
++int pkey_alloc (unsigned, unsigned);
++int pkey_free (int);
++int pkey_get (int);
++int pkey_set (int, unsigned);
++int pkey_mprotect (void *, size_t, int, int);
+ int mlock2 (const void *, size_t, unsigned);
+ #endif
+ 
+diff --git a/libc-top-half/musl/include/sys/stat.h b/libc-top-half/musl/include/sys/stat.h
+index d8210a1..ed9aa10 100644
+--- a/libc-top-half/musl/include/sys/stat.h
++++ b/libc-top-half/musl/include/sys/stat.h
+@@ -135,7 +135,9 @@ struct statx {
+ 	struct statx_timestamp stx_atime, stx_btime, stx_ctime, stx_mtime;
+ 	unsigned stx_rdev_major, stx_rdev_minor;
+ 	unsigned stx_dev_major, stx_dev_minor;
+-	unsigned long long __pad1[14];
++	unsigned long long stx_mnt_id;
++	unsigned stx_dio_mem_align, stx_dio_offset_align;
++	unsigned long long __pad1[12];
+ };
+ 
+ int statx(int, const char *__restrict, int, unsigned, struct statx *__restrict);
+@@ -184,6 +186,10 @@ __REDIR(utimensat, __utimensat_time64);
+ #define off64_t off_t
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/stat.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/sys/sysmacros.h b/libc-top-half/musl/include/sys/sysmacros.h
+index 07a3ef1..9a9b088 100644
+--- a/libc-top-half/musl/include/sys/sysmacros.h
++++ b/libc-top-half/musl/include/sys/sysmacros.h
+@@ -12,4 +12,14 @@
+         (((y)&0xffffff00ULL) << 12) | \
+ 	(((y)&0x000000ffULL)) )
+ 
++#ifdef __cplusplus
++extern "C" {
++#endif
++unsigned gnu_dev_major(unsigned long long);
++unsigned gnu_dev_minor(unsigned long long);
++unsigned long long gnu_dev_makedev(unsigned, unsigned);
++#ifdef __cplusplus
++}
++#endif
++
+ #endif
+diff --git a/libc-top-half/musl/include/sys/timex.h b/libc-top-half/musl/include/sys/timex.h
+index 8b417e1..1b61b8b 100644
+--- a/libc-top-half/musl/include/sys/timex.h
++++ b/libc-top-half/musl/include/sys/timex.h
+@@ -13,7 +13,8 @@ extern "C" {
+ 
+ struct ntptimeval {
+ 	struct timeval time;
+-	long maxerror, esterror;
++	long maxerror, esterror, tai;
++	long __reserved[4];
+ };
+ 
+ struct timex {
+@@ -89,6 +90,9 @@ struct timex {
+ #define MAXTC		6
+ 
+ int adjtimex(struct timex *);
++int ntp_adjtime(struct timex *);
++#define ntp_gettime ntp_gettimex
++int ntp_gettimex(struct ntptimeval *);
+ int clock_adjtime(clockid_t, struct timex *);
+ 
+ #if _REDIR_TIME64
+diff --git a/libc-top-half/musl/include/sys/un.h b/libc-top-half/musl/include/sys/un.h
+index 2455d25..888197c 100644
+--- a/libc-top-half/musl/include/sys/un.h
++++ b/libc-top-half/musl/include/sys/un.h
+@@ -24,6 +24,7 @@ struct sockaddr_un {
+ #endif
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <string.h>
+ #ifdef __wasilibc_unmodified_upstream /* Declare strlen with the same attributes as <string.h> uses */
+ size_t strlen(const char *);
+ #else
+diff --git a/libc-top-half/musl/include/sys/utsname.h b/libc-top-half/musl/include/sys/utsname.h
+index 2c80fb5..edd580b 100644
+--- a/libc-top-half/musl/include/sys/utsname.h
++++ b/libc-top-half/musl/include/sys/utsname.h
+@@ -7,6 +7,10 @@ extern "C" {
+ 
+ #include <features.h>
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define SYS_NMLN 65
++#endif
++
+ struct utsname {
+ 	char sysname[65];
+ 	char nodename[65];
+diff --git a/libc-top-half/musl/include/sys/wait.h b/libc-top-half/musl/include/sys/wait.h
+index d4b1f2e..0206671 100644
+--- a/libc-top-half/musl/include/sys/wait.h
++++ b/libc-top-half/musl/include/sys/wait.h
+@@ -53,6 +53,15 @@ pid_t wait4 (pid_t, int *, int, struct rusage *);
+ #define WIFSTOPPED(s) ((short)((((s)&0xffff)*0x10001)>>8) > 0x7f00)
+ #define WIFSIGNALED(s) (((s)&0xffff)-1U < 0xffu)
+ #define WIFCONTINUED(s) ((s) == 0xffff)
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#define WCOREFLAG 0x80
++#define WAIT_ANY (-1)
++#define WAIT_MYPGRP 0
++#define __W_EXITCODE(ret, sig)        ((ret) << 8 | (sig))
++#define __W_STOPCODE(sig)        ((sig) << 8 | 0x7f)
++#define W_EXITCODE(ret, sig)	__W_EXITCODE (ret, sig)
++#define W_STOPCODE(sig)	__W_STOPCODE (sig)
++#endif
+ 
+ #if _REDIR_TIME64
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+diff --git a/libc-top-half/musl/include/time.h b/libc-top-half/musl/include/time.h
+index a5135c7..7cc53a7 100644
+--- a/libc-top-half/musl/include/time.h
++++ b/libc-top-half/musl/include/time.h
+@@ -146,11 +146,19 @@ extern long timezone;
+ extern int getdate_err;
+ struct tm *getdate (const char *);
+ #endif
++#ifdef _GNU_SOURCE
++int getdate_r (const char *__restrict, struct tm *__restrict);
++#endif
++#if defined(_GNU_SOURCE) || __STDC_VERSION__+0 > 201710L
++int timespec_getres (struct timespec *, int);
++#endif
+ 
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ int stime(const time_t *);
+ time_t timegm(struct tm *);
++time_t timelocal(struct tm *);
++int dysize(int);
+ #endif
+ 
+ #if _REDIR_TIME64
+diff --git a/libc-top-half/musl/include/uchar.h b/libc-top-half/musl/include/uchar.h
+index 7e5c4d4..b3baec0 100644
+--- a/libc-top-half/musl/include/uchar.h
++++ b/libc-top-half/musl/include/uchar.h
+@@ -22,6 +22,17 @@ size_t mbrtoc16(char16_t *__restrict, const char *__restrict, size_t, mbstate_t
+ size_t c32rtomb(char *__restrict, char32_t, mbstate_t *__restrict);
+ size_t mbrtoc32(char32_t *__restrict, const char *__restrict, size_t, mbstate_t *__restrict);
+ 
++#if !defined(__cplusplus)
++typedef unsigned char char8_t;
++#define __orivon_char8_t
++#elif defined(__cpp_char8_t)
++#define __orivon_char8_t
++#endif
++#ifdef __orivon_char8_t
++size_t c8rtomb(char *__restrict, char8_t, mbstate_t *__restrict);
++size_t mbrtoc8(char8_t *__restrict, const char *__restrict, size_t, mbstate_t *__restrict);
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index ba6dacf..f354750 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -602,6 +602,10 @@ void endusershell(void);
+ 
+ int ttyslot(void);
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/unistd.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/utmpx.h b/libc-top-half/musl/include/utmpx.h
+index f983d0e..142e926 100644
+--- a/libc-top-half/musl/include/utmpx.h
++++ b/libc-top-half/musl/include/utmpx.h
+@@ -13,6 +13,7 @@ extern "C" {
+ #define __NEED_struct_timeval
+ 
+ #include <bits/alltypes.h>
++#include <sys/time.h>
+ 
+ struct utmpx {
+ 	short ut_type;
+@@ -49,6 +50,11 @@ void          setutxent(void);
+ void updwtmpx(const char *, const struct utmpx *);
+ int utmpxname(const char *);
+ #endif
++#ifdef _GNU_SOURCE
++#define ut_xtime ut_tv.tv_sec
++#define UTMPX_FILENAME "/var/run/utmp"
++#define WTMPX_FILENAME "/var/log/wtmp"
++#endif
+ 
+ #define EMPTY           0
+ #define RUN_LVL         1
+diff --git a/libc-top-half/musl/include/wchar.h b/libc-top-half/musl/include/wchar.h
+index 7220e57..7939117 100644
+--- a/libc-top-half/musl/include/wchar.h
++++ b/libc-top-half/musl/include/wchar.h
+@@ -238,6 +238,10 @@ wctype_t  wctype(const char *);
+ #endif
+ #endif
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++#include <bits/gnu/wchar.h>
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/exit/exit.c b/libc-top-half/musl/src/exit/exit.c
+index 4482be1..c356284 100644
+--- a/libc-top-half/musl/src/exit/exit.c
++++ b/libc-top-half/musl/src/exit/exit.c
+@@ -47,8 +47,12 @@ void __wasm_call_dtors(void)
+ 	__stdio_exit();
+ }
+ 
++/* What on_exit()'s functions are told. */
++int __orivon_exit_status;
++
+ _Noreturn void exit(int code)
+ {
++	__orivon_exit_status = code;
+ 	__wasm_call_dtors();
+ 	_Exit(code);
+ }
+diff --git a/libc-top-half/musl/src/include/pthread.h b/libc-top-half/musl/src/include/pthread.h
+index 989e6db..b920d37 100644
+--- a/libc-top-half/musl/src/include/pthread.h
++++ b/libc-top-half/musl/src/include/pthread.h
+@@ -12,6 +12,7 @@ hidden int __pthread_join(pthread_t, void **);
+ hidden int __pthread_mutex_lock(pthread_mutex_t *);
+ hidden int __pthread_mutex_trylock(pthread_mutex_t *);
+ hidden int __pthread_mutex_trylock_owner(pthread_mutex_t *);
++hidden int __pthread_mutex_clocklock(pthread_mutex_t *restrict, clockid_t, const struct timespec *restrict);
+ hidden int __pthread_mutex_timedlock(pthread_mutex_t *restrict, const struct timespec *restrict);
+ hidden int __pthread_mutex_unlock(pthread_mutex_t *);
+ hidden int __private_cond_signal(pthread_cond_t *, int);
+diff --git a/libc-top-half/musl/src/locale/langinfo.c b/libc-top-half/musl/src/locale/langinfo.c
+index 1477309..3a16361 100644
+--- a/libc-top-half/musl/src/locale/langinfo.c
++++ b/libc-top-half/musl/src/locale/langinfo.c
+@@ -19,9 +19,13 @@ static const char c_time[] =
+ 	"\0"
+ 	"\0"
+ 	"%m/%d/%y\0"
+-	"0123456789\0"
++	"\0"
+ 	"%a %b %e %T %Y\0"
+-	"%H:%M:%S";
++	"%H:%M:%S\0"
++	/* The months as they stand alone. */
++	"January\0"   "February\0" "March\0"    "April\0"
++	"May\0"       "June\0"     "July\0"     "August\0"
++	"September\0" "October\0"  "November\0" "December";
+ 
+ static const char c_messages[] = "^[yY]\0" "^[nN]\0" "yes\0" "no";
+ static const char c_numeric[] = ".\0" "";
+@@ -44,13 +48,13 @@ char *__nl_langinfo_l(nl_item item, locale_t loc)
+ 		str = c_numeric;
+ 		break;
+ 	case LC_TIME:
+-		if (idx > 0x31) return "";
++		if (idx > 0x3d) return "";
+ 		str = c_time;
+ 		break;
+ 	case LC_MONETARY:
+-		if (idx > 0) return "";
+-		str = "";
+-		break;
++		/* As localeconv(): the numbers are not said, and a sum has no sign for its currency. */
++		if (idx == 15) return "-";
++		return (idx >= 7 && idx <= 14) || (idx >= 16 && idx <= 21) ? "\177" : "";
+ 	case LC_MESSAGES:
+ 		if (idx > 3) return "";
+ 		str = c_messages;
+diff --git a/libc-top-half/musl/src/locale/setlocale.c b/libc-top-half/musl/src/locale/setlocale.c
+index 360c443..93974ff 100644
+--- a/libc-top-half/musl/src/locale/setlocale.c
++++ b/libc-top-half/musl/src/locale/setlocale.c
+@@ -11,10 +11,27 @@ char *setlocale(int cat, const char *name)
+ {
+ 	const struct __locale_map *lm;
+ 
+-	if ((unsigned)cat > LC_ALL) return 0;
++	/* glibc's own categories, LC_PAPER to LC_IDENTIFICATION: their names are kept and nothing here reads them. */
++	static const struct __locale_map *others[6];
++
++	if ((unsigned)cat > LC_ALL+6) return 0;
+ 
+ 	LOCK(__locale_lock);
+ 
++	if (cat > LC_ALL) {
++		if (name) {
++			lm = __get_locale(LC_CTYPE, name);
++			if (lm == LOC_MAP_FAILED) {
++				UNLOCK(__locale_lock);
++				return 0;
++			}
++			others[cat-LC_ALL-1] = lm;
++		}
++		lm = others[cat-LC_ALL-1];
++		UNLOCK(__locale_lock);
++		return lm ? (char *)lm->name : "C";
++	}
++
+ 	/* For LC_ALL, setlocale is required to return a string which
+ 	 * encodes the current setting for all categories. The format of
+ 	 * this string is unspecified, and only the following code, which
+@@ -41,6 +58,7 @@ char *setlocale(int cat, const char *name)
+ 				tmp_locale.cat[i] = lm;
+ 			}
+ 			libc.global_locale = tmp_locale;
++			for (i=0; i<6; i++) others[i] = tmp_locale.cat[LC_CTYPE];
+ 		}
+ 		char *s = buf;
+ 		const char *part;
+diff --git a/libc-top-half/musl/src/misc/nftw.c b/libc-top-half/musl/src/misc/nftw.c
+index ac0f117..032bb5c 100644
+--- a/libc-top-half/musl/src/misc/nftw.c
++++ b/libc-top-half/musl/src/misc/nftw.c
+@@ -1,3 +1,4 @@
++#define _GNU_SOURCE
+ #include "orivon_any.h"
+ #include <ftw.h>
+ #include <dirent.h>
+@@ -7,6 +8,8 @@
+ #include <unistd.h>
+ #include <string.h>
+ #include <limits.h>
++
++#undef nftw64
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ #include <pthread.h>
+ #endif
+@@ -83,7 +86,8 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 	/* The folder's descriptor is closed on the two ways out before it is read. */
+ 	if (!(flags & FTW_DEPTH) && (r=visit(fn, path, &st, type, &lev))) {
+ 		if ((type == FTW_D || type == FTW_DP) && fd_limit && dfd >= 0) close(dfd);
+-		return r;
++		/* Asked to leave out what a folder holds: the walk goes on beside it. Elsewhere there is nothing to leave out. */
++		return (flags & FTW_ACTIONRETVAL) && r == FTW_SKIP_SUBTREE ? 0 : r;
+ 	}
+ 
+ 	for (; h; h = h->chain)
+@@ -114,6 +118,8 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 				strcpy(path+j+1, de->d_name);
+ 				/* Deeper than the caller's limit is still walked, with a descriptor a level. */
+ 				if ((r=do_nftw(path, fn, fd_limit > 1 ? fd_limit-1 : 1, flags, &new))) {
++					/* The rest of this folder is left out, and the walk goes on where it ends. */
++					if ((flags & FTW_ACTIONRETVAL) && r == FTW_SKIP_SIBLINGS) break;
+ 					closedir(d);
+ 					return r;
+ 				}
+@@ -127,7 +133,7 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 
+ 	path[l] = 0;
+ 	if ((flags & FTW_DEPTH) && (r=visit(fn, path, &st, type, &lev)))
+-		return r;
++		return (flags & FTW_ACTIONRETVAL) && r == FTW_SKIP_SUBTREE ? 0 : r;
+ 
+ 	return 0;
+ }
+@@ -151,6 +157,7 @@ int nftw(const char *path, int (*fn)(const char *, const struct stat *, int, str
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ #endif
+ 	r = do_nftw(pathbuf, fn, fd_limit, flags, NULL);
++	if ((flags & FTW_ACTIONRETVAL) && (r == FTW_SKIP_SIBLINGS || r == FTW_SKIP_SUBTREE)) r = 0;
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 	pthread_setcancelstate(cs, 0);
+ #endif
+diff --git a/libc-top-half/musl/src/network/proto.c b/libc-top-half/musl/src/network/proto.c
+index 3425861..ba89717 100644
+--- a/libc-top-half/musl/src/network/proto.c
++++ b/libc-top-half/musl/src/network/proto.c
+@@ -3,7 +3,7 @@
+ 
+ /* Each protocol: its number, its name and the other name /etc/protocols gives it. */
+ 
+-static int idx;
++int __orivon_proto_place;
+ static const unsigned char protos[] = {
+ 	"\000ip\0" "IP\0"
+ 	"\000hopopt\0" "HOPOPT\0"
+@@ -48,12 +48,12 @@ static const unsigned char protos[] = {
+ 
+ void endprotoent(void)
+ {
+-	idx = 0;
++	__orivon_proto_place = 0;
+ }
+ 
+ void setprotoent(int stayopen)
+ {
+-	idx = 0;
++	__orivon_proto_place = 0;
+ }
+ 
+ /* The walk and the lookups keep places of their own, as glibc's do: a lookup inside a walk does not move it. */
+@@ -73,7 +73,7 @@ struct protoent *getprotoent(void)
+ {
+ 	static struct protoent p;
+ 	static char *aliases[2];
+-	return entry(&idx, &p, aliases);
++	return entry(&__orivon_proto_place, &p, aliases);
+ }
+ 
+ static struct protoent found;
+diff --git a/libc-top-half/musl/src/passwd/getgrent.c b/libc-top-half/musl/src/passwd/getgrent.c
+index 7a76a30..4b7a857 100644
+--- a/libc-top-half/musl/src/passwd/getgrent.c
++++ b/libc-top-half/musl/src/passwd/getgrent.c
+@@ -1,4 +1,7 @@
++#define _GNU_SOURCE
+ #include "pwf.h"
++#include "lock.h"
++#include "orivon_pack.h"
+ 
+ static FILE *f;
+ static char *line, **mem;
+@@ -37,3 +40,43 @@ struct group *getgrnam(const char *name)
+ 	__getgr_a(name, 0, &gr, &line, &size, &mem, &nmem, &res);
+ 	return res;
+ }
++
++/* An entry the buffer has no room for is given again to the next call, as glibc does. */
++int fgetgrent_r(FILE *from, struct group *entry, char *buffer, size_t size, struct group **result)
++{
++	char *text = 0, **members = 0;
++	size_t room = 0, count = 0;
++	struct group *found, one;
++	*result = 0;
++	off_t place = ftello(from);
++	int error = __getgrent_a(from, &one, &text, &room, &members, &count, &found);
++	if (error || !found) {
++		free(members);
++		return error ? error : ENOENT;
++	}
++	struct pack p = __pack(buffer, size);
++	one.gr_mem = __pack_list(&p, one.gr_mem);
++	one.gr_name = __pack_text(&p, one.gr_name);
++	one.gr_passwd = __pack_text(&p, one.gr_passwd);
++	if (!p.full) __pack_texts(&p, one.gr_mem);
++	free(members);
++	free(text);
++	if (p.full) {
++		fseeko(from, place, SEEK_SET);
++		return errno = ERANGE;
++	}
++	*entry = one;
++	*result = entry;
++	return 0;
++}
++
++int getgrent_r(struct group *entry, char *buffer, size_t size, struct group **result)
++{
++	static volatile int lock[1];
++	*result = 0;
++	LOCK(lock);
++	if (!f) f = __group_file();
++	int error = f ? fgetgrent_r(f, entry, buffer, size, result) : ENOENT;
++	UNLOCK(lock);
++	return error;
++}
+diff --git a/libc-top-half/musl/src/passwd/getpwent.c b/libc-top-half/musl/src/passwd/getpwent.c
+index c3985d7..20df697 100644
+--- a/libc-top-half/musl/src/passwd/getpwent.c
++++ b/libc-top-half/musl/src/passwd/getpwent.c
+@@ -1,4 +1,7 @@
++#define _GNU_SOURCE
+ #include "pwf.h"
++#include "lock.h"
++#include "orivon_pack.h"
+ 
+ static FILE *f;
+ static char *line;
+@@ -35,3 +38,40 @@ struct passwd *getpwnam(const char *name)
+ 	__getpw_a(name, 0, &pw, &line, &size, &res);
+ 	return res;
+ }
++
++/* An entry the buffer has no room for is given again to the next call, as glibc does. */
++int fgetpwent_r(FILE *from, struct passwd *entry, char *buffer, size_t size, struct passwd **result)
++{
++	char *text = 0;
++	size_t room = 0;
++	struct passwd *found, one;
++	*result = 0;
++	off_t place = ftello(from);
++	int error = __getpwent_a(from, &one, &text, &room, &found);
++	if (error || !found) return error ? error : ENOENT;
++	struct pack p = __pack(buffer, size);
++	one.pw_name = __pack_text(&p, one.pw_name);
++	one.pw_passwd = __pack_text(&p, one.pw_passwd);
++	one.pw_gecos = __pack_text(&p, one.pw_gecos);
++	one.pw_dir = __pack_text(&p, one.pw_dir);
++	one.pw_shell = __pack_text(&p, one.pw_shell);
++	free(text);
++	if (p.full) {
++		fseeko(from, place, SEEK_SET);
++		return errno = ERANGE;
++	}
++	*entry = one;
++	*result = entry;
++	return 0;
++}
++
++int getpwent_r(struct passwd *entry, char *buffer, size_t size, struct passwd **result)
++{
++	static volatile int lock[1];
++	*result = 0;
++	LOCK(lock);
++	if (!f) f = __passwd_file();
++	int error = f ? fgetpwent_r(f, entry, buffer, size, result) : ENOENT;
++	UNLOCK(lock);
++	return error;
++}
+diff --git a/libc-top-half/musl/src/passwd/getspent.c b/libc-top-half/musl/src/passwd/getspent.c
+index a405ac6..027c875 100644
+--- a/libc-top-half/musl/src/passwd/getspent.c
++++ b/libc-top-half/musl/src/passwd/getspent.c
+@@ -1,6 +1,9 @@
++#define _GNU_SOURCE
+ #include <stdlib.h>
+ #include <string.h>
+ #include "pwf.h"
++#include "lock.h"
++#include "orivon_pack.h"
+ 
+ static FILE *f;
+ static char *line;
+@@ -29,3 +32,47 @@ struct spwd *getspent()
+ 	}
+ 	return 0;
+ }
++
++/* The entry's texts point into the buffer. */
++int sgetspent_r(const char *text, struct spwd *entry, char *buffer, size_t size, struct spwd **result)
++{
++	struct pack p = __pack(buffer, size);
++	char *own = __pack_text(&p, text);
++	*result = 0;
++	if (p.full) return errno = ERANGE;
++	/* As glibc: a line that is none answers nothing. */
++	if (__parsespent(own, entry) < 0) return errno = EINVAL;
++	*result = entry;
++	return 0;
++}
++
++/* An entry the buffer has no room for is given again to the next call, as glibc does. */
++int fgetspent_r(FILE *from, struct spwd *entry, char *buffer, size_t size, struct spwd **result)
++{
++	char *text = 0;
++	size_t room = 0;
++	int error = ENOENT;
++	*result = 0;
++	for (;;) {
++		off_t place = ftello(from);
++		if (getline(&text, &room, from) <= 0) break;
++		int e = sgetspent_r(text, entry, buffer, size, result);
++		if (e == EINVAL) continue;
++		error = e;
++		if (e) fseeko(from, place, SEEK_SET);
++		break;
++	}
++	free(text);
++	return error;
++}
++
++int getspent_r(struct spwd *entry, char *buffer, size_t size, struct spwd **result)
++{
++	static volatile int lock[1];
++	*result = 0;
++	LOCK(lock);
++	if (!f) f = fopen("/etc/shadow", "rbe");
++	int error = f ? fgetspent_r(f, entry, buffer, size, result) : errno;
++	UNLOCK(lock);
++	return error;
++}
+diff --git a/libc-top-half/musl/src/process/fdop.h b/libc-top-half/musl/src/process/fdop.h
+index 5adf144..eb8cd47 100644
+--- a/libc-top-half/musl/src/process/fdop.h
++++ b/libc-top-half/musl/src/process/fdop.h
+@@ -3,6 +3,7 @@
+ #define FDOP_OPEN 3
+ #define FDOP_CHDIR 4
+ #define FDOP_FCHDIR 5
++#define FDOP_CLOSEFROM 6
+ 
+ struct fdop {
+ 	struct fdop *next, *prev;
+diff --git a/libc-top-half/musl/src/process/posix_spawn.c b/libc-top-half/musl/src/process/posix_spawn.c
+index 397d389..1d4c6d9 100644
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -1,5 +1,6 @@
+ #define _GNU_SOURCE
+ #include <spawn.h>
++#include <dirent.h>
+ #include <sched.h>
+ #include <unistd.h>
+ #include <signal.h>
+@@ -302,6 +303,26 @@ fail:
+ #else
+ size_t __wasilibc_count_strings(char *const strings[]);
+ 
++static int *open_descriptors(int *count)
++{
++	int size = 64, *list = malloc(size * sizeof *list);
++	DIR *d = opendir("/proc/self/fd");
++	*count = 0;
++	for (struct dirent *e; list && d && (e = readdir(d));) {
++		if (e->d_name[0] == '.') continue;
++		if (*count == size) {
++			int *more = realloc(list, (size *= 2) * sizeof *list);
++			if (!more) free(list);
++			list = more;
++			if (!list) break;
++		}
++		int fd = atoi(e->d_name);
++		if (fd != dirfd(d)) list[(*count)++] = fd;
++	}
++	if (d) closedir(d);
++	return list;
++}
++
+ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 				  const posix_spawn_file_actions_t *fa,
+ 				  const posix_spawnattr_t *restrict attr,
+@@ -317,17 +338,35 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 		__wasi_proc_spawn_fd_op_t *wop;
+ 		__wasi_proc_spawn_fd_op_name_t op_name;
+ 
++		int before = 0, all = 0, made = 0;
+ 		for (op = fa->__actions; op->next; op = op->next)
+ 		{
+-			++nfdops;
++			++before;
++			all += op->cmd == FDOP_CLOSEFROM;
++		}
++		++before;
++		all += op->cmd == FDOP_CLOSEFROM;
++		/* A close from a number on is a close of each descriptor the child may have by then: this program's own, and
++		 * those the actions before it made. */
++		int *open = 0, nopen = 0;
++		if (all && !(open = open_descriptors(&nopen))) return ENOMEM;
++		wop = fdops = calloc(before + all * (nopen + before), sizeof(*fdops));
++		if (!fdops) {
++			free(open);
++			return ENOMEM;
+ 		}
+-		// If op is null, there were zero ops. But if it's not, we counted one less
+-		// due to the op->next condition; compensate now.
+-		if (op) ++nfdops;
+-		wop = fdops = calloc(nfdops, sizeof(*fdops));
++		struct fdop *first = op;
+ 
+ 		for (; op; op = op->prev)
+ 		{
++			if (op->cmd == FDOP_CLOSEFROM) {
++				for (int i = 0; i < nopen; i++)
++					if (open[i] >= op->fd) *wop++ = (__wasi_proc_spawn_fd_op_t){ .cmd = __WASI_PROC_SPAWN_FD_OP_NAME_CLOSE, .fd = open[i] };
++				for (struct fdop *o = first; o != op; o = o->prev)
++					if ((o->cmd == FDOP_OPEN || o->cmd == FDOP_DUP2) && o->fd >= op->fd)
++						*wop++ = (__wasi_proc_spawn_fd_op_t){ .cmd = __WASI_PROC_SPAWN_FD_OP_NAME_CLOSE, .fd = o->fd };
++				continue;
++			}
+ 			switch (op->cmd)
+ 			{
+ 			case FDOP_OPEN:
+@@ -346,6 +385,7 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 				op_name = __WASI_PROC_SPAWN_FD_OP_NAME_FCHDIR;
+ 				break;
+ 			default:
++				free(open);
+ 				free(fdops);
+ 				return EINVAL;
+ 			}
+@@ -411,6 +451,8 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 			}
+ 			wop++;
+ 		}
++		free(open);
++		nfdops = wop - fdops;
+ 	}
+ 
+ 	int nsignals = 0;
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c
+index 0c2ef8f..15e73e4 100644
+--- a/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c
+@@ -1,11 +1,12 @@
+ #include <spawn.h>
+ #include <stdlib.h>
+ #include <errno.h>
++#include <unistd.h>
+ #include "fdop.h"
+ 
+ int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *fa, int fd)
+ {
+-	if (fd < 0) return EBADF;
++	if (fd < 0 || fd >= sysconf(_SC_OPEN_MAX)) return EBADF;
+ 	struct fdop *op = malloc(sizeof *op);
+ 	if (!op) return ENOMEM;
+ 	op->cmd = FDOP_CLOSE;
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_addclosefrom.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_addclosefrom.c
+new file mode 100644
+index 0000000..3979ed0
+--- /dev/null
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_addclosefrom.c
+@@ -0,0 +1,18 @@
++#define _GNU_SOURCE
++#include <spawn.h>
++#include <stdlib.h>
++#include <errno.h>
++#include "fdop.h"
++
++int posix_spawn_file_actions_addclosefrom_np(posix_spawn_file_actions_t *fa, int from)
++{
++	if (from < 0) return EBADF;
++	struct fdop *op = malloc(sizeof *op);
++	if (!op) return ENOMEM;
++	op->cmd = FDOP_CLOSEFROM;
++	op->fd = from;
++	if ((op->next = fa->__actions)) op->next->prev = op;
++	op->prev = 0;
++	fa->__actions = op;
++	return 0;
++}
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c
+index addca4d..75ddfb3 100644
+--- a/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c
+@@ -1,11 +1,12 @@
+ #include <spawn.h>
+ #include <stdlib.h>
+ #include <errno.h>
++#include <unistd.h>
+ #include "fdop.h"
+ 
+ int posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *fa, int srcfd, int fd)
+ {
+-	if (srcfd < 0 || fd < 0) return EBADF;
++	if (srcfd < 0 || fd < 0 || srcfd >= sysconf(_SC_OPEN_MAX) || fd >= sysconf(_SC_OPEN_MAX)) return EBADF;
+ 	struct fdop *op = malloc(sizeof *op);
+ 	if (!op) return ENOMEM;
+ 	op->cmd = FDOP_DUP2;
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c
+index 82bbcec..68931f2 100644
+--- a/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c
+@@ -2,11 +2,12 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include <errno.h>
++#include <unistd.h>
+ #include "fdop.h"
+ 
+ int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *restrict fa, int fd, const char *restrict path, int flags, mode_t mode)
+ {
+-	if (fd < 0) return EBADF;
++	if (fd < 0 || fd >= sysconf(_SC_OPEN_MAX)) return EBADF;
+ 	struct fdop *op = malloc(sizeof *op + strlen(path) + 1);
+ 	if (!op) return ENOMEM;
+ 	op->cmd = FDOP_OPEN;
+diff --git a/libc-top-half/musl/src/regex/fnmatch.c b/libc-top-half/musl/src/regex/fnmatch.c
+index a3a9590..9693367 100644
+--- a/libc-top-half/musl/src/regex/fnmatch.c
++++ b/libc-top-half/musl/src/regex/fnmatch.c
+@@ -304,8 +304,84 @@ static int fnmatch_internal(const char *pat, size_t m, const char *str, size_t n
+ 	return 0;
+ }
+ 
++/* ksh's groups, which FNM_EXTMATCH asks for: ?(a|b) *(a|b) +(a|b) @(a|b) !(a|b). */
++static int is_group(const char *p, const char *end)
++{
++	return p+1 < end && p[1] == '(' && strchr("?*+@!", *p);
++}
++
++/* The | or the ) that ends what p starts; the pattern's last where none does. */
++static const char *group_part(const char *p, const char *last, int flags)
++{
++	int depth = 0;
++	while (p < last) {
++		size_t inc;
++		if (*p == '(' ) depth++;
++		else if ((*p == ')' && !depth--) || (*p == '|' && !depth)) return p;
++		pat_next(p, last-p, &inc, flags);
++		p += inc ? inc : 1;
++	}
++	return last;
++}
++
++static int group_match(const char *p, const char *last, const char *s, const char *stop, int flags, int first)
++{
++	size_t inc, sinc;
++	for (;;) {
++		if (p == last) return s == stop || (flags & FNM_LEADING_DIR && *s == '/');
++		/* A . that has to be matched by itself is not matched by any of these. */
++		int dotted = s < stop && *s == '.' && first && flags & FNM_PERIOD;
++		/* None of them takes a / where names of files are matched. */
++		const char *far = stop;
++		if (flags & FNM_PATHNAME) for (far = s; far < stop && *far != '/'; far++);
++		if (is_group(p, last)) {
++			const char *close = p+2, *part, *at;
++			while ((close = group_part(close, last, flags)) < last && *close == '|') close++;
++			if (close < last) {
++				char kind = *p;
++				const char *rest = close+1;
++				if ((kind == '?' || kind == '*') && group_match(rest, last, s, stop, flags, first)) return 1;
++				for (at = s; at <= far; at++) {
++					int any = 0;
++					for (const char *from = p+2; !any && from <= close; from = part+1) {
++						part = group_part(from, last, flags);
++						any = group_match(from, part, s, at, flags & ~FNM_LEADING_DIR, first);
++					}
++					if (kind == '!') {
++						if (!any && group_match(rest, last, at, stop, flags, first && at == s)) return 1;
++					} else if (any) {
++						if (group_match(rest, last, at, stop, flags, first && at == s)) return 1;
++						if ((kind == '*' || kind == '+') && at > s && group_match(p, last, at, stop, flags, 0)) return 1;
++					}
++				}
++				return 0;
++			}
++		}
++		int c = pat_next(p, last-p, &inc, flags);
++		if (c == STAR) {
++			if (dotted) return 0;
++			for (p++; s <= far; s++) if (group_match(p, last, s, stop, flags, 0)) return 1;
++			return 0;
++		}
++		if (s == stop || c == UNMATCHABLE) return 0;
++		int k = str_next(s, stop-s, &sinc);
++		if (k <= 0) return 0;
++		int kfold = flags & FNM_CASEFOLD ? casefold(k) : k;
++		if (c == BRACKET || c == QUESTION) {
++			if (dotted || s == far) return 0;
++			if (c == BRACKET && !match_bracket(p, k, kfold, flags)) return 0;
++		} else if (k != c && kfold != c) return 0;
++		first = flags & FNM_PATHNAME && k == '/';
++		p += inc;
++		s += sinc;
++	}
++}
++
+ int fnmatch(const char *pat, const char *str, int flags)
+ {
++	if (flags & FNM_EXTMATCH)
++		for (const char *g = pat; *g; g++)
++			if (is_group(g, pat+strlen(pat))) return group_match(pat, pat+strlen(pat), str, str+strlen(str), flags, 1) ? 0 : FNM_NOMATCH;
+ 	const char *s, *p;
+ 	size_t inc;
+ 	int c;
+diff --git a/libc-top-half/musl/src/regex/glob.c b/libc-top-half/musl/src/regex/glob.c
+index 9667f3d..b70d176 100644
+--- a/libc-top-half/musl/src/regex/glob.c
++++ b/libc-top-half/musl/src/regex/glob.c
+@@ -1,4 +1,4 @@
+-#define _BSD_SOURCE
++#define _GNU_SOURCE
+ #include "orivon_any.h"
+ #include <glob.h>
+ #include <fnmatch.h>
+@@ -12,6 +12,9 @@
+ #include <unistd.h>
+ #include <pwd.h>
+ 
++#undef glob64
++#undef globfree64
++
+ struct match
+ {
+ 	struct match *next;
+@@ -33,7 +36,20 @@ static int append(struct match **tail, const char *name, size_t len, int mark)
+ 	return 0;
+ }
+ 
+-static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*errfunc)(const char *path, int err), struct match **tail)
++/* The caller's own calls, where it gave them. */
++static int find(const glob_t *g, int flags, int link, const char *path, struct stat *st)
++{
++	if (flags & GLOB_ALTDIRFUNC) return link ? g->gl_lstat(path, st) : g->gl_stat(path, st);
++	return link ? lstat(path, st) : stat(path, st);
++}
++
++static void done(const glob_t *g, int flags, void *dir)
++{
++	if (flags & GLOB_ALTDIRFUNC) g->gl_closedir(dir);
++	else closedir(dir);
++}
++
++static int do_glob(const glob_t *g, char *buf, size_t pos, int type, char *pat, int flags, int (*errfunc)(const char *path, int err), struct match **tail)
+ {
+ 	/* If GLOB_MARK is unused, we don't care about type. */
+ 	if (!type && !(flags & GLOB_MARK)) type = DT_REG;
+@@ -101,11 +117,11 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 		 * or if that fails, use lstat for determining existence to
+ 		 * avoid false negatives in the case of broken symlinks. */
+ 		struct stat st;
+-		if ((flags & GLOB_MARK) && (!type||type==DT_LNK) && !stat(buf, &st)) {
++		if ((flags & GLOB_MARK) && (!type||type==DT_LNK) && !find(g, flags, 0, buf, &st)) {
+ 			if (S_ISDIR(st.st_mode)) type = DT_DIR;
+ 			else type = DT_REG;
+ 		}
+-		if (!type && lstat(buf, &st)) {
++		if (!type && find(g, flags, 1, buf, &st)) {
+ 			if (errno!=ENOENT && (ORIVON_CALL("ipi", errfunc, ((long long[]){ORIVON_WORD(buf), errno}), buf, errno) || (flags & GLOB_ERR)))
+ 				return GLOB_ABORTED;
+ 			return 0;
+@@ -125,7 +141,7 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 			saved_sep = '\\';
+ 		}
+ 	}
+-	DIR *dir = opendir(pos ? buf : ".");
++	void *dir = flags & GLOB_ALTDIRFUNC ? g->gl_opendir(pos ? buf : ".") : opendir(pos ? buf : ".");
+ 	if (!dir) {
+ 		if (ORIVON_CALL("ipi", errfunc, ((long long[]){ORIVON_WORD(buf), errno}), buf, errno) || (flags & GLOB_ERR))
+ 			return GLOB_ABORTED;
+@@ -133,9 +149,9 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 	}
+ 	int old_errno = errno;
+ 	struct dirent *de;
+-	while (errno=0, de=readdir(dir)) {
++	while (errno=0, de=flags & GLOB_ALTDIRFUNC ? g->gl_readdir(dir) : readdir(dir)) {
+ 		/* Quickly skip non-directories when there's pattern left. */
+-		if (p2 && de->d_type && de->d_type!=DT_DIR && de->d_type!=DT_LNK)
++		if ((p2 || flags & GLOB_ONLYDIR) && de->d_type && de->d_type!=DT_DIR && de->d_type!=DT_LNK)
+ 			continue;
+ 
+ 		size_t l = strlen(de->d_name);
+@@ -158,15 +174,15 @@ static int do_glob(char *buf, size_t pos, int type, char *pat, int flags, int (*
+ 
+ 		memcpy(buf+pos, de->d_name, l+1);
+ 		if (p2) *p2 = saved_sep;
+-		int r = do_glob(buf, pos+l, de->d_type, p2 ? p2 : "", flags, errfunc, tail);
++		int r = do_glob(g, buf, pos+l, de->d_type, p2 ? p2 : "", flags, errfunc, tail);
+ 		if (r) {
+-			closedir(dir);
++			done(g, flags, dir);
+ 			return r;
+ 		}
+ 	}
+ 	int readerr = errno;
+ 	if (p2) *p2 = saved_sep;
+-	closedir(dir);
++	done(g, flags, dir);
+ 	if (readerr && (ORIVON_CALL("ipi", errfunc, ((long long[]){ORIVON_WORD(buf), errno}), buf, errno) || (flags & GLOB_ERR)))
+ 		return GLOB_ABORTED;
+ 	errno = old_errno;
+@@ -225,6 +241,71 @@ static int expand_tilde(char **pat, char *buf, size_t *pos)
+ 	return 0;
+ }
+ 
++int glob_pattern_p(const char *pat, int quote)
++{
++	int bracket = 0;
++	for (; *pat; pat++) switch (*pat) {
++	case '?':
++	case '*':
++		return 1;
++	case '\\':
++		if (quote && pat[1]) pat++;
++		break;
++	case '[':
++		bracket = 1;
++		break;
++	case ']':
++		if (bracket) return 1;
++	}
++	return 0;
++}
++
++/* Where the text after p meets the next , or } of its own depth. */
++static const char *next_part(const char *p, int flags)
++{
++	int depth = 0;
++	for (; *p; p++) {
++		if (*p == '\\' && !(flags & GLOB_NOESCAPE)) {
++			if (!*++p) break;
++		} else if ((*p == '}' && !depth--) || (*p == ',' && !depth)) return p;
++		else if (*p == '{') depth++;
++	}
++	return 0;
++}
++
++/* Each text a brace stands for, one after another, each in its own order. -1: there is no whole brace. */
++static int braces(const char *pat, int flags, int (*errfunc)(const char *, int), glob_t *g)
++{
++	const char *open = pat, *end, *part;
++	for (; *open && *open != '{'; open++)
++		if (*open == '\\' && !(flags & GLOB_NOESCAPE) && open[1]) open++;
++	if (!*open || !strcmp(open, "{}")) return -1;
++	for (end = open + 1; (end = next_part(end, flags)) && *end != '}'; end++);
++	if (!end) return -1;
++	char *one = malloc(strlen(pat) + 1);
++	if (!one) return GLOB_NOSPACE;
++	memcpy(one, pat, open - pat);
++	if (!(flags & GLOB_APPEND)) {
++		g->gl_pathc = 0;
++		g->gl_pathv = 0;
++		if (!(flags & GLOB_DOOFFS)) g->gl_offs = 0;
++	}
++	size_t before = g->gl_pathc;
++	int error = 0;
++	for (part = open + 1; !error; ) {
++		const char *stop = next_part(part, flags);
++		memcpy(one + (open - pat), part, stop - part);
++		strcpy(one + (open - pat) + (stop - part), end + 1);
++		error = glob(one, (flags & ~(GLOB_NOCHECK | GLOB_NOMAGIC)) | GLOB_APPEND, errfunc, g);
++		if (error == GLOB_NOMATCH) error = 0;
++		if (*stop == '}') break;
++		part = stop + 1;
++	}
++	free(one);
++	if (error || g->gl_pathc != before) return error;
++	return flags & (GLOB_NOCHECK | GLOB_NOMAGIC) ? -1 : GLOB_NOMATCH;
++}
++
+ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, int err), glob_t *restrict g)
+ {
+ 	struct match head = { .next = NULL }, *tail = &head;
+@@ -234,6 +315,13 @@ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, i
+ 	char buf[PATH_MAX];
+ 	
+ 	if (!errfunc) errfunc = ignore_err;
++	if (flags & GLOB_BRACE) {
++		error = braces(pat, flags, errfunc, g);
++		if (error >= 0) return error;
++		error = 0;
++	}
++	int magic = glob_pattern_p(pat, !(flags & GLOB_NOESCAPE));
++	g->gl_flags = flags | (magic ? GLOB_MAGCHAR : 0);
+ 
+ 	if (!(flags & GLOB_APPEND)) {
+ 		g->gl_offs = offs;
+@@ -250,7 +338,7 @@ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, i
+ 		if ((flags & (GLOB_TILDE | GLOB_TILDE_CHECK)) && *p == '~')
+ 			error = expand_tilde(&s, buf, &pos);
+ 		if (!error)
+-			error = do_glob(buf, pos, 0, s, flags, errfunc, &tail);
++			error = do_glob(g, buf, pos, 0, s, flags, errfunc, &tail);
+ 		free(p);
+ 	}
+ 
+@@ -261,7 +349,7 @@ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, i
+ 	
+ 	for (cnt=0, tail=head.next; tail; tail=tail->next, cnt++);
+ 	if (!cnt) {
+-		if (flags & GLOB_NOCHECK) {
++		if (flags & GLOB_NOCHECK || (flags & GLOB_NOMAGIC && !magic && (flags & GLOB_NOESCAPE || !strchr(pat, '\\')))) {
+ 			tail = &head;
+ 			if (append(&tail, pat, strlen(pat), 0))
+ 				return GLOB_NOSPACE;
+@@ -276,6 +364,7 @@ int glob(const char *restrict pat, int flags, int (*errfunc)(const char *path, i
+ 			freelist(&head);
+ 			return GLOB_NOSPACE;
+ 		}
++		if (!g->gl_pathv) for (i=0; i<offs; i++) pathv[i] = NULL;
+ 		g->gl_pathv = pathv;
+ 		offs += g->gl_pathc;
+ 	} else {
+diff --git a/libc-top-half/musl/src/thread/pthread_join.c b/libc-top-half/musl/src/thread/pthread_join.c
+index 2944305..0cae936 100644
+--- a/libc-top-half/musl/src/thread/pthread_join.c
++++ b/libc-top-half/musl/src/thread/pthread_join.c
+@@ -11,10 +11,11 @@ static void dummy1(pthread_t t)
+ weak_alias(dummy1, __tl_sync);
+ #endif
+ 
+-static int __pthread_timedjoin_np(pthread_t t, void **res, const struct timespec *at)
++static int __pthread_clockjoin_np(pthread_t t, void **res, clockid_t clock, const struct timespec *at)
+ {
+ 	int state, cs, r = 0;
+ 	__pthread_testcancel();
++	if (clock != CLOCK_REALTIME && clock != CLOCK_MONOTONIC) return EINVAL;
+ 	// As glibc: a thread that joins itself would wait for ever.
+ 	if (t == __pthread_self()) return EDEADLK;
+ 	__pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+@@ -22,7 +23,7 @@ static int __pthread_timedjoin_np(pthread_t t, void **res, const struct timespec
+ 	while ((state = t->detach_state) && r != ETIMEDOUT && r != EINVAL) {
+ 		/* glibc answers this, and programs that ignore it go on. */
+ 		if (state >= DT_DETACHED) { __pthread_setcancelstate(cs, 0); return EINVAL; }
+-		r = __timedwait_cp(&t->detach_state, state, CLOCK_REALTIME, at, 1);
++		r = __timedwait_cp(&t->detach_state, state, clock, at, 1);
+ 	}
+ 	__pthread_setcancelstate(cs, 0);
+ 	if (r == ETIMEDOUT || r == EINVAL) return r;
+@@ -36,6 +37,11 @@ static int __pthread_timedjoin_np(pthread_t t, void **res, const struct timespec
+ 	return 0;
+ }
+ 
++static int __pthread_timedjoin_np(pthread_t t, void **res, const struct timespec *at)
++{
++	return __pthread_clockjoin_np(t, res, CLOCK_REALTIME, at);
++}
++
+ int __pthread_join(pthread_t t, void **res)
+ {
+ 	return __pthread_timedjoin_np(t, res, 0);
+@@ -47,5 +53,6 @@ static int __pthread_tryjoin_np(pthread_t t, void **res)
+ }
+ 
+ weak_alias(__pthread_tryjoin_np, pthread_tryjoin_np);
++weak_alias(__pthread_clockjoin_np, pthread_clockjoin_np);
+ weak_alias(__pthread_timedjoin_np, pthread_timedjoin_np);
+ weak_alias(__pthread_join, pthread_join);
+diff --git a/libc-top-half/musl/src/thread/pthread_mutex_timedlock.c b/libc-top-half/musl/src/thread/pthread_mutex_timedlock.c
+index 1cc2e46..f2ccb7d 100644
+--- a/libc-top-half/musl/src/thread/pthread_mutex_timedlock.c
++++ b/libc-top-half/musl/src/thread/pthread_mutex_timedlock.c
+@@ -63,8 +63,10 @@ static int pthread_mutex_timedlock_pi(pthread_mutex_t *restrict m, const struct
+ }
+ #endif
+ 
+-int __pthread_mutex_timedlock(pthread_mutex_t *restrict m, const struct timespec *restrict at)
++int __pthread_mutex_clocklock(pthread_mutex_t *restrict m, clockid_t clock, const struct timespec *restrict at)
+ {
++	if (clock != CLOCK_REALTIME && clock != CLOCK_MONOTONIC) return EINVAL;
++
+ 	if ((m->_m_type&15) == PTHREAD_MUTEX_NORMAL
+ 	    && !a_cas(&m->_m_lock, 0, EBUSY))
+ 		return 0;
+@@ -94,11 +96,17 @@ int __pthread_mutex_timedlock(pthread_mutex_t *restrict m, const struct timespec
+ 		a_inc(&m->_m_waiters);
+ 		t = r | 0x80000000;
+ 		a_cas(&m->_m_lock, r, t);
+-		r = __timedwait(&m->_m_lock, t, CLOCK_REALTIME, at, priv);
++		r = __timedwait(&m->_m_lock, t, clock, at, priv);
+ 		a_dec(&m->_m_waiters);
+ 		if (r && r != EINTR) break;
+ 	}
+ 	return r;
+ }
+ 
++int __pthread_mutex_timedlock(pthread_mutex_t *restrict m, const struct timespec *restrict at)
++{
++	return __pthread_mutex_clocklock(m, CLOCK_REALTIME, at);
++}
++
++weak_alias(__pthread_mutex_clocklock, pthread_mutex_clocklock);
+ weak_alias(__pthread_mutex_timedlock, pthread_mutex_timedlock);
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c b/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c
+index bce26c9..b46df4d 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlock_timedrdlock.c
+@@ -1,7 +1,11 @@
+ #include "pthread_impl.h"
+ 
+-int __pthread_rwlock_timedrdlock(pthread_rwlock_t *restrict rw, const struct timespec *restrict at)
++int __pthread_rwlock_clockrdlock(pthread_rwlock_t *restrict rw, clockid_t clock, const struct timespec *restrict at)
+ {
++	/* As glibc: the clock and the time are looked at before the lock is. */
++	if (clock != CLOCK_REALTIME && clock != CLOCK_MONOTONIC) return EINVAL;
++	if (at && (at->tv_nsec < 0 || at->tv_nsec >= 1000000000L)) return EINVAL;
++
+ 	int r, t;
+ 
+ 	r = pthread_rwlock_tryrdlock(rw);
+@@ -12,7 +16,7 @@ int __pthread_rwlock_timedrdlock(pthread_rwlock_t *restrict rw, const struct tim
+ 
+ 	while ((r=__pthread_rwlock_tryrdlock(rw))==EBUSY) {
+ 		if ((t = rw->_rw_writers)) {
+-			r = __timedwait(&rw->_rw_writers, t, CLOCK_REALTIME, at, rw->_rw_shared^128);
++			r = __timedwait(&rw->_rw_writers, t, clock, at, rw->_rw_shared^128);
+ 			if (r && r != EINTR) return r;
+ 			continue;
+ 		}
+@@ -20,11 +24,17 @@ int __pthread_rwlock_timedrdlock(pthread_rwlock_t *restrict rw, const struct tim
+ 		t = r | 0x80000000;
+ 		a_inc(&rw->_rw_waiters);
+ 		a_cas(&rw->_rw_lock, r, t);
+-		r = __timedwait(&rw->_rw_lock, t, CLOCK_REALTIME, at, rw->_rw_shared^128);
++		r = __timedwait(&rw->_rw_lock, t, clock, at, rw->_rw_shared^128);
+ 		a_dec(&rw->_rw_waiters);
+ 		if (r && r != EINTR) return r;
+ 	}
+ 	return r;
+ }
+ 
++int __pthread_rwlock_timedrdlock(pthread_rwlock_t *restrict rw, const struct timespec *restrict at)
++{
++	return __pthread_rwlock_clockrdlock(rw, CLOCK_REALTIME, at);
++}
++
++weak_alias(__pthread_rwlock_clockrdlock, pthread_rwlock_clockrdlock);
+ weak_alias(__pthread_rwlock_timedrdlock, pthread_rwlock_timedrdlock);
+diff --git a/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c b/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c
+index b3e64e5..161ea7a 100644
+--- a/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c
++++ b/libc-top-half/musl/src/thread/pthread_rwlock_timedwrlock.c
+@@ -1,7 +1,11 @@
+ #include "pthread_impl.h"
+ 
+-int __pthread_rwlock_timedwrlock(pthread_rwlock_t *restrict rw, const struct timespec *restrict at)
++int __pthread_rwlock_clockwrlock(pthread_rwlock_t *restrict rw, clockid_t clock, const struct timespec *restrict at)
+ {
++	/* As glibc: the clock and the time are looked at before the lock is. */
++	if (clock != CLOCK_REALTIME && clock != CLOCK_MONOTONIC) return EINVAL;
++	if (at && (at->tv_nsec < 0 || at->tv_nsec >= 1000000000L)) return EINVAL;
++
+ 	int r, t;
+ 	
+ 	r = pthread_rwlock_trywrlock(rw);
+@@ -18,7 +22,7 @@ int __pthread_rwlock_timedwrlock(pthread_rwlock_t *restrict rw, const struct tim
+ 		t = r | 0x80000000;
+ 		a_inc(&rw->_rw_waiters);
+ 		a_cas(&rw->_rw_lock, r, t);
+-		r = __timedwait(&rw->_rw_lock, t, CLOCK_REALTIME, at, rw->_rw_shared^128);
++		r = __timedwait(&rw->_rw_lock, t, clock, at, rw->_rw_shared^128);
+ 		a_dec(&rw->_rw_waiters);
+ 		if (r && r != EINTR) break;
+ 	}
+@@ -27,4 +31,10 @@ int __pthread_rwlock_timedwrlock(pthread_rwlock_t *restrict rw, const struct tim
+ 	return r;
+ }
+ 
++int __pthread_rwlock_timedwrlock(pthread_rwlock_t *restrict rw, const struct timespec *restrict at)
++{
++	return __pthread_rwlock_clockwrlock(rw, CLOCK_REALTIME, at);
++}
++
++weak_alias(__pthread_rwlock_clockwrlock, pthread_rwlock_clockwrlock);
+ weak_alias(__pthread_rwlock_timedwrlock, pthread_rwlock_timedwrlock);
+diff --git a/libc-top-half/musl/src/thread/sem_timedwait.c b/libc-top-half/musl/src/thread/sem_timedwait.c
+index 301c138..2c1c5db 100644
+--- a/libc-top-half/musl/src/thread/sem_timedwait.c
++++ b/libc-top-half/musl/src/thread/sem_timedwait.c
+@@ -9,11 +9,29 @@ static void cleanup(void *p)
+ 	a_dec(p);
+ }
+ 
+-int sem_timedwait(sem_t *restrict sem, const struct timespec *restrict at)
++int __sem_clockwait(sem_t *restrict sem, clockid_t clock, const struct timespec *restrict at)
+ {
++	if ((clock != CLOCK_REALTIME && clock != CLOCK_MONOTONIC)
++	 || (at && (at->tv_nsec < 0 || at->tv_nsec >= 1000000000L))) {
++		errno = EINVAL;
++		return -1;
++	}
++
+ 	pthread_testcancel();
+ 
+ 	if (IS_NAMED(sem)) {
++		struct timespec then;
++		if (at && clock != CLOCK_REALTIME) {
++			/* The host waits by the calendar: the same time left, on its clock. */
++			struct timespec now;
++			clock_gettime(clock, &now);
++			clock_gettime(CLOCK_REALTIME, &then);
++			then.tv_sec += at->tv_sec - now.tv_sec;
++			then.tv_nsec += at->tv_nsec - now.tv_nsec;
++			if (then.tv_nsec < 0) { then.tv_nsec += 1000000000L; then.tv_sec--; }
++			if (then.tv_nsec >= 1000000000L) { then.tv_nsec -= 1000000000L; then.tv_sec++; }
++			at = &then;
++		}
+ 		/* The wait is the host's: as on Linux, it is taken up again after a handler with SA_RESTART. */
+ 		int r, interrupting;
+ 		do {
+@@ -33,7 +51,7 @@ int sem_timedwait(sem_t *restrict sem, const struct timespec *restrict at)
+ 		a_inc(sem->__val+1);
+ 		a_cas(sem->__val, 0, -1);
+ 		pthread_cleanup_push(cleanup, (void *)(sem->__val+1));
+-		r = __timedwait_cp(sem->__val, -1, CLOCK_REALTIME, at, sem->__val[2]);
++		r = __timedwait_cp(sem->__val, -1, clock, at, sem->__val[2]);
+ 		pthread_cleanup_pop(1);
+ 		if (r) {
+ 			errno = r;
+@@ -42,3 +60,10 @@ int sem_timedwait(sem_t *restrict sem, const struct timespec *restrict at)
+ 	}
+ 	return 0;
+ }
++
++int sem_timedwait(sem_t *restrict sem, const struct timespec *restrict at)
++{
++	return __sem_clockwait(sem, CLOCK_REALTIME, at);
++}
++
++weak_alias(__sem_clockwait, sem_clockwait);
+diff --git a/libc-top-half/musl/src/time/getdate.c b/libc-top-half/musl/src/time/getdate.c
+index e8e1bfc..76c1732 100644
+--- a/libc-top-half/musl/src/time/getdate.c
++++ b/libc-top-half/musl/src/time/getdate.c
+@@ -1,3 +1,4 @@
++#define _GNU_SOURCE
+ #include <time.h>
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ #include <pthread.h>
+@@ -64,10 +65,10 @@ static int complete(struct tm *tm)
+ 	return 0;
+ }
+ 
+-struct tm *getdate(const char *s)
++/* 0, or the number getdate() would leave in wrong. */
++int getdate_r(const char *restrict s, struct tm *restrict result)
+ {
+-	static struct tm tmbuf;
+-	struct tm *ret = 0;
++	int wrong = 0;
+ 	char *datemsk = getenv("DATEMSK");
+ 	FILE *f = 0;
+ 	char fmt[512], *p;
+@@ -79,22 +80,22 @@ struct tm *getdate(const char *s)
+ #endif
+ 
+ 	if (!datemsk || !*datemsk) {
+-		getdate_err = 1;
++		wrong = 1;
+ 		goto out;
+ 	}
+ 	if (stat(datemsk, &st)) {
+-		getdate_err = 3;
++		wrong = 3;
+ 		goto out;
+ 	}
+ 	if (!S_ISREG(st.st_mode)) {
+-		getdate_err = 4;
++		wrong = 4;
+ 		goto out;
+ 	}
+ 
+ 	f = fopen(datemsk, "rbe");
+ 	if (!f) {
+-		if (errno == ENOMEM) getdate_err = 6;
+-		else getdate_err = 2;
++		if (errno == ENOMEM) wrong = 6;
++		else wrong = 2;
+ 		goto out;
+ 	}
+ 
+@@ -108,21 +109,26 @@ struct tm *getdate(const char *s)
+ 		if (!p) continue;
+ 		while (isspace((unsigned char)*p)) p++;
+ 		if (*p) continue;
+-		int wrong = complete(&tm);
+-		if (wrong) getdate_err = wrong;
+-		else {
+-			tmbuf = tm;
+-			ret = &tmbuf;
+-		}
++		wrong = complete(&tm);
++		if (!wrong) *result = tm;
+ 		goto out;
+ 	}
+ 
+-	if (ferror(f)) getdate_err = 5;
+-	else getdate_err = 7;
++	if (ferror(f)) wrong = 5;
++	else wrong = 7;
+ out:
+ 	if (f) fclose(f);
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 	pthread_setcancelstate(cs, 0);
+ #endif
+-	return ret;
++	return wrong;
++}
++
++struct tm *getdate(const char *s)
++{
++	static struct tm tm;
++	int wrong = getdate_r(s, &tm);
++	if (!wrong) return &tm;
++	getdate_err = wrong;
++	return 0;
+ }

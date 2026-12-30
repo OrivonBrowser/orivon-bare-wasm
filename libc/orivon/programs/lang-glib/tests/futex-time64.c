@@ -1,5 +1,6 @@
 // A wait on a futex for a length of time, as GLib asks for it on a 32-bit Linux: by the call that takes 64-bit times,
 // where there is one.
+// covers: f:syscall
 #include <errno.h>
 #include <linux/futex.h>
 #include <stdint.h>

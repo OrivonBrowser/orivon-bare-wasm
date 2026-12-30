@@ -1,0 +1,47 @@
+gethostname 0 uname 0
+nodename same 1 sysname Linux machine some 1 release digits 1 version some 1
+proc hostname 1
+proc release 1
+proc ostype 1
+etc hostname 1
+proc version 1 1
+short name -1 1
+exact name 0 1
+own name resolves 1
+sethostname -1 1
+setdomainname -1 1
+getdomainname 0 some 1 same 1
+threads bad 0
+hostid same 1 fits 1 set 1
+processors some 1 conf>=onln 1 get_nprocs 1 1 affinity 1 cpuinfo 1 stat 1
+setaffinity 0
+cpu below 1
+sys online 1
+page agree 1 1 1 1 power 1
+memory some 1 sysinfo~sysconf 1 meminfo 1 avail<=total 1 free<=total 1
+uptime 1 load 1 procs 1 get_phys 1
+getloadavg 3
+clock ticks 1 open 1 args 1 hostmax 1 login 1
+version 200809 threads 1 stack 1 ngroups 1 tty 1
+unknown -1 1
+auxv 1 1 1 uid 1 secure 0 clk 1 random 1 execfn 1
+auxv unknown 0 1
+confstr 1 1 1 1
+confstr short 1 1
+confstr unknown 0 1
+libc version ok 1
+maxrss grew 1 by about 1
+times 1 1
+maxrss stays 1
+thread 0 children 0 bad -1 1
+shsh says 42
+ spawned 0 status 0
+envenv ran seen
+ spawned 0 status 0
+env missing spawned 0 status 32512
+system 3
+popen through popen
+popen Linux
+df 1
+ps header 1
+exit 0

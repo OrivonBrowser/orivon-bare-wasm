@@ -1,4 +1,5 @@
 // A descriptor opened with O_PATH only names: the calls that would use it answer EBADF. And the entropy count of /dev/urandom.
+// covers: f:accept f:ioctl f:open
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/random.h>

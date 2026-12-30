@@ -1,0 +1,16 @@
+Subject: [PATCH] Print percent b in wide printing too
+
+---
+diff --git a/libc-top-half/musl/src/stdio/vfwprintf.c b/libc-top-half/musl/src/stdio/vfwprintf.c
+index 601e3f6..bc16706 100644
+--- a/libc-top-half/musl/src/stdio/vfwprintf.c
++++ b/libc-top-half/musl/src/stdio/vfwprintf.c
+@@ -318,7 +318,7 @@ static int wprintf_core(FILE *f, const wchar_t *fmt, va_list *ap, union arg *nl_
+ 		case 'a': case 'e': case 'f': case 'g':
+ 			l = fprintf(f, charfmt, w, p, arg.f);
+ 			break;
+-		case 'd': case 'i': case 'o': case 'u': case 'x': case 'p':
++		case 'd': case 'i': case 'o': case 'u': case 'x': case 'p': case 'b':
+ 			l = fprintf(f, charfmt, w, p, arg.i);
+ 			break;
+ 		}

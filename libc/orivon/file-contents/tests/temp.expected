@@ -1,0 +1,43 @@
+mkstemp = 0
+  named 1
+write = 1
+read back = 1
+acc = 2
+cloexec = 0
+stat = 0
+  different names 1
+too few X = -1 EINVAL
+  left tXXXXX
+X not at the end = -1 EINVAL
+missing folder = -1 ENOENT
+empty = -1 EINVAL
+mkostemp cloexec append = 0
+  cloexec = 1
+  append = 1
+  acc = 2
+mkstemps = 0
+  named 1
+suffix too long = -1 EINVAL
+suffix negative = -1 EINVAL
+suffix wrong = -1 EINVAL
+mkostemps = 0
+  named 1 cloexec 1
+mkdtemp 1 named 1
+is a folder = 1
+rmdir = 0
+mkdtemp bad = -1 EINVAL
+mkdtemp missing = -1 ENOENT
+mktemp 1 named 1 made nothing 1
+mktemp bad: same pointer 1 empty 1 errno EINVAL
+tmpfile 1
+fprintf = 5
+  got 1
+  links 0
+fclose = 0
+tmpfile leaves 0
+tempnam 1 starts 1 absent 1
+tempnam NULL 1 under /tmp 1
+tmpnam 1 1
+  different 1 under /tmp 1 absent 1
+tmpnam NULL 1
+exit 0

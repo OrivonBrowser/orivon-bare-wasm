@@ -1,5 +1,6 @@
 // signalfd: blocked signals read from a descriptor, alone and under poll and epoll.
 // build: fork
+// covers: f:fork f:getpid f:poll f:read f:signalfd
 #include <errno.h>
 #include <poll.h>
 #include <signal.h>

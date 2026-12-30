@@ -41,7 +41,10 @@ in_addr_t inet_network(const char *s)
 		if (part > 255) return -1;
 		result = result << 8 | part;
 		s = end;
-		if (!*s || isspace((unsigned char)*s)) return result;
+		if (isspace((unsigned char)*s))
+			while (isspace((unsigned char)*s)) s++;
+		if (!*s) return result;
+		if (isspace((unsigned char)s[-1])) return -1;
 		if (*s++ != '.') return -1;
 	}
 	return -1;

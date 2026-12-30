@@ -1,0 +1,8 @@
+monotonic 0 1
+realtime 0 1
+resolution 0 0
+sleep 0
+condition 0 times out 1 after its time 1
+rusage 0 written past the two times 0
+the headers' own 0
+exit 0

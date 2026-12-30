@@ -1,5 +1,6 @@
 // build: fork
 // vfork in a program with threads leaves the parent's libc as it was: its thread id, its other threads, its locks.
+// covers: f:execlp f:pthread_rwlock_unlock f:pthread_rwlock_wrlock
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <signal.h>

@@ -1,0 +1,94 @@
+stat = 0
+f: file size 5 links 1 uid-mine 1 gid-mine 1 blksize 1
+lstat = 0
+l: link size 1 links 1 uid-mine 1 gid-mine 1 blksize 1
+stat link = 0
+l followed: file size 5 links 1 uid-mine 1 gid-mine 1 blksize 1
+lstat slash = -1 ENOTDIR
+stat dir = 0
+  dir 1
+fstat = 0
+fd: file size 5 links 1 uid-mine 1 gid-mine 1 blksize 1
+same ino 1 same dev 1
+other ino 1
+fstat bad = -1 EBADF
+fstat stdin = 0
+stat missing = -1 ENOENT
+stat through file = -1 ENOTDIR
+fstatat = 0
+at: file size 5 links 1 uid-mine 1 gid-mine 1 blksize 1
+fstatat nofollow = 0
+at l: link size 1 links 1 uid-mine 1 gid-mine 1 blksize 1
+fstatat in a folder = 0
+fstatat empty = 0
+empty: file size 5 links 1 uid-mine 1 gid-mine 1 blksize 1
+fstatat empty no flag = -1 ENOENT
+fstatat bad fd = -1 EBADF
+fstatat file fd = -1 ENOTDIR
+fstatat bad flag = -1 EINVAL
+statx = 0
+  size 5 reg 1 links 1 mask basic 1
+  agrees ino 1 mtime 1 dev 1
+statx link = 0
+  link 1
+statx empty = 0
+  5
+statx missing = -1 ENOENT
+statx bad mask = -1 EINVAL
+statx bad flags = -1 EINVAL
+mode 0
+ access = 0
+ faccessat = 0
+ eaccess = 0
+ euidaccess = 0
+mode 4
+ access = 0
+ faccessat = 0
+ eaccess = 0
+ euidaccess = 0
+mode 2
+ access = 0
+ faccessat = 0
+ eaccess = 0
+ euidaccess = 0
+mode 6
+ access = 0
+ faccessat = 0
+ eaccess = 0
+ euidaccess = 0
+access dir X = 0
+access missing = -1 ENOENT
+access bad mode = -1 EINVAL
+access empty = -1 ENOENT
+faccessat in folder = 0
+faccessat nofollow on dangling = 0
+faccessat follow dangling = -1 ENOENT
+faccessat bad fd = -1 EBADF
+faccessat bad flag = -1 EINVAL
+eaccess missing = -1 ENOENT
+euidaccess missing = -1 ENOENT
+chmod = 0
+fchmod = 0
+fchmodat = 0
+fchmodat in folder = 0
+lchmod of a file = 0
+chmod folder = 0
+chmod missing = -1 ENOENT
+fchmod bad = -1 EBADF
+fchmodat missing = -1 ENOENT
+lchmod missing = -1 ENOENT
+fchmodat bad flag = -1 EINVAL
+umask was 1
+umask now 027
+umask again = 1
+chown same = 0
+chown -1 = 0
+lchown = 0
+fchown = 0
+fchownat = 0
+fchownat nofollow = 0
+chown missing = -1 ENOENT
+lchown missing = -1 ENOENT
+fchown bad = -1 EBADF
+fchownat missing = -1 ENOENT
+exit 0

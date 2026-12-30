@@ -1,0 +1,14 @@
+send 0: 2 ok
+poll 0: 0 quiet
+recv 0: -1 EAGAIN
+send 1: 2 ok
+poll 1: 0 quiet
+recv 1: -1 EAGAIN
+send 2: 2 ok
+poll 2: 0 quiet
+recv 2: -1 EAGAIN
+send 3: 2 ok
+poll 3: 0 quiet
+recv 3: -1 EAGAIN
+after port 9: -1 EAGAIN
+exit 0

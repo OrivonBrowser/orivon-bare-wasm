@@ -1,0 +1,5 @@
+fgets prompt 1
+scanf prompt 1
+getchar prompt 1
+answer 1
+exit 0

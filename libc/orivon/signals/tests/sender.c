@@ -1,5 +1,6 @@
 // Who a signal says sent it (si_code, si_pid, si_uid) by every way of sending one, and the last real-time signal.
 // build: fork
+// covers: f:getpid f:getuid f:kill f:pthread_kill f:pthread_self f:raise f:sigismember f:sigqueue f:syscall
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <signal.h>

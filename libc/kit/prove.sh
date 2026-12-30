@@ -30,8 +30,8 @@ sed -i 's|^\(npx --yes .*hello\.wasm\)$|\1\necho "first program after $(( $(date
 status=$?
 [ $status = 0 ] && echo "PASS every command of the guide" || { echo "FAIL the guide stopped with $status"; tail -20 "$work/guide.log"; failed=1; }
 grep '^first program after' "$work/guide.log"
-grep -c '^hello from WebAssembly' "$work/guide.log" | grep -q '^2$' && echo "PASS hello, by npx and by the installed command" || { echo "FAIL hello twice"; failed=1; }
-for want in "in the child" "in the parent" "caught" "zlib 1.3.1, crc" "dash says 42" "cmake, zlib 1.3.1" "meson, zlib 1.3.1" "the plugin says 42" "the child asks the plugin: 42" "rust, a thread says 36" "rust, in the child" "rust, the child ended with 0"; do check "$work/guide.log" "$want" "guide: $want"; done
+grep -c '^hello from WebAssembly' "$work/guide.log" | grep -q '^3$' && echo "PASS hello, by npx, by the installed command and with notes on" || { echo "FAIL hello three times"; failed=1; }
+for want in "in the child" "in the parent" "caught" "zlib 1.3.1, crc" "dash says 42" "cmake, zlib 1.3.1" "meson, zlib 1.3.1" "the plugin says 42" "the child asks the plugin: 42" "rust, a thread says 36" "rust, a panic is caught: true" "rust, in the child" "rust, the child ended with 0"; do check "$work/guide.log" "$want" "guide: $want"; done
 
 export PATH=$work/guide/$name/bin:$PATH ORIVON_PREFIX=$work/guide/deps
 cd "$work/more" || exit 1
@@ -53,6 +53,10 @@ tar -xOf "$archive" "$name/share/config.site" | sed -n 's/^: ${\([^=]*\)=\(.*\)}
 ORIVON_BUILD=fork orivon-cc "$here/tests/config-site.c" -O1 -w -o site.wasm > "$work/site.log" 2>&1
 wasix-run site.wasm > "$work/measured" 2>&1
 if diff "$work/said" "$work/measured" > "$work/site.diff"; then echo "PASS config.site: $(wc -l < "$work/said") answers measured on the host"; else echo "FAIL config.site"; cat "$work/site.diff"; failed=1; fi
+
+# What the kit mends around the Rust compiler. The guide's own commands set it up.
+cp -r "$here/tests/rust" "$work/more/rust" && (cd "$work/more/rust" && orivon-cargo run --release) > "$work/rust.log" 2>&1
+for want in "lock 1" "sender 127.0.0.1:47201" "loopback true" "a free port true" "descriptor true" "locked true" "mode 600" "child 3 out" "ignored true" "wait ends by the wake true"; do check "$work/rust.log" "$want" "rust: $want"; done
 
 # The kit where its path has a blank.
 cd "$work/with a blank" || exit 1

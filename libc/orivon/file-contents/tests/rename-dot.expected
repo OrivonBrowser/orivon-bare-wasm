@@ -1,0 +1,3 @@
+rename . = -1 EBUSY
+rename to . = -1 EBUSY
+exit 0

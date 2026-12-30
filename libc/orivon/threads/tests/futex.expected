@@ -1,0 +1,12 @@
+wake nobody 0, wake all nobody 0
+value differs, returns at once: 1
+timeout: woken 0, after 110ms 1, under 3s 1
+zero timeout: woken 0, at once 1
+none woke while the word is 0 1
+wake one 1
+woken one sleeps again 1
+wake all 1
+woke 8
+thread ids distinct 1, stable 1
+processors at least 1: 1, same as sched_getaffinity 1
+exit 0

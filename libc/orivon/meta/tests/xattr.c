@@ -1,5 +1,6 @@
 // Extended attributes, as ext4 answers an ordinary user.
 // build: eh
+// covers: f:fgetxattr f:flistxattr f:fremovexattr f:fsetxattr f:getxattr f:lgetxattr f:listxattr f:llistxattr f:lsetxattr f:removexattr f:setxattr
 #include "common.h"
 #include <sys/xattr.h>
 

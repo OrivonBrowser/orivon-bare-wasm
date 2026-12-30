@@ -1,0 +1,25 @@
+stat: 0
+a folder: yes
+writable: yes
+mkstemp: yes
+write: 4
+size: 4
+mkdtemp: yes
+rename inside: 0
+symlink: 0
+through link: 0
+hard link: 0
+from tmp to the work folder: 1
+listed: 2
+child sees: 0
+after child: data+child
+rmdir: 0
+tmpfile: yes
+read back: yes
+O_TMPFILE: works
+mkstemps: yes
+suffix kept: yes
+open unlinked: 0
+still readable: 4
+rmdir tmp: -1 ENOENT
+exit 0

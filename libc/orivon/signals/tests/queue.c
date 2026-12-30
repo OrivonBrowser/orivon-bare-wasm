@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:fork f:getpid f:getppid f:kill f:pause f:raise f:sigismember f:sigpending f:sigqueue f:sigtimedwait f:sigwait f:sigwaitinfo f:wait
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>

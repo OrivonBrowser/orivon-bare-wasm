@@ -1,0 +1,14 @@
+gai 1.2.3.4 53 f0 af0 t1 p17: EAI_SOCKTYPE
+gai 1.2.3.4 NULL f0 af6 t1 p0: EAI_ADDRFAMILY
+gai ::1 NULL f0 af4 t1 p0: EAI_ADDRFAMILY
+gai ::ffff:1.2.3.4 NULL f0 af4 t1 p0: 0
+   4 1.2.3.4:0 t1 p6 len 16 fam 1 scope 0
+gai 1.2.3.4  f0 af0 t1 p0: 0
+   4 1.2.3.4:0 t1 p6 len 16 fam 1 scope 0
+gai 1.2.3.4 80 f0 af0 t77 p0: EAI_SOCKTYPE
+gai NULL 80 f2 af0 t1 p0: EAI_BADFLAGS
+gni 127.0.0.1 512 sc0 f1 hl64 sl32: 0 127.0.0.1 exec
+gni 127.0.0.1 512 sc0 f11 hl64 sl32: 0 127.0.0.1 biff
+gni 127.0.0.1 514 sc0 f1 hl64 sl32: 0 127.0.0.1 shell
+gni 127.0.0.1 514 sc0 f11 hl64 sl32: 0 127.0.0.1 syslog
+exit 0

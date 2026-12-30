@@ -1,0 +1,29 @@
+ok appenders end well
+ok appended records all whole
+ok threads end well
+ok one descriptor's records all whole
+ok heirs end well
+ok inherited descriptor's records all whole
+ok block writers end well
+ok every block is its writer's
+ok reader in another process sees every small write once told
+ok write through one descriptor is read through the other
+ok cut through one is seen by the other
+ok grown again reads zeros
+ok a write past the end leaves zeros before
+ok mapped
+ok a store is read back by read()
+ok a write() shows in the mapping
+ok another descriptor reads the store
+ok stores made after close reach the file
+ok rename over an open file
+ok the old descriptor reads the old bytes
+ok old descriptor can still be written
+ok its link count is 0
+ok the name has the new bytes
+ok closing the replaced one leaves the new
+ok an unlinked file keeps its bytes
+ok and its new namesake its own
+ok namesake still there
+0 bad
+exit 0

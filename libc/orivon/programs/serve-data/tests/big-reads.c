@@ -1,5 +1,6 @@
 // One read or write of many megabytes on a regular file is answered whole, as Linux answers it: a database reads a block in
 // one pread and takes a shorter answer for a torn file.
+// covers: f:pread f:preadv f:pwrite f:read f:write
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

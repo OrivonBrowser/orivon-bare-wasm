@@ -1,0 +1,91 @@
+Subject: [PATCH] Search without regard to case in time that grows with the text alone
+
+---
+diff --git a/libc-top-half/musl/src/string/strcasestr.c b/libc-top-half/musl/src/string/strcasestr.c
+index dd3d3dc..3e2110f 100644
+--- a/libc-top-half/musl/src/string/strcasestr.c
++++ b/libc-top-half/musl/src/string/strcasestr.c
+@@ -1,13 +1,80 @@
+ #define _GNU_SOURCE
+ #include <ctype.h>
++#include <stdlib.h>
+ #include <string.h>
+ 
++static size_t folded(const char *n, size_t i)
++{
++	return tolower((unsigned char)n[i]);
++}
++
++/* The two-way search, which looks at each character of the text a fixed number of times whatever the needle, as strstr() does. */
++static size_t largest_suffix(const char *n, size_t l, size_t *period, int reversed)
++{
++	size_t ip = -1, jp = 0, k = 1, p = 1;
++	while (jp + k < l) {
++		size_t a = folded(n, ip + k), b = folded(n, jp + k);
++		if (a == b) {
++			if (k == p) jp += p, k = 1;
++			else k++;
++		} else if (reversed ? a < b : a > b) {
++			jp += k;
++			k = 1;
++			p = jp - ip;
++		} else {
++			ip = jp++;
++			k = p = 1;
++		}
++	}
++	*period = p;
++	return ip;
++}
++
++static char *two_way(const char *h, const char *n, size_t l)
++{
++	size_t p, q, ms = largest_suffix(n, l, &p, 0), other = largest_suffix(n, l, &q, 1);
++	if (other + 1 > ms + 1) ms = other, p = q;
++	size_t kept, mem = 0, known = 0, k;
++	for (k = 0; k < ms + 1 && folded(n, k) == folded(n, k + p); k++);
++	if (k < ms + 1) {
++		kept = 0;
++		p = (ms > l - ms - 1 ? ms : l - ms - 1) + 1;
++	} else kept = l - p;
++	for (;;) {
++		/* The text is not measured ahead of what is needed of it. */
++		if (known < l) {
++			size_t more = strnlen(h + known, l | 63);
++			known += more;
++			if (known < l) return 0;
++		}
++		for (k = ms + 1 > mem ? ms + 1 : mem; k < l && folded(n, k) == folded(h, k); k++);
++		size_t step;
++		if (k < l) {
++			step = k - ms;
++			mem = 0;
++		} else {
++			for (k = ms + 1; k > mem && folded(n, k - 1) == folded(h, k - 1); k--);
++			if (k <= mem) return (char *)h;
++			step = p;
++			mem = kept;
++		}
++		h += step;
++		known -= step;
++	}
++}
++
+ char *strcasestr(const char *h, const char *n)
+ {
+-	size_t l = strlen(n);
++	size_t l = strlen(n), tried = 0;
+ 	if (!l) return (char *)h;
+ 	int first = tolower((unsigned char)*n);
+-	for (; *h; h++)
+-		if (tolower((unsigned char)*h) == first && !strncasecmp(h, n, l)) return (char *)h;
++	/* The plain way is the quickest until the needle's first part turns out to be all over the text. */
++	for (; *h; h++) {
++		if (tolower((unsigned char)*h) != first) continue;
++		size_t i = 1;
++		while (i < l && tolower((unsigned char)h[i]) == folded(n, i)) i++;
++		if (i == l) return (char *)h;
++		if ((tried += i) > 256 && l > 8) return two_way(h + 1, n, l);
++	}
+ 	return 0;
+ }

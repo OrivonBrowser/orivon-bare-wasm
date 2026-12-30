@@ -1,0 +1,149 @@
+write 0 to empty = 0
+size = 0
+write = 10
+lseek cur = 10
+lseek set 3 = 3
+read 4 = 4
+  3456
+lseek end -2 = 8
+short read at end = 2
+  89
+read at end = 0
+read 0 at end = 0
+lseek past end = 20
+read past end = 0
+size unchanged by seek = 10
+write 0 past end = 0
+size unchanged by empty write = 10
+write after hole = 2
+hole [22] 0123456789..........ab
+lseek negative = -1 EINVAL
+lseek cur negative = -1 EINVAL
+offset kept = 22
+lseek bad whence = -1 EINVAL
+lseek bad fd = -1 EBADF
+SEEK_DATA 0 = 0
+SEEK_HOLE 0 = 22
+SEEK_DATA past end = -1 ENXIO
+SEEK_HOLE at end = -1 ENXIO
+pread = 4
+  2345
+pwrite = 2
+offset kept = 1
+pread past end = 0
+pread short = 2
+pread negative = -1 EINVAL
+pwrite negative = -1 EINVAL
+pwrite 0 far = 0
+size = 22
+pwrite past end = 1
+after pwrite [31] XY23456789..........ab........Z
+pwrite with O_APPEND appends on Linux = 1
+append pwrite [32] XY23456789..........ab........Z!
+writev = 6
+writev [6] abcdef
+writev none = 0
+writev -1 = -1 EINVAL
+writev too many = -1 EINVAL
+writev over SSIZE_MAX = -1 EFAULT
+readv = 6
+  abc|def
+readv at end = 0
+preadv = 5
+  bcd|ef
+offset kept = 6
+pwritev = 6
+pwritev [16] abcdef....abcdef
+preadv negative = -1 EINVAL
+pwritev negative = -1 EINVAL
+preadv2 at offset = 3
+  cde
+offset moved = 5
+pwritev2 at offset = 2
+offset moved = 7
+preadv2 positioned = 3
+  abc
+RWF_APPEND = 2
+RWF_DSYNC = 2
+RWF_SYNC = 2
+RWF_HIPRI = 3
+RWF_NOWAIT read = 3
+RWF bad read = -1 EOPNOTSUPP
+RWF bad write = -1 EOPNOTSUPP
+preadv2 -2 = -1 EINVAL
+v2 [18] abcdeab...abcdefab
+ftruncate grow = 0
+grown [40] abcdeab...abcdefab......................
+ftruncate shrink = 0
+ftruncate grow again = 0
+zeros again [8] abc.....
+ftruncate negative = -1 EINVAL
+truncate = 0
+truncate [5] abc..
+truncate grow = 0
+truncate negative = -1 EINVAL
+truncate missing = -1 ENOENT
+truncate folder = -1 EISDIR
+truncate empty = -1 ENOENT
+ftruncate folder = -1 EINVAL
+ftruncate bad = -1 EBADF
+write folder = -1 EBADF
+lseek folder = 0
+fsync folder = 0
+fdatasync folder = 0
+fsync = 0
+fdatasync = 0
+fsync bad = -1 EBADF
+fdatasync bad = -1 EBADF
+fsync read only = 0
+sync errno = 0
+syncfs = 0
+syncfs bad = -1 EBADF
+sync_file_range = 0
+sync_file_range bad flag = -1 EINVAL
+sync_file_range negative = -1 EINVAL
+sync_file_range bad = -1 EBADF
+fadvise -> 0
+fadvise dontneed -> 0
+fadvise bad advice -> EINVAL
+fadvise bad fd -> EBADF
+fadvise negative len -> EINVAL
+readahead = 0
+readahead bad = -1 EBADF
+readahead write only = -1 EBADF
+untouched [9] abc......
+posix_fallocate grow -> 0
+size = 20
+posix_fallocate inside -> 0
+size = 20
+posix_fallocate 0 len -> EINVAL
+posix_fallocate negative -> EINVAL
+posix_fallocate bad -> EBADF
+posix_fallocate folder -> EBADF
+kept [20] abc.................
+fallocate 0 = 0
+size = 30
+fallocate keep size = 0
+size = 30
+punch hole = 0
+punched [30] 01....6789ABCDEFGHIJ..........
+punch without keep = -1 EOPNOTSUPP
+zero range = 0
+zeroed [38] 01....67..............................
+zero range keep = 0
+size = 38
+fallocate len 0 = -1 EINVAL
+fallocate negative = -1 EINVAL
+fallocate bad mode = -1 EOPNOTSUPP
+fallocate bad fd = -1 EBADF
+lseek pipe = -1 ESPIPE
+pread pipe = -1 ESPIPE
+pwrite pipe = -1 ESPIPE
+ftruncate pipe = -1 EINVAL
+fsync pipe = -1 EINVAL
+fadvise pipe -> ESPIPE
+writev pipe = 6
+readv pipe = 6
+preadv2 pipe -1 = 1
+write 0 to pipe = 0
+exit 0

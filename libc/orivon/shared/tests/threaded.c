@@ -1,5 +1,6 @@
 // build: fork
 // flags: -pthread
+// covers: f:pthread_join
 #include <pthread.h>
 #include <stdio.h>
 #include <sys/mman.h>

@@ -1,0 +1,48 @@
+a file
+fixed beside itself: never wrong
+the first goes on: k
+the second half: never wrong
+read here, written there: never wrong
+written here, read there: never wrong
+both read: 1 read read
+and written by a call: news news
+then one to be written: never wrong
+a third to be written: never wrong
+one that reaches further, both ways: same
+one that overlaps both: same
+the others stay: o
+and the last: o z
+grown: same
+its end: e
+longer by mremap: 1
+one of two moved: never wrong
+one alone moved: 1 moved
+by remap_file_pages: never wrong
+over itself: 1 again
+gone at once: 0
+in the file: again
+a memory file
+fixed beside itself: never wrong
+the first goes on: k
+the second half: never wrong
+read here, written there: never wrong
+written here, read there: never wrong
+both read: 1 read read
+and written by a call: news news
+then one to be written: never wrong
+a third to be written: never wrong
+one that reaches further, both ways: same
+one that overlaps both: same
+the others stay: o
+and the last: o z
+grown: same
+its end: e
+longer by mremap: 1
+one of two moved: never wrong
+one alone moved: 1 moved
+by remap_file_pages: never wrong
+over itself: 1 again
+gone at once: 0
+in the file: again
+rings on eight threads: never wrong
+exit 0

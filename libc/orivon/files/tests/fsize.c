@@ -1,4 +1,5 @@
 // RLIMIT_FSIZE stops every way of making a file longer: a write, the copying calls and fallocate.
+// covers: f:copy_file_range f:fallocate f:lseek f:sendfile f:setrlimit f:splice
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>

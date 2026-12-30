@@ -1,0 +1,7 @@
+p: lines 1000 bad 0 A=500 B=500
+s: lines 1000 bad 0 C=500 P=500
+t: lines 2000 bad 0 W=500 X=500 Y=500 Z=500
+readers: missing 0 broken 0 going back 0
+r is 0000000000000299
+with signals: wrong 0 size 1024000 signals arrived 1
+exit 0

@@ -1,0 +1,6 @@
+getattr_np: 0, local inside 1, size enough 1, joinable 1, not huge 1
+getattr_np main 0
+main: local inside 1
+create recursion 0
+47MB deep 12000
+exit 0

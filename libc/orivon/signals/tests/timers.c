@@ -1,4 +1,6 @@
 // build: fork
+// covers: f:alarm f:clock_gettime f:fork f:getitimer f:setitimer f:signal f:timer_create f:timer_delete f:timer_getoverrun f:timer_gettime
+// covers: f:timer_settime f:ualarm f:waitpid
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>

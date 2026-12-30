@@ -1,0 +1,143 @@
+US-ASCII 1 1: 80!S 81!S 82!S 83!S 84!S 85!S 86!S 87!S 88!S 89!S 8a!S 8b!S 8c!S 8d!S 8e!S 8f!S 90!S 91!S 92!S 93!S 94!S 95!S 96!S 97!S 98!S 99!S 9a!S 9b!S 9c!S 9d!S 9e!S 9f!S a0!S a1!S a2!S a3!S a4!S a5!S a6!S a7!S a8!S a9!S aa!S ab!S ac!S ad!S ae!S af!S b0!S b1!S b2!S b3!S b4!S b5!S b6!S b7!S b8!S b9!S ba!S bb!S bc!S bd!S be!S bf!S c0!S c1!S c2!S c3!S c4!S c5!S c6!S c7!S c8!S c9!S ca!S cb!S cc!S cd!S ce!S cf!S d0!S d1!S d2!S d3!S d4!S d5!S d6!S d7!S d8!S d9!S da!S db!S dc!S dd!S de!S df!S e0!S e1!S e2!S e3!S e4!S e5!S e6!S e7!S e8!S e9!S ea!S eb!S ec!S ed!S ee!S ef!S f0!S f1!S f2!S f3!S f4!S f5!S f6!S f7!S f8!S f9!S fa!S fb!S fc!S fd!S fe!S ff!S | 0 wrong
+ISO-8859-1 1 1: | 0 wrong
+ISO-8859-2 1 1: a1=104 a2=2d8 a3=141 a5=13d a6=15a a9=160 aa=15e ab=164 ac=179 ae=17d af=17b b1=105 b2=2db b3=142 b5=13e b6=15b b7=2c7 b9=161 ba=15f bb=165 bc=17a bd=2dd be=17e bf=17c c0=154 c3=102 c5=139 c6=106 c8=10c ca=118 cc=11a cf=10e d0=110 d1=143 d2=147 d5=150 d8=158 d9=16e db=170 de=162 e0=155 e3=103 e5=13a e6=107 e8=10d ea=119 ec=11b ef=10f f0=111 f1=144 f2=148 f5=151 f8=159 f9=16f fb=171 fe=163 ff=2d9 | 0 wrong
+ISO-8859-3 1 1: a1=126 a2=2d8 a5!S a6=124 a9=130 aa=15e ab=11e ac=134 ae!S af=17b b1=127 b6=125 b9=131 ba=15f bb=11f bc=135 be!S bf=17c c3!S c5=10a c6=108 d0!S d5=120 d8=11c dd=16c de=15c e3!S e5=10b e6=109 f0!S f5=121 f8=11d fd=16d fe=15d ff=2d9 | 0 wrong
+ISO-8859-4 1 1: a1=104 a2=138 a3=156 a5=128 a6=13b a9=160 aa=112 ab=122 ac=166 ae=17d b1=105 b2=2db b3=157 b5=129 b6=13c b7=2c7 b9=161 ba=113 bb=123 bc=167 bd=14a be=17e bf=14b c0=100 c7=12e c8=10c ca=118 cc=116 cf=12a d0=110 d1=145 d2=14c d3=136 d9=172 dd=168 de=16a e0=101 e7=12f e8=10d ea=119 ec=117 ef=12b f0=111 f1=146 f2=14d f3=137 f9=173 fd=169 fe=16b ff=2d9 | 0 wrong
+ISO-8859-5 1 1: a1=401 a2=402 a3=403 a4=404 a5=405 a6=406 a7=407 a8=408 a9=409 aa=40a ab=40b ac=40c ae=40e af=40f b0=410 b1=411 b2=412 b3=413 b4=414 b5=415 b6=416 b7=417 b8=418 b9=419 ba=41a bb=41b bc=41c bd=41d be=41e bf=41f c0=420 c1=421 c2=422 c3=423 c4=424 c5=425 c6=426 c7=427 c8=428 c9=429 ca=42a cb=42b cc=42c cd=42d ce=42e cf=42f d0=430 d1=431 d2=432 d3=433 d4=434 d5=435 d6=436 d7=437 d8=438 d9=439 da=43a db=43b dc=43c dd=43d de=43e df=43f e0=440 e1=441 e2=442 e3=443 e4=444 e5=445 e6=446 e7=447 e8=448 e9=449 ea=44a eb=44b ec=44c ed=44d ee=44e ef=44f f0=2116 f1=451 f2=452 f3=453 f4=454 f5=455 f6=456 f7=457 f8=458 f9=459 fa=45a fb=45b fc=45c fd=a7 fe=45e ff=45f | 0 wrong
+ISO-8859-6 1 1: a1!S a2!S a3!S a5!S a6!S a7!S a8!S a9!S aa!S ab!S ac=60c ae!S af!S b0!S b1!S b2!S b3!S b4!S b5!S b6!S b7!S b8!S b9!S ba!S bb=61b bc!S bd!S be!S bf=61f c0!S c1=621 c2=622 c3=623 c4=624 c5=625 c6=626 c7=627 c8=628 c9=629 ca=62a cb=62b cc=62c cd=62d ce=62e cf=62f d0=630 d1=631 d2=632 d3=633 d4=634 d5=635 d6=636 d7=637 d8=638 d9=639 da=63a db!S dc!S dd!S de!S df!S e0=640 e1=641 e2=642 e3=643 e4=644 e5=645 e6=646 e7=647 e8=648 e9=649 ea=64a eb=64b ec=64c ed=64d ee=64e ef=64f f0=650 f1=651 f2=652 f3!S f4!S f5!S f6!S f7!S f8!S f9!S fa!S fb!S fc!S fd!S fe!S ff!S | 0 wrong
+ISO-8859-7 1 1: a1=2018 a2=2019 a4=20ac a5=20af aa=37a ae!S af=2015 b4=384 b5=385 b6=386 b8=388 b9=389 ba=38a bc=38c be=38e bf=38f c0=390 c1=391 c2=392 c3=393 c4=394 c5=395 c6=396 c7=397 c8=398 c9=399 ca=39a cb=39b cc=39c cd=39d ce=39e cf=39f d0=3a0 d1=3a1 d2!S d3=3a3 d4=3a4 d5=3a5 d6=3a6 d7=3a7 d8=3a8 d9=3a9 da=3aa db=3ab dc=3ac dd=3ad de=3ae df=3af e0=3b0 e1=3b1 e2=3b2 e3=3b3 e4=3b4 e5=3b5 e6=3b6 e7=3b7 e8=3b8 e9=3b9 ea=3ba eb=3bb ec=3bc ed=3bd ee=3be ef=3bf f0=3c0 f1=3c1 f2=3c2 f3=3c3 f4=3c4 f5=3c5 f6=3c6 f7=3c7 f8=3c8 f9=3c9 fa=3ca fb=3cb fc=3cc fd=3cd fe=3ce ff!S | 0 wrong
+ISO-8859-8 1 1: a1!S aa=d7 ba=f7 bf!S c0!S c1!S c2!S c3!S c4!S c5!S c6!S c7!S c8!S c9!S ca!S cb!S cc!S cd!S ce!S cf!S d0!S d1!S d2!S d3!S d4!S d5!S d6!S d7!S d8!S d9!S da!S db!S dc!S dd!S de!S df=2017 e0=5d0 e1=5d1 e2=5d2 e3=5d3 e4=5d4 e5=5d5 e6=5d6 e7=5d7 e8=5d8 e9=5d9 ea=5da eb=5db ec=5dc ed=5dd ee=5de ef=5df f0=5e0 f1=5e1 f2=5e2 f3=5e3 f4=5e4 f5=5e5 f6=5e6 f7=5e7 f8=5e8 f9=5e9 fa=5ea fb!S fc!S fd=200e fe=200f ff!S | 0 wrong
+ISO-8859-9 1 1: d0=11e dd=130 de=15e f0=11f fd=131 fe=15f | 0 wrong
+ISO-8859-10 1 1: a1=104 a2=112 a3=122 a4=12a a5=128 a6=136 a8=13b a9=110 aa=160 ab=166 ac=17d ae=16a af=14a b1=105 b2=113 b3=123 b4=12b b5=129 b6=137 b8=13c b9=111 ba=161 bb=167 bc=17e bd=2015 be=16b bf=14b c0=100 c7=12e c8=10c ca=118 cc=116 d1=145 d2=14c d7=168 d9=172 e0=101 e7=12f e8=10d ea=119 ec=117 f1=146 f2=14d f7=169 f9=173 ff=138 | 0 wrong
+ISO-8859-11 1 1: a1=e01 a2=e02 a3=e03 a4=e04 a5=e05 a6=e06 a7=e07 a8=e08 a9=e09 aa=e0a ab=e0b ac=e0c ad=e0d ae=e0e af=e0f b0=e10 b1=e11 b2=e12 b3=e13 b4=e14 b5=e15 b6=e16 b7=e17 b8=e18 b9=e19 ba=e1a bb=e1b bc=e1c bd=e1d be=e1e bf=e1f c0=e20 c1=e21 c2=e22 c3=e23 c4=e24 c5=e25 c6=e26 c7=e27 c8=e28 c9=e29 ca=e2a cb=e2b cc=e2c cd=e2d ce=e2e cf=e2f d0=e30 d1=e31 d2=e32 d3=e33 d4=e34 d5=e35 d6=e36 d7=e37 d8=e38 d9=e39 da=e3a db!S dc!S dd!S de!S df=e3f e0=e40 e1=e41 e2=e42 e3=e43 e4=e44 e5=e45 e6=e46 e7=e47 e8=e48 e9=e49 ea=e4a eb=e4b ec=e4c ed=e4d ee=e4e ef=e4f f0=e50 f1=e51 f2=e52 f3=e53 f4=e54 f5=e55 f6=e56 f7=e57 f8=e58 f9=e59 fa=e5a fb=e5b fc!S fd!S fe!S ff!S | 0 wrong
+ISO-8859-13 1 1: a1=201d a5=201e a8=d8 aa=156 af=c6 b4=201c b8=f8 ba=157 bf=e6 c0=104 c1=12e c2=100 c3=106 c6=118 c7=112 c8=10c ca=179 cb=116 cc=122 cd=136 ce=12a cf=13b d0=160 d1=143 d2=145 d4=14c d8=172 d9=141 da=15a db=16a dd=17b de=17d e0=105 e1=12f e2=101 e3=107 e6=119 e7=113 e8=10d ea=17a eb=117 ec=123 ed=137 ee=12b ef=13c f0=161 f1=144 f2=146 f4=14d f8=173 f9=142 fa=15b fb=16b fd=17c fe=17e ff=2019 | 0 wrong
+ISO-8859-14 1 1: a1=1e02 a2=1e03 a4=10a a5=10b a6=1e0a a8=1e80 aa=1e82 ab=1e0b ac=1ef2 af=178 b0=1e1e b1=1e1f b2=120 b3=121 b4=1e40 b5=1e41 b7=1e56 b8=1e81 b9=1e57 ba=1e83 bb=1e60 bc=1ef3 bd=1e84 be=1e85 bf=1e61 d0=174 d7=1e6a de=176 f0=175 f7=1e6b fe=177 | 0 wrong
+ISO-8859-15 1 1: a4=20ac a6=160 a8=161 b4=17d b8=17e bc=152 bd=153 be=178 | 0 wrong
+ISO-8859-16 1 1: a1=104 a2=105 a3=141 a4=20ac a5=201e a6=160 a8=161 aa=218 ac=179 ae=17a af=17b b2=10c b3=142 b4=17d b5=201d b8=17e b9=10d ba=219 bc=152 bd=153 be=178 bf=17c c3=102 c5=106 d0=110 d1=143 d5=150 d7=15a d8=170 dd=118 de=21a e3=103 e5=107 f0=111 f1=144 f5=151 f7=15b f8=171 fd=119 fe=21b | 0 wrong
+WINDOWS-1250 1 1: 80=20ac 81!S 82=201a 83!S 84=201e 85=2026 86=2020 87=2021 88!S 89=2030 8a=160 8b=2039 8c=15a 8d=164 8e=17d 8f=179 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98!S 99=2122 9a=161 9b=203a 9c=15b 9d=165 9e=17e 9f=17a a1=2c7 a2=2d8 a3=141 a5=104 aa=15e af=17b b2=2db b3=142 b9=105 ba=15f bc=13d bd=2dd be=13e bf=17c c0=154 c3=102 c5=139 c6=106 c8=10c ca=118 cc=11a cf=10e d0=110 d1=143 d2=147 d5=150 d8=158 d9=16e db=170 de=162 e0=155 e3=103 e5=13a e6=107 e8=10d ea=119 ec=11b ef=10f f0=111 f1=144 f2=148 f5=151 f8=159 f9=16f fb=171 fe=163 ff=2d9 | 0 wrong
+WINDOWS-1251 1 1: 80=402 81=403 82=201a 83=453 84=201e 85=2026 86=2020 87=2021 88=20ac 89=2030 8a=409 8b=2039 8c=40a 8d=40c 8e=40b 8f=40f 90=452 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98!S 99=2122 9a=459 9b=203a 9c=45a 9d=45c 9e=45b 9f=45f a1=40e a2=45e a3=408 a5=490 a8=401 aa=404 af=407 b2=406 b3=456 b4=491 b8=451 b9=2116 ba=454 bc=458 bd=405 be=455 bf=457 c0=410 c1=411 c2=412 c3=413 c4=414 c5=415 c6=416 c7=417 c8=418 c9=419 ca=41a cb=41b cc=41c cd=41d ce=41e cf=41f d0=420 d1=421 d2=422 d3=423 d4=424 d5=425 d6=426 d7=427 d8=428 d9=429 da=42a db=42b dc=42c dd=42d de=42e df=42f e0=430 e1=431 e2=432 e3=433 e4=434 e5=435 e6=436 e7=437 e8=438 e9=439 ea=43a eb=43b ec=43c ed=43d ee=43e ef=43f f0=440 f1=441 f2=442 f3=443 f4=444 f5=445 f6=446 f7=447 f8=448 f9=449 fa=44a fb=44b fc=44c fd=44d fe=44e ff=44f | 0 wrong
+WINDOWS-1252 1 1: 80=20ac 81!S 82=201a 83=192 84=201e 85=2026 86=2020 87=2021 88=2c6 89=2030 8a=160 8b=2039 8c=152 8d!S 8e=17d 8f!S 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98=2dc 99=2122 9a=161 9b=203a 9c=153 9d!S 9e=17e 9f=178 | 0 wrong
+WINDOWS-1253 1 1: 80=20ac 81!S 82=201a 83=192 84=201e 85=2026 86=2020 87=2021 88!S 89=2030 8a!S 8b=2039 8c!S 8d!S 8e!S 8f!S 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98!S 99=2122 9a!S 9b=203a 9c!S 9d!S 9e!S 9f!S a1=385 a2=386 aa!S af=2015 b4=384 b8=388 b9=389 ba=38a bc=38c be=38e bf=38f c0=390 c1=391 c2=392 c3=393 c4=394 c5=395 c6=396 c7=397 c8=398 c9=399 ca=39a cb=39b cc=39c cd=39d ce=39e cf=39f d0=3a0 d1=3a1 d2!S d3=3a3 d4=3a4 d5=3a5 d6=3a6 d7=3a7 d8=3a8 d9=3a9 da=3aa db=3ab dc=3ac dd=3ad de=3ae df=3af e0=3b0 e1=3b1 e2=3b2 e3=3b3 e4=3b4 e5=3b5 e6=3b6 e7=3b7 e8=3b8 e9=3b9 ea=3ba eb=3bb ec=3bc ed=3bd ee=3be ef=3bf f0=3c0 f1=3c1 f2=3c2 f3=3c3 f4=3c4 f5=3c5 f6=3c6 f7=3c7 f8=3c8 f9=3c9 fa=3ca fb=3cb fc=3cc fd=3cd fe=3ce ff!S | 0 wrong
+WINDOWS-1254 1 1: 80=20ac 81!S 82=201a 83=192 84=201e 85=2026 86=2020 87=2021 88=2c6 89=2030 8a=160 8b=2039 8c=152 8d!S 8e!S 8f!S 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98=2dc 99=2122 9a=161 9b=203a 9c=153 9d!S 9e!S 9f=178 d0=11e dd=130 de=15e f0=11f fd=131 fe=15f | 0 wrong
+WINDOWS-1255 1 1: 80=20ac 81!S 82=201a 83=192 84=201e 85=2026 86=2020 87=2021 88=2c6 89=2030 8a!S 8b=2039 8c!S 8d!S 8e!S 8f!S 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98=2dc 99=2122 9a!S 9b=203a 9c!S 9d!S 9e!S 9f!S a4=20aa aa=d7 ba=f7 c0=5b0 c1=5b1 c2=5b2 c3=5b3 c4=5b4 c5=5b5 c6=5b6 c7=5b7 c8=5b8 c9=5b9 ca!S cb=5bb cc=5bc cd=5bd ce=5be cf=5bf d0=5c0 d1=5c1 d2=5c2 d3=5c3 d4=5f0 d5=5f1 d6=5f2 d7=5f3 d8=5f4 d9!S da!S db!S dc!S dd!S de!S df!S e0=5d0 e1=5d1 e2=5d2 e3=5d3 e4=5d4 e5=5d5 e6=5d6 e7=5d7 e8=5d8 e9=5d9 ea=5da eb=5db ec=5dc ed=5dd ee=5de ef=5df f0=5e0 f1=5e1 f2=5e2 f3=5e3 f4=5e4 f5=5e5 f6=5e6 f7=5e7 f8=5e8 f9=5e9 fa=5ea fb!S fc!S fd=200e fe=200f ff!S | 0 wrong
+WINDOWS-1256 1 1: 80=20ac 81=67e 82=201a 83=192 84=201e 85=2026 86=2020 87=2021 88=2c6 89=2030 8a=679 8b=2039 8c=152 8d=686 8e=698 8f=688 90=6af 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98=6a9 99=2122 9a=691 9b=203a 9c=153 9d=200c 9e=200d 9f=6ba a1=60c aa=6be ba=61b bf=61f c0=6c1 c1=621 c2=622 c3=623 c4=624 c5=625 c6=626 c7=627 c8=628 c9=629 ca=62a cb=62b cc=62c cd=62d ce=62e cf=62f d0=630 d1=631 d2=632 d3=633 d4=634 d5=635 d6=636 d8=637 d9=638 da=639 db=63a dc=640 dd=641 de=642 df=643 e1=644 e3=645 e4=646 e5=647 e6=648 ec=649 ed=64a f0=64b f1=64c f2=64d f3=64e f5=64f f6=650 f8=651 fa=652 fd=200e fe=200f ff=6d2 | 0 wrong
+WINDOWS-1257 1 1: 80=20ac 81!S 82=201a 83!S 84=201e 85=2026 86=2020 87=2021 88!S 89=2030 8a!S 8b=2039 8c!S 8d=a8 8e=2c7 8f=b8 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98!S 99=2122 9a!S 9b=203a 9c!S 9d=af 9e=2db 9f!S a1!S a5!S a8=d8 aa=156 af=c6 b8=f8 ba=157 bf=e6 c0=104 c1=12e c2=100 c3=106 c6=118 c7=112 c8=10c ca=179 cb=116 cc=122 cd=136 ce=12a cf=13b d0=160 d1=143 d2=145 d4=14c d8=172 d9=141 da=15a db=16a dd=17b de=17d e0=105 e1=12f e2=101 e3=107 e6=119 e7=113 e8=10d ea=17a eb=117 ec=123 ed=137 ee=12b ef=13c f0=161 f1=144 f2=146 f4=14d f8=173 f9=142 fa=15b fb=16b fd=17c fe=17e ff=2d9 | 0 wrong
+WINDOWS-1258 1 1: 80=20ac 81!S 82=201a 83=192 84=201e 85=2026 86=2020 87=2021 88=2c6 89=2030 8a!S 8b=2039 8c=152 8d!S 8e!S 8f!S 90!S 91=2018 92=2019 93=201c 94=201d 95=2022 96=2013 97=2014 98=2dc 99=2122 9a!S 9b=203a 9c=153 9d!S 9e!S 9f=178 c3=102 cc=300 d0=110 d2=309 d5=1a0 dd=1af de=303 e3=103 ec=301 f0=111 f2=323 f5=1a1 fd=1b0 fe=20ab | 0 wrong
+KOI8-R 1 1: 80=2500 81=2502 82=250c 83=2510 84=2514 85=2518 86=251c 87=2524 88=252c 89=2534 8a=253c 8b=2580 8c=2584 8d=2588 8e=258c 8f=2590 90=2591 91=2592 92=2593 93=2320 94=25a0 95=2219 96=221a 97=2248 98=2264 99=2265 9a=a0 9b=2321 9c=b0 9d=b2 9e=b7 9f=f7 a0=2550 a1=2551 a2=2552 a3=451 a4=2553 a5=2554 a6=2555 a7=2556 a8=2557 a9=2558 aa=2559 ab=255a ac=255b ad=255c ae=255d af=255e b0=255f b1=2560 b2=2561 b3=401 b4=2562 b5=2563 b6=2564 b7=2565 b8=2566 b9=2567 ba=2568 bb=2569 bc=256a bd=256b be=256c bf=a9 c0=44e c1=430 c2=431 c3=446 c4=434 c5=435 c6=444 c7=433 c8=445 c9=438 ca=439 cb=43a cc=43b cd=43c ce=43d cf=43e d0=43f d1=44f d2=440 d3=441 d4=442 d5=443 d6=436 d7=432 d8=44c d9=44b da=437 db=448 dc=44d dd=449 de=447 df=44a e0=42e e1=410 e2=411 e3=426 e4=414 e5=415 e6=424 e7=413 e8=425 e9=418 ea=419 eb=41a ec=41b ed=41c ee=41d ef=41e f0=41f f1=42f f2=420 f3=421 f4=422 f5=423 f6=416 f7=412 f8=42c f9=42b fa=417 fb=428 fc=42d fd=429 fe=427 ff=42a | 0 wrong
+KOI8-U 1 1: 80=2500 81=2502 82=250c 83=2510 84=2514 85=2518 86=251c 87=2524 88=252c 89=2534 8a=253c 8b=2580 8c=2584 8d=2588 8e=258c 8f=2590 90=2591 91=2592 92=2593 93=2320 94=25a0 95=2219 96=221a 97=2248 98=2264 99=2265 9a=a0 9b=2321 9c=b0 9d=b2 9e=b7 9f=f7 a0=2550 a1=2551 a2=2552 a3=451 a4=454 a5=2554 a6=456 a7=457 a8=2557 a9=2558 aa=2559 ab=255a ac=255b ad=491 ae=255d af=255e b0=255f b1=2560 b2=2561 b3=401 b4=404 b5=2563 b6=406 b7=407 b8=2566 b9=2567 ba=2568 bb=2569 bc=256a bd=490 be=256c bf=a9 c0=44e c1=430 c2=431 c3=446 c4=434 c5=435 c6=444 c7=433 c8=445 c9=438 ca=439 cb=43a cc=43b cd=43c ce=43d cf=43e d0=43f d1=44f d2=440 d3=441 d4=442 d5=443 d6=436 d7=432 d8=44c d9=44b da=437 db=448 dc=44d dd=449 de=447 df=44a e0=42e e1=410 e2=411 e3=426 e4=414 e5=415 e6=424 e7=413 e8=425 e9=418 ea=419 eb=41a ec=41b ed=41c ee=41d ef=41e f0=41f f1=42f f2=420 f3=421 f4=422 f5=423 f6=416 f7=412 f8=42c f9=42b fa=417 fb=428 fc=42d fd=429 fe=427 ff=42a | 0 wrong
+CP437 1 1: 80=c7 81=fc 82=e9 83=e2 84=e4 85=e0 86=e5 87=e7 88=ea 89=eb 8a=e8 8b=ef 8c=ee 8d=ec 8e=c4 8f=c5 90=c9 91=e6 92=c6 93=f4 94=f6 95=f2 96=fb 97=f9 98=ff 99=d6 9a=dc 9b=a2 9c=a3 9d=a5 9e=20a7 9f=192 a0=e1 a1=ed a2=f3 a3=fa a4=f1 a5=d1 a6=aa a7=ba a8=bf a9=2310 aa=ac ab=bd ac=bc ad=a1 ae=ab af=bb b0=2591 b1=2592 b2=2593 b3=2502 b4=2524 b5=2561 b6=2562 b7=2556 b8=2555 b9=2563 ba=2551 bb=2557 bc=255d bd=255c be=255b bf=2510 c0=2514 c1=2534 c2=252c c3=251c c4=2500 c5=253c c6=255e c7=255f c8=255a c9=2554 ca=2569 cb=2566 cc=2560 cd=2550 ce=256c cf=2567 d0=2568 d1=2564 d2=2565 d3=2559 d4=2558 d5=2552 d6=2553 d7=256b d8=256a d9=2518 da=250c db=2588 dc=2584 dd=258c de=2590 df=2580 e0=3b1 e1=df e2=393 e3=3c0 e4=3a3 e5=3c3 e6=b5 e7=3c4 e8=3a6 e9=398 ea=3a9 eb=3b4 ec=221e ed=3c6 ee=3b5 ef=2229 f0=2261 f1=b1 f2=2265 f3=2264 f4=2320 f5=2321 f6=f7 f7=2248 f8=b0 f9=2219 fa=b7 fb=221a fc=207f fd=b2 fe=25a0 ff=a0 | 0 wrong
+CP850 1 1: 80=c7 81=fc 82=e9 83=e2 84=e4 85=e0 86=e5 87=e7 88=ea 89=eb 8a=e8 8b=ef 8c=ee 8d=ec 8e=c4 8f=c5 90=c9 91=e6 92=c6 93=f4 94=f6 95=f2 96=fb 97=f9 98=ff 99=d6 9a=dc 9b=f8 9c=a3 9d=d8 9e=d7 9f=192 a0=e1 a1=ed a2=f3 a3=fa a4=f1 a5=d1 a6=aa a7=ba a8=bf a9=ae aa=ac ab=bd ac=bc ad=a1 ae=ab af=bb b0=2591 b1=2592 b2=2593 b3=2502 b4=2524 b5=c1 b6=c2 b7=c0 b8=a9 b9=2563 ba=2551 bb=2557 bc=255d bd=a2 be=a5 bf=2510 c0=2514 c1=2534 c2=252c c3=251c c4=2500 c5=253c c6=e3 c7=c3 c8=255a c9=2554 ca=2569 cb=2566 cc=2560 cd=2550 ce=256c cf=a4 d0=f0 d1=d0 d2=ca d3=cb d4=c8 d5=131 d6=cd d7=ce d8=cf d9=2518 da=250c db=2588 dc=2584 dd=a6 de=cc df=2580 e0=d3 e1=df e2=d4 e3=d2 e4=f5 e5=d5 e6=b5 e7=fe e8=de e9=da ea=db eb=d9 ec=fd ed=dd ee=af ef=b4 f0=ad f1=b1 f2=2017 f3=be f4=b6 f5=a7 f6=f7 f7=b8 f8=b0 f9=a8 fa=b7 fb=b9 fc=b3 fd=b2 fe=25a0 ff=a0 | 0 wrong
+CP866 1 1: 80=410 81=411 82=412 83=413 84=414 85=415 86=416 87=417 88=418 89=419 8a=41a 8b=41b 8c=41c 8d=41d 8e=41e 8f=41f 90=420 91=421 92=422 93=423 94=424 95=425 96=426 97=427 98=428 99=429 9a=42a 9b=42b 9c=42c 9d=42d 9e=42e 9f=42f a0=430 a1=431 a2=432 a3=433 a4=434 a5=435 a6=436 a7=437 a8=438 a9=439 aa=43a ab=43b ac=43c ad=43d ae=43e af=43f b0=2591 b1=2592 b2=2593 b3=2502 b4=2524 b5=2561 b6=2562 b7=2556 b8=2555 b9=2563 ba=2551 bb=2557 bc=255d bd=255c be=255b bf=2510 c0=2514 c1=2534 c2=252c c3=251c c4=2500 c5=253c c6=255e c7=255f c8=255a c9=2554 ca=2569 cb=2566 cc=2560 cd=2550 ce=256c cf=2567 d0=2568 d1=2564 d2=2565 d3=2559 d4=2558 d5=2552 d6=2553 d7=256b d8=256a d9=2518 da=250c db=2588 dc=2584 dd=258c de=2590 df=2580 e0=440 e1=441 e2=442 e3=443 e4=444 e5=445 e6=446 e7=447 e8=448 e9=449 ea=44a eb=44b ec=44c ed=44d ee=44e ef=44f f0=401 f1=451 f2=404 f3=454 f4=407 f5=457 f6=40e f7=45e f8=b0 f9=2219 fa=b7 fb=221a fc=2116 fd=a4 fe=25a0 ff=a0 | 0 wrong
+TIS-620 1 1: a1=e01 a2=e02 a3=e03 a4=e04 a5=e05 a6=e06 a7=e07 a8=e08 a9=e09 aa=e0a ab=e0b ac=e0c ad=e0d ae=e0e af=e0f b0=e10 b1=e11 b2=e12 b3=e13 b4=e14 b5=e15 b6=e16 b7=e17 b8=e18 b9=e19 ba=e1a bb=e1b bc=e1c bd=e1d be=e1e bf=e1f c0=e20 c1=e21 c2=e22 c3=e23 c4=e24 c5=e25 c6=e26 c7=e27 c8=e28 c9=e29 ca=e2a cb=e2b cc=e2c cd=e2d ce=e2e cf=e2f d0=e30 d1=e31 d2=e32 d3=e33 d4=e34 d5=e35 d6=e36 d7=e37 d8=e38 d9=e39 da=e3a db!S dc!S dd!S de!S df=e3f e0=e40 e1=e41 e2=e42 e3=e43 e4=e44 e5=e45 e6=e46 e7=e47 e8=e48 e9=e49 ea=e4a eb=e4b ec=e4c ed=e4d ee=e4e ef=e4f f0=e50 f1=e51 f2=e52 f3=e53 f4=e54 f5=e55 f6=e56 f7=e57 f8=e58 f9=e59 fa=e5a fb=e5b fc!S fd!S fe!S ff!S | 0 wrong
+UTF-8>UTF-8 10/100: 0 read 10 wrote 10: 41 c3 a9 e2 82 ac f0 9f 98 80
+UTF-8 back: 0 1
+UTF-8>UTF-16LE 10/100: 0 read 10 wrote 10: 41 00 e9 00 ac 20 3d d8 00 de
+UTF-16LE back: 0 1
+UTF-8>UTF-16BE 10/100: 0 read 10 wrote 10: 00 41 00 e9 20 ac d8 3d de 00
+UTF-16BE back: 0 1
+UTF-8>UTF-16 10/100: 0 read 10 wrote 12: ff fe 41 00 e9 00 ac 20 3d d8 00 de
+UTF-16 back: 0 1
+UTF-8>UTF-32LE 10/100: 0 read 10 wrote 16: 41 00 00 00 e9 00 00 00 ac 20 00 00 00 f6 01 00
+UTF-32LE back: 0 1
+UTF-8>UTF-32BE 10/100: 0 read 10 wrote 16: 00 00 00 41 00 00 00 e9 00 00 20 ac 00 01 f6 00
+UTF-32BE back: 0 1
+UTF-8>UTF-32 10/100: 0 read 10 wrote 20: ff fe 00 00 41 00 00 00 e9 00 00 00 ac 20 00 00 00 f6 01 00
+UTF-32 back: 0 1
+UTF-8>UCS-2LE 10/100: EILSEQ read 6 wrote 6: 41 00 e9 00 ac 20
+UCS-2LE back: 0 1
+UTF-8>UCS-2BE 10/100: EILSEQ read 6 wrote 6: 00 41 00 e9 20 ac
+UCS-2BE back: 0 1
+UTF-8>UCS-4LE 10/100: 0 read 10 wrote 16: 41 00 00 00 e9 00 00 00 ac 20 00 00 00 f6 01 00
+UCS-4LE back: 0 1
+UTF-8>UCS-4BE 10/100: 0 read 10 wrote 16: 00 00 00 41 00 00 00 e9 00 00 20 ac 00 01 f6 00
+UCS-4BE back: 0 1
+UTF-8>WCHAR_T 10/100: 0 read 10 wrote 16: 41 00 00 00 e9 00 00 00 ac 20 00 00 00 f6 01 00
+WCHAR_T back: 0 1
+UTF-8>UCS-4 10/100: 0 read 10 wrote 16: 00 00 00 41 00 00 00 e9 00 00 20 ac 00 01 f6 00
+UCS-4 back: 0 1
+UTF-8>UCS-2 10/100: EILSEQ read 6 wrote 6: 41 00 e9 00 ac 20
+UCS-2 back: 0 1
+UTF-16>UTF-8 4/100: 0 read 4 wrote 1: 61
+UTF-16>UTF-8 4/100: 0 read 4 wrote 1: 61
+UTF-32>UTF-8 8/100: 0 read 8 wrote 1: 61
+UTF-32>UTF-8 8/100: 0 read 8 wrote 1: 61
+UTF-16LE>UTF-8 4/100: 0 read 4 wrote 4: ef bb bf 61
+UTF-8>UTF-8 4/100: 0 read 4 wrote 4: ef bb bf 61
+UTF-8>UTF-16LE 4/100: EILSEQ read 2 wrote 4: 61 00 62 00
+UTF-8>UTF-16LE 3/100: EINVAL read 2 wrote 4: 61 00 62 00
+UTF-8>UTF-16LE 3/100: EINVAL read 1 wrote 2: 61 00
+UTF-8>UTF-16LE 4/100: EINVAL read 1 wrote 2: 61 00
+UTF-8>UTF-16LE 1/100: EILSEQ read 0 wrote 0:
+UTF-8>UTF-16LE 2/100: EILSEQ read 0 wrote 0:
+UTF-8>UTF-16LE 3/100: EILSEQ read 0 wrote 0:
+UTF-8>UTF-16LE 3/100: EILSEQ read 0 wrote 0:
+UTF-8>UTF-16LE 4/100: EILSEQ read 0 wrote 0:
+UTF-8>UTF-16LE 2/100: EILSEQ read 0 wrote 0:
+UTF-8>UTF-16LE 3/100: 0 read 3 wrote 6: 61 00 00 00 62 00
+UTF-16LE>UTF-8 3/100: EINVAL read 2 wrote 1: 61
+UTF-16LE>UTF-8 2/100: EINVAL read 0 wrote 0:
+UTF-16LE>UTF-8 4/100: EILSEQ read 0 wrote 0:
+UTF-16LE>UTF-8 4/100: EILSEQ read 0 wrote 0:
+UTF-32LE>UTF-8 3/100: EINVAL read 0 wrote 0:
+UTF-32LE>UTF-8 4/100: EILSEQ read 0 wrote 0:
+UTF-32LE>UTF-8 4/100: EILSEQ read 0 wrote 0:
+US-ASCII>UTF-8 2/100: EILSEQ read 1 wrote 1: 61
+UTF-8>US-ASCII 4/100: EILSEQ read 1 wrote 1: 61
+UTF-8>ISO-8859-1 4/100: EILSEQ read 1 wrote 1: 61
+UTF-32LE>UTF-8 12/0: E2BIG read 0 wrote 0:
+UTF-32LE>UTF-8 12/1: E2BIG read 4 wrote 1: 61
+UTF-32LE>UTF-8 12/2: E2BIG read 4 wrote 1: 61
+UTF-32LE>UTF-8 12/3: E2BIG read 4 wrote 1: 61
+UTF-32LE>UTF-8 12/4: E2BIG read 8 wrote 4: 61 e2 82 ac
+UTF-32LE>UTF-8 12/5: 0 read 12 wrote 5: 61 e2 82 ac 62
+UTF-32LE>UTF-8 12/6: 0 read 12 wrote 5: 61 e2 82 ac 62
+UTF-32LE>UTF-8 12/7: 0 read 12 wrote 5: 61 e2 82 ac 62
+UTF-32LE>UTF-8 12/8: 0 read 12 wrote 5: 61 e2 82 ac 62
+UTF-8>UTF-16LE 4/3: E2BIG read 0 wrote 0:
+UTF-8>UTF-16 2/3: E2BIG read 0 wrote 2: ff fe
+UTF-8>UTF-32 2/6: E2BIG read 0 wrote 4: ff fe 00 00
+name 'utf-8': 1 -
+name 'UTF8': 1 -
+name 'Utf-8': 1 -
+name 'latin1': 1 -
+name 'LATIN1': 1 -
+name 'ascii': 1 -
+name 'ANSI_X3.4-1968': 1 -
+name 'ISO8859-15': 1 -
+name 'iso_8859-1': 1 -
+name 'cp1252': 1 -
+name 'CP1251': 1 -
+name 'koi8r': 1 -
+name 'eucjp': 1 -
+name 'EUC-JP': 1 -
+name 'SHIFT_JIS': 1 -
+name 'sjis': 1 -
+name 'cp936': 1 -
+name 'GB2312': 1 -
+name 'GBK': 1 -
+name 'CP936': 1 -
+name 'GB18030': 1 -
+name 'BIG5': 1 -
+name 'BIG5-HKSCS': 1 -
+name 'CP950': 1 -
+name 'EUC-KR': 1 -
+name 'CP949': 1 -
+name 'ISO-2022-JP': 1 -
+name '': 1 -
+name 'nope': 0 EINVAL
+ISO-8859-1> 1/10: 0 read 1 wrote 2: c3 a9
+>WCHAR_T 2/10: 0 read 2 wrote 4: e9 00 00 00
+UTF-8>US-ASCII//IGNORE 4/100: EILSEQ read 4 wrote 2: 61 7a
+UTF-8>US-ASCII//TRANSLIT 5/100: 1 read 5 wrote 4: 61 2d 2d 7a
+UTF-8>UTF-8//IGNORE 3/100: EILSEQ read 3 wrote 2: 61 7a
+UTF-8>US-ASCII//IGNORE 4/100: EILSEQ read 4 wrote 0:
+UTF-8>US-ASCII//TRANSLIT//IGNORE 5/100: 1 read 5 wrote 5: 61 2e 2e 2e 7a
+UTF-8>UCS-2LE 6/100: EILSEQ read 1 wrote 2: 61 00
+UTF-8>UCS-2LE//IGNORE 6/100: EILSEQ read 6 wrote 4: 61 00 7a 00
+big: 1048576 left 0 hash 16cc0000
+thread 0: 0 wrong
+thread 1: 0 wrong
+thread 2: 0 wrong
+thread 3: 0 wrong
+end
+exit 0

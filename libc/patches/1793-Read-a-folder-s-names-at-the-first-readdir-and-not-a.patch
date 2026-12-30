@@ -1,0 +1,104 @@
+Subject: [PATCH] Read a folder s names at the first readdir and not at opendir
+
+What was made or removed between the two was not seen, as it is on Linux. The calls are as many as before.
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/dirent_impl.h b/libc-bottom-half/cloudlibc/src/libc/dirent/dirent_impl.h
+index 642400a..0c9f490 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/dirent_impl.h
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/dirent_impl.h
+@@ -9,6 +9,10 @@
+ #include <stddef.h>
+ 
+ struct dirent;
++struct _DIR;
++
++/* A stream of the names of `fd`, which is a folder. */
++__attribute__((__visibility__("hidden"))) struct _DIR *__orivon_opened_dir(int fd);
+ 
+ #define DIRENT_DEFAULT_BUFFER_SIZE 4096
+ 
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c
+index c14a08a..c28a1b7 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c
+@@ -5,11 +5,14 @@
+ #include <wasi/api.h>
+ #include <dirent.h>
+ #include <errno.h>
++#include <fcntl.h>
++#include <sys/stat.h>
+ #include <stdlib.h>
+ 
+ #include "dirent_impl.h"
+ 
+-DIR *fdopendir(int fd) {
++// The first names are read by the first readdir(), so that what was made or removed in between is seen, as on Linux.
++DIR *__orivon_opened_dir(int fd) {
+   // Allocate new directory object and read buffer.
+   DIR *dirp = malloc(sizeof(*dirp));
+   if (dirp == NULL)
+@@ -20,27 +23,24 @@ DIR *fdopendir(int fd) {
+     return NULL;
+   }
+ 
+-  // Ensure that this is really a directory by already loading the first
+-  // chunk of data.
+-  __wasi_size_t buffer_used = dirp->buffer_used;
+-  __wasi_errno_t error =
+-      // TODO: Remove the cast on `dirp->buffer` once the witx is updated with char8 support.
+-      __wasi_fd_readdir(fd, (uint8_t *)dirp->buffer, DIRENT_DEFAULT_BUFFER_SIZE,
+-                                __WASI_DIRCOOKIE_START, &buffer_used);
+-  dirp->buffer_used = buffer_used;
+-  if (error != 0) {
+-    errno = error;
+-    free(dirp->buffer);
+-    free(dirp);
+-    return NULL;
+-  }
+-
+   // Initialize other members.
+   dirp->fd = fd;
+   dirp->cookie = __WASI_DIRCOOKIE_START;
+-  dirp->buffer_processed = 0;
+-  dirp->buffer_size = DIRENT_DEFAULT_BUFFER_SIZE;
++  // The whole buffer is marked as processed, which has readdir() read.
++  dirp->buffer_used = dirp->buffer_processed = dirp->buffer_size = DIRENT_DEFAULT_BUFFER_SIZE;
+   dirp->dirent = NULL;
+   dirp->dirent_size = 1;
+   return dirp;
+ }
++
++DIR *fdopendir(int fd) {
++  struct stat about;
++  int flags = fcntl(fd, F_GETFL);
++  if (flags < 0 || fstat(fd, &about) != 0)
++    return NULL;
++  if ((flags & O_PATH) == O_PATH || !S_ISDIR(about.st_mode)) {
++    errno = (flags & O_PATH) == O_PATH ? EBADF : ENOTDIR;
++    return NULL;
++  }
++  return __orivon_opened_dir(fd);
++}
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c
+index 05d9069..52d5a7d 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c
+@@ -9,6 +9,8 @@
+ #include <stddef.h>
+ #include <unistd.h>
+ 
++#include "dirent_impl.h"
++
+ DIR *__wasilibc_nocwd_opendirat(int dir, const char *dirname) {
+   // Open directory.
+   int fd = __wasilibc_nocwd_openat_nomode(dir, dirname, O_RDONLY | O_NONBLOCK | O_DIRECTORY | O_CLOEXEC);
+@@ -16,7 +18,7 @@ DIR *__wasilibc_nocwd_opendirat(int dir, const char *dirname) {
+     return NULL;
+ 
+   // Create directory handle.
+-  DIR *result = fdopendir(fd);
++  DIR *result = __orivon_opened_dir(fd);
+   if (result == NULL)
+     close(fd);
+   return result;

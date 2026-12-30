@@ -1,4 +1,6 @@
 // build: fork
+// covers: f:epoll_ctl f:epoll_wait f:fstat f:mq_close f:mq_notify f:mq_open f:mq_receive f:mq_send f:mq_setattr f:mq_timedreceive f:mq_timedsend
+// covers: f:mq_unlink
 #include "common.h"
 #include <mqueue.h>
 #include <poll.h>

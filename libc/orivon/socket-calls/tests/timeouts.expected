@@ -1,0 +1,59 @@
+get rcvtimeo: 0
+default 0 0 len 1
+set rcvtimeo: 0
+reads back 0 200000
+recv times out: EAGAIN 0 waited 1
+read times out: EAGAIN 0 waited 1
+long rcvtimeo: 0
+data before timeout: ok 1 waited 1
+bad usec: EDOM
+short: EINVAL
+accept times out: EAGAIN 0 waited 1
+set sndtimeo: 0
+send times out: EAGAIN, after some bytes 1, under 64 MiB 1
+lowat default: 1
+sndlowat default: 1
+set sndlowat: ENOPROTOOPT
+set rcvlowat: 0
+lowat: 5
+below the mark: 0
+recv waits for the mark: 7
+dontwait ignores the mark: 1
+small buffer is enough: 1
+set lowat 0: 0
+lowat: 1
+interrupted: EINTR
+linger default 0 0 len 8
+set linger: 0
+linger now 1 5
+close lingering: 0
+peer reads: 4
+peer eof: 0
+close with linger 0: 0
+peer sees a reset: 1 in out hup err
+recv: ECONNRESET
+recv again: 0
+send: EPIPE
+closing with unread data resets: ECONNRESET
+SO_ERROR after: 0
+reuseaddr default: 0
+reuseaddr: 1
+listen: 0
+a second listener is still refused: EADDRINUSE
+restarted server binds: 0
+restarted server listens: 0
+and is reached: 0
+rebind a closed listener: 0
+listen: 0
+connect to it: 0
+keepalive default: 0
+set keepalive: 0
+keepalive: 1
+idle: 0
+idle: 30
+intvl: 0
+intvl: 7
+cnt: 0
+cnt: 3
+still works: 4
+exit 0

@@ -2,6 +2,7 @@
 // calls and dynamic_cast across it, threads, static objects, and a fork whose child goes on using all of them.
 // build: forkpic
 // lib: shapes
+// covers: f:dlerror
 #include <algorithm>
 #include <atomic>
 #include <csignal>

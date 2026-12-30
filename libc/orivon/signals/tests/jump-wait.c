@@ -2,6 +2,7 @@
 // limit: 60
 // A handler that leaves by siglongjmp is obeyed by a wait that comes right after the signal arrived, while the program
 // computed: a semaphore nobody posts must not hold it.
+// covers: f:fork f:getppid f:kill
 #include <semaphore.h>
 #include <setjmp.h>
 #include <signal.h>

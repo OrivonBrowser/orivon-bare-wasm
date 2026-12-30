@@ -1,0 +1,6 @@
+size of a FIFO open both ways: 65536
+size of its reading end: 65536
+size of its writing end: 65536
+asking for 4096: 4096
+size of the reading end now: 4096
+exit 0

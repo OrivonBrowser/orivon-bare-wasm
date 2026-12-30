@@ -1,7 +1,7 @@
 // shmat and shmdt. A program that links shmat shares memory, so it says so (marker.c).
 #include <errno.h>
 #include <sys/shm.h>
-#include <unistd.h>
+#include <orivon_note.h>
 #include <orivon_syscall.h>
 #include <wasi/api.h>
 
@@ -27,12 +27,8 @@ void *shmat(int id, const void *address, int flags) {
     if (__wasi_proc_fork((__wasi_bool_t)2, &none) == 0) result = __orivon_raw(196, id, ORIVON_ADDRESS(address), flags, 0, 0, 0);
   }
 #endif
-  static _Bool said;
-  if ((unsigned long)result <= -4096UL && (flags & SHM_RDONLY) && !said) {
-    static const char line[] = "orivon: a segment attached with SHM_RDONLY takes writes here: they do not fault\n";
-    write(2, line, sizeof line - 1);
-    said = 1;
-  }
+  if ((unsigned long)result <= -4096UL && (flags & SHM_RDONLY))
+    ORIVON_NOTE("orivon: a segment attached with SHM_RDONLY takes writes here: they do not fault");
   return (void *)answered(result);
 }
 

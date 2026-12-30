@@ -1,0 +1,19 @@
+Subject: [PATCH] Refuse a whence of lseek that is none
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c b/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c
+index 8539d5d..25d7c88 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/lseek.c
+@@ -19,6 +19,11 @@ off_t __lseek(int fildes, off_t offset, int whence) {
+     if (__orivon_call(62, fildes, offset, ORIVON_ADDRESS(&found), whence, 0, 0) < 0) return -1;
+     return found;
+   }
++  // The host is told the whence in one byte, so 512 would reach it as SEEK_SET.
++  if (whence < 0 || whence > 2) {
++    errno = EINVAL;
++    return -1;
++  }
+   __wasi_filesize_t new_offset;
+   __wasi_errno_t error =
+       __wasi_fd_seek(fildes, offset, whence, &new_offset);

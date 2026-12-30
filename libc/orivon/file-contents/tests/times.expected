@@ -1,0 +1,65 @@
+utime = 0
+f: a 1000.000000000 m 2000.000000000
+utimes = 0
+f: a 3000.123456000 m 4000.654321000
+futimes = 0
+f: a 5000.123456000 m 4000.654321000
+futimesat = 0
+f: a 6000.123456000 m 4000.654321000
+futimesat NULL path = 0
+f: a 7000.123456000 m 4000.654321000
+lutimes = 0
+link: a 8000.123456000 m 4000.654321000
+f unchanged: a 7000.123456000 m 4000.654321000
+futimens = 0
+f: a 9000.000000001 m 10000.999999999
+utimensat = 0
+f: a 11000.000000001 m 10000.999999999
+utimensat follows = 0
+f: a 12000.000000001 m 10000.999999999
+utimensat nofollow = 0
+link: a 13000.000000001 m 10000.999999999
+f: a 12000.000000001 m 10000.999999999
+omit atime = 0
+f: a 12000.000000001 m 14000.999999999
+omit mtime = 0
+f: a 15000.000000005 m 14000.999999999
+omit both = 0
+f: a 15000.000000005 m 14000.999999999
+omit both on a missing file = 0
+far = 0
+f: a -1000.000000000 m -1000.500000000
+far = 0
+f: a 0.000000000 m 0.500000000
+far = 0
+f: a 2147483648.000000000 m 2147483648.500000000
+far = 0
+f: a 5000000000.000000000 m 5000000000.500000000
+UTIME_NOW = 0
+  now 1 1
+utime NULL = 0
+  now 1
+utimes NULL = 0
+  now 1
+futimens NULL = 0
+  now 1
+nsec too big = -1 EINVAL
+usec too big = -1 EINVAL
+utime missing = -1 ENOENT
+utimes missing = -1 ENOENT
+futimens bad = -1 EBADF
+futimes bad = -1 EBADF
+utimensat bad flag = -1 EINVAL
+lutimes missing = -1 ENOENT
+write moves mtime 1
+truncate moves mtime 1
+rename = 0
+moved keeps times: a 1000.000000000 m 2000.000000000
+after close: a 1000.000000000 m 2000.000000000
+in a child: a 1000.000000000 m 2000.000000000
+child's change seen: a 111.000000000 m 222.000000000
+utime folder = 0
+folder: a 1000.000000000 m 2000.000000000
+stat folder = 0
+a new name moves the folder's mtime 1
+exit 0

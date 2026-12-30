@@ -1,5 +1,6 @@
 // A null pointer where the host is to read or write is EFAULT, as on Linux. A wrapper that works inside the program,
 // such as the one that measures a path, has no fault to give.
+// covers: f:fstat f:read f:socketpair f:stat f:uname f:write
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

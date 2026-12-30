@@ -1,0 +1,4 @@
+nftw stopped at the root: 7, leaked 0
+nftw stopped at a folder inside: 7, leaked 0
+ftw stopped at a folder inside: 7, leaked 0
+exit 0

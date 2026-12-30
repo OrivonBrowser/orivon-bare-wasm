@@ -1,0 +1,90 @@
+dupfd at 20: 20
+dupfd again: 21
+dupfd 0 flags: 0
+cloexec at 30: 30
+cloexec flag: 1
+dupfd negative: -1 EINVAL
+dupfd huge: -1 EINVAL
+dupfd closed: -1 EBADF
+dupfd at limit: -1 EINVAL
+dupfd last: 39
+dupfd none left: -1 EMFILE
+dup reads: ab
+shared offset: 2
+getfd: 0
+setfd: 0
+getfd after: 1
+dup has its own: 0
+setfd other bits: 0
+getfd other bits: 0
+getfd closed: -1 EBADF
+setfd closed: -1 EBADF
+rdwr: yes
+no append: yes
+no creat or trunc: yes
+rdonly: yes
+wronly: yes
+append: yes
+nonblock kept: yes
+sync kept: yes
+setfl append: 0
+append seen by dup: yes
+appended at end: 7
+setfl cannot change access: 0
+still rdwr: yes
+append off: yes
+not truncated: 7
+getfl closed: -1 EBADF
+setfl closed: -1 EBADF
+pipe flags read end: 0
+pipe write end: 1
+pipe nonblock: 0
+pipe read empty: -1 EAGAIN
+other end blocking: yes
+after exec: open closed open closed closed
+getown new: 0
+setown: 0
+getown me: yes
+setown group: 0
+getown group: yes
+setown nobody: -1 ESRCH
+setown_ex pid: 0
+getown_ex: 0
+pid owner: yes
+getown agrees: yes
+setown_ex pgrp: 0
+pgrp owner: yes
+getown negative: yes
+setown_ex tid: 0
+tid owner: yes
+setown_ex bad type: -1 EINVAL
+setown_ex nobody: -1 ESRCH
+setown_ex zero: 0
+cleared: 0
+getown closed: -1 EBADF
+getsig: 0
+setsig: 0
+getsig after: yes
+setsig bad: -1 EINVAL
+setsig negative: -1 EINVAL
+setfl async: 0
+async in getfl: yes
+my signal came: yes
+si_fd: yes
+si_band has POLLIN: yes
+setsig back: 0
+SIGIO came: yes
+off, none: 0
+child signalled, its exit: 7
+get hint: 0
+hint: 0
+set hint: 0
+hint read back: 2
+hint through another open: 2
+hint too big: -1 EINVAL
+hint extreme: 0
+hint unset: 0
+get hint closed: -1 EBADF
+get hint null: -1 EFAULT
+unknown command: -1 EINVAL
+exit 0

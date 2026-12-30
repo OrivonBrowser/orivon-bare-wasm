@@ -1,0 +1,26 @@
+none: 1
+read lease: 0
+is read: 1
+write lease over read: 0
+is write: 1
+remove: 0
+none again: 1
+remove twice: -1 EAGAIN
+bad type: -1 EINVAL
+closed: -1 EBADF
+closed set: -1 EBADF
+read lease while open for writing: -1 EAGAIN
+write lease while opened twice: -1 EAGAIN
+read lease on a writer: -1 EAGAIN
+lease on a pipe: -1 EINVAL
+lease on a folder: -1 EINVAL
+SIGIO came: yes
+during break: 1
+opener: 0
+own signal: yes
+names the fd: yes
+downgrade to: 1
+opener: 0
+after removal, no signal: 0
+gone with the close: 1
+exit 0

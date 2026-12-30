@@ -1,0 +1,21 @@
+alive: me: 0
+alive: parent: 1
+alive: nobody: -1 ESRCH
+alive: bad signal: -1 EINVAL
+alive: child: 0
+getsid 0 positive: 1
+getsid own: 1
+getsid child same: 1
+getsid nobody: -1 ESRCH
+alive: zombie: 0
+child: exit 0
+alive: reaped: -1 ESRCH
+setsid gives the pid: 1
+sid is mine: 1
+group is mine: 1
+setsid again: -1 EPERM
+grandchild in the session 1
+grandchild: exit 0
+session leader: exit 0
+mine unchanged: 1
+exit 0

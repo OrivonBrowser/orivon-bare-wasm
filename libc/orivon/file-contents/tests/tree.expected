@@ -1,0 +1,114 @@
+nftw phys -> 0, 11
+  t D L0 base=t 
+  t/.dot F L1 base=.dot data
+  t/a D L1 base=a 
+  t/a/b D L2 base=b 
+  t/a/b/h.c F L3 base=h.c data
+  t/a/b/i.h F L3 base=i.h data
+  t/a/g F L2 base=g empty
+  t/f F L1 base=f data
+  t/la SL L1 base=la 
+  t/ld SL L1 base=ld 
+  t/lf SL L1 base=lf 
+nftw depth one fd -> 0, 11
+  t DP L0 base=t 
+  t/.dot F L1 base=.dot data
+  t/a DP L1 base=a 
+  t/a/b DP L2 base=b 
+  t/a/b/h.c F L3 base=h.c data
+  t/a/b/i.h F L3 base=i.h data
+  t/a/g F L2 base=g empty
+  t/f F L1 base=f data
+  t/la SL L1 base=la 
+  t/ld SL L1 base=ld 
+  t/lf SL L1 base=lf 
+nftw chdir -> 0, 5
+  t/a D L0 base=a 
+  t/a/b D L1 base=b 
+  t/a/b/h.c F L2 base=h.c data
+  t/a/b/i.h F L2 base=i.h data
+  t/a/g F L1 base=g empty
+nftw mount -> 0, 5
+  t/a D L0 base=a 
+  t/a/b D L1 base=b 
+  t/a/b/h.c F L2 base=h.c data
+  t/a/b/i.h F L2 base=i.h data
+  t/a/g F L1 base=g empty
+nftw missing = -1 ENOENT
+nftw file -> 0, 1
+  t/f F L0 base=f data
+nftw stop = 7
+ftw of a tree without links -> 0, 5
+  t/a D
+  t/a/b D
+  t/a/b/h.c F
+  t/a/b/i.h F
+  t/a/g F
+ftw missing = -1 ENOENT
+glob * 0 -> 0 5: a f la ld lf
+glob * 0x80 -> 0 8: . .. .dot a f la ld lf
+glob .* 0 -> 0 3: . .. .dot
+glob a/* 0 -> 0 2: a/b a/g
+glob a/*/*.[ch] 0 -> 0 2: a/b/h.c a/b/i.h
+glob */b 0 -> 0 2: a/b la/b
+glob a* 0x2 -> 0 1: a/
+glob l* 0x2 -> 0 3: la/ ld lf
+glob ? 0 -> 0 2: a f
+glob [!a]* 0 -> 0 4: f la ld lf
+glob ~nobody-there 0 -> NOMATCH 0:
+glob zz* 0 -> NOMATCH 0:
+glob zz* 0x10 -> 0 1: zz*
+glob f 0 -> 0 1: f
+glob ld 0 -> 0 1: ld
+glob a/ 0 -> 0 1: a/
+glob */ 0 -> 0 2: a/ la/
+glob \* 0 -> NOMATCH 0:
+glob \* 0x40 -> NOMATCH 0:
+glob * 0 -> 0 5: a f la ld lf (nulls 1)
+glob f/* 0x1 -> NOMATCH 0:
+append 2 u v
+fnmatch *          a/b  1011101
+fnmatch *          .x   1101101
+fnmatch a*b        ab   1111111
+fnmatch a?b        axb  1111111
+fnmatch a?b        a/b  1011101
+fnmatch [a-c]      b    1111111
+fnmatch [!a-c]     b    0000000
+fnmatch [^a-c]     d    1111111
+fnmatch [[:digit:]]* 1x   1111111
+fnmatch a\*        a*   1110111
+fnmatch a\*        ab   0000000
+fnmatch *.c        x.c  1111111
+fnmatch */*        a/b  1111111
+fnmatch [          [    1111111
+fnmatch a[         a[   1111111
+fnmatch                 1111111
+fnmatch ?               0000000
+fnmatch ABC        abc  0000100
+fnmatch a/*        a/.x 1111101
+realpath '.' = 
+realpath 't' = /t
+realpath 't/' = /t
+realpath 't/./a/../f' = /t/f
+realpath 't/lf' = /t/f
+realpath 't/la/b/../g' = /t/a/g
+realpath 't/la/..' = /t
+realpath 't/ld' = ENOENT
+realpath 't/none' = ENOENT
+realpath 'none/x' = ENOENT
+realpath 't/f/' = ENOTDIR
+realpath 't/f/..' = ENOTDIR
+realpath '/..' = /
+realpath '' = ENOENT
+realpath NULL = -1 EINVAL
+dirname '/usr/lib' = /usr
+dirname '/usr/' = /
+dirname 'usr' = .
+dirname '/' = /
+dirname '.' = .
+dirname '..' = .
+dirname 'a/b//' = a
+dirname '' = .
+dirname 'a//b' = a
+dirname NULL = .
+exit 0

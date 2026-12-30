@@ -1,0 +1,43 @@
+at start: none then none
+missing 1 names it 1
+junk 1 junk: error then none
+unresolved 1 user alone: error then none
+noload before 1 1
+base 1
+same handle 1
+now global 1
+user 1
+4242 4343
+shared data 43 1
+through dependant 0
+noload 1
+none such 1 nosym: error then none
+own handle of a zero 1
+self 1
+program fn 2 1
+program data 1
+libc printf
+strlen 4
+next 1
+weak 1 -5 21
+who base other
+first global wins base
+main 6101
+main 7112
+early thread 6101
+thread 6101 7112
+thread 6101 7112
+thread 6101 7112
+thread 6101 7112
+main still 8123
+tls through dlsym 8
+ctor
+opened twice 1
+2 3
+close 0
+still 4
+self close 0
+base kept 1
+atexit in lib
+dtor
+exit 0

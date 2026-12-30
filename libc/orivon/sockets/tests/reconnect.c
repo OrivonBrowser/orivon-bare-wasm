@@ -1,5 +1,6 @@
 // What a socket answers to connect after a connection was refused: the first one that waited reports it, then a new attempt.
 // build: eh
+// covers: f:connect
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <errno.h>

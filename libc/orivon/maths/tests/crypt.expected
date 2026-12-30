@@ -1,0 +1,136 @@
+"" ab -> abmF1QH4PEr.E
+"" zz -> zz6dpSdr.LHZw
+"" .. -> ..X8NBuQ4l6uQ
+"" /9 -> /9gIuoWGcT5X2
+"" abcdef -> abmF1QH4PEr.E
+"" $1$saltsalt$ -> $1$saltsalt$5Jhcit4zN9UlGiA0txPkO0
+"" $1$saltsalttoolong$ -> $1$saltsalt$5Jhcit4zN9UlGiA0txPkO0
+"" $1$$ -> $1$$qRPK7m23GJusamGpoGLby/
+"" $5$saltsalt -> $5$saltsalt$09agN5RZ2meWdEdnEusqsq5G7RwwghB8jCKoWWADxW/
+"" $5$rounds=1000$saltstring -> $5$rounds=1000$saltstring$TzAJABAaJwl111nyuH1uQy8kjHahyMHq1D7Y09hLQV1
+"" $5$rounds=10$saltstring -> fail token *0
+"" $5$saltstringsaltstring$ -> $5$saltstringsaltst$fZ6M5HzkVbdG/lB/Id.WJL8Z4MwBAkXlboKmx8NceL8
+"" $6$saltsalt$ -> $6$saltsalt$qkTgsCrWMTAS9gBGcf9W60sFfH.hU0oTCAOJjhbz5tSp/sU3/xXZK4OFwCtq8lIIdpJ6CatVdOTSHKp97TPkt/
+"" $6$rounds=1234$s -> $6$rounds=1234$s$0BJuOkjoup7KKHKyXMjb9Omtg4vrY2qQGWtT4tYIniD8HT1Ogi7jMOofrYirmaH1fTnoDWU0kcfrIOR18.TLJ.
+"" $6$rounds=10000$saltstringsaltstring -> $6$rounds=10000$saltstringsaltst$xuc/3ZHb0zTCjdaS/H9sWqIHQqdGImHveIs4HIMg.5dfNJpOYBI200IN9l6olHiR8.YI/P/Xe1hnfHOMI36.m0
+"" $2a$05$CCCCCCCCCCCCCCCCCCCCC. -> $2a$05$CCCCCCCCCCCCCCCCCCCCC.7uG0VCzI2bS7j6ymqJi9CdcdxiRTWNy
+"" $2b$04$abcdefghijklmnopqrstuu -> $2b$04$abcdefghijklmnopqrstuubyCG3zY1GIXMyxfivm.ClDiInHzxjiq
+"" $2y$05$abcdefghijklmnopqrstuu -> $2y$05$abcdefghijklmnopqrstuu0oImNDIy4flhldV9YqunRgBAePKmw7m
+"" _J9..rasm -> _J9..rasmTB5D3hoAd8A
+"password" ab -> abJnggxhB/yWI
+"password" zz -> zzXUHfURnGg8I
+"password" .. -> ..UZoIyj/Hy/c
+"password" /9 -> /9qua3Q0m0i3o
+"password" abcdef -> abJnggxhB/yWI
+"password" $1$saltsalt$ -> $1$saltsalt$qjXMvbEw8oaL.CzflDtaK/
+"password" $1$saltsalttoolong$ -> $1$saltsalt$qjXMvbEw8oaL.CzflDtaK/
+"password" $1$$ -> $1$$I2o9Z7NcvQAKp7wyCTlia0
+"password" $5$saltsalt -> $5$saltsalt$gOjOtoMpVhru2uyjeJSEc/JaLQWOXMNmlOnj6T4AtC.
+"password" $5$rounds=1000$saltstring -> $5$rounds=1000$saltstring$S2dlplsLzofRuJ/frAjtaYev58CdqEN6fUby2laILG1
+"password" $5$rounds=10$saltstring -> fail token *0
+"password" $5$saltstringsaltstring$ -> $5$saltstringsaltst$Ekah6lEFydzYloW2P/P45IGa7Yv0vGRQi.McSitgqd9
+"password" $6$saltsalt$ -> $6$saltsalt$qFmFH.bQmmtXzyBY0s9v7Oicd2z4XSIecDzlB5KiA2/jctKu9YterLp8wwnSq.qc.eoxqOmSuNp2xS0ktL3nh/
+"password" $6$rounds=1234$s -> $6$rounds=1234$s$4DBoM5GnCASQ0/IFZ79YmYesN01E5lU9iITJZDnxdhwLAjbMsDRUZrJ8h.AmTmi5KJbfejhM2UNBjOLyUXBtI/
+"password" $6$rounds=10000$saltstringsaltstring -> $6$rounds=10000$saltstringsaltst$Qzq13AQeOS5aa8nj8fFRVn5cZkLp.t1PUmhPeygZiOwD7eFxWmcxrxGtIgnXDKoTYvTEmyGzyqVjaDGGtAurL/
+"password" $2a$05$CCCCCCCCCCCCCCCCCCCCC. -> $2a$05$CCCCCCCCCCCCCCCCCCCCC.aDV7CQarKHMuNfh2oJkFzsHZya4whFe
+"password" $2b$04$abcdefghijklmnopqrstuu -> $2b$04$abcdefghijklmnopqrstuughE8Ev8uGFaUgY2cNEySvxngrb/Jzdm
+"password" $2y$05$abcdefghijklmnopqrstuu -> $2y$05$abcdefghijklmnopqrstuuWG29KuyeAicPCJODk1zjyGvyQUU2awu
+"password" _J9..rasm -> _J9..rasmEedsvB6g8/6
+"passwords" ab -> abJnggxhB/yWI
+"passwords" zz -> zzXUHfURnGg8I
+"passwords" .. -> ..UZoIyj/Hy/c
+"passwords" /9 -> /9qua3Q0m0i3o
+"passwords" abcdef -> abJnggxhB/yWI
+"passwords" $1$saltsalt$ -> $1$saltsalt$O3NM6BYMgvmb9g73ZUp/K/
+"passwords" $1$saltsalttoolong$ -> $1$saltsalt$O3NM6BYMgvmb9g73ZUp/K/
+"passwords" $1$$ -> $1$$tIn9/ixY1pmFyB8KciqYn1
+"passwords" $5$saltsalt -> $5$saltsalt$1DdoczH8T/qJaYKnKBSXfz2ffoz811UWX39XK7FP5FA
+"passwords" $5$rounds=1000$saltstring -> $5$rounds=1000$saltstring$mevw8zAtMkbn7KyIARqYVeihmfmx8oSfVXhL/NcHhM0
+"passwords" $5$rounds=10$saltstring -> fail token *0
+"passwords" $5$saltstringsaltstring$ -> $5$saltstringsaltst$T/fSxBoahr19Il/aXdyRVSm2CFnmDcqP10cevRp9o..
+"passwords" $6$saltsalt$ -> $6$saltsalt$9WCA7M9DsPqQxRpZBTE/GmiPAmouNQpZIvlbH5gqAEz..0cRsKv05FZfyXfD3cj.o0PaZlKfMOYI4Tns2TB3P0
+"passwords" $6$rounds=1234$s -> $6$rounds=1234$s$DFcGEvg3A8NhIoW/8Oyt6FW9./bfglaZpo8Dwgh1mv/5ycXoEPVw2zls6w0PGnmJMMkTbcXiV1B1GRwqLYKPY.
+"passwords" $6$rounds=10000$saltstringsaltstring -> $6$rounds=10000$saltstringsaltst$M3SfeOB91tbqJ.Arzbc7H94KJLGCdvL0EIh8G253QI4YoMOdEOzvHUrqYr6B4w7dPVXzgOVODSxQWCkzAMuB91
+"passwords" $2a$05$CCCCCCCCCCCCCCCCCCCCC. -> $2a$05$CCCCCCCCCCCCCCCCCCCCC.8l9/k.rP9KVnhimjjLv8oNljGANStoa
+"passwords" $2b$04$abcdefghijklmnopqrstuu -> $2b$04$abcdefghijklmnopqrstuuOvBMc7wimthqk2zttrH0sth1AKYMCD6
+"passwords" $2y$05$abcdefghijklmnopqrstuu -> $2y$05$abcdefghijklmnopqrstuu1HUAApDSPn3obAryUo3Hh6EvMElwvmy
+"passwords" _J9..rasm -> _J9..rasm1ZtritybOQs
+"passwordX" ab -> abJnggxhB/yWI
+"passwordX" zz -> zzXUHfURnGg8I
+"passwordX" .. -> ..UZoIyj/Hy/c
+"passwordX" /9 -> /9qua3Q0m0i3o
+"passwordX" abcdef -> abJnggxhB/yWI
+"passwordX" $1$saltsalt$ -> $1$saltsalt$q76FT6oPErCX3yLE1P7h31
+"passwordX" $1$saltsalttoolong$ -> $1$saltsalt$q76FT6oPErCX3yLE1P7h31
+"passwordX" $1$$ -> $1$$7UtV2G4TCQVNREw4UjaFU/
+"passwordX" $5$saltsalt -> $5$saltsalt$/2qBtcguEpr.rA4lIfW8hlN5xNvdivjqu7syAXME6u0
+"passwordX" $5$rounds=1000$saltstring -> $5$rounds=1000$saltstring$rEvNHJx8FDBqLNEstNuxJKBmGVuE8n7tuARJ7fVLUJ/
+"passwordX" $5$rounds=10$saltstring -> fail token *0
+"passwordX" $5$saltstringsaltstring$ -> $5$saltstringsaltst$1lZrrKByskXeSbzd3kI1X4wPjicfetsE/p7itzmBOQA
+"passwordX" $6$saltsalt$ -> $6$saltsalt$TRdhGD66TN3fZwY0.6XfPl0rM2WIXpZXn97B45w5qen2gHB0rukfPTMK1m2PYXtAgHJd6LqjoAH2PDwTGT3uz0
+"passwordX" $6$rounds=1234$s -> $6$rounds=1234$s$jKyvaFhJayG.PvzeoN2peVT.wd5QhMNBO5u2IDUIJ.XHhyTB3uf3.ok0jOY8L/a4CzrfvmtrXCK5MnV1zCoZF.
+"passwordX" $6$rounds=10000$saltstringsaltstring -> $6$rounds=10000$saltstringsaltst$nbhKdbUon/Fn6j1SBEhir9EPOIEvclMLxq7wseDBUrcWVLw6WbqUjGcUlWLx2QMvHoZeqi3IY/51D3LFEIP5I.
+"passwordX" $2a$05$CCCCCCCCCCCCCCCCCCCCC. -> $2a$05$CCCCCCCCCCCCCCCCCCCCC.xlcedqIywGfm.FrGc8bMwCwcD2DSDFO
+"passwordX" $2b$04$abcdefghijklmnopqrstuu -> $2b$04$abcdefghijklmnopqrstuupjKdwyQQhwH10XmKMLNp8Qj/xxOikI2
+"passwordX" $2y$05$abcdefghijklmnopqrstuu -> $2y$05$abcdefghijklmnopqrstuuDcI6wRGi7GMKGro6S.sYgGAYdimcIB6
+"passwordX" _J9..rasm -> _J9..rasmtQWTAKbHMvo
+"ÿ€high bit" ab -> abaDhZJXdx1W2
+"ÿ€high bit" zz -> zzjHgG4NVsge.
+"ÿ€high bit" .. -> ..6ATG9LXTTWE
+"ÿ€high bit" /9 -> /9vXim.Amgj4E
+"ÿ€high bit" abcdef -> abaDhZJXdx1W2
+"ÿ€high bit" $1$saltsalt$ -> $1$saltsalt$lozLm1B5453xXp7.v/0Pk.
+"ÿ€high bit" $1$saltsalttoolong$ -> $1$saltsalt$lozLm1B5453xXp7.v/0Pk.
+"ÿ€high bit" $1$$ -> $1$$tyI0R3dWFAOKt5xtp.mjP1
+"ÿ€high bit" $5$saltsalt -> $5$saltsalt$SwsfCdaPYLP5EyoymClijgxJZYN/A.1Pq99sYZzUKv1
+"ÿ€high bit" $5$rounds=1000$saltstring -> $5$rounds=1000$saltstring$SYjw..ObQoDkDl/UnI7qItIh0Ijm1OzohmbL5CHX4p9
+"ÿ€high bit" $5$rounds=10$saltstring -> fail token *0
+"ÿ€high bit" $5$saltstringsaltstring$ -> $5$saltstringsaltst$0ZO26yk9c/Px3Q3f8pA5K7RPM9Q0vkW0SpYew1ImhB3
+"ÿ€high bit" $6$saltsalt$ -> $6$saltsalt$yXxgNrlLxZibl5Se80DXpq4ey8gXG9d1IRrGXrpMkIXj5WMKEkzV3mMi.UiDniI6ihugMr/OgEoVPbLKuQIN3.
+"ÿ€high bit" $6$rounds=1234$s -> $6$rounds=1234$s$fTiGMiFwFzvYD.MH.vF6/RzHrGVgUWobPFW97oCuM8y3/BTo/OVEXT8yhTu0E2CD1xHH5AvgtMUlOSwmW11xY0
+"ÿ€high bit" $6$rounds=10000$saltstringsaltstring -> $6$rounds=10000$saltstringsaltst$XYKBC3eZW/edkjUZKmiFnSAA6p5azO/ZR7GspUFFHuS7oTxe6uxNhXT40eXHs3t0f5griVbsigG5j4yi8ukFc0
+"ÿ€high bit" $2a$05$CCCCCCCCCCCCCCCCCCCCC. -> $2a$05$CCCCCCCCCCCCCCCCCCCCC..XEhh.JBdAHGXf8Fc1vpiMQy3RAiHV2
+"ÿ€high bit" $2b$04$abcdefghijklmnopqrstuu -> $2b$04$abcdefghijklmnopqrstuuHqzF0UwMYNP4UWj2gLj6qLdYYv2x/4y
+"ÿ€high bit" $2y$05$abcdefghijklmnopqrstuu -> $2y$05$abcdefghijklmnopqrstuucOUatuBI5a0R3AQZznTRE62pKNyN54K
+"ÿ€high bit" _J9..rasm -> _J9..rasmuD.A.sbeqII
+"a very long key that" ab -> abMZ2eiG/I/wg
+"a very long key that" zz -> zz9ArFeGLqoMc
+"a very long key that" .. -> ..xOWNO/dP6qA
+"a very long key that" /9 -> /99vXpbt0lD.k
+"a very long key that" abcdef -> abMZ2eiG/I/wg
+"a very long key that" $1$saltsalt$ -> $1$saltsalt$l.QWvvlMJ922n3hdUU3wR/
+"a very long key that" $1$saltsalttoolong$ -> $1$saltsalt$l.QWvvlMJ922n3hdUU3wR/
+"a very long key that" $1$$ -> $1$$lc.JqqWQeCLP0I24QZHkK.
+"a very long key that" $5$saltsalt -> $5$saltsalt$q4h3BYuWb/PZss4oWWC0XZsx617skcyA6BkTiN3tutD
+"a very long key that" $5$rounds=1000$saltstring -> $5$rounds=1000$saltstring$2cpDELOzwLVUGVsJGpIQax2QAbXK9OLkW1ZUw3kNrG8
+"a very long key that" $5$rounds=10$saltstring -> fail token *0
+"a very long key that" $5$saltstringsaltstring$ -> $5$saltstringsaltst$j7WEz3YJKohLc50z6wP0zFa4Npgx/hrkY6yPXzF62E1
+"a very long key that" $6$saltsalt$ -> $6$saltsalt$vvJqR48FOfiCyvoa7a8JWfsqmgsOsMdaHyD3NOxX0GgyjYtMFPvZYItlefGulOabX5NmsGZZnHCZ78umqe3Ef0
+"a very long key that" $6$rounds=1234$s -> $6$rounds=1234$s$a4BN.nLSM0EfZOP.HJAfv1AeCrMoTGQ4oJ4OIDUCKtklftS2TUBH4Zv3/KK9zB/orCX7JNFlwcTwn6nTEmPJZ1
+"a very long key that" $6$rounds=10000$saltstringsaltstring -> $6$rounds=10000$saltstringsaltst$7gRTpLKu36DRg07h7fPqX8LE3DN33dO4ouBZYr.7eufh/gbkRgimLLSrZo4sjRC6eROTPQrhT4XGbN5JgNr1P/
+"a very long key that" $2a$05$CCCCCCCCCCCCCCCCCCCCC. -> $2a$05$CCCCCCCCCCCCCCCCCCCCC.XlNEgZTHObOegPrgb0s4ntqsY3/CyqW
+"a very long key that" $2b$04$abcdefghijklmnopqrstuu -> $2b$04$abcdefghijklmnopqrstuuRDYHYj7eLKwC9yijoT1gnTe2NR.0j8S
+"a very long key that" $2y$05$abcdefghijklmnopqrstuu -> $2y$05$abcdefghijklmnopqrstuutjlGOQwrQyIpgnE7m7nT7Wu0HJnCOLO
+"a very long key that" _J9..rasm -> _J9..rasmWjj6XW2g/UI
+bad "" -> token
+bad "a" -> token
+bad "a:" -> token
+bad "::" -> token
+bad "**" -> token
+bad "$" -> token
+bad "$9$salt$" -> token
+bad "$1" -> token
+bad "$2a$99$CCCCCCCCCCCCCCCCCCCCC." -> token
+bad "$2a$05$short" -> token
+bad "*0" -> token
+bad "*1" -> token
+bad "$y$j9T$abc$" -> token
+111111111101111
+thread abzlUXK5ed5rs
+thread $1$abcd$ZxZeq65rYzBW8OZXL4RQd.
+thread $5$abcd$zZA/0qLgoSH67pe3824tVxM.c9kUup4SAH1VanH0FR.
+thread $6$abcd$uQZaz9xQBejvX2R1u2x93SXlAvfV3SAU2qoX20YNobk9HllUTM5ihgzh9nmhQnkHDvkSvQvuOa/KGMUZf6XR6/
+setkey errno=0
+cipher 85E813540F0AB405 errno=0
+back 0123456789ABCDEF
+exit 0

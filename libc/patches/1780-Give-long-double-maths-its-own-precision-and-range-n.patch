@@ -1,0 +1,780 @@
+Subject: [PATCH] Give long double maths its own precision and range, not double's
+
+---
+diff --git a/libc-top-half/musl/src/math/acoshl.c b/libc-top-half/musl/src/math/acoshl.c
+index f9e3669..2b47ff9 100644
+--- a/libc-top-half/musl/src/math/acoshl.c
++++ b/libc-top-half/musl/src/math/acoshl.c
+@@ -1,4 +1,5 @@
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double acoshl(long double x)
+@@ -24,9 +25,9 @@ long double acoshl(long double x)
+ 	return logl(x) + 0.693147180559945309417232121458176568L;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double acoshl(long double x)
+ {
+-	return acosh(x);
++	return __orivon_acoshl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/asinhl.c b/libc-top-half/musl/src/math/asinhl.c
+index 8635f52..f297909 100644
+--- a/libc-top-half/musl/src/math/asinhl.c
++++ b/libc-top-half/musl/src/math/asinhl.c
+@@ -1,4 +1,5 @@
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double asinhl(long double x)
+@@ -33,9 +34,9 @@ long double asinhl(long double x)
+ 	return s ? -x : x;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double asinhl(long double x)
+ {
+-	return asinh(x);
++	return __orivon_asinhl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/coshl.c b/libc-top-half/musl/src/math/coshl.c
+index 06a56fe..cf64f0a 100644
+--- a/libc-top-half/musl/src/math/coshl.c
++++ b/libc-top-half/musl/src/math/coshl.c
+@@ -1,4 +1,5 @@
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double coshl(long double x)
+@@ -39,9 +40,9 @@ long double coshl(long double x)
+ 	return 0.5*t*t;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double coshl(long double x)
+ {
+-	return cosh(x);
++	return __orivon_coshl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/erfl.c b/libc-top-half/musl/src/math/erfl.c
+index e267c23..4e6d6e4 100644
+--- a/libc-top-half/musl/src/math/erfl.c
++++ b/libc-top-half/musl/src/math/erfl.c
+@@ -99,6 +99,7 @@
+ 
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double erfl(long double x)
+@@ -341,13 +342,13 @@ long double erfcl(long double x)
+ 	return sign ? 2 - y : y*y;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double erfl(long double x)
+ {
+-	return erf(x);
++	return __orivon_erfl(x);
+ }
+ long double erfcl(long double x)
+ {
+-	return erfc(x);
++	return __orivon_erfcl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/expl.c b/libc-top-half/musl/src/math/expl.c
+index 0a7f44f..bfa41e0 100644
+--- a/libc-top-half/musl/src/math/expl.c
++++ b/libc-top-half/musl/src/math/expl.c
+@@ -66,6 +66,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double expl(long double x)
+@@ -120,9 +121,9 @@ long double expl(long double x)
+ 	return scalbnl(x, k);
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double expl(long double x)
+ {
+-	return exp(x);
++	return __orivon_expl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/expm1l.c b/libc-top-half/musl/src/math/expm1l.c
+index d171507..0b97794 100644
+--- a/libc-top-half/musl/src/math/expm1l.c
++++ b/libc-top-half/musl/src/math/expm1l.c
+@@ -48,6 +48,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double expm1l(long double x)
+@@ -115,9 +116,9 @@ long double expm1l(long double x)
+ 	return x;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double expm1l(long double x)
+ {
+-	return expm1(x);
++	return __orivon_expm1l(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/lgammal.c b/libc-top-half/musl/src/math/lgammal.c
+index abbd4fc..6cd44f6 100644
+--- a/libc-top-half/musl/src/math/lgammal.c
++++ b/libc-top-half/musl/src/math/lgammal.c
+@@ -87,6 +87,7 @@
+ 
+ #define _GNU_SOURCE
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double __lgammal_r(long double x, int *sg)
+@@ -338,10 +339,10 @@ long double __lgammal_r(long double x, int *sg) {
+ 	return r;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double __lgammal_r(long double x, int *sg)
+ {
+-	return __lgamma_r(x, sg);
++	return __orivon_lgammal_r(x, sg);
+ }
+ #endif
+ 
+diff --git a/libc-top-half/musl/src/math/log10l.c b/libc-top-half/musl/src/math/log10l.c
+index 63dcc28..a42e1dd 100644
+--- a/libc-top-half/musl/src/math/log10l.c
++++ b/libc-top-half/musl/src/math/log10l.c
+@@ -58,6 +58,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double log10l(long double x)
+@@ -183,9 +184,9 @@ done:
+ 	return z;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double log10l(long double x)
+ {
+-	return log10(x);
++	return __orivon_log10l(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/log1pl.c b/libc-top-half/musl/src/math/log1pl.c
+index 141b5f0..c9f9a29 100644
+--- a/libc-top-half/musl/src/math/log1pl.c
++++ b/libc-top-half/musl/src/math/log1pl.c
+@@ -49,6 +49,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double log1pl(long double x)
+@@ -169,9 +170,9 @@ long double log1pl(long double xm1)
+ 	return z;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double log1pl(long double x)
+ {
+-	return log1p(x);
++	return __orivon_log1pl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/log2l.c b/libc-top-half/musl/src/math/log2l.c
+index 722b451..f3d1344 100644
+--- a/libc-top-half/musl/src/math/log2l.c
++++ b/libc-top-half/musl/src/math/log2l.c
+@@ -53,6 +53,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double log2l(long double x)
+@@ -174,9 +175,9 @@ done:
+ 	return z;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double log2l(long double x)
+ {
+-	return log2(x);
++	return __orivon_log2l(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/logl.c b/libc-top-half/musl/src/math/logl.c
+index 5d53659..92e8407 100644
+--- a/libc-top-half/musl/src/math/logl.c
++++ b/libc-top-half/musl/src/math/logl.c
+@@ -53,6 +53,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double logl(long double x)
+@@ -167,9 +168,9 @@ long double logl(long double x)
+ 	return z;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double logl(long double x)
+ {
+-	return log(x);
++	return __orivon_logl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/orivon_quad.c b/libc-top-half/musl/src/math/orivon_quad.c
+new file mode 100644
+index 0000000..b9e82fa
+--- /dev/null
++++ b/libc-top-half/musl/src/math/orivon_quad.c
+@@ -0,0 +1,403 @@
++/* The long double functions musl has no code for where long double is the 128-bit format: it took the double one, which loses
++   11 digits and all of the wider range. These are plain series and continued fractions worked in that format: each is right to
++   more than the 64 bits x87 gives a Linux program. */
++#define _GNU_SOURCE
++#include <errno.h>
++#include <float.h>
++#include <math.h>
++#include "libm.h"
++#include "orivon_quad.h"
++
++#if LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
++
++#define LN2 0.693147180559945309417232121458176568075500134360255254L
++#define LN2_HI 0.693147180559945309417232121458176568075500134360255254L
++#define PI 3.14159265358979323846264338327950288419716939937510582L
++#define SQRT2 1.41421356237309504880168872420969807856967187537694807L
++#define LOG2E 1.44269504088896340735992468100189213742664595415298594L
++#define LOG10E 0.434294481903251827651128918916605082294397005803666566L
++#define LOG10_2 0.301029995663981195213738894724493026768189881462108541L
++
++/* log((1+s)/(1-s)) */
++static long double atanh2(long double s)
++{
++	long double s2 = s * s, term = s, sum = s;
++	for (int k = 3; k < 80; k += 2) {
++		term *= s2;
++		long double next = sum + term / k;
++		if (next == sum)
++			break;
++		sum = next;
++	}
++	return 2 * sum;
++}
++
++/* x finite and above 0: x = m 2^e with m around 1 */
++static long double split(long double x, int *e)
++{
++	long double m = frexpl(x, e);
++	if (m < SQRT2 / 2) {
++		m *= 2;
++		--*e;
++	}
++	return m;
++}
++
++static int log_special(long double x, long double *r)
++{
++	if (x > 0 && x < INFINITY)
++		return 0;
++	if (x == 0)
++		*r = -1 / (x * x);
++	else if (x < 0)
++		*r = (x - x) / (x - x);
++	else
++		*r = x;
++	return 1;
++}
++
++long double __orivon_logl(long double x)
++{
++	long double r;
++	int e;
++	if (log_special(x, &r))
++		return r;
++	long double m = split(x, &e);
++	return e * LN2 + atanh2((m - 1) / (m + 1));
++}
++
++long double __orivon_log2l(long double x)
++{
++	long double r;
++	int e;
++	if (log_special(x, &r))
++		return r;
++	long double m = split(x, &e);
++	return e + atanh2((m - 1) / (m + 1)) * LOG2E;
++}
++
++long double __orivon_log10l(long double x)
++{
++	long double r;
++	int e;
++	if (log_special(x, &r))
++		return r;
++	long double m = split(x, &e);
++	return e * LOG10_2 + atanh2((m - 1) / (m + 1)) * LOG10E;
++}
++
++long double __orivon_log1pl(long double x)
++{
++	if (x == 0 || isnan(x))
++		return x;
++	if (x > -0.25L && x < 0.4L)
++		return atanh2(x / (2 + x));
++	return __orivon_logl(1 + x);
++}
++
++/* e^x - 1 for |x| < 0.5 */
++static long double expm1_small(long double x)
++{
++	long double term = x, sum = x;
++	for (int k = 2; k < 60; k++) {
++		term *= x / k;
++		long double next = sum + term;
++		if (next == sum)
++			break;
++		sum = next;
++	}
++	return sum;
++}
++
++long double __orivon_expl(long double x)
++{
++	if (isnan(x))
++		return x + x;
++	if (x > 11400) {
++		if (x < INFINITY)
++			errno = ERANGE;
++		return INFINITY;
++	}
++	if (x < -11450) {
++		if (x > -INFINITY)
++			errno = ERANGE;
++		return x > -INFINITY ? 0x1p-16000L * 0x1p-1000L : 0;
++	}
++	long double k = rintl(x * LOG2E);
++	long double r = x - k * LN2_HI;
++	return scalbnl(1 + expm1_small(r), (int)k);
++}
++
++long double __orivon_expm1l(long double x)
++{
++	if (x == 0 || isnan(x))
++		return x;
++	if (x > -0.5L && x < 0.5L)
++		return expm1_small(x);
++	return __orivon_expl(x) - 1;
++}
++
++static int odd_integer(long double y)
++{
++	return isfinite(y) && rintl(y) == y && fmodl(y, 2) != 0;
++}
++
++long double __orivon_powl(long double x, long double y)
++{
++	if (y == 0 || x == 1)
++		return 1;
++	if (isnan(x) || isnan(y))
++		return x + y;
++	long double ax = fabsl(x);
++	if (isinf(y)) {
++		if (ax == 1)
++			return 1;
++		return (ax > 1) == (y > 0) ? INFINITY : 0;
++	}
++	if (x == 0 || isinf(x)) {
++		long double r = (x == 0) == (y > 0) ? 0 : INFINITY;
++		if (x == 0 && y < 0)
++			errno = ERANGE;
++		return signbit(x) && odd_integer(y) ? -r : r;
++	}
++	int whole = rintl(y) == y;
++	if (x < 0 && !whole) {
++		errno = EDOM;
++		return (x - x) / (x - x);
++	}
++	if (whole && fabsl(y) <= 4096) {
++		/* by squaring: exact wherever the result is */
++		long double b = x, r = 1;
++		for (unsigned n = fabsl(y); n; n >>= 1) {
++			if (n & 1)
++				r *= b;
++			if (n > 1)
++				b *= b;
++		}
++		if (y > 0 && isfinite(r) && fabsl(r) >= LDBL_MIN)
++			return r;
++		if (y < 0 && isfinite(r) && fabsl(r) >= LDBL_MIN && fabsl(1 / r) >= LDBL_MIN)
++			return 1 / r;
++	}
++	long double r = __orivon_expl(y * __orivon_logl(ax));
++	if (isinf(r) || r == 0)
++		errno = ERANGE;
++	return x < 0 && odd_integer(y) ? -r : r;
++}
++
++long double __orivon_coshl(long double x)
++{
++	x = fabsl(x);
++	if (isnan(x))
++		return x + x;
++	if (x > 80)
++		return __orivon_expl(x - LN2);
++	long double e = __orivon_expl(x);
++	return (e + 1 / e) / 2;
++}
++
++long double __orivon_sinhl(long double x)
++{
++	long double a = fabsl(x), r;
++	if (isnan(x) || x == 0)
++		return x;
++	if (a > 80)
++		r = __orivon_expl(a - LN2);
++	else {
++		long double t = __orivon_expm1l(a);
++		r = (t + t / (t + 1)) / 2;
++	}
++	return copysignl(r, x);
++}
++
++long double __orivon_tanhl(long double x)
++{
++	long double a = fabsl(x), r;
++	if (isnan(x) || x == 0)
++		return x;
++	if (a > 50)
++		r = 1;
++	else {
++		long double t = __orivon_expm1l(2 * a);
++		r = t / (t + 2);
++	}
++	return copysignl(r, x);
++}
++
++long double __orivon_asinhl(long double x)
++{
++	long double a = fabsl(x), r;
++	if (!isfinite(x) || x == 0)
++		return x;
++	if (a > 0x1p70L)
++		r = __orivon_logl(a) + LN2;
++	else
++		r = __orivon_log1pl(a + a * a / (1 + sqrtl(1 + a * a)));
++	return copysignl(r, x);
++}
++
++long double __orivon_acoshl(long double x)
++{
++	if (isnan(x))
++		return x + x;
++	if (x < 1) {
++		errno = EDOM;
++		return (x - x) / (x - x);
++	}
++	if (x > 0x1p70L)
++		return __orivon_logl(x) + LN2;
++	long double t = x - 1;
++	return __orivon_log1pl(t + sqrtl(t * (x + 1)));
++}
++
++#define TWO_OVER_SQRTPI 1.12837916709551257389615890312154517168810125865799771L
++
++static long double erf_series(long double x)
++{
++	long double x2 = x * x, term = x, sum = x;
++	for (int n = 1; n < 200; n++) {
++		term *= -x2 / n;
++		long double next = sum + term / (2 * n + 1);
++		if (next == sum)
++			break;
++		sum = next;
++	}
++	return sum * TWO_OVER_SQRTPI;
++}
++
++/* for x from 3 on: exp(-x^2)/sqrt(pi) over x + (1/2)/(x + 1/(x + (3/2)/(x + ...))) */
++static long double erfc_fraction(long double x)
++{
++	long double f = x;
++	for (int k = x > 8 ? 80 : 400; k > 0; k--)
++		f = x + k / 2.0L / f;
++	/* x^2 in two parts, so that the exponential keeps its digits */
++	long double hi = (double)x, lo = x - hi;
++	return __orivon_expl(-hi * hi) * __orivon_expl(-lo * (x + hi)) * (TWO_OVER_SQRTPI / 2) / f;
++}
++
++long double __orivon_erfl(long double x)
++{
++	long double a = fabsl(x);
++	if (isnan(x) || x == 0)
++		return x;
++	if (a < 3)
++		return erf_series(x);
++	return copysignl(a > 10 ? 1 : 1 - erfc_fraction(a), x);
++}
++
++long double __orivon_erfcl(long double x)
++{
++	if (isnan(x))
++		return x + x;
++	if (x > 108)
++		return 0;
++	if (x >= 3)
++		return erfc_fraction(x);
++	if (x > -3)
++		return 1 - erf_series(x);
++	return x < -10 ? 2 : 2 - erfc_fraction(-x);
++}
++
++/* sin(pi x), exactly 0 at the whole numbers */
++static long double sinpil(long double x)
++{
++	long double n = rintl(x), s = sinl(PI * (x - n));
++	return fmodl(n, 2) != 0 ? -s : s;
++}
++
++/* log of gamma(x) for x >= 40, by Stirling's series with the Bernoulli numbers */
++static long double stirling(long double x)
++{
++	static const long double num[] = { 1, -1, 1, -1, 5, -691, 7, -3617, 43867, -174611, 854513, -236364091, 8553103, -23749461029.0L, 8615841276005.0L };
++	static const long double den[] = { 6, 30, 42, 30, 66, 2730, 6, 510, 798, 330, 138, 2730, 6, 870, 14322 };
++	long double sum = 0, p = 1 / x, x2 = p * p;
++	for (int k = 1; k <= 15; k++) {
++		sum += num[k - 1] / den[k - 1] / (2 * k * (2 * k - 1)) * p;
++		p *= x2;
++	}
++	return (x - 0.5L) * __orivon_logl(x) - x + 0.918938533204672741780329736405617639861397473637783413L + sum;
++}
++
++static long double lgamma_positive(long double x)
++{
++	if (x == 1 || x == 2)
++		return 0;
++	long double p = 1;
++	while (x < 40)
++		p *= x++;
++	return stirling(x) - __orivon_logl(p);
++}
++
++long double __orivon_lgammal_r(long double x, int *sign)
++{
++	*sign = 1;
++	if (isnan(x))
++		return x + x;
++	if (isinf(x))
++		return INFINITY;
++	if (x == 0) {
++		*sign = signbit(x) ? -1 : 1;
++		errno = ERANGE;
++		return INFINITY;
++	}
++	if (x > 0) {
++		long double r = x < 0x1p-120L ? -__orivon_logl(x) : lgamma_positive(x);
++		if (isinf(r))
++			errno = ERANGE;
++		return r;
++	}
++	if (rintl(x) == x) {
++		errno = ERANGE;
++		return INFINITY;
++	}
++	if (x > -0x1p-120L) {
++		*sign = -1;
++		return -__orivon_logl(-x);
++	}
++	long double s = sinpil(x);
++	*sign = s < 0 ? -1 : 1;
++	return __orivon_logl(PI / fabsl(x * s)) - lgamma_positive(-x);
++}
++
++long double __orivon_tgammal(long double x)
++{
++	if (isnan(x) || x == INFINITY)
++		return x + x;
++	if (x == 0) {
++		errno = ERANGE;
++		return 1 / x;
++	}
++	if (x < 0 && (isinf(x) || rintl(x) == x)) {
++		errno = EDOM;
++		return (x - x) / (x - x);
++	}
++	if (x > 0 && x <= 40 && rintl(x) == x) {
++		long double r = 1;
++		for (int i = 2; i < x; i++)
++			r *= i;
++		return r;
++	}
++	if (x > 1756) {
++		errno = ERANGE;
++		return INFINITY;
++	}
++	int sign = 1;
++	if (x > 0) {
++		if (x < 40) {
++			long double p = 1;
++			while (x < 40)
++				p *= x++;
++			return __orivon_expl(stirling(x)) / p;
++		}
++		return __orivon_expl(stirling(x));
++	}
++	if (x < -1780) {
++		errno = ERANGE;
++		return sinpil(x) < 0 ? -0.0L : 0.0L;
++	}
++	long double r = __orivon_lgammal_r(x, &sign);
++	return sign * __orivon_expl(r);
++}
++
++#endif
+diff --git a/libc-top-half/musl/src/math/orivon_quad.h b/libc-top-half/musl/src/math/orivon_quad.h
+new file mode 100644
+index 0000000..adbf6df
+--- /dev/null
++++ b/libc-top-half/musl/src/math/orivon_quad.h
+@@ -0,0 +1,6 @@
++long double __orivon_logl(long double), __orivon_log2l(long double), __orivon_log10l(long double), __orivon_log1pl(long double);
++long double __orivon_expl(long double), __orivon_expm1l(long double), __orivon_powl(long double, long double);
++long double __orivon_coshl(long double), __orivon_sinhl(long double), __orivon_tanhl(long double);
++long double __orivon_asinhl(long double), __orivon_acoshl(long double);
++long double __orivon_erfl(long double), __orivon_erfcl(long double);
++long double __orivon_lgammal_r(long double, int *), __orivon_tgammal(long double);
+diff --git a/libc-top-half/musl/src/math/powl.c b/libc-top-half/musl/src/math/powl.c
+index c8463b7..b289266 100644
+--- a/libc-top-half/musl/src/math/powl.c
++++ b/libc-top-half/musl/src/math/powl.c
+@@ -68,6 +68,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double powl(long double x, long double y)
+@@ -518,9 +519,9 @@ static long double powil(long double x, int nn)
+ 	return y;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double powl(long double x, long double y)
+ {
+-	return pow(x, y);
++	return __orivon_powl(x, y);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/sinhl.c b/libc-top-half/musl/src/math/sinhl.c
+index b305d4d..f2de401 100644
+--- a/libc-top-half/musl/src/math/sinhl.c
++++ b/libc-top-half/musl/src/math/sinhl.c
+@@ -1,4 +1,5 @@
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double sinhl(long double x)
+@@ -35,9 +36,9 @@ long double sinhl(long double x)
+ 	return h*t*t;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double sinhl(long double x)
+ {
+-	return sinh(x);
++	return __orivon_sinhl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/tanhl.c b/libc-top-half/musl/src/math/tanhl.c
+index 4e1aa9f..cf98f63 100644
+--- a/libc-top-half/musl/src/math/tanhl.c
++++ b/libc-top-half/musl/src/math/tanhl.c
+@@ -1,4 +1,5 @@
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double tanhl(long double x)
+@@ -40,9 +41,9 @@ long double tanhl(long double x)
+ 	return sign ? -t : t;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double tanhl(long double x)
+ {
+-	return tanh(x);
++	return __orivon_tanhl(x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/tgammal.c b/libc-top-half/musl/src/math/tgammal.c
+index 5336c5b..11f8ff3 100644
+--- a/libc-top-half/musl/src/math/tgammal.c
++++ b/libc-top-half/musl/src/math/tgammal.c
+@@ -49,6 +49,7 @@
+  */
+ 
+ #include "libm.h"
++#include "orivon_quad.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+ long double tgammal(long double x)
+@@ -273,9 +274,9 @@ small:
+ 	return q;
+ }
+ #elif LDBL_MANT_DIG == 113 && LDBL_MAX_EXP == 16384
+-// TODO: broken implementation to make things compile
++/* more digits than double holds: orivon_quad.c */
+ long double tgammal(long double x)
+ {
+-	return tgamma(x);
++	return __orivon_tgammal(x);
+ }
+ #endif

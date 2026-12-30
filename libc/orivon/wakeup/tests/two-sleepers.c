@@ -1,6 +1,7 @@
 // build: fork
 // Two threads wait on one semaphore; a signal without SA_RESTART reaches one of them as it is posted. The post is not
 // lost with the thread that leaves for the signal: the other one takes it.
+// covers: f:sem_post f:sem_wait
 #include <errno.h>
 #include <pthread.h>
 #include <semaphore.h>

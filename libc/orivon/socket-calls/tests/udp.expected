@@ -1,0 +1,95 @@
+SO_TYPE: 1
+SO_DOMAIN: 1
+SO_PROTOCOL: 17
+send unconnected: EDESTADDRREQ
+getpeername unconnected: ENOTCONN
+sendto: 4
+recvfrom: 4
+from a's port 1 len 16 loopback 1 'ping'
+empty datagram: 0
+empty is readable: 1 in
+recvfrom empty: 0
+then quiet: 0
+cut short: 3
+'abc'
+rest is gone: EAGAIN
+peek with trunc: 6
+trunc says the size: 6
+zero buffer takes it: 0
+gone: EAGAIN
+send 4 no address: EDESTADDRREQ
+short address: EINVAL
+to port 0: EINVAL
+connect: 0
+connect b: 0
+getpeername: 0
+peer is b 1
+size 1: sent 1 got 1 same 1
+size 1472: sent 1472 got 1472 same 1
+size 1473: sent 1473 got 1473 same 1
+size 9000: sent 9000 got 9000 same 1
+size 60000: sent 60000 got 60000 same 1
+size 65507: sent 65507 got 65507 same 1
+size 65508: EMSGSIZE
+size 70000: EMSGSIZE
+filtered: EAGAIN
+friend heard: 6
+disconnect: 0
+getpeername now: ENOTCONN
+bind a named port: 0
+connect it: 0
+disconnect it: 0
+any sender again: 7
+bind it again: 0
+udp bind wrong family: EAFNOSUPPORT
+send into the void: 1
+unconnected into the void: 1
+is not told: EAGAIN
+burst: sent 10000, at least 100 arrived 1, no more than sent 1
+2000 round trips: 0 wrong
+sendmmsg: 5
+lengths 4 5 4 5 4
+recvmmsg some: 3
+msg0 msg1 msg2 4 5 4
+recvmmsg waitforone: 2
+msg3 msg4
+recvmmsg empty: EAGAIN
+recvmmsg with a time limit: 1
+sendmmsg of none: 0
+cork: 0
+cork reads: 1
+held: EAGAIN
+uncork: 0
+one datagram: 6
+'onetwo'
+MSG_MORE holds: EAGAIN
+then one: 9
+segment: 0
+segment reads: 4
+send 10: 10
+piece: 4
+'aaaa'
+piece: 4
+'bbbb'
+piece: 2
+'cc'
+piece: EAGAIN
+send 10 whole: 10
+one of 10: 10
+bad segment: EINVAL
+broadcast default: 0
+broadcast without it: EACCES
+set: 0
+broadcast: 1
+timestamp: 0
+timestamp reads: 1
+recvmsg: 1
+got SCM_TIMESTAMP 1
+close to now 1
+timestampns: 0
+timestamp now: 0
+timestampns reads: 1
+recvmsg: 1
+got SCM_TIMESTAMPNS 1
+close to now 1
+exit 0

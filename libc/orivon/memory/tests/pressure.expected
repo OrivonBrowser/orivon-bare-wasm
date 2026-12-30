@@ -1,0 +1,17 @@
+refused 16 times, another errno 0, wrong 0
+each time most of it was had: 1 1
+one large block then: 1
+one large mapping: 1
+and the block again: 1
+ended 0
+a block of 1 GiB grown: 1
+made small: 1
+what it left is there: 1
+a mapping of 1 GiB grown: 1
+and cut: 1
+the break beside them: 1
+too much: 1 1
+ended 0
+forks beside threads that allocate: 12 of 12, wrong 0
+ended 0
+exit 0

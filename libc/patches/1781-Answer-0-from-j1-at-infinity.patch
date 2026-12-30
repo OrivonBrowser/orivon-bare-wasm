@@ -1,0 +1,31 @@
+Subject: [PATCH] Answer -0 from j1 at -infinity
+
+---
+diff --git a/libc-top-half/musl/src/math/j1.c b/libc-top-half/musl/src/math/j1.c
+index df724d1..36c2bf4 100644
+--- a/libc-top-half/musl/src/math/j1.c
++++ b/libc-top-half/musl/src/math/j1.c
+@@ -120,7 +120,8 @@ double j1(double x)
+ 	sign = ix>>31;
+ 	ix &= 0x7fffffff;
+ 	if (ix >= 0x7ff00000)
+-		return 1/(x*x);
++		/* j1 is odd: -0 at -infinity */
++		return isinf(x) ? 1/x : 1/(x*x);
+ 	if (ix >= 0x40000000)  /* |x| >= 2 */
+ 		return common(ix, fabs(x), 0, sign);
+ 	if (ix >= 0x38000000) {  /* |x| >= 2**-127 */
+diff --git a/libc-top-half/musl/src/math/j1f.c b/libc-top-half/musl/src/math/j1f.c
+index 3434c53..3232f9a 100644
+--- a/libc-top-half/musl/src/math/j1f.c
++++ b/libc-top-half/musl/src/math/j1f.c
+@@ -71,7 +71,8 @@ float j1f(float x)
+ 	sign = ix>>31;
+ 	ix &= 0x7fffffff;
+ 	if (ix >= 0x7f800000)
+-		return 1/(x*x);
++		/* j1 is odd: -0 at -infinity */
++		return isinf(x) ? 1/x : 1/(x*x);
+ 	if (ix >= 0x40000000)  /* |x| >= 2 */
+ 		return common(ix, fabsf(x), 0, sign);
+ 	if (ix >= 0x39000000) {  /* |x| >= 2**-13 */

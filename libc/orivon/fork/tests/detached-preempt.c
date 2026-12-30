@@ -3,6 +3,7 @@
 // limit: 120
 // The same threads in a program that looks for signals in its loops: the word it looks at lies in the block of the
 // thread, so nothing may write it once the thread has freed the block.
+// covers: f:pthread_create
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>

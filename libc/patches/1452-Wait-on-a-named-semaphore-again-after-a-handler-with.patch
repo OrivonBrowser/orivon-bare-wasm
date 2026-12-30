@@ -1,0 +1,32 @@
+Subject: [PATCH] Wait on a named semaphore again after a handler with SA_RESTART
+
+---
+diff --git a/libc-top-half/musl/src/thread/sem_timedwait.c b/libc-top-half/musl/src/thread/sem_timedwait.c
+index 33f78ef..301c138 100644
+--- a/libc-top-half/musl/src/thread/sem_timedwait.c
++++ b/libc-top-half/musl/src/thread/sem_timedwait.c
+@@ -2,6 +2,7 @@
+ #include "pthread_impl.h"
+ #include "syscall.h"
+ #include "orivon_sem.h"
++#include "orivon_signals.h"
+ 
+ static void cleanup(void *p)
+ {
+@@ -12,7 +13,15 @@ int sem_timedwait(sem_t *restrict sem, const struct timespec *restrict at)
+ {
+ 	pthread_testcancel();
+ 
+-	if (IS_NAMED(sem)) return syscall_cp(ORIVON_SEM_WAIT, sem->__val[0], at);
++	if (IS_NAMED(sem)) {
++		/* The wait is the host's: as on Linux, it is taken up again after a handler with SA_RESTART. */
++		int r, interrupting;
++		do {
++			interrupting = __orivon_interrupted();
++			r = syscall_cp(ORIVON_SEM_WAIT, sem->__val[0], at);
++		} while (r == -1 && errno == EINTR && __orivon_interrupted() == interrupting);
++		return r;
++	}
+ 
+ 	if (!sem_trywait(sem)) return 0;
+ 

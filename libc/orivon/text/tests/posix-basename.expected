@@ -1,0 +1,15 @@
+basename [/usr/lib] -> [lib]
+basename [/usr/] -> [usr]
+basename [usr] -> [usr]
+basename [/] -> [/]
+basename [.] -> [.]
+basename [..] -> [..]
+basename [] -> [.]
+basename [a/b] -> [b]
+basename [//x//y] -> [y]
+basename [file.c] -> [file.c]
+basename [a///] -> [a]
+basename [///] -> [/]
+null: .
+by pointer: y, argument now [x/y]
+exit 0

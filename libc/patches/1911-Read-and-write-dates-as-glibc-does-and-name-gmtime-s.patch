@@ -1,0 +1,476 @@
+Subject: [PATCH] Read and write dates as glibc does, and name gmtime's zone GMT
+
+---
+diff --git a/libc-top-half/musl/src/time/__tz.c b/libc-top-half/musl/src/time/__tz.c
+index 0190742..16029d6 100644
+--- a/libc-top-half/musl/src/time/__tz.c
++++ b/libc-top-half/musl/src/time/__tz.c
+@@ -53,6 +53,8 @@ weak_alias(__tzname, tzname);
+ static char std_name[TZNAME_MAX+1];
+ static char dst_name[TZNAME_MAX+1];
+ const char __utc[] = "UTC";
++/* What gmtime() and timegm() name it, as glibc does: programs write dates for the web with it. */
++const char __orivon_gmt[] = "GMT";
+ 
+ static volatile int lock[1];
+ volatile int *const __timezone_lockptr = lock;
+@@ -473,7 +475,7 @@ const char *__tm_to_tzname(const struct tm *tm)
+ #ifdef __wasilibc_unmodified_upstream
+ 	LOCK(lock);
+ 	do_tzset();
+-	if (p != __utc && p != __tzname[0] && p != __tzname[1] &&
++	if (p != __utc && p != __orivon_gmt && p != __tzname[0] && p != __tzname[1] &&
+ 	    (!zi || (uintptr_t)p-(uintptr_t)abbrevs >= abbrevs_end - abbrevs))
+ 		p = "";
+ 	UNLOCK(lock);
+diff --git a/libc-top-half/musl/src/time/gmtime_r.c b/libc-top-half/musl/src/time/gmtime_r.c
+index 22aec2c..fc23b5b 100644
+--- a/libc-top-half/musl/src/time/gmtime_r.c
++++ b/libc-top-half/musl/src/time/gmtime_r.c
+@@ -9,7 +9,7 @@ struct tm *__gmtime_r(const time_t *restrict t, struct tm *restrict tm)
+ 	}
+ 	tm->tm_isdst = 0;
+ 	tm->__tm_gmtoff = 0;
+-	tm->__tm_zone = __utc;
++	tm->__tm_zone = __orivon_gmt;
+ 	return tm;
+ }
+ 
+diff --git a/libc-top-half/musl/src/time/strftime.c b/libc-top-half/musl/src/time/strftime.c
+index 879b2f1..c4c2704 100644
+--- a/libc-top-half/musl/src/time/strftime.c
++++ b/libc-top-half/musl/src/time/strftime.c
+@@ -175,7 +175,7 @@ const char *__strftime_fmt_1(char (*s)[100], size_t *l, int f, const struct tm *
+ 	case 'Y':
+ 		val = tm->tm_year + 1900LL;
+ 		if (val >= 10000) {
+-			*l = snprintf(*s, sizeof *s, "+%lld", val);
++			*l = snprintf(*s, sizeof *s, "%lld", val);
+ 			return *s;
+ 		}
+ 		width = 4;
+@@ -254,11 +254,8 @@ size_t __strftime_l(char *restrict s, size_t n, const char *restrict f, const st
+ 		}
+ 		if ((plus = (*f == '+'))) f++;
+ 		width = strtoul(f, &p, 10);
+-		if (*p == 'C' || *p == 'F' || *p == 'G' || *p == 'Y') {
+-			if (!width && p!=f) width = 1;
+-		} else {
+-			width = 0;
+-		}
++		int year = (*p == 'C' || (*p == 'F' && plus) || *p == 'G' || *p == 'Y') && pad != '_' && pad != '-';
++		if (year && !width && p!=f) width = 1;
+ 		f = p;
+ 		if (*f == 'E' || *f == 'O') f++;
+ 		t = __strftime_fmt_1(&buf, &k, *f, tm, loc, pad);
+@@ -268,7 +265,11 @@ size_t __strftime_l(char *restrict s, size_t n, const char *restrict f, const st
+ 			for (; from <= f && l < n; from++) s[l++] = *from;
+ 			continue;
+ 		}
+-		if (width) {
++		if (width && !year) {
++			/* As glibc: numbers are filled up with what they are padded with, texts with blanks. */
++			char fill = pad ? pad == '0' ? '0' : ' ' : strchr("CdgGHIjmMsSuUVwWyY", *f) ? '0' : ' ';
++			for (; width > k && l < n; width--) s[l++] = fill;
++		} else if (width) {
+ 			/* Trim off any sign and leading zeros, then
+ 			 * count remaining digits to determine behavior
+ 			 * for the + flag. */
+diff --git a/libc-top-half/musl/src/time/strptime.c b/libc-top-half/musl/src/time/strptime.c
+index 7d98caf..622cad1 100644
+--- a/libc-top-half/musl/src/time/strptime.c
++++ b/libc-top-half/musl/src/time/strptime.c
+@@ -2,19 +2,51 @@
+ #include <langinfo.h>
+ #include <time.h>
+ #include <ctype.h>
+-#include <stddef.h>
+ #include <string.h>
+ #include <strings.h>
+ 
+-enum { YEAR = 1, MON = 2, MDAY = 4, WDAY = 8, YDAY = 16 };
++/* What a format has said so far, whichever of the formats inside it said it. */
++struct state {
++	int date, mon, mday, wday, yday;
++	int half, pm;
++	int want_century, century, relyear;
++	int first, week;
++};
+ 
+-char *strptime(const char *restrict s, const char *restrict f, struct tm *restrict tm)
++static int before(int leap, int mon)
++{
++	static const short days[] = {0,31,59,90,120,151,181,212,243,273,304,334,365};
++	return days[mon] + (mon > 1 && leap);
++}
++
++static int is_leap(const struct tm *tm)
++{
++	int y = tm->tm_year + 1900;
++	return !(y%4) && (y%100 || !(y%400));
++}
++
++/* The day of the week of a day of tm's year, counted from 0. */
++static int day_of(const struct tm *tm, int yday)
++{
++	/* 1 January of year 1 was a Monday. */
++	long long p = tm->tm_year + 1899LL;
++	long long q = p >= 0 ? p/4 - p/100 + p/400 : -((-p+3)/4) + (-p+99)/100 - (-p+399)/400;
++	return ((p*365 + q + yday + 1) % 7 + 7) % 7;
++}
++
++static void split(struct tm *tm, const struct state *st)
++{
++	int mon = 11, leap = is_leap(tm);
++	while (mon > 0 && tm->tm_yday < before(leap, mon)) mon--;
++	if (!st->mday) tm->tm_mday = tm->tm_yday - before(leap, mon) + 1;
++	if (!st->mon) tm->tm_mon = mon;
++}
++
++static char *read_as(const char *restrict s, const char *restrict f, struct tm *restrict tm, struct state *st)
+ {
+-	int have = 0;
+-	int i, w, neg, adj, min, range, *dest, dummy;
++	int i, w, adj, min, range, *dest, dummy;
+ 	const char *ex;
+ 	size_t len;
+-	int want_century = 0, century = 0, relyear = 0;
+ 	while (*f) {
+ 		if (*f != '%') {
+ 			if (isspace(*f)) for (; *s && isspace(*s); s++);
+@@ -24,7 +56,8 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 			continue;
+ 		}
+ 		f++;
+-		if (*f == '+') f++;
++		/* strftime()'s flags say nothing here. */
++		while (*f == '+' || *f == '-' || *f == '_' || *f == '^' || *f == '#' || (*f == '0' && !isdigit(f[1]))) f++;
+ 		if (isdigit(*f)) {
+ 			char *new_f;
+ 			w=strtoul(f, &new_f, 10);
+@@ -47,13 +80,13 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 			range = 12;
+ 			goto symbolic_range;
+ 		case 'c':
+-			s = strptime(s, nl_langinfo(D_T_FMT), tm);
++			s = read_as(s, nl_langinfo(D_T_FMT), tm, st);
+ 			if (!s) return 0;
+ 			break;
+ 		case 'C':
+-			dest = &century;
++			dest = &st->century;
+ 			if (w<0) w=2;
+-			want_century |= 2;
++			st->want_century |= 2;
+ 			goto numeric_digits;
+ 		case 'd': case 'e':
+ 			dest = &tm->tm_mday;
+@@ -61,15 +94,17 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 			range = 31;
+ 			goto numeric_range;
+ 		case 'D':
+-			s = strptime(s, "%m/%d/%y", tm);
++			s = read_as(s, "%m/%d/%y", tm, st);
+ 			if (!s) return 0;
+ 			break;
+-		case 'H':
++		case 'H': case 'k':
+ 			dest = &tm->tm_hour;
+ 			min = 0;
+ 			range = 24;
++			st->half = 0;
+ 			goto numeric_range;
+-		case 'I':
++		case 'I': case 'l':
++			st->half = 1;
+ 			dest = &tm->tm_hour;
+ 			min = 1;
+ 			range = 12;
+@@ -94,85 +129,103 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 		case 'n': case 't':
+ 			for (; *s && isspace(*s); s++);
+ 			break;
+-		case 'p':
++		case 'p': case 'P':
++			/* Before or after the hour it belongs to. */
+ 			ex = nl_langinfo(AM_STR);
+-			len = strlen(ex);
+-			if (!strncasecmp(s, ex, len)) {
+-				tm->tm_hour %= 12;
++			if (!strncasecmp(s, ex, len = strlen(ex))) {
++				st->pm = 0;
+ 				s += len;
+ 				break;
+ 			}
+ 			ex = nl_langinfo(PM_STR);
+-			len = strlen(ex);
+-			if (!strncasecmp(s, ex, len)) {
+-				tm->tm_hour %= 12;
+-				tm->tm_hour += 12;
+-				s += len;
+-				break;
+-			}
+-			return 0;
++			if (strncasecmp(s, ex, len = strlen(ex))) return 0;
++			st->pm = 1;
++			s += len;
++			break;
+ 		case 'r':
+-			s = strptime(s, nl_langinfo(T_FMT_AMPM), tm);
++			s = read_as(s, nl_langinfo(T_FMT_AMPM), tm, st);
+ 			if (!s) return 0;
+ 			break;
+ 		case 'R':
+-			s = strptime(s, "%H:%M", tm);
++			s = read_as(s, "%H:%M", tm, st);
+ 			if (!s) return 0;
+ 			break;
+ 		case 'S':
+ 			dest = &tm->tm_sec;
+ 			min = 0;
+-			range = 61;
++			range = 62;
+ 			goto numeric_range;
+ 		case 'T':
+-			s = strptime(s, "%H:%M:%S", tm);
++			s = read_as(s, "%H:%M:%S", tm, st);
+ 			if (!s) return 0;
+ 			break;
+ 		case 'U':
+ 		case 'W':
+-			/* Throw away result, for now. (FIXME?) */
++			dest = &st->week;
++			st->first = f[-1] == 'U' ? 1 : 2;
++			min = 0;
++			range = 54;
++			goto numeric_range;
++		case 'V':
++			/* ISO's weeks and their years are read and say nothing, as in glibc. */
+ 			dest = &dummy;
+ 			min = 0;
+ 			range = 54;
+ 			goto numeric_range;
++		case 'g':
++			dest = &dummy;
++			min = 0;
++			range = 100;
++			goto numeric_range;
++		case 'G':
++			if (!isdigit(*s)) return 0;
++			while (isdigit(*s)) s++;
++			break;
++		case 'u':
++			dest = &tm->tm_wday;
++			min = 1;
++			range = 7;
++			goto numeric_range;
+ 		case 'w':
+ 			dest = &tm->tm_wday;
+ 			min = 0;
+ 			range = 7;
+ 			goto numeric_range;
+ 		case 'x':
+-			s = strptime(s, nl_langinfo(D_FMT), tm);
++			s = read_as(s, nl_langinfo(D_FMT), tm, st);
+ 			if (!s) return 0;
+ 			break;
+ 		case 'X':
+-			s = strptime(s, nl_langinfo(T_FMT), tm);
++			s = read_as(s, nl_langinfo(T_FMT), tm, st);
+ 			if (!s) return 0;
+ 			break;
+ 		case 'y':
+-			dest = &relyear;
++			dest = &st->relyear;
+ 			w = 2;
+-			want_century |= 1;
++			st->want_century |= 1;
+ 			goto numeric_digits;
+ 		case 'Y':
+ 			dest = &tm->tm_year;
+ 			if (w<0) w=4;
+ 			adj = 1900;
+-			want_century = 0;
++			st->want_century = 0;
+ 			goto numeric_digits;
+ 		case '%':
+ 			if (*s++ != '%') return 0;
+ 			break;
+ 		case 'F':
+-			s = strptime(s, "%Y-%m-%d", tm);
++			s = read_as(s, "%Y-%m-%d", tm, st);
+ 			if (!s) return 0;
+-			want_century = 0;
++			st->want_century = 0;
+ 			break;
+ 		case 's': {
+ 			char *end;
++			while (isspace(*s)) s++;
++			if (!isdigit(*s)) return 0;
+ 			time_t at = strtoll(s, &end, 10);
+ 			if (end == s || !localtime_r(&at, tm)) return 0;
+ 			s = end;
+-			want_century = 0;
++			st->want_century = 0;
+ 			break;
+ 		}
+ 		case 'Z':
+@@ -211,20 +264,13 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 				*dest = *dest * 10 + *s++ - '0';
+ 			if (*dest - min >= (unsigned)range) return 0;
+ 			*dest -= adj;
+-			switch((char *)dest - (char *)tm) {
+-			case offsetof(struct tm, tm_yday):
+-				;
+-			}
++			if (dest == &tm->tm_wday) *dest %= 7;
+ 			goto update;
+ 		numeric_digits:
+ 			while (isspace(*s)) s++;
+-			neg = 0;
+-			if (*s == '+') s++;
+-			else if (*s == '-') neg=1, s++;
+ 			if (!isdigit(*s)) return 0;
+ 			for (*dest=i=0; i<w && isdigit(*s); i++)
+ 				*dest = *dest * 10 + *s++ - '0';
+-			if (neg) *dest = -*dest;
+ 			*dest -= adj;
+ 			goto update;
+ 		symbolic_range:
+@@ -239,37 +285,38 @@ char *strptime(const char *restrict s, const char *restrict f, struct tm *restri
+ 			if (i<0) return 0;
+ 			goto update;
+ 		update:
+-			if (dest == &tm->tm_mon) have |= MON;
+-			else if (dest == &tm->tm_mday) have |= MDAY;
+-			else if (dest == &tm->tm_wday) have |= WDAY;
+-			else if (dest == &tm->tm_yday) have |= YDAY;
+-			else if (dest == &tm->tm_year || dest == &relyear) have |= YEAR;
++			if (dest == &tm->tm_mon) st->mon = st->date = 1;
++			else if (dest == &tm->tm_mday) st->mday = st->date = 1;
++			else if (dest == &tm->tm_wday) st->wday = 1;
++			else if (dest == &tm->tm_yday) st->yday = 1;
++			else if (dest == &tm->tm_year || dest == &st->relyear || dest == &st->century) st->date = 1;
+ 		}
+ 	}
+-	if (want_century) {
+-		tm->tm_year = relyear;
+-		if (want_century & 2) tm->tm_year += century * 100 - 1900;
++	return (char *)s;
++}
++
++char *strptime(const char *restrict s, const char *restrict f, struct tm *restrict tm)
++{
++	struct state st = { .pm = -1 };
++	char *end = read_as(s, f, tm, &st);
++	if (!end) return 0;
++	if (st.half && st.pm >= 0) tm->tm_hour = tm->tm_hour % 12 + 12 * st.pm;
++	if (st.want_century) {
++		tm->tm_year = st.relyear;
++		if (st.want_century & 2) tm->tm_year += st.century * 100 - 1900;
+ 		else if (tm->tm_year <= 68) tm->tm_year += 100;
+ 	}
+-	/* As glibc: the day of the week and of the year follow from a whole date. */
+-	if (have & YEAR) {
+-		static const short before[] = {0,31,59,90,120,151,181,212,243,273,304,334};
+-		int y = tm->tm_year + 1900, leap = !(y%4) && (y%100 || !(y%400));
+-		if ((have & (MON|MDAY|YDAY)) == YDAY) {
+-			for (i = 11; i > 0 && tm->tm_yday < before[i] + (i > 1 && leap); i--);
+-			tm->tm_mon = i;
+-			tm->tm_mday = tm->tm_yday - before[i] - (i > 1 && leap) + 1;
+-			have |= MON|MDAY;
+-		}
+-		if ((have & (MON|MDAY)) == (MON|MDAY) && tm->tm_mon >= 0 && tm->tm_mon < 12) {
+-			if (!(have & YDAY)) tm->tm_yday = before[tm->tm_mon] + (tm->tm_mon > 1 && leap) + tm->tm_mday - 1;
+-			if (!(have & WDAY)) {
+-				/* 1 January of year 1 was a Monday. */
+-				long long p = y - 1LL;
+-				long long days = p*365 + p/4 - p/100 + p/400 + before[tm->tm_mon] + (tm->tm_mon > 1 && leap) + tm->tm_mday - 1;
+-				tm->tm_wday = ((days + 1) % 7 + 7) % 7;
+-			}
+-		}
++	/* As glibc: what of a date was not said follows from what was. */
++	if (st.date && !st.wday) {
++		if (!(st.mon && st.mday) && st.yday) split(tm, &st);
++		if ((unsigned)tm->tm_mon < 12) tm->tm_wday = day_of(tm, before(is_leap(tm), tm->tm_mon) + tm->tm_mday - 1);
+ 	}
+-	return (char *)s;
++	if (st.date && !st.yday && (unsigned)tm->tm_mon < 12) tm->tm_yday = before(is_leap(tm), tm->tm_mon) + tm->tm_mday - 1;
++	if (st.first && st.wday) {
++		/* The weeks begin on Sunday for %U and on Monday for %W, and the days before the first are of week 0. */
++		int from = st.first - 1;
++		if (!st.yday) tm->tm_yday = (7 - (day_of(tm, 0) - from)) % 7 + (st.week - 1) * 7 + (tm->tm_wday - from + 7) % 7;
++		split(tm, &st);
++	}
++	return end;
+ }
+diff --git a/libc-top-half/musl/src/time/time_impl.h b/libc-top-half/musl/src/time/time_impl.h
+index 1a378c2..a4b5b04 100644
+--- a/libc-top-half/musl/src/time/time_impl.h
++++ b/libc-top-half/musl/src/time/time_impl.h
+@@ -13,3 +13,4 @@ hidden void __secs_to_zone(long long, int, int *, int *, long *, const char **);
+ #endif
+ hidden const char *__strftime_fmt_1(char (*)[100], size_t *, int, const struct tm *, locale_t, int);
+ extern hidden const char __utc[];
++extern hidden const char __orivon_gmt[];
+diff --git a/libc-top-half/musl/src/time/timegm.c b/libc-top-half/musl/src/time/timegm.c
+index 4e5907d..37e58c7 100644
+--- a/libc-top-half/musl/src/time/timegm.c
++++ b/libc-top-half/musl/src/time/timegm.c
+@@ -13,6 +13,6 @@ time_t timegm(struct tm *tm)
+ 	*tm = new;
+ 	tm->tm_isdst = 0;
+ 	tm->__tm_gmtoff = 0;
+-	tm->__tm_zone = __utc;
++	tm->__tm_zone = __orivon_gmt;
+ 	return t;
+ }
+diff --git a/libc-top-half/musl/src/time/wcsftime.c b/libc-top-half/musl/src/time/wcsftime.c
+index ca337ae..80affe0 100644
+--- a/libc-top-half/musl/src/time/wcsftime.c
++++ b/libc-top-half/musl/src/time/wcsftime.c
+@@ -1,4 +1,5 @@
+ #include <wchar.h>
++#include <wctype.h>
+ #include <time.h>
+ #include <locale.h>
+ #include "locale_impl.h"
+@@ -25,14 +26,16 @@ size_t __wcsftime_l(wchar_t *restrict s, size_t n, const wchar_t *restrict f, co
+ 		}
+ 		const wchar_t *from = f++;
+ 		pad = 0;
+-		if (*f == '-' || *f == '_' || *f == '0') pad = *f++;
++		int upper = 0, swap = 0;
++		for (; *f == '-' || *f == '_' || *f == '0' || *f == '^' || *f == '#'; f++) {
++			if (*f == '^') upper = 1;
++			else if (*f == '#') swap = 1;
++			else pad = *f;
++		}
+ 		if ((plus = (*f == '+'))) f++;
+ 		width = wcstoul(f, &p, 10);
+-		if (*p == 'C' || *p == 'F' || *p == 'G' || *p == 'Y') {
+-			if (!width && p!=f) width = 1;
+-		} else {
+-			width = 0;
+-		}
++		int year = (*p == 'C' || (*p == 'F' && plus) || *p == 'G' || *p == 'Y') && pad != '_' && pad != '-';
++		if (year && !width && p!=f) width = 1;
+ 		f = p;
+ 		if (*f == 'E' || *f == 'O') f++;
+ 		t_mb = __strftime_fmt_1(&buf, &k, *f, tm, loc, pad);
+@@ -44,7 +47,14 @@ size_t __wcsftime_l(wchar_t *restrict s, size_t n, const wchar_t *restrict f, co
+ 		k = mbstowcs(wbuf, t_mb, sizeof wbuf / sizeof *wbuf);
+ 		if (k == (size_t)-1) return 0;
+ 		t = wbuf;
+-		if (width) {
++		if (upper || swap) {
++			int small = swap && (*f == 'p' || *f == 'Z');
++			for (size_t i = 0; i < k; i++) wbuf[i] = small ? towlower(wbuf[i]) : towupper(wbuf[i]);
++		}
++		if (width && !year) {
++			wchar_t fill = pad ? pad == '0' ? '0' : ' ' : wcschr(L"CdgGHIjmMsSuUVwWyY", *f) ? '0' : ' ';
++			for (; width > k && l < n; width--) s[l++] = fill;
++		} else if (width) {
+ 			for (; *t=='+' || *t=='-' || (*t=='0'&&t[1]); t++, k--);
+ 			width--;
+ 			if (plus && tm->tm_year >= 10000-1900)

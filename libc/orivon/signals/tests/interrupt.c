@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:clock_gettime f:clock_nanosleep f:fork f:pause f:poll f:pthread_cond_timedwait f:read f:select f:sem_timedwait f:sem_wait f:write
 #include <errno.h>
 #include <poll.h>
 #include <pthread.h>

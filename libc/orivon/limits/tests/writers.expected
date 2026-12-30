@@ -1,0 +1,9 @@
+open 900
+bad writes 0
+bad moves 0
+bad late writes 0
+bad contents 0
+bad fstat 0
+bad close 0
+rmdir 0
+exit 0

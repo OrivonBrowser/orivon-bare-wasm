@@ -1,0 +1,11 @@
+~inner
+~outer
+the end: version 1, forced 1, kind 1, my word
+the thread's value: 9
+~thrower
+everything
+cleaned up
+went on
+~thread
+done
+exit 0

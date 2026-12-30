@@ -1,0 +1,15 @@
+setlocale 1
+codeset UTF-8, mb max at least 4 1
+mbtowc 2 e9
+from env 1 UTF-8
+open 1 1
+converted 0, left 0, bytes 384
+bytes right 1
+round trip 1
+small out: -1 E2BIG, left in 2 out 1
+tcgetattr pipe: -1 ENOTTY, isatty 0
+tcgetattr closed: -1 EBADF
+tcgetattr file: -1 ENOTTY
+local hour 1 gm hour 1, offset 0, zone UTC
+mktime back 1
+exit 0

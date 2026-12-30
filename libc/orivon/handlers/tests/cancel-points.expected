@@ -1,0 +1,4 @@
+35 of 35 calls cancelled every time
+the mutex is free 1
+the child is still there to wait for 1
+exit 0

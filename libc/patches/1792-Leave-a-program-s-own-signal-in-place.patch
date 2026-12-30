@@ -1,0 +1,28 @@
+Subject: [PATCH] Leave a program's own signal() in place
+
+---
+diff --git a/libc-top-half/musl/src/signal/signal.c b/libc-top-half/musl/src/signal/signal.c
+index 1eee027..6a532b0 100644
+--- a/libc-top-half/musl/src/signal/signal.c
++++ b/libc-top-half/musl/src/signal/signal.c
+@@ -15,7 +15,8 @@ void __SIG_ERR(int sig) {
+ 
+ // This is emulated in the bottom end instead
+ 
+-void (*signal(int sig, void (*func)(int)))(int)
++// Weak, as glibc's: a program may have a signal() of its own, and this object is linked for SIG_IGN alone.
++static void (*__libc_signal(int sig, void (*func)(int)))(int)
+ {
+ 	struct sigaction sa_old, sa = { .sa_handler = func, .sa_flags = SA_RESTART };
+ 	if (func == SIG_ERR) {
+@@ -27,5 +28,6 @@ void (*signal(int sig, void (*func)(int)))(int)
+ 	return sa_old.sa_handler;
+ }
+ 
+-weak_alias(signal, bsd_signal);
+-weak_alias(signal, __sysv_signal);
+\ No newline at end of file
++weak_alias(__libc_signal, signal);
++weak_alias(__libc_signal, bsd_signal);
++weak_alias(__libc_signal, __sysv_signal);
+\ No newline at end of file

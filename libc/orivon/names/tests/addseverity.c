@@ -1,4 +1,5 @@
 // addseverity gives fmtmsg classes of its own.
+// covers: f:fmtmsg
 #define _GNU_SOURCE
 #include <fmtmsg.h>
 #include <stdio.h>

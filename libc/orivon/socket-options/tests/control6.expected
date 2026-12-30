@@ -1,0 +1,16 @@
+send 0 ok
+asked nothing n 4 ctrunc 0 trunc 0
+IPV6_RECVPKTINFO 0 ok
+IPV6_RECVHOPLIMIT 0 ok
+IPV6_RECVTCLASS 0 ok
+all n 3 ctrunc 0 trunc 0 [level 41 type 52 len 4 val 64] [level 41 type 67 len 4 val 0] [pktinfo6 if 1 addr ::1]
+IPV6_UNICAST_HOPS 0 ok
+IPV6_TCLASS 0 ok
+set n 3 ctrunc 0 trunc 0 [level 41 type 52 len 4 val 9] [level 41 type 67 len 4 val 32] [pktinfo6 if 1 addr ::1]
+room 0 n 3 ctrunc 1 trunc 0
+room 8 n 3 ctrunc 1 trunc 0
+IPV6_RECVORIGDSTADDR 0 ok
+origdst n 4 ctrunc 0 trunc 0 [level 41 type 52 len 4 val 9] [level 41 type 67 len 4 val 32] [origdst ::1 len 28 port 1] [pktinfo6 if 1 addr ::1]
+peek n 3 control 1
+after peek n 3 ctrunc 0 trunc 0 [level 41 type 52 len 4 val 9] [level 41 type 67 len 4 val 32] [origdst ::1 len 28 port 1] [pktinfo6 if 1 addr ::1]
+exit 0

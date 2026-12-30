@@ -1,0 +1,15 @@
++common +right +left +top +early 
+top 11021 early 3 count 2 common
+the program's wins 50, the first library's 1, own 1
++deep +plugin 
+plugin 102 through its handle 2, data 77, not of all 0
+deep is there 1-plugin  close 0
+held by its own handle: 1 plugin 0 3
+-deep 
+all gone: 0, common stays 1
++deep +plugin +other 
+one deep: 102 2 -plugin still 3 -other -deep 
+left 0
+the linked one: 1, close 0 works 31041
+end
+exit 0

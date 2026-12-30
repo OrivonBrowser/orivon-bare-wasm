@@ -1,0 +1,5 @@
+SIGTSTP=20 default: stopped by 20 continued then exit 0; ignored: exit 0; caught: exit 2; blocked: exit 3; from parent: stopped by 20 continued then exit 9
+SIGTTIN=21 default: stopped by 21 continued then exit 0; ignored: exit 0; caught: exit 2; blocked: exit 3; from parent: stopped by 21 continued then exit 9
+SIGTTOU=22 default: stopped by 22 continued then exit 0; ignored: exit 0; caught: exit 2; blocked: exit 3; from parent: stopped by 22 continued then exit 9
+SIGSTOP=19 default: stopped by 19 continued then exit 0; from parent: stopped by 19 continued then exit 9
+exit 0

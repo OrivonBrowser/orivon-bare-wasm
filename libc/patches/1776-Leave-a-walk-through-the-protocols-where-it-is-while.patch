@@ -1,0 +1,62 @@
+Subject: [PATCH] Leave a walk through the protocols where it is while one is looked up
+
+---
+diff --git a/libc-top-half/musl/src/network/proto.c b/libc-top-half/musl/src/network/proto.c
+index b815ea5..41c1287 100644
+--- a/libc-top-half/musl/src/network/proto.c
++++ b/libc-top-half/musl/src/network/proto.c
+@@ -55,24 +55,34 @@ void setprotoent(int stayopen)
+ 	idx = 0;
+ }
+ 
++/* The walk and the lookups keep places of their own, as glibc's do: a lookup inside a walk does not move it. */
++static struct protoent *entry(int *at, struct protoent *p, char **aliases)
++{
++	if (*at >= sizeof protos) return NULL;
++	p->p_proto = protos[*at];
++	p->p_name = (char *)&protos[*at+1];
++	aliases[0] = p->p_name + strlen(p->p_name) + 1;
++	aliases[1] = 0;
++	p->p_aliases = aliases;
++	*at += strlen(p->p_name) + strlen(aliases[0]) + 3;
++	return p;
++}
++
+ struct protoent *getprotoent(void)
+ {
+ 	static struct protoent p;
+ 	static char *aliases[2];
+-	if (idx >= sizeof protos) return NULL;
+-	p.p_proto = protos[idx];
+-	p.p_name = (char *)&protos[idx+1];
+-	aliases[0] = p.p_name + strlen(p.p_name) + 1;
+-	p.p_aliases = aliases;
+-	idx += strlen(p.p_name) + strlen(aliases[0]) + 3;
+-	return &p;
++	return entry(&idx, &p, aliases);
+ }
+ 
++static struct protoent found;
++static char *found_aliases[2];
++
+ struct protoent *getprotobyname(const char *name)
+ {
+ 	struct protoent *p;
+-	endprotoent();
+-	do p = getprotoent();
++	int at = 0;
++	do p = entry(&at, &found, found_aliases);
+ 	while (p && strcmp(name, p->p_name) && strcmp(name, p->p_aliases[0]));
+ 	return p;
+ }
+@@ -80,8 +90,8 @@ struct protoent *getprotobyname(const char *name)
+ struct protoent *getprotobynumber(int num)
+ {
+ 	struct protoent *p;
+-	endprotoent();
+-	do p = getprotoent();
++	int at = 0;
++	do p = entry(&at, &found, found_aliases);
+ 	while (p && p->p_proto != num);
+ 	return p;
+ }

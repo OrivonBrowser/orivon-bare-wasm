@@ -1,0 +1,29 @@
+struct ar_hdr size=60 ar_name=0 ar_date=16 ar_size=48 ar_fmag=58
+ar 8 nl 2
+cpio 40000 100000 400 070707
+tar ustar 00 0 5 2 4000
+elf ELF 1 1 3 62 183 3
+Elf32_Ehdr size=52 e_entry=24 e_shoff=32
+Elf64_Ehdr size=64 e_entry=24 e_shoff=40 e_shstrndx=62
+Elf64_Phdr size=56 p_offset=8 p_memsz=40
+Elf64_Shdr size=64 sh_offset=24 sh_entsize=56
+Elf32_Sym size=16
+Elf64_Sym size=24 st_value=8
+Elf64_Rela size=24
+Elf64_Dyn size=16
+st 1 2 5
+aio 0 0 3
+link 1
+mnt 'dev' '/mnt/a b' ext4 rw,noatime 1 2 1
+mnt_r 1 1
+crypt $1$saltsalt$qjXMvbEw8oaL.CzflDtaK/
+pty 0
+pty name 1
+resolv 27
+ucontext 3
+ulimit 1
+lastlog 32 256
+utmp 32 32 256 4
+utmpx 7 8 2
+wordexp 0 3 a b c
+exit 0

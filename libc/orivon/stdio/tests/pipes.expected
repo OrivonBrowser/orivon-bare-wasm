@@ -1,0 +1,34 @@
+fork before,child,before,parent
+_exit once,
+unflushed;unflushed;
+got one
+got two
+pclose: exit 0
+empty -1 1
+seven: exit 7
+killed: signal 15
+missing: exit 127
+through cat
+w: exit 0
+status from input: exit 5
+bad type 1 1
+rw 1 1
+e 1
+no e 0
+many 24
+first closed first: exit 0
+second: exit 0
+big 142000
+big: exit 0
+1MB 1048576
+1MB: exit 0
+endless ends 1
+write to gone 1 1 1
+gone: exit 0
+sigpipe kills: signal 13
+child exec
+exec: exit 3
+flushed at exit
+left open
+shared abcdef
+exit 0

@@ -1,0 +1,13 @@
+nproc 6: ok
+children 5 then EAGAIN
+after: ok
+fds opened 13 then EMFILE
+pipe: EMFILE
+socket: EMFILE
+dup: EMFILE
+dup2 above: EBADF
+F_DUPFD above: EINVAL
+raised: ok
+queued 5 then EAGAIN
+taken 5, again: ok
+exit 0

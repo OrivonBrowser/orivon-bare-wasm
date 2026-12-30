@@ -1,0 +1,64 @@
+realtime: opened 1 cloexec 0 nonblock 0
+unset ready 0
+set: 0 -
+old zero 1
+get: 0 -
+left ok 1 ready 0
+read 1 not early 1; ready after 0
+absolute: left relative 1
+read 1 after about a second 1
+past: read 1
+monotonic: opened 1 cloexec 0 nonblock 0
+unset ready 0
+set: 0 -
+old zero 1
+get: 0 -
+left ok 1 ready 0
+read 1 not early 1; ready after 0
+absolute: left relative 1
+read 1 after about a second 1
+past: read 1
+boottime: opened 1 cloexec 0 nonblock 0
+unset ready 0
+set: 0 -
+old zero 1
+get: 0 -
+left ok 1 ready 0
+read 1 not early 1; ready after 0
+absolute: left relative 1
+read 1 after about a second 1
+past: read 1
+flags: cloexec 1 nonblock 1
+read unset: EAGAIN
+many expiries in one read 1; then EAGAIN
+set again clears the count: ready 0; old interval 10000000
+interval 7000000
+zero value disarms: left 0 ready 0
+read 4 bytes: -1 EINVAL
+read 0 bytes: -1 EINVAL
+read 16 bytes: 8 -
+fstat: 0 -
+not a file or pipe 1
+epoll add: 0 -
+epoll before: 0 -
+epoll after: 1 -
+in 1; read 1
+edge: add: 0 -
+edge first: 1 -
+edge again after the next expiry: 0 -
+dup shares: 1 then 1
+a child reads the same timer 1; parent then 1
+bad nsec: -1 EINVAL
+bad interval: -1 EINVAL
+bad flags: -1 EINVAL
+cancel on set: 0 -
+bad clock: -1 EINVAL
+cputime clock: -1 EINVAL
+raw clock: -1 EINVAL
+bad create flags: -1 EINVAL
+settime on a pipe: -1 EINVAL
+gettime closed: -1 EBADF
+settime after close: -1 EBADF
+poll 20: 1 -
+the right one 1
+exit 0

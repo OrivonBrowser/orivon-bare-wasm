@@ -1,6 +1,7 @@
 // build: fork
 // What Linux refuses to do with a folder: remove it by a name that ends in ".", or open it as a file to be made; and an
 // F_DUPFD that asks for a number past the limit.
+// covers: f:dup2 f:fcntl f:fork f:open f:rmdir f:setrlimit f:unlinkat
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

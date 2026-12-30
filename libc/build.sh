@@ -49,6 +49,7 @@ for kind in ${KINDS:-exnref-ehpic ehpic}; do
   else cp -a "$BASE/$root/." "$OUT/$root"; fi
   cp -a "$SRC/sysroot/include/." "$OUT/$root/include/"
   cp "$SRC/sysroot/lib/wasm32-wasi/libc.a" "$SRC/sysroot/lib/wasm32-wasi/libwasi-emulated-mman.a" "$SRC/sysroot/lib/wasm32-wasi/libwasi-emulated-process-clocks.a" "$SRC/sysroot/lib/wasm32-wasi/"*.o "$OUT/$root/lib/wasm32-wasi/"
+  LLVM_RANLIB=$LLVM_BIN/llvm-ranlib node "$ROOT/libc/private-names.mjs" "$OUT/$root/lib/wasm32-wasi/libc.a" || exit 1
   bash "$ROOT/libc/tests/archive.sh" "$OUT/$root" || exit 1
   bash "$ROOT/libc/orivon/predefines/cxx.sh" "$OUT/$root" || exit 1
   case $kind in asyncify) how=fork ;; forkpic) how=forkpic ;; *ehpic) how=pic ;; *) how=eh ;; esac

@@ -1,0 +1,29 @@
+Subject: [PATCH] Fail the stream when a memory stream's buffer is full
+
+---
+diff --git a/libc-top-half/musl/src/stdio/fmemopen.c b/libc-top-half/musl/src/stdio/fmemopen.c
+index 3ee57b9..711283e 100644
+--- a/libc-top-half/musl/src/stdio/fmemopen.c
++++ b/libc-top-half/musl/src/stdio/fmemopen.c
+@@ -67,11 +67,19 @@ static size_t mwrite(FILE *f, const unsigned char *buf, size_t len)
+ 	size_t len2 = f->wpos - f->wbase;
+ 	if (len2) {
+ 		f->wpos = f->wbase;
+-		if (mwrite(f, f->wpos, len2) < len2) return 0;
++		if (mwrite(f, f->wpos, len2) < len2) {
++			f->wpos = f->wbase = f->wend = 0;
++			return 0;
++		}
+ 	}
+ 	if (c->mode == 'a') c->pos = c->len;
+ 	rem = c->size - c->pos;
+-	if (len > rem) len = rem;
++	/* What does not fit is an error of the stream, never dropped in silence. */
++	if (len > rem) {
++		len = rem;
++		f->flags |= F_ERR;
++		errno = ENOSPC;
++	}
+ 	memcpy(c->buf+c->pos, buf, len);
+ 	c->pos += len;
+ 	if (c->pos > c->len) {

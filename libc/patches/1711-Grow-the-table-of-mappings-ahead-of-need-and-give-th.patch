@@ -1,0 +1,160 @@
+Subject: [PATCH] Grow the table of mappings ahead of need and give the old one back
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index 3896765..a895c9c 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -160,6 +160,7 @@ static struct region first_regs[64];
+ static struct region *regs = first_regs;
+ static size_t nregs;
+ static size_t capregs = sizeof first_regs / sizeof *first_regs;
++static size_t capregs_bytes; // whole pages, of a table that is not the first
+ static void *regs_block; // of malloc's, when the memory could not grow
+ 
+ // Further mappings of shared pages that are mapped already, which got the same address: each page is given back once every
+@@ -187,32 +188,54 @@ static size_t first_overlap(uintptr_t addr) {
+     return lo;
+ }
+ 
+-// Make room for `extra` more regions. Called before any mutation so
+-// that the mutation itself cannot fail.
+-static void *table_pages(size_t len);
++static uintptr_t memory_size(void) {
++    return (uintptr_t)__builtin_wasm_memory_size(0) * PAGE;
++}
++
++// Pages for a table, whatever they hold.
++static void *table_pages(size_t len) {
++    bool dirty;
++    return (void *)__orivon_pages_take(len, &dirty);
++}
+ 
+ static int reserve_views(void);
+ 
+-static int reserve(size_t extra) {
++// Make room for `extra` more regions. Called before any mutation so
++// that the mutation itself cannot fail. `len` is how much is about to be mapped.
++//
++// The table grows ahead of need: with every second page of all there is given back, half as many regions are left, and by then
++// no pages in one piece may be free for a longer table. That is a thousandth of the memory, untouched until it is used.
++static int reserve(size_t extra, size_t len) {
+     if (reserve_views())
+         return -1;
+     // A range given back leaves the pages other views have, and each run between those has two edges.
+-    extra += 2 * nviews;
+-    if (nregs + extra <= capregs)
++    size_t least = nregs + extra + 2 * nviews, most = (memory_size() / PAGE + len / PAGE) / 2 + extra;
++    if (most > UINT32_MAX / PAGE / 2)
++        most = UINT32_MAX / PAGE / 2;
++    if (least <= capregs && most <= capregs)
+         return 0;
+     size_t newcap = capregs * 2;
+-    while (newcap < nregs + extra)
++    while (newcap < least || newcap < most)
+         newcap *= 2;
+     size_t bytes = page_ceil(newcap * sizeof *regs);
+-    // The pages a table leaves behind are not used again: all of them together are less than the table in use.
+     struct region *newregs = table_pages(bytes);
+     void *block = NULL;
++    if (!newregs && least <= capregs)
++        return 0;
++    if (!newregs) {
++        bytes = page_ceil(least * sizeof *regs);
++        newregs = table_pages(bytes);
++    }
+     if (!newregs) {
+         if (!__orivon_library_malloc() || !(newregs = block = malloc(bytes)))
+             return -1;
+     }
+     memcpy(newregs, regs, nregs * sizeof *regs);
+-    free(regs_block);
++    if (regs_block)
++        free(regs_block);
++    else if (regs != first_regs)
++        __orivon_pages_give((uintptr_t)regs, capregs_bytes, true);
++    capregs_bytes = bytes;
+     regs = newregs;
+     regs_block = block;
+     capregs = bytes / sizeof *regs;
+@@ -228,6 +251,8 @@ static int reserve_views(void) {
+     if (!more)
+         return -1;
+     memcpy(more, views, nviews * sizeof *views);
++    if (views != first_views)
++        __orivon_pages_give((uintptr_t)views, page_ceil(capviews * sizeof *views), true);
+     views = more;
+     capviews = bytes / sizeof *views;
+     return 0;
+@@ -397,17 +422,6 @@ static int writeback(const struct region *r, uintptr_t start, uintptr_t end) {
+     return 0;
+ }
+ 
+-static uintptr_t memory_size(void) {
+-    return (uintptr_t)__builtin_wasm_memory_size(0) * PAGE;
+-}
+-
+-// Zeroed pages for a table: they are never given back.
+-static void *table_pages(size_t len) {
+-    bool dirty;
+-    void *base = (void *)__orivon_pages_take(len, &dirty);
+-    return base && dirty ? memset(base, 0, len) : base;
+-}
+-
+ static struct id id_of(const struct file_ref *fref) { return (struct id){ fref->device, fref->file }; }
+ static bool same(struct id a, struct id b) { return a.device == b.device && a.file == b.file; }
+ 
+@@ -636,7 +650,7 @@ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags
+         uintptr_t to = i < nregs && regs[i].base < end ? regs[i].base : end;
+         bool dirty;
+         // As many pieces as there are regions in the way, which may be more than is reserved.
+-        failed = reserve(6) ? ORIVON_PAGES_NONE : __orivon_pages_take_at(at, to - at, &dirty);
++        failed = reserve(6, 0) ? ORIVON_PAGES_NONE : __orivon_pages_take_at(at, to - at, &dirty);
+         if (!failed)
+             insert_at(first_overlap(at), (struct region){ .base = at, .len = to - at, .kind = R_HELD, .dirty = dirty });
+         at = to;
+@@ -822,7 +836,7 @@ static int view_at(struct id of, uintptr_t at, off_t offset, size_t len, int pro
+     // Held for the while: a page's mapping that goes with the undoing below may be the last with it.
+     like->refs++;
+     while (done < end) {
+-        if (reserve(8)) {
++        if (reserve(8, len)) {
+             failed = ENOMEM;
+             break;
+         }
+@@ -1004,7 +1018,7 @@ void *mmap(void *addr, size_t length, int prot, int flags,
+ 
+     hold();
+ 
+-    int failed = reserve(8) != 0 ? ENOMEM : 0;
++    int failed = reserve(8, len) != 0 ? ENOMEM : 0;
+     struct stat about;
+     bool file = shared && !anon && fstat(fd, &about) == 0;
+     struct id of = { 0, 0 };
+@@ -1176,7 +1190,7 @@ int munmap(void *addr, size_t length) {
+ 
+     __orivon_await_own(addr, len);
+     hold();
+-    if (reserve(4) != 0) {
++    if (reserve(4, 0) != 0) {
+         release();
+         __orivon_awaited_own();
+         errno = ENOMEM;
+@@ -1599,7 +1613,7 @@ void *mremap(void *address, size_t old_length, size_t new_length, int flags, ...
+         return flags & MREMAP_FIXED ? (errno = EINVAL, MAP_FAILED) : __orivon_remap_shared(address, old, len, flags);
+     void *result = address;
+     hold();
+-    if (reserve(8) != 0) {
++    if (reserve(8, len) != 0) {
+         errno = ENOMEM;
+         result = MAP_FAILED;
+     } else if (region_of(start, old) == nregs) {
+@@ -1628,7 +1642,7 @@ int remap_file_pages(void *address, size_t size, int prot, size_t offset, int fl
+     int failed = 0;
+     hold();
+     size_t i = region_of(start, len);
+-    if (prot || !len || i == nregs || regs[i].kind != R_FILE || !(regs[i].flags & MAP_SHARED) || !regs[i].fref || reserve(4)) {
++    if (prot || !len || i == nregs || regs[i].kind != R_FILE || !(regs[i].flags & MAP_SHARED) || !regs[i].fref || reserve(4, 0)) {
+         failed = EINVAL;
+     } else if (regs[i].base + regs[i].len < start + len) {
+         failed = EINVAL;

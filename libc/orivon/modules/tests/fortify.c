@@ -1,5 +1,6 @@
 // The checked calls of _FORTIFY_SOURCE, the stack protector and getentropy: a call with room does what the plain one does,
 // and one without ends the program by SIGABRT, saying so.
+// covers: f:getentropy
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>

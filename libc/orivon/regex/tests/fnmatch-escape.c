@@ -1,5 +1,6 @@
 // A backslash inside a bracket takes the meaning from the character after it, as glibc reads it: shells and find hand
 // fnmatch() such patterns.
+// covers: f:fnmatch
 #include <fnmatch.h>
 #include <stdio.h>
 

@@ -1,0 +1,51 @@
+utmpxname 0
+empty: 0 records
+put a: 7 11 s/1 pts/1 ann 1011
+put b: 7 12 s/2 pts/2 bo 1012
+put c: 6 13 s/3 tty3 LOGIN 1013
+put boot: 2 0  ~ reboot 1000
+four: 7 11 s/1 pts/1 ann 1011
+four: 7 12 s/2 pts/2 bo 1012
+four: 6 13 s/3 tty3 LOGIN 1013
+four: 2 0  ~ reboot 1000
+four: 4 records
+size 4
+id dead for s/1: 7 11 s/1 pts/1 ann 1011
+id boot: 2 0  ~ reboot 1000
+id runlevel: none
+id unknown: none
+line pts/2: 7 12 s/2 pts/2 bo 1012
+line tty3: 6 13 s/3 tty3 LOGIN 1013
+line none: none
+replace a: 8 11 s/1 pts/1  1011
+replaced: 8 11 s/1 pts/1  1011
+replaced: 7 12 s/2 pts/2 bo 1012
+replaced: 6 13 s/3 tty3 LOGIN 1013
+replaced: 2 0  ~ reboot 1000
+replaced: 4 records
+put d from the middle: 7 14 s/4 pts/4 di 1014
+five: 8 11 s/1 pts/1  1011
+five: 7 12 s/2 pts/2 bo 1012
+five: 6 13 s/3 tty3 LOGIN 1013
+five: 2 0  ~ reboot 1000
+five: 7 14 s/4 pts/4 di 1014
+five: 5 records
+first after end: 8 11 s/1 pts/1  1011
+wt absent -1
+wt records 2
+wtmp: 7 11 s/1 pts/1 ann 1011
+wtmp: 7 12 s/2 pts/2 bo 1012
+wtmp: 2 records
+missing: 0 records
+missing not made -1
+put missing 1
+utmpname 0
+pututline 1
+getutent cy pts/9 77
+getutent end 1
+getutid pts/9
+getutline cy
+after end from the start 1
+updwtmp records 2
+same size 1
+exit 0

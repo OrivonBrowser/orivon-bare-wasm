@@ -1,0 +1,73 @@
+acos      close 1.5708 1.5708 nan nan nan 0 3.14159
+acosf     close 1.5708 1.5708 nan nan nan 0 3.14159
+asin      close 0 -0 nan nan nan 1.5708 -1.5708
+asinf     close 0 -0 nan nan nan 1.5708 -1.5708
+asinh     close 0 -0 inf -inf nan 0.881374 -0.881374
+asinhf    close 0 -0 inf -inf nan 0.881374 -0.881374
+atan      close 0 -0 1.5708 -1.5708 nan 0.785398 -0.785398
+atanf     close 0 -0 1.5708 -1.5708 nan 0.785398 -0.785398
+acosh     close nan nan inf nan nan 0 nan
+acoshf    close nan nan inf nan nan 0 nan
+atanh     close 0 -0 nan nan nan inf -inf
+atanhf    close 0 -0 nan nan nan inf -inf
+cbrt      close 0 -0 inf -inf nan 1 -1
+cbrtf     close 0 -0 inf -inf nan 1 -1
+cos       close 1 1 nan nan nan 0.540302 0.540302
+cosf      close 1 1 nan nan nan 0.540302 0.540302
+cosh      close 1 1 inf inf nan 1.54308 1.54308
+coshf     close 1 1 inf inf nan 1.54308 1.54308
+erf       close 0 -0 1 -1 nan 0.842701 -0.842701
+erff      close 0 -0 1 -1 nan 0.842701 -0.842701
+erfc      close 1 1 0 2 nan 0.157299 1.8427
+erfcf     close 1 1 0 2 nan 0.157299 1.8427
+exp       close 1 1 inf 0 nan 2.71828 0.367879
+expf      close 1 1 inf 0 nan 2.71828 0.367879
+exp10     close 1 1 inf 0 nan 10 0.1
+exp10f    close 1 1 inf 0 nan 10 0.1
+exp2      close 1 1 inf 0 nan 2 0.5
+exp2f     close 1 1 inf 0 nan 2 0.5
+expm1     close 0 -0 inf -1 nan 1.71828 -0.632121
+expm1f    close 0 -0 inf -1 nan 1.71828 -0.632121
+log       close -inf -inf inf nan nan 0 nan
+logf      close -inf -inf inf nan nan 0 nan
+log10     close -inf -inf inf nan nan 0 nan
+log10f    close -inf -inf inf nan nan 0 nan
+log1p     close 0 -0 inf nan nan 0.693147 -inf
+log1pf    close 0 -0 inf nan nan 0.693147 -inf
+log2      close -inf -inf inf nan nan 0 nan
+log2f     close -inf -inf inf nan nan 0 nan
+sin       close 0 -0 nan nan nan 0.841471 -0.841471
+sinf      close 0 -0 nan nan nan 0.841471 -0.841471
+sinh      close 0 -0 inf -inf nan 1.1752 -1.1752
+sinhf     close 0 -0 inf -inf nan 1.1752 -1.1752
+sqrt      close 0 -0 inf nan nan 1 nan
+sqrtf     close 0 -0 inf nan nan 1 nan
+tan       close 0 -0 nan nan nan 1.55741 -1.55741
+tanf      close 0 -0 nan nan nan 1.55741 -1.55741
+tanh      close 0 -0 1 -1 nan 0.761594 -0.761594
+tanhf     close 0 -0 1 -1 nan 0.761594 -0.761594
+tgamma    close inf -inf inf nan nan 1 nan
+tgammaf   close inf -inf inf nan nan 1 nan
+lgamma    close inf inf inf inf nan 0 inf
+lgammaf   close inf inf inf inf nan 0 inf
+j0        close 1 1 0 0 nan 0.765198 0.765198
+j0f       close 1 1 0 0 nan 0.765198 0.765198
+j1        close 0 -0 0 -0 nan 0.440051 -0.440051
+j1f       close 0 -0 0 -0 nan 0.440051 -0.440051
+y0        close -inf -inf 0 nan nan 0.088257 nan
+y0f       close -inf -inf 0 nan nan 0.088257 nan
+y1        close -inf -inf 0 nan nan -0.781213 nan
+y1f       close -inf -inf 0 nan nan -0.781213 nan
+jn        close 0 -0 0 -0 nan 0.0195634 -0.0195634
+jnf       close 0 -0 0 -0 nan 0.0195634 -0.0195634
+yn        close -inf -inf 0 nan nan -5.82152 nan
+ynf       close -inf -inf 0 nan nan -5.82152 nan
+atan2     close 0 3.14159 0 3.14159 nan 0 3.14159 -0 -3.14159 -0 -3.14159 nan -0 -3.14159 1.5708 1.5708 0.785398 2.35619 nan 1.5708 1.5708 -1.5708 -1.5708 -0.785398 -2.35619 nan -1.5708 -1.5708 nan nan nan nan nan nan nan 1.5708 1.5708 0 3.14159 nan 0.785398 2.35619 -1.5708 -1.5708 -0 -3.14159 nan -0.785398 -2.35619
+atan2f    close 0 3.14159 0 3.14159 nan 0 3.14159 -0 -3.14159 -0 -3.14159 nan -0 -3.14159 1.5708 1.5708 0.785398 2.35619 nan 1.5708 1.5708 -1.5708 -1.5708 -0.785398 -2.35619 nan -1.5708 -1.5708 nan nan nan nan nan nan nan 1.5708 1.5708 0 3.14159 nan 0.785398 2.35619 -1.5708 -1.5708 -0 -3.14159 nan -0.785398 -2.35619
+hypot     close 0 0 inf inf nan 1 1 0 0 inf inf nan 1 1 inf inf inf inf inf inf inf inf inf inf inf inf inf inf nan nan inf inf nan nan nan 1 1 inf inf nan 1.41421 1.41421 1 1 inf inf nan 1.41421 1.41421
+hypotf    close 0 0 inf inf nan 1 1 0 0 inf inf nan 1 1 inf inf inf inf inf inf inf inf inf inf inf inf inf inf nan nan inf inf nan nan nan 1 1 inf inf nan 1.41421 1.41421 1 1 inf inf nan 1.41421 1.41421
+pow       close 1 1 0 inf nan 0 inf 1 1 0 inf nan -0 -inf 1 1 inf 0 nan inf 0 1 1 inf 0 nan -inf -0 1 1 nan nan nan nan nan 1 1 1 1 1 1 1 1 1 1 1 nan -1 -1
+powf      close 1 1 0 inf nan 0 inf 1 1 0 inf nan -0 -inf 1 1 inf 0 nan inf 0 1 1 inf 0 nan -inf -0 1 1 nan nan nan nan nan 1 1 1 1 1 1 1 1 1 1 1 nan -1 -1
+lgamma_r 0 1.26551212348 -1 0.860047015376 1 1.2655 -1 signgam -1
+sincos 0 pow10 100 0.316227766 316.23 inf
+exit 0

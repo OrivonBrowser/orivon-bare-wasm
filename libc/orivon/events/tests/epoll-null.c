@@ -1,4 +1,5 @@
 // What epoll_ctl answers without an event to read.
+// covers: f:epoll_ctl
 #define _GNU_SOURCE
 #include <errno.h>
 #include <stdio.h>

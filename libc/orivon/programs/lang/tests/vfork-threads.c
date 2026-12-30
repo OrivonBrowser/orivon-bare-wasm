@@ -1,6 +1,7 @@
 // vfork in a program with threads, as Tcl (a pipe, once its notifier thread runs) and CPython's subprocess do it: no
 // pthread_atfork handler runs, and the parent's locks, condition variables and threads are as they were afterwards.
 // build: fork
+// covers: f:pthread_cond_broadcast f:pthread_join
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <signal.h>

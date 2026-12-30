@@ -1,0 +1,6 @@
+main 21
+thread sees 9 then 41, address its own 1
+main still 21
+next 4
+default 3
+exit 0

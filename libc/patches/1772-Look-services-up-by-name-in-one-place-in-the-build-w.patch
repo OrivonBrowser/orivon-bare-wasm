@@ -1,0 +1,16 @@
+Subject: [PATCH] Look services up by name in one place in the build with exceptions too
+
+---
+diff --git a/Makefile-eh b/Makefile-eh
+index 2fc17ca..c73ee9b 100644
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -128,8 +128,6 @@ LIBC_TOP_HALF_MUSL_SOURCES = \
+         network/gethostbyname_r.c \
+         network/gethostbyname2.c \
+         network/gethostbyname2_r.c \
+-        network/getservbyname.c \
+-        network/getservbyname_r.c \
+         network/gethostbyaddr.c \
+         network/gethostbyaddr_r.c \
+         network/lookup_ipliteral.c \

@@ -1,0 +1,27 @@
+Subject: [PATCH] Refuse to truncate what is not a file instead of waiting for it
+
+---
+diff --git a/libc-bottom-half/sources/truncate.c b/libc-bottom-half/sources/truncate.c
+index 24ae28f..fba731b 100644
+--- a/libc-bottom-half/sources/truncate.c
++++ b/libc-bottom-half/sources/truncate.c
+@@ -2,10 +2,18 @@
+ #include <fcntl.h>
+ #include <errno.h>
+ #include <wasi/libc.h>
++#include <sys/stat.h>
+ 
+ int truncate(const char *path, off_t length)
+ {
+-    int fd = __wasilibc_open_nomode(path, O_WRONLY | O_CLOEXEC | O_NOCTTY);
++    // Opening a FIFO to write waits for a reader: what is neither a file nor a
++    // folder is refused first, and a FIFO put there meanwhile does not wait.
++    struct stat st;
++    if (stat(path, &st) == 0 && !S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) {
++        errno = EINVAL;
++        return -1;
++    }
++    int fd = __wasilibc_open_nomode(path, O_WRONLY | O_CLOEXEC | O_NOCTTY | O_NONBLOCK);
+     if (fd < 0)
+         return -1;
+ 

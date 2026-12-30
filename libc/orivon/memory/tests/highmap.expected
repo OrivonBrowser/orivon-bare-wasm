@@ -1,0 +1,14 @@
+over 3.5 GiB of maps: yes
+the last lies above 3 GiB: yes
+msync: yes
+mincore: yes
+madvise dontneed zeroes: yes
+shrink in place: yes
+grow back into what it left: yes
+unmap a part: yes
+put it back: yes
+unmap all: yes
+round 0: as many again: yes
+round 1: as many again: yes
+round 2: as many again: yes
+exit 0

@@ -1,0 +1,42 @@
+create success
+join success
+result 105 same id 1 not main 1
+current equals current 1
+by address: same 1, other 0
+call_once ran 1, seen by 16 of 16
+exit code -7
+detach success
+detached ran
+plain init success
+lock success
+other trylock busy
+unlock success
+trylock free success
+timed init success
+other timedlock timedout
+free timedlock success
+recursive init success
+lock success
+relock success
+try success
+other while held once busy
+unlock success
+other now success
+timed recursive init success
+cnd init success
+cnd_timedwait timedout
+still locked busy
+signal success
+one woke 1
+broadcast success
+all woke 8
+tss create success
+set success
+get 5
+wrong 0 destructors 8 rounds 32 main keeps 5
+a deleted key runs no destructor 1
+after delete main destructors 8
+sleep 0, long enough 1
+sleep bad negative and not -1 1
+yield returns
+exit 0

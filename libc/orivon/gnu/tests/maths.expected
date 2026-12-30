@@ -1,0 +1,27 @@
+nextup nextdown              4093e84863430775
+fmaximum                     ff48d66d854c8358
+fminimum                     1652c09fc418214e
+fmaximum_num                 00f4b28516244352
+fminimum_num                 a920e997b328b652
+fmaximum_mag                 cdbe5f695f8ea7b2
+fminimum_mag                 4dd9843fbeedad1d
+fmaximum_mag_num             2f57a76fd60e09e2
+fminimum_mag_num             9597beb9ace924f0
+totalorder                   10a62357f079212a
+kinds                        f024bcfdcd307937
+llogb getpayload canonicalize f2775f40f3936dc4
+setpayload                   e894551647cf1951
+isnanf isinff                a0435dfa4eb043c7
+long double: 1 1 1 1
+0 12345 0 -1
+0 1 1
+1 1 0
+1 0 1
+10 0 3 48
+0 1
+12.802 12.802 12.802
+3.14159274101257324219 0.70710676908493041992
+3.14159265358979324 2.71828182845904524 1
+1 1 1
+1 1
+exit 0

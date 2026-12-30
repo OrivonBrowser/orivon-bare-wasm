@@ -1,6 +1,7 @@
 // build: fork
 // A vfork child borrows the parent's memory, where the library keeps the working folder. Whatever the child does, the
 // parent goes on resolving names from its own, also one that had not asked for a name yet.
+// covers: f:chdir f:stat
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>

@@ -37,9 +37,9 @@ libraries () {
   library libbz2.a bzip2-1.0.8 "make -j$JOBS CC=wasixcc AR=llvm-ar RANLIB=llvm-ranlib libbz2.a && cp libbz2.a '$OUT/deps/lib/' && cp bzlib.h '$OUT/deps/include/'"
   fetch https://codeload.github.com/sqlite/sqlite/tar.gz/refs/tags/version-3.50.4 74ed9d2e5930d79564d92b838a61f943a9df01403b51f479fb64ce9aa5dca70d
   library libsqlite3.a sqlite-version-3.50.4 "./configure --host=wasm32-unknown-linux-musl --build=$(cc -dumpmachine) --disable-tcl && make -j$JOBS sqlite3.c && wasixcc -O2 -DSQLITE_THREADSAFE=1 -DSQLITE_ENABLE_MATH_FUNCTIONS -c sqlite3.c && llvm-ar rcs '$OUT/deps/lib/libsqlite3.a' sqlite3.o && cp sqlite3.h sqlite3ext.h '$OUT/deps/include/'"
-  # Its Configure has no name for this system: linux-generic32 is what a 32-bit Linux takes.
+  # Its Configure has no name for this system: linux-generic32 is what a 32-bit Linux takes. The certificates are those a tab has, in /etc/ssl.
   fetch https://github.com/openssl/openssl/releases/download/openssl-3.5.2/openssl-3.5.2.tar.gz c53a47e5e441c930c3928cf7bf6fb00e5d129b630e0aa873b08258656e7345ec
-  library libssl.a openssl-3.5.2 "./Configure linux-generic32 no-shared no-docs no-tests no-asm no-afalgeng --prefix='$OUT/deps' --libdir=lib && make -j$JOBS build_libs && make install_dev"
+  library libssl.a openssl-3.5.2 "./Configure linux-generic32 no-shared no-docs no-tests no-asm no-afalgeng --prefix='$OUT/deps' --openssldir=/etc/ssl --libdir=lib && make -j$JOBS build_libs && make install_dev"
   terminal_libraries
 }
 

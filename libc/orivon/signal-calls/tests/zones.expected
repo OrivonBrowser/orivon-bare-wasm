@@ -1,0 +1,65 @@
+zone files 1
+Europe/Rome: CET CEST -3600 1
+  1906-08-16 21:26:40 +0100 CET dst 0 back 1 ctime Thu Aug 16 21:26:40 1906 - same 1
+  1970-01-01 01:00:00 +0100 CET dst 0 back 1 ctime Thu Jan  1 01:00:00 1970 - same 1
+  1992-03-07 21:26:40 +0100 CET dst 0 back 1 ctime Sat Mar  7 21:26:40 1992 - same 1
+  2024-07-15 01:33:20 +0200 CEST dst 1 back 1 ctime Mon Jul 15 01:33:20 2024 - same 1
+  2024-12-24 01:26:40 +0100 CET dst 0 back 1 ctime Tue Dec 24 01:26:40 2024 - same 1
+  2096-10-02 09:06:40 +0200 CEST dst 1 back 1 ctime Tue Oct  2 09:06:40 2096 - same 1
+:Europe/Rome: CET CEST -3600 1
+  1906-08-16 21:26:40 +0100 CET dst 0 back 1 ctime Thu Aug 16 21:26:40 1906 - same 1
+  1970-01-01 01:00:00 +0100 CET dst 0 back 1 ctime Thu Jan  1 01:00:00 1970 - same 1
+  1992-03-07 21:26:40 +0100 CET dst 0 back 1 ctime Sat Mar  7 21:26:40 1992 - same 1
+  2024-07-15 01:33:20 +0200 CEST dst 1 back 1 ctime Mon Jul 15 01:33:20 2024 - same 1
+  2024-12-24 01:26:40 +0100 CET dst 0 back 1 ctime Tue Dec 24 01:26:40 2024 - same 1
+  2096-10-02 09:06:40 +0200 CEST dst 1 back 1 ctime Tue Oct  2 09:06:40 2096 - same 1
+America/New_York: EST EDT 18000 1
+  1906-08-16 15:26:40 -0500 EST dst 0 back 1 ctime Thu Aug 16 15:26:40 1906 - same 1
+  1969-12-31 19:00:00 -0500 EST dst 0 back 1 ctime Wed Dec 31 19:00:00 1969 - same 1
+  1992-03-07 15:26:40 -0500 EST dst 0 back 1 ctime Sat Mar  7 15:26:40 1992 - same 1
+  2024-07-14 19:33:20 -0400 EDT dst 1 back 1 ctime Sun Jul 14 19:33:20 2024 - same 1
+  2024-12-23 19:26:40 -0500 EST dst 0 back 1 ctime Mon Dec 23 19:26:40 2024 - same 1
+  2096-10-02 03:06:40 -0400 EDT dst 1 back 1 ctime Tue Oct  2 03:06:40 2096 - same 1
+Asia/Kolkata: IST -19800
+  1906-08-17 01:56:40 +0530 IST dst 0 back 1 ctime Fri Aug 17 01:56:40 1906 - same 1
+  1970-01-01 05:30:00 +0530 IST dst 0 back 1 ctime Thu Jan  1 05:30:00 1970 - same 1
+  1992-03-08 01:56:40 +0530 IST dst 0 back 1 ctime Sun Mar  8 01:56:40 1992 - same 1
+  2024-07-15 05:03:20 +0530 IST dst 0 back 1 ctime Mon Jul 15 05:03:20 2024 - same 1
+  2024-12-24 05:56:40 +0530 IST dst 0 back 1 ctime Tue Dec 24 05:56:40 2024 - same 1
+  2096-10-02 12:36:40 +0530 IST dst 0 back 1 ctime Tue Oct  2 12:36:40 2096 - same 1
+Australia/Lord_Howe: +1030 -37800
+  1906-08-17 06:26:40 +1000 AEST dst 0 back 1 ctime Fri Aug 17 06:26:40 1906 - same 1
+  1970-01-01 10:00:00 +1000 AEST dst 0 back 1 ctime Thu Jan  1 10:00:00 1970 - same 1
+  1992-03-08 06:56:40 +1030 +1030 dst 0 back 1 ctime Sun Mar  8 06:56:40 1992 - same 1
+  2024-07-15 10:03:20 +1030 +1030 dst 0 back 1 ctime Mon Jul 15 10:03:20 2024 - same 1
+  2024-12-24 11:26:40 +1100 +11 dst 1 back 1 ctime Tue Dec 24 11:26:40 2024 - same 1
+  2096-10-02 17:36:40 +1030 +1030 dst 0 back 1 ctime Tue Oct  2 17:36:40 2096 - same 1
+UTC: UTC 0
+  1906-08-16 20:26:40 +0000 UTC dst 0 back 1 ctime Thu Aug 16 20:26:40 1906 - same 1
+  1970-01-01 00:00:00 +0000 UTC dst 0 back 1 ctime Thu Jan  1 00:00:00 1970 - same 1
+  1992-03-07 20:26:40 +0000 UTC dst 0 back 1 ctime Sat Mar  7 20:26:40 1992 - same 1
+  2024-07-14 23:33:20 +0000 UTC dst 0 back 1 ctime Sun Jul 14 23:33:20 2024 - same 1
+  2024-12-24 00:26:40 +0000 UTC dst 0 back 1 ctime Tue Dec 24 00:26:40 2024 - same 1
+  2096-10-02 07:06:40 +0000 UTC dst 0 back 1 ctime Tue Oct  2 07:06:40 2096 - same 1
+Etc/GMT-14: +14 -50400
+  1906-08-17 10:26:40 +1400 +14 dst 0 back 1 ctime Fri Aug 17 10:26:40 1906 - same 1
+  1970-01-01 14:00:00 +1400 +14 dst 0 back 1 ctime Thu Jan  1 14:00:00 1970 - same 1
+  1992-03-08 10:26:40 +1400 +14 dst 0 back 1 ctime Sun Mar  8 10:26:40 1992 - same 1
+  2024-07-15 13:33:20 +1400 +14 dst 0 back 1 ctime Mon Jul 15 13:33:20 2024 - same 1
+  2024-12-24 14:26:40 +1400 +14 dst 0 back 1 ctime Tue Dec 24 14:26:40 2024 - same 1
+  2096-10-02 21:06:40 +1400 +14 dst 0 back 1 ctime Tue Oct  2 21:06:40 2096 - same 1
+No/Such_Zone: 0
+  1906-08-16 20:26:40 +0000 dst 0 back 1 ctime Thu Aug 16 20:26:40 1906 - same 1
+  1970-01-01 00:00:00 +0000 dst 0 back 1 ctime Thu Jan  1 00:00:00 1970 - same 1
+  1992-03-07 20:26:40 +0000 dst 0 back 1 ctime Sat Mar  7 20:26:40 1992 - same 1
+  2024-07-14 23:33:20 +0000 dst 0 back 1 ctime Sun Jul 14 23:33:20 2024 - same 1
+  2024-12-24 00:26:40 +0000 dst 0 back 1 ctime Tue Dec 24 00:26:40 2024 - same 1
+  2096-10-02 07:06:40 +0000 dst 0 back 1 ctime Tue Oct  2 07:06:40 2096 - same 1
+/usr/share/zoneinfo/Asia/Tokyo: JST -32400
+  1906-08-17 05:26:40 +0900 JST dst 0 back 1 ctime Fri Aug 17 05:26:40 1906 - same 1
+  1970-01-01 09:00:00 +0900 JST dst 0 back 1 ctime Thu Jan  1 09:00:00 1970 - same 1
+  1992-03-08 05:26:40 +0900 JST dst 0 back 1 ctime Sun Mar  8 05:26:40 1992 - same 1
+  2024-07-15 08:33:20 +0900 JST dst 0 back 1 ctime Mon Jul 15 08:33:20 2024 - same 1
+  2024-12-24 09:26:40 +0900 JST dst 0 back 1 ctime Tue Dec 24 09:26:40 2024 - same 1
+  2096-10-02 16:06:40 +0900 JST dst 0 back 1 ctime Tue Oct  2 16:06:40 2096 - same 1
+exit 0

@@ -1,0 +1,25 @@
+locale: 1
+pieces of 1: 400 lines 1400 words 6000 chars 7800 bytes widest 20 child 0
+pieces of 3: 400 lines 1400 words 6000 chars 7800 bytes widest 20 child 0
+pieces of 5: 400 lines 1400 words 6000 chars 7800 bytes widest 20 child 0
+pieces of 7: 400 lines 1400 words 6000 chars 7800 bytes widest 20 child 0
+pieces of 9: 400 lines 1400 words 6000 chars 7800 bytes widest 20 child 0
+pieces of 11: 400 lines 1400 words 6000 chars 7800 bytes widest 20 child 0
+pieces of 1, room 4: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 1, room 12: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 1, room 20: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 4, room 4: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 4, room 12: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 4, room 20: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 7, room 4: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 7, room 12: 24000 bytes out b08f6448, 0 left, 0 errors
+pieces of 7, room 20: 24000 bytes out b08f6448, 0 left, 0 errors
+ 1:Alpha beta
+ 2:gamma ALPHA
+[Alpha][beta]
+[gamma][ALPHA]
+[naïve][line]
+[last]
+child: C.UTF-8 2 10 20
+done 0
+exit 0

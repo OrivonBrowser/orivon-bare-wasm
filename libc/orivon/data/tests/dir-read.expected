@@ -1,0 +1,9 @@
+open: 0 
+read: -1 Is a directory
+pread: -1 Is a directory
+readv: -1 Is a directory
+read0: -1 Is a directory
+fopen: 0 
+fgetc: -1 Is a directory
+ferror 1
+exit 0

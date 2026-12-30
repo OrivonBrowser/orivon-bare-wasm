@@ -36,6 +36,7 @@ while IFS= read -r -d '' pair; do
   case $key in _|PWD|SHLVL|OLDPWD|HOME|TMPDIR|MAKE*|MFLAGS|BASH_FUNC_*|LC_ALL) continue ;; esac
   printf 'export %s=%q\n' "$key" "${pair#*=}" >> "$exports"
 done < "$envfile"
+# TAB=1 with SHIM a tab runner's shim: each slot keeps to one tab, whose files are copied there once (prime) and then kept.
 # Three keep their tests their own way: tar in one autotest script (a group a test), gawk as make targets (the commands
 # of one are its test, which leaves _<name> behind when it fails), m4 as files check-them reads.
 list () {
@@ -70,7 +71,9 @@ one () {
       local head run=bash; head=$(head -c 120 "$file" | head -1 | tr -d '\0')
       case $head in ?ELF*|?asm*|asm*) run= ;; esac
       case $head in \#!*perl*) echo "77 $t"; echo "perl" > "$log"; return ;; esac
-      body="exec $run $file 9>&2" ;;
+      body="exec $run $file 9>&2"
+      # patch's tests name their folder by their process number, which repeats from one sandbox to the next.
+      [ $name != patch ] || body="rm -rf tests/tmp.*; $body" ;;
   esac
   if [ $side = linux ]; then work=$OUT/run/$name-linux-$slot; else work=$OUT/run/$name-root-$slot; fi
   printf '%s\n' "$body" > "$OUT/run/$name-$side-$slot.body"
@@ -91,8 +94,14 @@ one () {
 # The host's run, ended at its time or at 2 GB.
 watched () {
   local log=$1 work=$2 pid rss
+  # In a tab (SHIM=$KIT/tab/shim) each slot keeps to one tab, whose files are copied once: see prime.
+  local script=(/orivon.run)
+  if [ -n "${TAB:-}" ]; then
+    local -x TAB_SLOT=$((${work##*-} + 1)) TAB_KEEP=1 TAB_SECONDS=${TEST_SECONDS:-120}
+    script=(-c "$(cat "$work/orivon.run")")
+  fi
   timeout -k 5 $((${TEST_SECONDS:-120} * 2)) node --experimental-wasm-exnref "$SHIM/scripts/wasix-run.mjs" --dir "$work" --env PATH=/bin --env HOME=/tmp \
-    --path /bin/bash --argv0 bash "$work/bin/bash" /orivon.run < /dev/null > "$log" 2>&1 &
+    --path /bin/bash --argv0 bash "$work/bin/bash" "${script[@]}" < /dev/null > "$log" 2>&1 &
   pid=$!
   while kill -0 $pid 2> /dev/null; do
     sleep 1
@@ -115,9 +124,13 @@ prepare_root () {
   cp "$exports" "$root/orivon.exports"
   touch "$root/.ready"
 }
+prime () {
+  printf 'true\n' > "$OUT/run/$name-root-$1/orivon.run"
+  TAB_SLOT=$(($1 + 1)) node "$SHIM/scripts/wasix-run.mjs" --dir "$OUT/run/$name-root-$1" --path /bin/bash --argv0 bash "$OUT/run/$name-root-$1/bin/bash" /orivon.run < /dev/null
+}
 JOBS=${JOBS:-2}
 todo=(); for t; do grep -q " $t\$" "$results/$name.$side" || todo+=("$t"); done
-[ $side = linux ] || for ((s = 0; s < JOBS; s++)); do prepare_root $s; done
+[ $side = linux ] || for ((s = 0; s < JOBS; s++)); do prepare_root $s; [ -z "${TAB:-}" ] || prime $s; done
 [ $side = linux ] && { mkdir -p "$OUT/run"; [ "$(id -u)" != 0 ] || chown -R orv "$build" "$OUT/run"; }
 for ((s = 0; s < JOBS; s++)); do
   (for ((i = s; i < ${#todo[@]}; i += JOBS)); do

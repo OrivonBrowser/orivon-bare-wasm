@@ -1,5 +1,6 @@
 // Multicast and broadcast inside one program family: what a join and a drop answer, and who hears what.
 // build: fork
+// covers: f:bind f:fork
 #include <arpa/inet.h>
 #include <errno.h>
 #include <net/if.h>

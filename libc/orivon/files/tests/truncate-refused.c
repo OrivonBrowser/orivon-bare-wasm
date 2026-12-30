@@ -1,4 +1,5 @@
 // What a size cannot be set on, and the error each gives.
+// covers: f:open
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

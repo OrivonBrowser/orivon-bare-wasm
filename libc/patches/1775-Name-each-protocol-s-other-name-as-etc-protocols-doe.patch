@@ -1,0 +1,121 @@
+Subject: [PATCH] Name each protocol's other name, as /etc/protocols does
+
+---
+diff --git a/libc-top-half/musl/src/network/proto.c b/libc-top-half/musl/src/network/proto.c
+index cdffdcf..b815ea5 100644
+--- a/libc-top-half/musl/src/network/proto.c
++++ b/libc-top-half/musl/src/network/proto.c
+@@ -1,48 +1,48 @@
+ #include <netdb.h>
+ #include <string.h>
+ 
+-/* do we really need all these?? */
++/* Each protocol: its number, its name and the other name /etc/protocols gives it. */
+ 
+ static int idx;
+ static const unsigned char protos[] = {
+-	"\000ip\0"
+-	"\001icmp\0"
+-	"\002igmp\0"
+-	"\003ggp\0"
+-	"\004ipencap\0"
+-	"\005st\0"
+-	"\006tcp\0"
+-	"\010egp\0"
+-	"\014pup\0"
+-	"\021udp\0"
+-	"\024hmp\0"
+-	"\026xns-idp\0"
+-	"\033rdp\0"
+-	"\035iso-tp4\0"
+-	"\044xtp\0"
+-	"\045ddp\0"
+-	"\046idpr-cmtp\0"
+-	"\051ipv6\0"
+-	"\053ipv6-route\0"
+-	"\054ipv6-frag\0"
+-	"\055idrp\0"
+-	"\056rsvp\0"
+-	"\057gre\0"
+-	"\062esp\0"
+-	"\063ah\0"
+-	"\071skip\0"
+-	"\072ipv6-icmp\0"
+-	"\073ipv6-nonxt\0"
+-	"\074ipv6-opts\0"
+-	"\111rspf\0"
+-	"\121vmtp\0"
+-	"\131ospf\0"
+-	"\136ipip\0"
+-	"\142encap\0"
+-	"\147pim\0"
+-	"\204sctp\0"
+-	"\210udplite\0"
+-	"\377raw"
++	"\000ip\0" "IP\0"
++	"\001icmp\0" "ICMP\0"
++	"\002igmp\0" "IGMP\0"
++	"\003ggp\0" "GGP\0"
++	"\004ipencap\0" "IP-ENCAP\0"
++	"\005st\0" "ST\0"
++	"\006tcp\0" "TCP\0"
++	"\010egp\0" "EGP\0"
++	"\014pup\0" "PUP\0"
++	"\021udp\0" "UDP\0"
++	"\024hmp\0" "HMP\0"
++	"\026xns-idp\0" "XNS-IDP\0"
++	"\033rdp\0" "RDP\0"
++	"\035iso-tp4\0" "ISO-TP4\0"
++	"\044xtp\0" "XTP\0"
++	"\045ddp\0" "DDP\0"
++	"\046idpr-cmtp\0" "IDPR-CMTP\0"
++	"\051ipv6\0" "IPv6\0"
++	"\053ipv6-route\0" "IPv6-Route\0"
++	"\054ipv6-frag\0" "IPv6-Frag\0"
++	"\055idrp\0" "IDRP\0"
++	"\056rsvp\0" "RSVP\0"
++	"\057gre\0" "GRE\0"
++	"\062esp\0" "IPSEC-ESP\0"
++	"\063ah\0" "IPSEC-AH\0"
++	"\071skip\0" "SKIP\0"
++	"\072ipv6-icmp\0" "IPv6-ICMP\0"
++	"\073ipv6-nonxt\0" "IPv6-NoNxt\0"
++	"\074ipv6-opts\0" "IPv6-Opts\0"
++	"\111rspf\0" "RSPF\0"
++	"\121vmtp\0" "VMTP\0"
++	"\131ospf\0" "OSPFIGP\0"
++	"\136ipip\0" "IPIP\0"
++	"\142encap\0" "ENCAP\0"
++	"\147pim\0" "PIM\0"
++	"\204sctp\0" "SCTP\0"
++	"\210udplite\0" "UDPLite\0"
++	"\377raw\0" "RAW"
+ };
+ 
+ void endprotoent(void)
+@@ -58,12 +58,13 @@ void setprotoent(int stayopen)
+ struct protoent *getprotoent(void)
+ {
+ 	static struct protoent p;
+-	static const char *aliases;
++	static char *aliases[2];
+ 	if (idx >= sizeof protos) return NULL;
+ 	p.p_proto = protos[idx];
+ 	p.p_name = (char *)&protos[idx+1];
+-	p.p_aliases = (char **)&aliases;
+-	idx += strlen(p.p_name) + 2;
++	aliases[0] = p.p_name + strlen(p.p_name) + 1;
++	p.p_aliases = aliases;
++	idx += strlen(p.p_name) + strlen(aliases[0]) + 3;
+ 	return &p;
+ }
+ 
+@@ -72,7 +73,7 @@ struct protoent *getprotobyname(const char *name)
+ 	struct protoent *p;
+ 	endprotoent();
+ 	do p = getprotoent();
+-	while (p && strcmp(name, p->p_name));
++	while (p && strcmp(name, p->p_name) && strcmp(name, p->p_aliases[0]));
+ 	return p;
+ }
+ 

@@ -1,5 +1,6 @@
 // build: fork
 // syscall(2) by number: futex, ids, randomness, files, and the calls that have no function of their own.
+// covers: f:geteuid f:getpid f:getppid f:getuid f:syscall
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

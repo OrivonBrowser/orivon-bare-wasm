@@ -1,0 +1,37 @@
+tcgetpgrp not ours: -1 ENOTTY
+tcgetsid not ours: -1 ENOTTY
+tcsetpgrp not ours: -1 ENOTTY
+tcgetpgrp file: -1 ENOTTY
+tcsetpgrp file: -1 ENOTTY
+tcgetsid file: -1 ENOTTY
+tcgetpgrp -1: -1 EBADF
+tcgetsid -1: -1 EBADF
+vhangup as a plain user: -1 EPERM
+sid 1 pgrp 1
+tcsetpgrp own: 0
+tcsetpgrp no such group: -1 ESRCH
+tcsetpgrp negative: -1 EINVAL
+SIOCGPGRP on tty: 0
+group 1
+background reader: stopped by TTIN
+give it the terminal: 0
+fg is it 1
+background read got 1 j
+continued: exit 5
+take it back: 0
+background writer: exit 6
+with tostop: stopped by TTOU
+killed: signal 9
+tostop, ignoring: exit 6
+background tcsetattr: stopped by TTOU
+killed: signal 9
+ignoring TTIN: -1 EIO
+reader ignoring: exit 8
+suspended: stopped by TSTP
+killed: signal 9
+interrupted: signal 2
+hangup: hup 1 cont 1
+read after hangup: 0 0
+write after hangup: -1 EIO
+session 1 0
+exit 0

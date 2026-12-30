@@ -1,5 +1,6 @@
 // /dev/fd and the three standard names are links into /proc/self/fd, whose entries are links too: a walk of the tree
 // does not go into them, and what a program opens through them is the descriptor.
+// covers: f:lstat f:open f:readdir f:stat
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>

@@ -1,0 +1,37 @@
+errno kept 1
+buffered first; -> 1
+buffered first; -> 2
+buffered first; -> 3
+buffered first; -> 4
+buffered first; -> 5
+buffered first; -> 6
+buffered first; -> 7
+buffered first; -> 0
+PROG: open f: No such file or directory
+PROG: plain 50%
+PROG: Broken pipe
+PROG: 
+PROG: v 1 2: Invalid argument
+PROG: vx y
+PROG: zero: Success
+PROG: : No such file or directory
+PROG: Operation not permitted then: Operation not permitted
+PROG: b a
+long 5003
+PROG: err 5: Operation not permitted
+atexit ran
+PROG: errx s
+atexit ran
+PROG: verr c: Operation not permitted
+atexit ran
+PROG: verrx 1.0
+atexit ran
+PROG: Operation not permitted
+atexit ran
+PROG: 
+atexit ran
+PROG: wraps
+atexit ran
+PROG: zero: Operation not permitted
+atexit ran
+exit 0

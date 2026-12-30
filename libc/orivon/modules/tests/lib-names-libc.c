@@ -3,6 +3,7 @@
 // build: forkpic
 // lib: named
 // libflags: -lc -lm -lpthread
+// covers: f:dlerror
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stdio.h>

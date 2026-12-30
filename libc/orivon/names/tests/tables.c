@@ -1,5 +1,7 @@
 // The tables of the computer: services, hosts, networks, mounted files, who is logged in, users and groups.
 // build: fork
+// covers: f:addmntent f:endmntent f:getgrgid f:getnetbyname f:getpwnam f:getpwuid f:getservbyport_r f:getutxent f:hasmntopt f:inet_ntoa f:pututxline
+// covers: f:setmntent
 #include <netdb.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>

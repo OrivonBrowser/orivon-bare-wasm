@@ -18,6 +18,12 @@ for f in bin/wasixcc llvm/bin/clang binaryen/bin/wasm-opt sysroots/sysroot-ehpic
 # The compiler takes -fPIC in a build with fork (scripts/wasixcc), and the linker our order of the libraries (scripts/wasm-ld).
 for n in wasixcc wasix++ wasixcc++; do rm -f "$T/bin/$n"; install -m 755 "$ROOT/scripts/wasixcc" "$T/bin/$n"; done
 rm -f "$T/llvm/bin/wasm-ld"; install -m 755 "$ROOT/scripts/wasm-ld" "$T/llvm/bin/wasm-ld"
+# The compiler itself, with what it gets wrong for WebAssembly mended (scripts/clang).
+for n in clang clang++; do rm -f "$T/llvm/bin/$n"; install -m 755 "$ROOT/scripts/clang" "$T/llvm/bin/$n"; done
+# In front of it, what an object says of the functions a C file calls without knowing them, for the linker's scripts/fit-calls.
+mkdir -p "$T/llvm/mended"; ln -sfn ../bin/clang-21 "$T/llvm/mended/clang-21"
+for n in clang clang++; do mv -f "$T/llvm/bin/$n" "$T/llvm/mended/$n"; install -m 755 "$ROOT/scripts/clang-declared" "$T/llvm/bin/$n"; done
+install -m 755 "$ROOT/scripts/fit-calls" "$T/llvm/bin/fit-calls"
 # The tools of the build with both shared libraries and fork (scripts/wasixcc).
 mkdir -p "$T/llvm-forkpic/bin"; for n in clang clang++ wasm-ld; do install -m 755 "$ROOT/scripts/forkpic-llvm" "$T/llvm-forkpic/bin/$n"; done
 # libc++'s headers agree with its archive under the names scripts/wasixcc defines.

@@ -1,0 +1,10 @@
+lower case excl: 1
+statvfs: 0
+bsize: yes
+free below total: yes
+some room: yes
+fstatvfs: 0
+same total: yes
+statvfs no file: -1 ENOENT
+fstatvfs closed: -1 EBADF
+exit 0

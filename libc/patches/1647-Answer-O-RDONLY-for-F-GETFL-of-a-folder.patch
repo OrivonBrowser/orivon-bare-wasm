@@ -1,0 +1,17 @@
+Subject: [PATCH] Answer O_RDONLY for F_GETFL of a folder
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+index 80fd964..073beeb 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/fcntl.c
+@@ -49,6 +49,9 @@ int fcntl(int fildes, int cmd, ...) {
+ 
+       // Roughly approximate the access mode by converting the rights.
+       int oflags = fds.fs_flags;
++      // A folder is only ever open for reading, whatever its rights let through.
++      if (fds.fs_filetype == __WASI_FILETYPE_DIRECTORY)
++        return oflags | O_RDONLY;
+       if ((fds.fs_rights_base &
+            (__WASI_RIGHTS_FD_READ | __WASI_RIGHTS_FD_READDIR)) != 0) {
+         if ((fds.fs_rights_base & __WASI_RIGHTS_FD_WRITE) != 0)

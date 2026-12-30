@@ -1,0 +1,23 @@
+v4: 93.184.216.34 type 4 len 4 first 93.184.216.34 null-ended 1
+short v4: 127.1 type 4 len 4 first 127.0.0.1 null-ended 1
+localhost: localhost type 4 len 4 first 127.0.0.1 null-ended 1
+2 v4: 1.2.3.4 type 4 len 4 first 1.2.3.4 null-ended 1
+2 v6: 2001:db8::1 type 6 len 16 first 2001:db8::1 null-ended 1
+invalid: none 1
+empty none 1
+addr loop: localhost type 4 len 4 first 127.0.0.1 null-ended 1
+addr unknown: none 1
+addr bad len none 1
+addr bad family none 1
+byname_r 1.2.3.4 serves 1 odd 0
+byname2_r 1.2.3.4 serves 1 odd 0
+byname_r localhost serves 1 odd 0
+byname2_r localhost serves 1 odd 0
+byname_r invalid 0 1 1
+byaddr_r 0 localhost
+byaddr_r short 1 1
+hstrerror distinct 1 unknown 1
+herror 1 1 1
+after hostent calls: localhost type 4 len 4 first 127.0.0.1 null-ended 1
+32 threads bad 0
+exit 0

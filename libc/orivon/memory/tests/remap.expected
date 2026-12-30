@@ -1,0 +1,16 @@
+shrink in place: yes
+grow: yes
+grow keeps: yes
+grow zero: yes
+grow big: yes
+fixed target: yes
+new size 0: EINVAL
+unaligned old: EINVAL
+fixed without maymove: EINVAL
+bad flags: EINVAL
+huge fails: yes
+kept after failures: yes
+unmapped old: EFAULT
+shared file grow: yes
+grown part writes file: yes
+exit 0

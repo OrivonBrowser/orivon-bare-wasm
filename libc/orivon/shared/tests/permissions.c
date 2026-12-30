@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:fchmod f:fstat f:ftruncate f:mmap f:msync f:shm_open f:shm_unlink f:stat
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

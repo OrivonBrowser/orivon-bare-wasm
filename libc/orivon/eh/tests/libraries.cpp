@@ -1,6 +1,7 @@
 // build: forkpic
 // lib: thrower
 // Exceptions thrown and caught across a library that dlopen loads, in a program that forks.
+// covers: f:dlerror f:fork
 #include <cstdio>
 #include <stdexcept>
 #include <sys/wait.h>

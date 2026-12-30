@@ -1,0 +1,80 @@
+pagesize matches getpagesize: yes
+anon map: yes
+anon aligned: yes
+anon zero: yes
+unmap anon: 0 -
+zero again after unmap: yes
+len 1: yes
+len 1 whole page usable: yes
+unmap len 1: 0 -
+len 0: EINVAL
+no sharing type: EINVAL
+len huge: ENOMEM
+bad fd: EBADF
+fd -1 no anon: EBADF
+file open: yes
+write file: yes
+file private map: yes
+file contents: yes
+tail of last page zero: yes
+offset unchanged by mmap: yes
+offset map: yes
+offset unaligned: EINVAL
+offset negative refused: yes
+shared write on rdonly: EACCES
+private on wronly: EACCES
+private write on rdonly: yes
+private change not in file: yes
+directory: ENODEV
+pipe: ENODEV
+socket: ENODEV
+shared map: yes
+msync sync: 0 -
+shared write in file: yes
+pwrite seen in map: yes
+msync async: 0 -
+msync invalidate: 0 -
+msync sync+async: -1 EINVAL
+msync bad flag: -1 EINVAL
+msync unaligned: -1 EINVAL
+msync after close: 0 -
+write after close reaches file: yes
+unmap shared: 0 -
+unmap flushes: yes
+mapping never grows file: yes
+two maps: yes
+second map sees first: yes
+read sees map: yes
+unmap middle: 0 -
+ends kept: yes
+fixed into hole: yes
+fixed over replaces with zero: yes
+fixed file over anon: yes
+fixed unaligned: EINVAL
+fixed noreplace taken: EEXIST
+unmap all: 0 -
+unmap twice: 0 -
+unmap unaligned: -1 EINVAL
+unmap len 0: -1 EINVAL
+mprotect read: 0 -
+still readable: yes
+mprotect rw: 0 -
+writable again: yes
+mprotect len 0: 0 -
+mprotect unaligned: -1 EINVAL
+mprotect bad prot: -1 EINVAL
+madvise dontneed: 0 -
+dontneed zeroes private anon: yes
+madvise normal: 0 -
+madvise willneed: 0 -
+madvise sequential: 0 -
+madvise random: 0 -
+madvise bad advice: -1 EINVAL
+madvise unaligned: -1 EINVAL
+posix_madvise: 0
+posix_madvise bad: EINVAL
+posix_madvise dontneed keeps: 0 9
+mlock: 0 -
+munlock: 0 -
+mincore: 0 - first 1
+exit 0

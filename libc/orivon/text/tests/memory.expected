@@ -1,0 +1,10 @@
+copies, compares and searches: 0 wrong
+memmem, short needles: 0 wrong
+memmem, long: 0 wrong
+at the end of memory: 0 wrong
+swab 6: badcfe..
+swab 7: badcf .
+swab 1: ..
+swab 0 and less: ..
+ffs: 0 wrong
+exit 0

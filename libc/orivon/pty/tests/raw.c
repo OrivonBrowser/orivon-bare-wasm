@@ -1,4 +1,5 @@
 // Reading out of line mode: VMIN and VTIME, cfmakeraw, poll, and the master's side of each.
+// covers: f:poll f:pthread_create f:read f:select
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>

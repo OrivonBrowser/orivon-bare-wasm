@@ -1,4 +1,5 @@
 // The ioctl requests every file has, and what an unknown one and a bad descriptor answer.
+// covers: f:fcntl f:ioctl f:pipe f:socketpair
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

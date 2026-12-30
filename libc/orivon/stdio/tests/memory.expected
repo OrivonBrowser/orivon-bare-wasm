@@ -1,0 +1,51 @@
+r 11 hello world 1
+end 11
+past -1 1
+neg -1 1
+ro write -1
+fileno -1
+w opened:#########
+unflushed:####
+flushed:abc\00#####
+tell 3
+overflow flush -1 1
+full:abcdefg\00#
+nbf short 8 1
+nbf:0123456\00#
+a pos 3
+a:xyz12\006\00
+a+ -1 x
+r+ A 6
+r+:Abcdef\00
+w+ -1 0
+w+ read 3 new
+null 1 7 in dark
+size 0 1 -1
+bad mode 1 1
+nuls 5
+scanf 2 12 34
+ms empty 0 0
+ms 5 abc 7
+seek back 0 abc 7
+over aBc 7
+end 1
+gap 0 9 :aBc 7\00\00\00Z\00
+neg -1 1
+read -1
+big 0 588899 ,99999, 0
+closed empty 0 0 0
+buffered 0 flushed 0 10 cookie jar
+seek 0 read 3 jar tell 10 eof 1
+close 0 1
+short reads 10 0123456789
+write fails -1 1 1
+close fails -1 1
+read fails -1 1 1 0
+no read -1 0
+no seek -1
+no close 0
+bad mode 1 1
+ro -1 -1
+append dbc
+flush all left open at exit
+exit 0

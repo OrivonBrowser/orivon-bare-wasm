@@ -1,0 +1,13 @@
+--- a/libcxxabi/src/cxa_exception.cpp
++++ b/libcxxabi/src/cxa_exception.cpp
+@@ -795,3 +795,10 @@
+ } // extern "C"
+ 
+ }  // abi
++
++// A throw that nothing catches ends the program by std::terminate, as on Linux: WebAssembly's unwinding has no search phase to see
++// that beforehand, so the program's first function and a thread's catch what reaches them. The destructors on the way have run.
++#if defined(__orivon__) && defined(__wasm_exception_handling__)
++extern "C" int __orivon_run_main(int (*run)(void)) { try { return run(); } catch (...) { std::terminate(); } }
++extern "C" void *__orivon_run_thread(void *(*run)(void *), void *arg) { try { return run(arg); } catch (...) { std::terminate(); } }
++#endif

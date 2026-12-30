@@ -1,0 +1,13 @@
+local hides 1
+user of local refused 1
+bound to base
+close 0
+listed after close 0
+error after a success 0
+ctor
+dtor
+close 0
+ctor
+reopened
+dtor
+exit 0

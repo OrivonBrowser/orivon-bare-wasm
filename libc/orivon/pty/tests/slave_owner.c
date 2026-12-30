@@ -1,4 +1,5 @@
 // The end of a pseudo terminal belongs to whoever opened the master, who may change its mode.
+// covers: f:chmod f:getuid f:grantpt f:ptsname f:stat f:unlockpt
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

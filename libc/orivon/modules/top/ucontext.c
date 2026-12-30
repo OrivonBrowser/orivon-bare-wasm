@@ -2,7 +2,9 @@
 // inside the switch; one taken by getcontext is a jump buffer, valid in the WASIX context it was taken in.
 #define _GNU_SOURCE
 #include "orivon_any.h"
+#include <orivon_note.h>
 #include <errno.h>
+#include <pthread.h>
 #include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
@@ -14,6 +16,14 @@
 _Static_assert(sizeof(jmp_buf) <= sizeof((ucontext_t){0}.__jb), "a jump buffer fits the context");
 
 enum { TAKEN = 1, LEFT, MADE };
+
+// ucontext_t holds eight arguments; more stand at the top of the context's own stack, as on Linux, below which it starts.
+enum { HELD = 8, MOST = 64 };
+
+static long *many(const ucontext_t *context) {
+  uintptr_t top = (uintptr_t)context->uc_stack.ss_sp + context->uc_stack.ss_size;
+  return (long *)((top - context->__argc * sizeof(long)) & ~(uintptr_t)15);
+}
 
 // The WASIX context that runs, 0 for the one the thread began with.
 static _Thread_local __wasi_context_id_t running;
@@ -31,10 +41,15 @@ static int failed(int error) {
   return -1;
 }
 
+// The thread whose stacks a taken or left context is among, in a field only a made one has a use for: the engine's stacks
+// stay with their thread, whose numbers for them another thread uses for its own.
+static void own(ucontext_t *context) { context->__args[0] = (long)(uintptr_t)pthread_self(); }
+
 static void restore(const ucontext_t *context) { pthread_sigmask(SIG_SETMASK, &context->uc_sigmask, 0); }
 
 void __orivon_getcontext(ucontext_t *context) {
   context->__kind = TAKEN;
+  own(context);
   context->__context = running;
   pthread_sigmask(SIG_SETMASK, 0, &context->uc_sigmask);
 }
@@ -71,11 +86,18 @@ __attribute__((noinline, noreturn)) static void run(ucontext_t *context) {
   woken();
   restore(context);
   void (*function)() = context->__function;
-  long *a = context->__args;
+  long *a = context->__argc > HELD ? many(context) : context->__args;
   // Called through the type makecontext was given arguments for, or by what the function declares.
-  char type[] = "viiiiiiii";
+  static const char types[] = "viiiiiiii";
+  char type[MOST + 2];
+  if (context->__argc <= HELD) {
+    __builtin_memcpy(type, types, sizeof types);
+  } else {
+    __builtin_memset(type + 1, 'i', MOST);
+    type[0] = 'v';
+  }
   type[1 + context->__argc] = 0;
-  if (__orivon_is(ORIVON_ANY(function), type)) {
+  if (context->__argc <= HELD && __orivon_is(ORIVON_ANY(function), type)) {
     switch (context->__argc) {
       case 0: ((void (*)(void))function)(); break;
       case 1: ((void (*)(long))function)(a[0]); break;
@@ -88,7 +110,7 @@ __attribute__((noinline, noreturn)) static void run(ucontext_t *context) {
       default: ((void (*)(long, long, long, long, long, long, long, long))function)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]); break;
     }
   } else {
-    long long words[8];
+    long long words[MOST];
     for (int i = 0; i < context->__argc; i++) words[i] = a[i];
     __orivon_call_as(ORIVON_ANY(function), type, words);
   }
@@ -110,9 +132,15 @@ static int resume(const ucontext_t *target) {
     int error = __wasi_context_create(&next, (__wasi_function_pointer_t)begin);
     if (error) return failed(error);
     if (target->uc_stack.ss_sp && target->uc_stack.ss_size)
-      __orivon_context_own_stack(next, target->uc_stack.ss_sp, (char *)target->uc_stack.ss_sp + target->uc_stack.ss_size);
+      __orivon_context_own_stack(next, target->uc_stack.ss_sp,
+                                 target->__argc > HELD ? (char *)many(target)
+                                                       : (char *)target->uc_stack.ss_sp + target->uc_stack.ss_size);
     starting = (ucontext_t *)target;
     return enter(next);
+  }
+  if ((target->__kind == TAKEN || target->__kind == LEFT) && target->__args[0] != (long)(uintptr_t)pthread_self()) {
+    ORIVON_NOTE("orivon: a context goes on only in the thread it was left in: setcontext and swapcontext fail with EINVAL in another");
+    return failed(EINVAL);
   }
   if (target->__kind == TAKEN) {
     jumping = target;
@@ -123,7 +151,7 @@ static int resume(const ucontext_t *target) {
   }
   if (target->__kind == LEFT) {
     restore(target);
-    return target->__context == running ? 0 : enter(target->__context);
+    return target->__context == running ? failed(ENOTSUP) : enter(target->__context);
   }
   return failed(EINVAL);
 }
@@ -132,9 +160,11 @@ int setcontext(const ucontext_t *context) { return resume(context); }
 
 int swapcontext(ucontext_t *restrict from, const ucontext_t *restrict to) {
   from->__kind = LEFT;
+  own(from);
   from->__context = running;
   pthread_sigmask(SIG_SETMASK, 0, &from->uc_sigmask);
-  return resume(to);
+  // A context left by a jump within one stack has no frame to come back to: that answers ENOTSUP, itself excepted.
+  return to == from ? 0 : resume(to);
 }
 
 void makecontext(ucontext_t *context, void (*function)(), int argc, ...) {
@@ -142,7 +172,9 @@ void makecontext(ucontext_t *context, void (*function)(), int argc, ...) {
   va_start(arguments, argc);
   context->__kind = MADE;
   context->__function = function;
-  context->__argc = argc < 0 ? 0 : argc > 8 ? 8 : argc;
-  for (int i = 0; i < context->__argc; i++) context->__args[i] = va_arg(arguments, long);
+  int room = context->uc_stack.ss_sp && context->uc_stack.ss_size > MOST * sizeof(long) * 2 ? MOST : HELD;
+  context->__argc = argc < 0 ? 0 : argc > room ? room : argc;
+  long *into = context->__argc > HELD ? many(context) : context->__args;
+  for (int i = 0; i < context->__argc; i++) into[i] = va_arg(arguments, long);
   va_end(arguments);
 }

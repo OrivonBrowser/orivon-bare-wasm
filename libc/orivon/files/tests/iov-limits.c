@@ -1,4 +1,5 @@
 // How many buffers and how many bytes readv, writev and their relatives take.
+// covers: f:preadv f:preadv2 f:pwritev f:pwritev2 f:readv f:sendmsg f:sysconf f:writev
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>

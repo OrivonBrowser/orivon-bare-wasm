@@ -1,0 +1,28 @@
+spawn: 63 children then EAGAIN
+pipe 0 popen EAGAIN system 32512
+ended 63
+after: spawn 0 status 0
+spawn: 63 children then EAGAIN
+pipe 0 popen EAGAIN system 32512
+ended 63
+after: spawn 0 status 0
+fork: 63 children then EAGAIN
+pipe 0 popen EAGAIN system 32512
+ended 63
+after: spawn 0 status 0
+fork: 63 children then EAGAIN
+pipe 0 popen EAGAIN system 32512
+ended 63
+after: spawn 0 status 0
+vfork: 63 children then EAGAIN
+pipe 0 popen EAGAIN system 32512
+ended 63
+after: spawn 0 status 0
+vfork: 63 children then EAGAIN
+pipe 0 popen EAGAIN system 32512
+ended 63
+after: spawn 0 status 0
+zombies: 63 then EAGAIN
+collected 63
+ignored SIGCHLD: made 300
+exit 0

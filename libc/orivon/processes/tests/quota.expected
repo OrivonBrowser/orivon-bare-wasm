@@ -1,0 +1,2 @@
+quotactl bad type: -1 EINVAL
+exit 0

@@ -1,0 +1,13 @@
+membarrier offers no command: yes
+and refuses one: yes
+write to a read-only map goes through: yes
+mprotect none answers 0: yes
+write after PROT_NONE goes through: yes
+mprotect exec answers 0: yes
+madvise dontneed on a private file map answers 0: yes
+and the changes are kept: yes
+attach: yes
+twice gives one address: yes
+another address is EINVAL: yes
+SHM_RDONLY stops no write: yes
+exit 0

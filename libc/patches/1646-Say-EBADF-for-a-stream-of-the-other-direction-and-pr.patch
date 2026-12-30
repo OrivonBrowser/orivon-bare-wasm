@@ -1,0 +1,71 @@
+Subject: [PATCH] Say EBADF for a stream of the other direction and print a long syslog line whole
+
+---
+diff --git a/libc-top-half/musl/src/misc/syslog.c b/libc-top-half/musl/src/misc/syslog.c
+index 61aba16..ad508b7 100644
+--- a/libc-top-half/musl/src/misc/syslog.c
++++ b/libc-top-half/musl/src/misc/syslog.c
+@@ -122,6 +122,9 @@ static void _vsyslog(int priority, const char *message, va_list ap)
+ 	pid = (log_opt & LOG_PID) ? getpid() : 0;
+ 	l = snprintf(buf, sizeof buf, "<%d>%s %n%s%s%.0d%s: ",
+ 		priority, timebuf, &hlen, *log_ident ? log_ident : __progname, "["+!pid, pid, "]"+!pid);
++	int head = l;
++	va_list whole;
++	va_copy(whole, ap);
+ 	errno = errno_save;
+ 	l2 = vsnprintf(buf+l, sizeof buf - l, message, ap);
+ 	if (l2 >= 0) {
+@@ -141,8 +144,18 @@ static void _vsyslog(int priority, const char *message, va_list ap)
+ 				close(fd);
+ 			}
+ 		}
+-		if (log_opt & LOG_PERROR) dprintf(2, "%.*s", l-hlen, buf+hlen);
++		/* Standard error takes the whole message, as glibc: only the line for the log is cut to the buffer. */
++		if (log_opt & LOG_PERROR) {
++			if (l2 < sizeof buf - head) dprintf(2, "%.*s", l-hlen, buf+hlen);
++			else {
++				dprintf(2, "%.*s", head-hlen, buf+hlen);
++				errno = errno_save;
++				vdprintf(2, message, whole);
++				if (message[strlen(message)-1] != '\n') dprintf(2, "\n");
++			}
++		}
+ 	}
++	va_end(whole);
+ }
+ 
+ static void __vsyslog(int priority, const char *message, va_list ap)
+diff --git a/libc-top-half/musl/src/stdio/__toread.c b/libc-top-half/musl/src/stdio/__toread.c
+index f142ff0..2452ac5 100644
+--- a/libc-top-half/musl/src/stdio/__toread.c
++++ b/libc-top-half/musl/src/stdio/__toread.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include <stdio_impl.h>
+ 
+ int __toread(FILE *f)
+@@ -7,6 +8,7 @@ int __toread(FILE *f)
+ 	f->wpos = f->wbase = f->wend = 0;
+ 	if (f->flags & F_NORD) {
+ 		f->flags |= F_ERR;
++		errno = EBADF;
+ 		return EOF;
+ 	}
+ 	f->rpos = f->rend = f->buf + f->buf_size;
+diff --git a/libc-top-half/musl/src/stdio/__towrite.c b/libc-top-half/musl/src/stdio/__towrite.c
+index 4c9c66a..9294e84 100644
+--- a/libc-top-half/musl/src/stdio/__towrite.c
++++ b/libc-top-half/musl/src/stdio/__towrite.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include "stdio_impl.h"
+ 
+ int __towrite(FILE *f)
+@@ -5,6 +6,7 @@ int __towrite(FILE *f)
+ 	f->mode |= f->mode-1;
+ 	if (f->flags & F_NOWR) {
+ 		f->flags |= F_ERR;
++		errno = EBADF;
+ 		return EOF;
+ 	}
+ 	/* Clear read buffer (easier than summoning nasal demons) */

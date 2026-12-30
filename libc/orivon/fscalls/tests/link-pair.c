@@ -1,5 +1,6 @@
 // What a program does with link(): the move that replaces nothing (git), and the lock taken by linking.
 // build: fork
+// covers: f:read f:stat f:write
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

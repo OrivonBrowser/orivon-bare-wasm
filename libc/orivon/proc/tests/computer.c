@@ -1,3 +1,5 @@
+// covers: f:get_avphys_pages f:get_nprocs f:get_nprocs_conf f:get_phys_pages f:getauxval f:getegid f:gethostname f:getloadavg f:getuid f:sysconf
+// covers: f:sysinfo f:uname
 #include <elf.h>
 #include <errno.h>
 #include <stdio.h>

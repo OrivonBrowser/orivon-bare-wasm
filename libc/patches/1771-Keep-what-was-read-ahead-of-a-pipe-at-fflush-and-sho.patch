@@ -1,0 +1,79 @@
+Subject: [PATCH] Keep what was read ahead of a pipe at fflush, and show a terminal prompt before reading the answer
+
+---
+diff --git a/libc-top-half/musl/src/stdio/__stdio_read.c b/libc-top-half/musl/src/stdio/__stdio_read.c
+index cbdd6cd..24dccf3 100644
+--- a/libc-top-half/musl/src/stdio/__stdio_read.c
++++ b/libc-top-half/musl/src/stdio/__stdio_read.c
+@@ -6,6 +6,16 @@
+ #include <pthread.h>
+ #include <sys/uio.h>
+ 
++/* glibc shows what a line-buffered terminal output holds before the program waits
++ * on terminal input: a prompt with no newline. Skipped while another thread holds it. */
++static void show_prompt(FILE *f)
++{
++	FILE *o = stdout;
++	if (o == f || o->lbf < 0 || ftrylockfile(o)) return;
++	if (o->wpos != o->wbase && isatty(f->fd) && isatty(o->fd)) fflush(o);
++	funlockfile(o);
++}
++
+ size_t __stdio_read(FILE *f, unsigned char *buf, size_t len)
+ {
+ 	struct iovec iov[2] = {
+@@ -14,6 +24,8 @@ size_t __stdio_read(FILE *f, unsigned char *buf, size_t len)
+ 	};
+ 	ssize_t cnt;
+ 
++	if (!f->fd) show_prompt(f);
++
+ #ifdef __wasilibc_unmodified_upstream // WASI has no syscall
+ 	cnt = iov[0].iov_len ? syscall(SYS_readv, f->fd, iov, 2)
+ 		: syscall(SYS_read, f->fd, iov[1].iov_base, iov[1].iov_len);
+diff --git a/libc-top-half/musl/src/stdio/fflush.c b/libc-top-half/musl/src/stdio/fflush.c
+index b009437..8dcacb9 100644
+--- a/libc-top-half/musl/src/stdio/fflush.c
++++ b/libc-top-half/musl/src/stdio/fflush.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include "stdio_impl.h"
+ 
+ /* stdout.c will override this if linked */
+@@ -33,11 +34,19 @@ int fflush(FILE *f)
+ 		}
+ 	}
+ 
+-	/* If reading, sync position, per POSIX */
+-	if (f->rpos != f->rend) f->seek(f, f->rpos-f->rend, SEEK_CUR);
+-
+-	/* Clear read and write modes */
++	/* Clear write mode */
+ 	f->wpos = f->wbase = f->wend = 0;
++
++	/* If reading, sync position, per POSIX. What was read ahead of a pipe or a
++	 * socket cannot be read again, so it stays in the buffer, as glibc keeps it. */
++	if (f->rpos != f->rend) {
++		int e = errno;
++		if (f->seek(f, f->rpos-f->rend, SEEK_CUR) < 0) {
++			errno = e;
++			FUNLOCK(f);
++			return 0;
++		}
++	}
+ 	f->rpos = f->rend = 0;
+ 
+ 	FUNLOCK(f);
+diff --git a/libc-top-half/musl/src/stdio/freopen.c b/libc-top-half/musl/src/stdio/freopen.c
+index 5331db0..3a23824 100644
+--- a/libc-top-half/musl/src/stdio/freopen.c
++++ b/libc-top-half/musl/src/stdio/freopen.c
+@@ -28,6 +28,8 @@ FILE *freopen(const char *restrict filename, const char *restrict mode, FILE *re
+ 	FLOCK(f);
+ 
+ 	fflush(f);
++	/* input read ahead of the old file is not the new one's */
++	f->rpos = f->rend = 0;
+ 
+ 	if (!filename) {
+ 		if (fl&O_CLOEXEC)

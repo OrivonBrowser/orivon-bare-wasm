@@ -49,10 +49,12 @@ build_toybox () {
   sed -i 's/^static void status()$/static void status(int sig)/; s/\([[:space:]]\)status();/\1status(0);/; s/else status();$/else status(0);/' "$WORK/toybox/toys/posix/dd.c"
   sed -i 's/^static void top_cursor_cleanup(void)$/static void top_cursor_cleanup(int sig)/' "$WORK/toybox/toys/posix/ps.c"
   sed -i 's/^static void tempfile_handler(void)$/static void tempfile_handler(int sig)/' "$WORK/toybox/lib/lib.c"
+  # --help and --version end with 0 also for a command whose own usage errors end with 2 (grep, cmp, sort, diff), as GNU's do.
+  sed -i 's/^  if (!strcmp(\*arg, "--\(help\|version\)")) {$/&\n    toys.exitval = 0;/' "$WORK/toybox/main.c"
   (
     cd "$WORK/toybox"
     for name in $(cat "$HERE/toybox.list"); do echo "CONFIG_$(echo "$name" | tr a-z A-Z)=y"; done > mini.config
-    printf 'CONFIG_TOYBOX=y\nCONFIG_TOYBOX_FLOAT=y\nCONFIG_TOYBOX_HELP=y\n' >> mini.config
+    printf 'CONFIG_TOYBOX=y\nCONFIG_TOYBOX_FLOAT=y\nCONFIG_TOYBOX_HELP=y\nCONFIG_TOYBOX_HELP_DASHDASH=y\n' >> mini.config
     make allnoconfig KCONFIG_ALLCONFIG=mini.config HOSTCC=cc
     # wasm-ld has no --as-needed, which toybox asks of a Linux linker.
     CC=wasixcc HOSTCC=cc STRIP=true CPUS="$JOBS" CFLAGS=-Os LDOPTIMIZE=-Wl,--gc-sections NOSTRIP=1 make toybox

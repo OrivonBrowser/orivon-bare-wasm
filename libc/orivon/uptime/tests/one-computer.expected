@@ -1,0 +1,27 @@
+boottime is the uptime: 1
+sysinfo too: 1
+monotonic: 1 raw: 1 coarse: 1
+counts from the start and not from 1970: 1, and has begun: 1
+btime and the uptime make now: 1
+this process started after the computer, before now, a moment ago: 1 1 1
+clock_nanosleep until, monotonic: 0, in time
+clock_nanosleep until, boottime: 0, in time
+clock_nanosleep until, realtime: 0, in time
+a moment past: 0 at once 1
+timerfd until, monotonic, 1, left right 1: 0, in time
+timerfd until, boottime, 1, left right 1: 0, in time
+timerfd until, realtime, 1, left right 1: 0, in time
+a timerfd far off has 1000 s left
+timer until, monotonic, rang 1: 0, in time
+timer until, boottime, rang 1: 0, in time
+a condition of the monotonic clock: timed out, in time
+pthread_cond_clockwait: timed out, in time
+futex until, monotonic: timed out, in time
+futex until, realtime: timed out, in time
+a child's clock is this one's: 1
+it started after this process: 1, as this one reads it: 1
+exec keeps the start time: 1
+four threads, went back: 0
+four threads, went back: 0
+the uptime goes on: 1
+exit 0

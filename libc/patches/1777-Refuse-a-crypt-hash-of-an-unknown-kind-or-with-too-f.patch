@@ -1,0 +1,78 @@
+Subject: [PATCH] Refuse a crypt hash of an unknown kind or with too few rounds, as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/crypt/crypt_r.c b/libc-top-half/musl/src/crypt/crypt_r.c
+index db6015e..bc70569 100644
+--- a/libc-top-half/musl/src/crypt/crypt_r.c
++++ b/libc-top-half/musl/src/crypt/crypt_r.c
+@@ -1,4 +1,5 @@
+ #include <crypt.h>
++#include <errno.h>
+ 
+ char *__crypt_r(const char *key, const char *salt, struct crypt_data *data)
+ {
+@@ -17,6 +18,14 @@ char *__crypt_r(const char *key, const char *salt, struct crypt_data *data)
+ 		if (salt[1] == '6' && salt[2] == '$')
+ 			return __crypt_sha512(key, salt, output);
+ 	}
++	/* A kind of hash that is not known is refused, as glibc does: DES would give a short hash of the wrong kind. */
++	if (salt[0] == '$') {
++		errno = EINVAL;
++		output[0] = '*';
++		output[1] = salt[1] == '0' ? '1' : '0';
++		output[2] = 0;
++		return output;
++	}
+ 	return __crypt_des(key, salt, output);
+ }
+ 
+diff --git a/libc-top-half/musl/src/crypt/crypt_sha256.c b/libc-top-half/musl/src/crypt/crypt_sha256.c
+index e885dc6..9428bc5 100644
+--- a/libc-top-half/musl/src/crypt/crypt_sha256.c
++++ b/libc-top-half/musl/src/crypt/crypt_sha256.c
+@@ -227,9 +227,10 @@ static char *sha256crypt(const char *key, const char *setting, char *output)
+ 		if (*end != '$')
+ 			return 0;
+ 		salt = end+1;
++		/* as glibc, which refuses a count below the least one */
+ 		if (u < ROUNDS_MIN)
+-			r = ROUNDS_MIN;
+-		else if (u > ROUNDS_MAX)
++			return 0;
++		if (u > ROUNDS_MAX)
+ 			return 0;
+ 		else
+ 			r = u;
+@@ -317,6 +318,6 @@ char *__crypt_sha256(const char *key, const char *setting, char *output)
+ 	/* self test and stack cleanup */
+ 	q = sha256crypt(testkey, testsetting, testbuf);
+ 	if (!p || q != testbuf || memcmp(testbuf, testhash, sizeof testhash))
+-		return "*";
++		return "*0";
+ 	return p;
+ }
+diff --git a/libc-top-half/musl/src/crypt/crypt_sha512.c b/libc-top-half/musl/src/crypt/crypt_sha512.c
+index 39970ca..f2d74b2 100644
+--- a/libc-top-half/musl/src/crypt/crypt_sha512.c
++++ b/libc-top-half/musl/src/crypt/crypt_sha512.c
+@@ -249,9 +249,10 @@ static char *sha512crypt(const char *key, const char *setting, char *output)
+ 		if (*end != '$')
+ 			return 0;
+ 		salt = end+1;
++		/* as glibc, which refuses a count below the least one */
+ 		if (u < ROUNDS_MIN)
+-			r = ROUNDS_MIN;
+-		else if (u > ROUNDS_MAX)
++			return 0;
++		if (u > ROUNDS_MAX)
+ 			return 0;
+ 		else
+ 			r = u;
+@@ -366,6 +367,6 @@ char *__crypt_sha512(const char *key, const char *setting, char *output)
+ 	/* self test and stack cleanup */
+ 	q = sha512crypt(testkey, testsetting, testbuf);
+ 	if (!p || q != testbuf || memcmp(testbuf, testhash, sizeof testhash))
+-		return "*";
++		return "*0";
+ 	return p;
+ }

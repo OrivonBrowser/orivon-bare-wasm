@@ -1,0 +1,37 @@
+Subject: [PATCH] Refuse a stream of names of a descriptor that is only a path
+
+fdopendir asks the host, which knows what may be read, with no room for a name.
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c b/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c
+index c28a1b7..1d7cce9 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/fdopendir.c
+@@ -5,8 +5,6 @@
+ #include <wasi/api.h>
+ #include <dirent.h>
+ #include <errno.h>
+-#include <fcntl.h>
+-#include <sys/stat.h>
+ #include <stdlib.h>
+ 
+ #include "dirent_impl.h"
+@@ -34,12 +32,12 @@ DIR *__orivon_opened_dir(int fd) {
+ }
+ 
+ DIR *fdopendir(int fd) {
+-  struct stat about;
+-  int flags = fcntl(fd, F_GETFL);
+-  if (flags < 0 || fstat(fd, &about) != 0)
+-    return NULL;
+-  if ((flags & O_PATH) == O_PATH || !S_ISDIR(about.st_mode)) {
+-    errno = (flags & O_PATH) == O_PATH ? EBADF : ENOTDIR;
++  // Nothing is read into no room: only whether this is a folder that may be read is said.
++  uint8_t none;
++  __wasi_size_t used;
++  __wasi_errno_t error = __wasi_fd_readdir(fd, &none, 0, __WASI_DIRCOOKIE_START, &used);
++  if (error != 0) {
++    errno = error;
+     return NULL;
+   }
+   return __orivon_opened_dir(fd);

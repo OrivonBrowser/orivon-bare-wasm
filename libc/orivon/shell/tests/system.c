@@ -1,4 +1,5 @@
 // system(): the shell's status, its environment, its working folder, and the signals held while it runs.
+// covers: f:sigismember f:system
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>

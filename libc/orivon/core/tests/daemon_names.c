@@ -1,4 +1,5 @@
 // Names a daemon such as vsftpd uses without asking for GNU's: F_SETOWN is POSIX, the utmpx files are glibc's.
+// covers: f:fcntl f:getpid f:pipe
 #include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>

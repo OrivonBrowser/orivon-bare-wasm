@@ -1,6 +1,7 @@
 // build: fork
 // flags: -pthread
 // A program that names what shares and maps it only once threads run: it takes the arena before the first of them.
+// covers: f:ftruncate f:pthread_create f:pthread_join f:sem_post f:sem_wait
 #include <fcntl.h>
 #include <pthread.h>
 #include <semaphore.h>

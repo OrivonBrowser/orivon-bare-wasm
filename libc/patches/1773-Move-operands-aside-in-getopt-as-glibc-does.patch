@@ -1,0 +1,86 @@
+Subject: [PATCH] Move operands aside in getopt as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/getopt.h b/libc-top-half/musl/include/getopt.h
+index 35cbd35..4eb5f83 100644
+--- a/libc-top-half/musl/include/getopt.h
++++ b/libc-top-half/musl/include/getopt.h
+@@ -5,7 +5,12 @@
+ extern "C" {
+ #endif
+ 
++/* As in glibc: a program that asked for POSIX alone gets the getopt that stops at the first operand. */
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ int getopt(int, char * const [], const char *);
++#else
++int getopt(int, char * const [], const char *) __asm__("__posix_getopt");
++#endif
+ extern char *optarg;
+ extern int optind, opterr, optopt, optreset;
+ 
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index e02de65..89466cc 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -160,7 +160,12 @@ int getlogin_r(char *, size_t);
+ int gethostname(char *, size_t);
+ char *ctermid(char *);
+ 
++/* As in glibc: a program that asked for POSIX alone gets the getopt that stops at the first operand. */
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ int getopt(int, char * const [], const char *);
++#else
++int getopt(int, char * const [], const char *) __asm__("__posix_getopt");
++#endif
+ extern char *optarg;
+ extern int optind, opterr, optopt;
+ 
+diff --git a/libc-top-half/musl/src/misc/getopt.c b/libc-top-half/musl/src/misc/getopt.c
+index c3f6699..33cec6d 100644
+--- a/libc-top-half/musl/src/misc/getopt.c
++++ b/libc-top-half/musl/src/misc/getopt.c
+@@ -25,7 +25,8 @@ void __getopt_msg(const char *a, const char *b, const char *c, size_t l)
+ 	FUNLOCK(f);
+ }
+ 
+-int getopt(int argc, char * const argv[], const char *optstring)
++/* The POSIX getopt, which stops at the first operand. getopt() itself is glibc's, which moves operands aside. */
++int __posix_getopt(int argc, char * const argv[], const char *optstring)
+ {
+ 	int i;
+ 	wchar_t c, d;
+@@ -102,4 +103,3 @@ int getopt(int argc, char * const argv[], const char *optstring)
+ 	return c;
+ }
+ 
+-weak_alias(getopt, __posix_getopt);
+diff --git a/libc-top-half/musl/src/misc/getopt_long.c b/libc-top-half/musl/src/misc/getopt_long.c
+index 6949ab1..a7ad20a 100644
+--- a/libc-top-half/musl/src/misc/getopt_long.c
++++ b/libc-top-half/musl/src/misc/getopt_long.c
+@@ -8,6 +8,7 @@
+ #include "stdio_impl.h"
+ 
+ extern int __optpos, __optreset;
++int __posix_getopt(int, char *const [], const char *);
+ 
+ static void permute(char *const *argv, int dest, int src)
+ {
+@@ -31,7 +32,7 @@ static int __getopt_long(int argc, char *const *argv, const char *optstring, con
+ 	}
+ 	if (optind >= argc || !argv[optind]) return -1;
+ 	skipped = optind;
+-	if (optstring[0] != '+' && optstring[0] != '-') {
++	if (optstring[0] != '+' && optstring[0] != '-' && !getenv("POSIXLY_CORRECT")) {
+ 		int i;
+ 		for (i=optind; ; i++) {
+ 			if (i >= argc || !argv[i]) return -1;
+@@ -134,7 +135,7 @@ static int __getopt_long_core(int argc, char *const *argv, const char *optstring
+ 			return '?';
+ 		}
+ 	}
+-	return getopt(argc, argv, optstring);
++	return __posix_getopt(argc, argv, optstring);
+ }
+ 
+ int getopt_long(int argc, char *const *argv, const char *optstring, const struct option *longopts, int *idx)

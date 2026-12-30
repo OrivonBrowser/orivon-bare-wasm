@@ -1,0 +1,26 @@
+pw root x 0 0 root /root /bin/sh 1
+pw ada x 1000 1000 Ada Lovelace,,, /home/ada /bin/bash 1
+pw last  7 8  /  1
+end ENOENT 1
+small ERANGE 1 again 0 root
+gr root x 0
+gr staff x 50 ada grace linus
+gr empty  51
+end ENOENT 1
+small ERANGE 1 again 0 staff
+sp root * 19000 0 99999 7 -1 -1
+sp ada $6$x$y 1 2 3 4 5 6
+end ENOENT 1
+small ERANGE again 0 root
+sget 0 eve 10 -1 small ERANGE
+getpwent_r all 1 some 1
+getgrent_r all 1 some 1
+getservent_r some 1 end ENOENT 1
+small ERANGE again the first 1
+as many as getservent 1
+protocols: small ERANGE first is ip, tcp 1 udp 1 end ENOENT
+networks end ENOENT 1
+no network 0 1
+hosts: localhost 1 end ENOENT h_errno 1
+netgroup 0 0
+exit 0

@@ -1,4 +1,5 @@
 // A folder held open while it is removed: fstat still answers, with no link left; its name and what was in it are gone.
+// covers: f:stat
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

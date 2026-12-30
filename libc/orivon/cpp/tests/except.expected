@@ -1,0 +1,31 @@
+  gone in thread uncaught=1
+caught from thread 5
+async Other 2 Base 1
+deferred
+broken promise 1
+outer
+nested inner
+through qsort: seven
+once threw 1
+once threw 2
+once ran at 3
+call 2 done
+call 3 done
+static threw 1
+static threw 2
+local static made on try 3
+local static made on try 3
+caught 16000
+nothrow 1
+bad_alloc after handler ran 3
+out_of_range
+invalid_argument
+join: 1 generic
+relock 1
+bad_cast
+bad_typeid
+int 42
+pointer 1
+nullptr 1
+terminate with nobody catches
+exit 3

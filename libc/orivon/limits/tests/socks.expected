@@ -1,0 +1,9 @@
+bound 512 then ENOBUFS
+bad names 0
+send 1
+after: ok
+bound 512 then ENOBUFS
+bad names 0
+send 1
+after: ok
+exit 0

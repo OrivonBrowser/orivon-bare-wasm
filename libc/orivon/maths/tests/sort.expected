@@ -1,0 +1,61 @@
+n=0 ok=1 bounded=1
+n=1 ok=1 bounded=1
+n=2 ok=1 bounded=1
+n=3 ok=1 bounded=1
+n=7 ok=1 bounded=1
+n=8 ok=1 bounded=1
+n=100 ok=1 bounded=1
+n=1023 ok=1 bounded=1
+n=1025 ok=1 bounded=1
+n=100000 ok=1 bounded=1
+n=1000000 ok=1 bounded=1
+adversary ok=1 bounded=1
+stable 10 1
+stable 100 1
+stable 1000 1
+stable 10000 1
+stable 100000 1
+elem 1 ok=1 guard=1
+elem 3 ok=1 guard=1
+elem 5 ok=1 guard=1
+elem 6 ok=1 guard=1
+elem 7 ok=1 guard=1
+elem 9 ok=1 guard=1
+elem 12 ok=1 guard=1
+elem 16 ok=1 guard=1
+elem 24 ok=1 guard=1
+elem 257 ok=1 guard=1
+elem 5000 ok=1 guard=1
+tiny 5
+threads 1
+[][apple][apple][banana][cherry][date][fig][pear]
+bsearch found=100000 missed=100004 empty=1
+lfind 2 n=3 miss=1 n=3
+lsearch add 3 n=4 v=4
+lsearch again 3 n=4
+lsearch empty 8 n=1
+first 1 1
+ 0 3 1 2
+ 0 3 2 back 1
+head gone 1
+tail gone 1
+circle 1 1 1 1
+hcreate 1
+put=1000 got=1000 again=1
+miss 1 errno=ESRCH
+again 1
+hcreate_r 1 1
+took at least 10: 1
+all=1 other table 0 null=1 errno=ESRCH
+after destroy, a new table 1
+null table 0 errno=EINVAL
+mftbhpx again=1
+find p miss=1 empty=1
+ pre:m pre:f leaf:b post:f leaf:h end:f post:m pre:t leaf:p post:t leaf:x end:t end:m
+delete miss=1
+delete b parent=f
+111111 empty=1
+count=100000 ordered=1 balanced=1
+after half count=50000 ordered=1
+freed=50000
+exit 0

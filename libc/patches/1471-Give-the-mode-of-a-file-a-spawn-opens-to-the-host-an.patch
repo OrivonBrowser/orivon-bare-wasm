@@ -1,0 +1,65 @@
+Subject: [PATCH] Give the mode of a file a spawn opens to the host and refuse negative descriptors
+
+---
+diff --git a/libc-top-half/musl/src/process/posix_spawn.c b/libc-top-half/musl/src/process/posix_spawn.c
+index f936042..b448314 100644
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -386,7 +386,7 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 			uint8_t *path =
+ 				op->cmd == FDOP_OPEN || op->cmd == FDOP_CHDIR ? (uint8_t *)op->path : NULL;
+ 
+-			*(wop++) = (__wasi_proc_spawn_fd_op_t){
++			*wop = (__wasi_proc_spawn_fd_op_t){
+ 				.cmd = op_name,
+ 				.fd = op->fd,
+ 				.src_fd = op->srcfd,
+@@ -402,6 +402,12 @@ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 				.fs_rights_base = rights,
+ 				.fs_rights_inheriting = rights,
+ 			};
++			/* The structure has no mode: the host reads it from its padding, marked as said. */
++			if (op->cmd == FDOP_OPEN) {
++				uint16_t mode = 0x8000 | (op->mode & 07777);
++				memcpy((char *)wop + 52, &mode, sizeof mode);
++			}
++			wop++;
+ 		}
+ 	}
+ 
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c
+index cdda597..0c2ef8f 100644
+--- a/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_addclose.c
+@@ -5,6 +5,7 @@
+ 
+ int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *fa, int fd)
+ {
++	if (fd < 0) return EBADF;
+ 	struct fdop *op = malloc(sizeof *op);
+ 	if (!op) return ENOMEM;
+ 	op->cmd = FDOP_CLOSE;
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c
+index 0367498..addca4d 100644
+--- a/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_adddup2.c
+@@ -5,6 +5,7 @@
+ 
+ int posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t *fa, int srcfd, int fd)
+ {
++	if (srcfd < 0 || fd < 0) return EBADF;
+ 	struct fdop *op = malloc(sizeof *op);
+ 	if (!op) return ENOMEM;
+ 	op->cmd = FDOP_DUP2;
+diff --git a/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c b/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c
+index 368922c..82bbcec 100644
+--- a/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c
++++ b/libc-top-half/musl/src/process/posix_spawn_file_actions_addopen.c
+@@ -6,6 +6,7 @@
+ 
+ int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t *restrict fa, int fd, const char *restrict path, int flags, mode_t mode)
+ {
++	if (fd < 0) return EBADF;
+ 	struct fdop *op = malloc(sizeof *op + strlen(path) + 1);
+ 	if (!op) return ENOMEM;
+ 	op->cmd = FDOP_OPEN;

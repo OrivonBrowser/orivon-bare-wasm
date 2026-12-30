@@ -1,6 +1,7 @@
 // build: fork
 // flags: -pthread
 // A program started with the arena that also names what shares goes on past its first thread as it is.
+// covers: f:ftruncate f:pthread_create f:pthread_join f:sem_post f:sem_wait
 #include <fcntl.h>
 #include <pthread.h>
 #include <semaphore.h>

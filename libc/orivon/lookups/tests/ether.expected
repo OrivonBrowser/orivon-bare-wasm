@@ -1,0 +1,94 @@
+[00:11:22:33:44:55] aton 001122334455
+[00:11:22:33:44:55] aton_r 1 001122334455
+[0:1:2:3:4:5] aton 000102030405
+[0:1:2:3:4:5] aton_r 1 000102030405
+[ff:FF:aB:Cd:eF:0f] aton ffffabcdef0f
+[ff:FF:aB:Cd:eF:0f] aton_r 1 ffffabcdef0f
+[00:11:22:33:44] aton NULL
+[00:11:22:33:44] aton_r 0 NULL
+[00:11:22:33:44:55:66] aton 001122334455
+[00:11:22:33:44:55:66] aton_r 1 001122334455
+[00:11:22:33:44:55 ] aton 001122334455
+[00:11:22:33:44:55 ] aton_r 1 001122334455
+[00:11:22:33:44:55x] aton 001122334455
+[00:11:22:33:44:55x] aton_r 1 001122334455
+[000:11:22:33:44:55] aton NULL
+[000:11:22:33:44:55] aton_r 0 NULL
+[00-11-22-33-44-55] aton NULL
+[00-11-22-33-44-55] aton_r 0 NULL
+[0011.2233.4455] aton NULL
+[0011.2233.4455] aton_r 0 NULL
+[001122334455] aton NULL
+[001122334455] aton_r 0 NULL
+[gg:11:22:33:44:55] aton NULL
+[gg:11:22:33:44:55] aton_r 0 NULL
+[] aton NULL
+[] aton_r 0 NULL
+[:::::] aton NULL
+[:::::] aton_r 0 NULL
+[ 00:11:22:33:44:55] aton NULL
+[ 00:11:22:33:44:55] aton_r 0 NULL
+[0x0:1:2:3:4:5] aton NULL
+[0x0:1:2:3:4:5] aton_r 0 NULL
+[100:1:2:3:4:5] aton NULL
+[100:1:2:3:4:5] aton_r 0 NULL
+[-1:1:2:3:4:5] aton NULL
+[-1:1:2:3:4:5] aton_r 0 NULL
+[+1:1:2:3:4:5] aton NULL
+[+1:1:2:3:4:5] aton_r 0 NULL
+[00::22:33:44:55] aton NULL
+[00::22:33:44:55] aton_r 0 NULL
+[0:1:2:3:4:ff] aton 0001020304ff
+[0:1:2:3:4:ff] aton_r 1 0001020304ff
+[0:1:2:3:4:100] aton 000102030410
+[0:1:2:3:4:100] aton_r 1 000102030410
+ntoa 0:0:1:10:ff:ff 0:0:1:10:ff:ff 1
+back 1
+ntoa f:0:1:10:ff:f0 f:0:1:10:ff:f0 1
+back 1
+ntoa 1e:0:1:10:ff:e1 1e:0:1:10:ff:e1 1
+back 1
+ntoa 2d:0:1:10:ff:d2 2d:0:1:10:ff:d2 1
+back 1
+ntoa 3c:0:1:10:ff:c3 3c:0:1:10:ff:c3 1
+back 1
+ntoa 4b:0:1:10:ff:b4 4b:0:1:10:ff:b4 1
+back 1
+ntoa 5a:0:1:10:ff:a5 5a:0:1:10:ff:a5 1
+back 1
+ntoa 69:0:1:10:ff:96 69:0:1:10:ff:96 1
+back 1
+ntoa 78:0:1:10:ff:87 78:0:1:10:ff:87 1
+back 1
+ntoa 87:0:1:10:ff:78 87:0:1:10:ff:78 1
+back 1
+ntoa 96:0:1:10:ff:69 96:0:1:10:ff:69 1
+back 1
+ntoa a5:0:1:10:ff:5a a5:0:1:10:ff:5a 1
+back 1
+ntoa b4:0:1:10:ff:4b b4:0:1:10:ff:4b 1
+back 1
+ntoa c3:0:1:10:ff:3c c3:0:1:10:ff:3c 1
+back 1
+ntoa d2:0:1:10:ff:2d d2:0:1:10:ff:2d 1
+back 1
+ntoa e1:0:1:10:ff:1e e1:0:1:10:ff:1e 1
+back 1
+ntoa f0:0:1:10:ff:f f0:0:1:10:ff:f 1
+back 1
+ntoa ff:0:1:10:ff:0 ff:0:1:10:ff:0 1
+back 1
+line 0: 0 alpha 001122334455
+line 1: 0 beta 000102030405
+line 2: 0 gamma 001122334455
+line 3: 0 delta 001122334455
+line 4: 1  NULL
+line 5: 1  NULL
+line 6: 1  NULL
+line 7: 1  NULL
+line 8: 1  NULL
+line 9: 0 h 001122334455
+line 10: 1  NULL
+hostton 1
+ntohost 1
+exit 0

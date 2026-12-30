@@ -1,0 +1,18 @@
+tty 1 1 1 size 24 80
+ready-paste
+paste 102400 sum 1236787904
+ready-utf8
+utf8 4 f0 9f 99 82
+ready-lines
+lines 1000 bytes 25000
+ready-resize
+winch 1 size 40 100
+ready-intr
+int 1
+ready-susp
+tstp 1
+ready-erase
+line 4: 61 c3 62 0a
+ready-eof
+eof read 0
+status exit 0

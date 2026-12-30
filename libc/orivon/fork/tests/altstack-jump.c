@@ -2,6 +2,7 @@
 // limit: 60
 // A handler on an alternate stack that leaves by siglongjmp, or forks, from deep in its calls: static data around the
 // stack stays as it was, in the first thread and in one whose stack lies above the alternate one.
+// covers: f:raise f:sigaltstack
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <setjmp.h>

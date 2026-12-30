@@ -1,4 +1,5 @@
 // What F_SETPIPE_SZ answers sizes past what a pipe may have, and a full pipe in an epoll set.
+// covers: f:fcntl
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

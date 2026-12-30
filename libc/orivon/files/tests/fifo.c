@@ -1,5 +1,6 @@
 // A named pipe in a family: the usual reader and writer, the non-blocking answers, unlinking while open.
 // build: eh
+// covers: f:mkfifo f:mkfifoat f:mknod f:open f:read f:rename f:stat f:unlink f:write
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

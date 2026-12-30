@@ -1,0 +1,21 @@
+sz 65536
+holds 65536 EAGAIN
+fionread 65536
+pollout full 0
+drained 65536
+set 4096 4096 get 4096
+holds 4096
+set 1 4096
+set 100000 131072
+set 1M 1048576
+holds 1048576
+shrink full -1 EBUSY
+set 2M -1 EPERM
+big write 65536
+atomic 200 into 100: -1 EAGAIN
+200 pipes: 12 MiB, under 4096: 0
+sockpair holds >=65536 1
+drained same 1
+reader got 4194304
+blocking write 4194304
+exit 0

@@ -1,6 +1,7 @@
 // build: eh
 // mmap is no cancellation point: a thread with a cancellation pending gets its mapping, ends at the next point, and the
 // other threads go on mapping. msync is one.
+// covers: f:munmap f:write
 #include <fcntl.h>
 #include <pthread.h>
 #include <stdio.h>

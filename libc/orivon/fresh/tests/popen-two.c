@@ -1,6 +1,7 @@
 // build: fork
 // Two popen streams to write to, closed in the order they were opened: the second command must hold no end of the first
 // one's pipe, or the first never reads its end and pclose waits for ever.
+// covers: f:fgets f:pclose
 #include <stdio.h>
 #include <sys/wait.h>
 #include <unistd.h>

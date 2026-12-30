@@ -1,4 +1,5 @@
 // sigsetjmp names its buffer once: a program that pushes onto its own stack of buffers in the argument pushes one.
+// covers: f:siglongjmp
 #include <setjmp.h>
 #include <stdio.h>
 

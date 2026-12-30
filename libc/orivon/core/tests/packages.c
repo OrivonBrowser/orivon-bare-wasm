@@ -1,4 +1,6 @@
 // What the native add-ons of real packages ask of a system, one line each.
+// covers: f:bind f:connect f:fstat f:getpeername f:getpid f:getppid f:getpriority f:getsockopt f:getuid f:inet_ntoa f:inotify_add_watch f:isatty
+// covers: f:listen f:read f:send
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>

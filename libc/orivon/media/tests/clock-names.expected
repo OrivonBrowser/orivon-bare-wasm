@@ -1,0 +1,4 @@
+CLOCK_SGI_CYCLE is not defined
+clock 10: -1 EINVAL
+monotonic moved: yes
+exit 0

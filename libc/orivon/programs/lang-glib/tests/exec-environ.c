@@ -1,6 +1,7 @@
 // build: fork
 // A program started by any of the exec calls gets the environment the caller has at that moment: GLib marks its test
 // subprocesses with setenv and starts them with execv or posix_spawn.
+// covers: f:execl f:execv f:execvp f:fork f:getenv f:posix_spawn
 #define _GNU_SOURCE
 #include <spawn.h>
 #include <stdio.h>

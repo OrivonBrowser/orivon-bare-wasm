@@ -1,0 +1,15 @@
+res_init 0 init 1
+query A: answer qr 1 rcode 0 q 1 an 1 ns 0 ar 0 asked localhost 1 [localhost 1 127.0.0.1]
+search A: answer qr 1 rcode 0 q 1 an 1 ns 0 ar 0 asked localhost 1 [localhost 1 127.0.0.1]
+querydomain A: answer qr 1 rcode 0 q 1 an 1 ns 0 ar 0 asked localhost 1 [localhost 1 127.0.0.1]
+query dot: answer qr 1 rcode 0 q 1 an 1 ns 0 ar 0 asked localhost 1 [localhost 1 127.0.0.1]
+query invalid: none h_errno 1
+search invalid: none h_errno 1
+querydomain invalid: none h_errno 1
+send: answer qr 1 rcode 0 q 1 an 1 ns 0 ar 0 asked localhost 1 [localhost 1 127.0.0.1]
+send id kept 1
+small: longer 0 untouched 1
+long name 1
+empty labels 1
+16 threads bad 0
+exit 0

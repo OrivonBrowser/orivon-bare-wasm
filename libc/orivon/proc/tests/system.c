@@ -1,3 +1,4 @@
+// covers: f:sscanf
 #include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>

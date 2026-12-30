@@ -1,0 +1,56 @@
+Subject: [PATCH] Read Ethernet addresses as glibc does, and name sctp and udplite
+
+---
+diff --git a/libc-top-half/musl/src/network/ether.c b/libc-top-half/musl/src/network/ether.c
+index 287c6b0..e4b98f5 100644
+--- a/libc-top-half/musl/src/network/ether.c
++++ b/libc-top-half/musl/src/network/ether.c
+@@ -5,22 +5,23 @@
+ #include <strings.h>
+ #include <ctype.h>
+ 
++static int digit(int c)
++{
++	return isdigit(c) ? c - '0' : isxdigit(c) ? (c | 32) - 'a' + 10 : -1;
++}
++
++/* As glibc reads it: one or two hex digits a part, and whatever follows the sixth is not looked at. */
+ struct ether_addr *ether_aton_r (const char *x, struct ether_addr *p_a)
+ {
+ 	struct ether_addr a;
+-	char *y;
+-	for (int ii = 0; ii < 6; ii++) {
+-		unsigned long int n;
+-		if (ii != 0) {
+-			if (x[0] != ':') return 0; /* bad format */
+-			else x++;
+-		}
+-		n = strtoul (x, &y, 16);
+-		x = y;
+-		if (n > 0xFF) return 0; /* bad byte */
+-		a.ether_addr_octet[ii] = n;
++	for (int i = 0; i < 6; i++) {
++		int n = digit((unsigned char)*x);
++		if (n < 0) return 0;
++		int low = digit((unsigned char)*++x);
++		if (low >= 0) n = n * 16 + low, x++;
++		if (i < 5 && *x++ != ':') return 0;
++		a.ether_addr_octet[i] = n;
+ 	}
+-	if (x[0] != 0) return 0; /* bad format */
+ 	*p_a = a;
+ 	return p_a;
+ }
+diff --git a/libc-top-half/musl/src/network/proto.c b/libc-top-half/musl/src/network/proto.c
+index c4fd34e..cdffdcf 100644
+--- a/libc-top-half/musl/src/network/proto.c
++++ b/libc-top-half/musl/src/network/proto.c
+@@ -40,6 +40,8 @@ static const unsigned char protos[] = {
+ 	"\136ipip\0"
+ 	"\142encap\0"
+ 	"\147pim\0"
++	"\204sctp\0"
++	"\210udplite\0"
+ 	"\377raw"
+ };
+ 

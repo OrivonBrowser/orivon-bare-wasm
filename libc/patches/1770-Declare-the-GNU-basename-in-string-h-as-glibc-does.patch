@@ -1,0 +1,45 @@
+Subject: [PATCH] Declare the GNU basename in string.h as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/libgen.h b/libc-top-half/musl/include/libgen.h
+index 7c7fd9c..2fc0ec0 100644
+--- a/libc-top-half/musl/include/libgen.h
++++ b/libc-top-half/musl/include/libgen.h
+@@ -6,6 +6,7 @@ extern "C" {
+ #endif
+ 
+ char *dirname(char *);
++#define basename __xpg_basename
+ char *basename(char *);
+ 
+ #ifdef __cplusplus
+diff --git a/libc-top-half/musl/include/string.h b/libc-top-half/musl/include/string.h
+index 2e0736f..39711d4 100644
+--- a/libc-top-half/musl/include/string.h
++++ b/libc-top-half/musl/include/string.h
+@@ -113,10 +113,9 @@ void *memmem(const void *, size_t, const void *, size_t);
+ void *memrchr(const void *, int, size_t);
+ void *rawmemchr(const void *, int);
+ void *mempcpy(void *, const void *, size_t);
+-#ifdef __wasilibc_unmodified_upstream /* avoid unprototyped decls; use <libgen.h> */
+-#ifndef __cplusplus
+-char *basename();
+-#endif
++/* The GNU basename, unless <libgen.h> has already made the name mean POSIX's. */
++#ifndef basename
++char *basename(const char *) __asm__("__orivon_gnu_basename");
+ #endif
+ #endif
+ 
+diff --git a/libc-top-half/musl/src/misc/basename.c b/libc-top-half/musl/src/misc/basename.c
+index 438377b..497a8ea 100644
+--- a/libc-top-half/musl/src/misc/basename.c
++++ b/libc-top-half/musl/src/misc/basename.c
+@@ -1,5 +1,7 @@
+ #include <string.h>
+ #include <libgen.h>
++/* This is the plain symbol; <libgen.h> sends programs to __xpg_basename, as glibc does. */
++#undef basename
+ 
+ char *basename(char *s)
+ {

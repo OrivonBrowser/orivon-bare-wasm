@@ -1,0 +1,25 @@
+FE_TONEAREST=0 all=61 has upward has divbyzero
+start: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+fesetround(0) says 0
+after: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+fesetround(1024) says 1
+after: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+fesetround(2048) says 1
+after: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+fesetround(3072) says 1
+after: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+fesetround(-1) says 1
+after: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+fesetround(12345) says 1
+after: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+after overflow, divide by zero, invalid: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+raise -1 0 clear 0
+raised: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+test 0
+clear 0
+getflag 0 setflag 0
+getenv 0 setenv 0 dfl 0
+hold 0 update 0 dfl 0
+end: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+thread: round=0 third=0.33333333333333331483 -0.33333333333333331483 rint=2 -2 lrint=0 flags=0
+exit 0

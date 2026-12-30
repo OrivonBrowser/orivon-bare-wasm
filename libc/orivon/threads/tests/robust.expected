@@ -1,0 +1,15 @@
+setrobust 0
+getrobust 0 robust 1
+setrobust bad EINVAL
+init 0
+lock EOWNERDEAD
+consistent 0
+unlock 0
+lock again 0
+consistent not owner dead EINVAL
+trylock EOWNERDEAD
+unlock without consistent 0
+lock ENOTRECOVERABLE
+trylock ENOTRECOVERABLE
+destroy 0
+exit 0

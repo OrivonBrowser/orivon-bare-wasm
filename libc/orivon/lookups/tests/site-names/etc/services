@@ -1,0 +1,5 @@
+# c
+myserv 4242/tcp myalias other # note
+myserv 4243/udp
+broken
+last 7/tcp

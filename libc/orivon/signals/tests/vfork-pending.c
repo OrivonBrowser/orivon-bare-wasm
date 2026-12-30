@@ -1,6 +1,7 @@
 // build: fork
 // A signal the program catches, pending in a vfork child: the handler runs in the child before it replaces itself,
 // and the new program is not ended by it.
+// covers: f:raise
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>

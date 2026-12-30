@@ -1,5 +1,6 @@
 // What a program is told when a call cannot do what it asks: the folder it is in with no room given for it, a
 // descriptor used the wrong way round, memory that is not the program's, and what a pipe holds, seen from both ends.
+// covers: f:getcwd f:pipe f:unlinkat f:write
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

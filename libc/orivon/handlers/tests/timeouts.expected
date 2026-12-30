@@ -1,0 +1,13 @@
+read: left 1000 returned 0 ran 1000 still blocked 0 sum 499500
+sleep: left 1000 returned 0 ran 1000 still blocked 0 sum 499500
+select: left 200 returned 0 ran 200 still blocked 0 sum 19900
+poll: left 200 returned 0 ran 200 still blocked 0 sum 19900
+sigsuspend: left 200 returned 0 ran 200 still blocked 0 sum 19900
+a loop: left 1000 returned 0 ran 1000 still blocked 0 sum 499500
+recursion: left 1000 returned 0 ran 1000 still blocked 0 sum 499500
+memcpy: left 200 returned 0 ran 200 still blocked 0 sum 19900
+read, restarted: left 200 returned 0 ran 200 still blocked 0 sum 19900
+read, not deferred: left 200 returned 0 ran 200 still blocked 0 sum 19900
+the pipe: k
+alarm(1) out of a loop; alarm(0) says 0
+exit 0

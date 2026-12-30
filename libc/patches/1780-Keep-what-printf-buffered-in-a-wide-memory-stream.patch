@@ -1,0 +1,21 @@
+Subject: [PATCH] Keep what printf buffered in a wide memory stream
+
+---
+diff --git a/libc-top-half/musl/src/stdio/open_wmemstream.c b/libc-top-half/musl/src/stdio/open_wmemstream.c
+index 30ffcdf..16616b1 100644
+--- a/libc-top-half/musl/src/stdio/open_wmemstream.c
++++ b/libc-top-half/musl/src/stdio/open_wmemstream.c
+@@ -50,6 +50,13 @@ static size_t wms_write(FILE *f, const unsigned char *buf, size_t len)
+ 	struct cookie *c = f->cookie;
+ 	size_t len2;
+ 	wchar_t *newbuf;
++	/* printf lends an unbuffered stream a buffer and flushes it by writing nothing. */
++	len2 = f->wpos - f->wbase;
++	if (len2) {
++		const unsigned char *held = f->wbase;
++		f->wpos = f->wbase;
++		if (wms_write(f, held, len2) < len2) return 0;
++	}
+ 	if (len + c->pos >= c->space) {
+ 		len2 = 2*c->space+1 | c->pos+len+1;
+ 		if (len2 > SSIZE_MAX/4) return 0;

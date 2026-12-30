@@ -1,0 +1,19 @@
+shared MiB 256 then ENOMEM
+private still 1
+private map ok
+shmget full ok shmat ENOMEM
+given back bad 0
+after: 100 at once ok
+shared MiB 256 then ENOMEM
+private still 1
+private map ok
+shmget full ok shmat ENOMEM
+given back bad 0
+after: 100 at once ok
+shared MiB 256 then ENOMEM
+private still 1
+private map ok
+shmget full ok shmat ENOMEM
+given back bad 0
+after: 100 at once ok
+exit 0

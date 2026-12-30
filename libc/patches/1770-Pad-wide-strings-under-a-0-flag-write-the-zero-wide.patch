@@ -1,0 +1,80 @@
+Subject: [PATCH] Pad wide strings under a 0 flag, write the zero wide character, take q and cut a null string as glibc
+
+---
+diff --git a/libc-top-half/musl/src/stdio/vfprintf.c b/libc-top-half/musl/src/stdio/vfprintf.c
+index aba2467..afb0bf3 100644
+--- a/libc-top-half/musl/src/stdio/vfprintf.c
++++ b/libc-top-half/musl/src/stdio/vfprintf.c
+@@ -61,6 +61,7 @@ static const unsigned char states[]['z'-'A'+1] = {
+ 		S('m') = NOARG,
+ 		S('l') = LPRE, S('h') = HPRE, S('L') = BIGLPRE,
+ 		S('z') = ZTPRE, S('j') = JPRE, S('t') = ZTPRE,
++		S('q') = LLPRE,
+ 	}, { /* 1: l-prefixed */
+ 		S('d') = LONG, S('i') = LONG,
+ 		S('o') = ULONG, S('u') = ULONG, S('x') = ULONG, S('X') = ULONG, S('b') = ULONG, S('B') = ULONG,
+@@ -599,18 +600,27 @@ static int printf_core(FILE *f, const char *fmt, va_list *ap, union arg *nl_arg,
+ 		case 'm':
+ 			if (1) a = strerror(errno); else
+ 		case 's':
+-			a = arg.p ? arg.p : "(null)";
++			/* glibc prints nothing for a null pointer cut shorter than the word */
++			a = arg.p ? arg.p : p>=0 && p<6 ? "" : "(null)";
+ 			z = a + strnlen(a, p<0 ? INT_MAX : p);
+ 			if (p<0 && *z) goto overflow;
+ 			p = z-a;
+ 			fl &= ~ZERO_PAD;
+ 			break;
+ 		case 'C':
++			/* the zero character is written, as glibc and C23 have it */
++			if (!arg.i) {
++				*(a=z-(p=1))=0;
++				fl &= ~ZERO_PAD;
++				break;
++			}
+ 			wc[0] = arg.i;
+ 			wc[1] = 0;
+ 			arg.p = wc;
+ 			p = -1;
+ 		case 'S':
++			/* pad with spaces: a zero flag would skip both pads and count bytes never written */
++			fl &= ~ZERO_PAD;
+ 			ws = arg.p;
+ 			for (i=l=0; i<p && *ws && (l=wctomb(mb, *ws++))>=0 && l<=p-i; i+=l);
+ 			if (l<0) return -1;
+diff --git a/libc-top-half/musl/src/stdio/vfscanf.c b/libc-top-half/musl/src/stdio/vfscanf.c
+index 34ad7db..cb0e5fe 100644
+--- a/libc-top-half/musl/src/stdio/vfscanf.c
++++ b/libc-top-half/musl/src/stdio/vfscanf.c
+@@ -145,6 +145,7 @@ int vfscanf(FILE *restrict f, const char *restrict fmt, va_list ap)
+ 			else size = SIZE_l;
+ 			break;
+ 		case 'j':
++		case 'q':
+ 			size = SIZE_ll;
+ 			break;
+ 		case 'z':
+diff --git a/libc-top-half/musl/src/stdio/vfwprintf.c b/libc-top-half/musl/src/stdio/vfwprintf.c
+index bc16706..896267d 100644
+--- a/libc-top-half/musl/src/stdio/vfwprintf.c
++++ b/libc-top-half/musl/src/stdio/vfwprintf.c
+@@ -54,6 +54,7 @@ static const unsigned char states[]['z'-'A'+1] = {
+ 		S('m') = NOARG,
+ 		S('l') = LPRE, S('h') = HPRE, S('L') = BIGLPRE,
+ 		S('z') = ZTPRE, S('j') = JPRE, S('t') = ZTPRE,
++		S('q') = LLPRE,
+ 	}, { /* 1: l-prefixed */
+ 		S('d') = LONG, S('i') = LONG,
+ 		S('o') = ULONG, S('u') = ULONG, S('x') = ULONG, S('X') = ULONG, S('b') = ULONG, S('B') = ULONG,
+diff --git a/libc-top-half/musl/src/stdio/vfwscanf.c b/libc-top-half/musl/src/stdio/vfwscanf.c
+index 82f4860..15f43f5 100644
+--- a/libc-top-half/musl/src/stdio/vfwscanf.c
++++ b/libc-top-half/musl/src/stdio/vfwscanf.c
+@@ -164,6 +164,7 @@ int vfwscanf(FILE *restrict f, const wchar_t *restrict fmt, va_list ap)
+ 			else size = SIZE_l;
+ 			break;
+ 		case 'j':
++		case 'q':
+ 			size = SIZE_ll;
+ 			break;
+ 		case 'z':

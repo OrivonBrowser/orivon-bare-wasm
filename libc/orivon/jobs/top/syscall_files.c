@@ -155,7 +155,7 @@ hidden int __orivon_sys_files(long number, va_list *ap, long *result) {
     case SYS_pipe2: {
       int *ends = NEXT(int *);
       int flags = NEXT(int);
-      *result = flags & ~(O_CLOEXEC | O_NONBLOCK | O_DIRECT) ? (errno = EINVAL, -1) : pipe2(ends, flags);
+      *result = flags & ~(O_CLOEXEC | O_NONBLOCK) ? (errno = EINVAL, -1) : pipe2(ends, flags);
       break;
     }
     case SYS_dup3: {

@@ -1,0 +1,26 @@
+Subject: [PATCH] Tell the initialisers that a forked child has one thread
+
+One that another thread was in when the memory was copied is run again in the child (orivon/fork/top/initialisers.c).
+
+---
+diff --git a/libc-top-half/musl/src/process/fork.c b/libc-top-half/musl/src/process/fork.c
+index 98ef3d9..0f70585 100644
+--- a/libc-top-half/musl/src/process/fork.c
++++ b/libc-top-half/musl/src/process/fork.c
+@@ -72,6 +72,8 @@ weak_alias(dummy, __orivon_pages_atfork);
+ weak_alias(dummy, __orivon_atomic_atfork);
+ static void dummy_files(int was, int is) { }
+ weak_alias(dummy_files, __orivon_stdio_forked);
++static void dummy_forked(void) { }
++weak_alias(dummy_forked, __orivon_initialisers_forked);
+ /* Counts the forks this memory has come through, which is how pthread_once tells an initialiser that no thread here runs. */
+ int __orivon_forks;
+ #endif
+@@ -134,6 +136,7 @@ pid_t _fork_internal(int copy_mem)
+ #ifndef __wasilibc_unmodified_upstream
+ 	if (!ret) {
+ 		__orivon_forks++;
++		__orivon_initialisers_forked();
+ 		/* Another thread may have been signalling this one when the memory was copied. */
+ 		self->killlock[0] = 0;
+ 		/* glibc frees every stream another thread held, and keeps this thread's own under its new number. */

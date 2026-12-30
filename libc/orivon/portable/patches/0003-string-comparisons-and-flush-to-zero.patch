@@ -1,0 +1,147 @@
+Subject: [PATCH] the SSE4.2 string comparisons, and setting flush-to-zero
+
+---
+diff -ru a/system/include/compat/nmmintrin.h b/system/include/compat/nmmintrin.h
+--- a/system/include/compat/nmmintrin.h
++++ b/system/include/compat/nmmintrin.h
+@@ -19,24 +19,109 @@
+   return wasm_i64x2_gt(__a, __b);
+ }
+ 
+-// Unsupported functions:
+-// _mm_cmpestra
+-// _mm_cmpestrc
+-// _mm_cmpestri
+-// _mm_cmpestrm
+-// _mm_cmpestro
+-// _mm_cmpestrs
+-// _mm_cmpestrz
+-// _mm_cmpistra
+-// _mm_cmpistrc
+-// _mm_cmpistri
+-// _mm_cmpistrm
+-// _mm_cmpistro
+-// _mm_cmpistrs
+-// _mm_cmpistrz
+-// _mm_crc32_u16
+-// _mm_crc32_u32
+-// _mm_crc32_u64
+-// _mm_crc32_u8
++#define _SIDD_UBYTE_OPS 0x00
++#define _SIDD_UWORD_OPS 0x01
++#define _SIDD_SBYTE_OPS 0x02
++#define _SIDD_SWORD_OPS 0x03
++#define _SIDD_CMP_EQUAL_ANY 0x00
++#define _SIDD_CMP_RANGES 0x04
++#define _SIDD_CMP_EQUAL_EACH 0x08
++#define _SIDD_CMP_EQUAL_ORDERED 0x0c
++#define _SIDD_POSITIVE_POLARITY 0x00
++#define _SIDD_NEGATIVE_POLARITY 0x10
++#define _SIDD_MASKED_POSITIVE_POLARITY 0x20
++#define _SIDD_MASKED_NEGATIVE_POLARITY 0x30
++#define _SIDD_LEAST_SIGNIFICANT 0x00
++#define _SIDD_MOST_SIGNIFICANT 0x40
++#define _SIDD_BIT_MASK 0x00
++#define _SIDD_UNIT_MASK 0x40
++
++// The string comparisons have no WebAssembly instruction: they are worked out element by element, as Intel's manual says them.
++static __inline__ int __orivon_elem(__m128i __v, int __i, int __imm)
++{
++  unsigned char __b[16];
++  wasm_v128_store(__b, (v128_t)__v);
++  if (__imm & 1) {
++    unsigned short __w = (unsigned short)(__b[2 * __i] | (__b[2 * __i + 1] << 8));
++    return (__imm & 2) ? (int)(short)__w : (int)__w;
++  }
++  return (__imm & 2) ? (int)(signed char)__b[__i] : (int)__b[__i];
++}
++
++static __inline__ int __orivon_strlen(__m128i __v, int __imm)
++{
++  int __n = (__imm & 1) ? 8 : 16, __i = 0;
++  while (__i < __n && __orivon_elem(__v, __i, __imm)) __i++;
++  return __i;
++}
++
++static __inline__ int __orivon_estrlen(int __len, int __imm)
++{
++  int __n = (__imm & 1) ? 8 : 16;
++  if (__len < 0) __len = __len < -__n ? __n : -__len;
++  return __len > __n ? __n : __len;
++}
++
++// The result bits of one comparison of the __la elements of __a with the __lb of __b, its polarity applied.
++static __inline__ unsigned __orivon_strcmp(__m128i __a, int __la, __m128i __b, int __lb, int __imm)
++{
++  int __n = (__imm & 1) ? 8 : 16, __i, __j;
++  unsigned __r = 0;
++  for (__j = 0; __j < __n; __j++) {
++    int __hit = 0, __y = __orivon_elem(__b, __j, __imm);
++    switch (__imm & 0x0c) {
++      case 0x00:
++        for (__i = 0; __i < __la && __j < __lb; __i++) __hit |= __orivon_elem(__a, __i, __imm) == __y;
++        break;
++      case 0x04:
++        for (__i = 0; __i + 1 < __la && __j < __lb; __i += 2) __hit |= __orivon_elem(__a, __i, __imm) <= __y && __y <= __orivon_elem(__a, __i + 1, __imm);
++        break;
++      case 0x08:
++        if (__j < __la && __j < __lb) __hit = __orivon_elem(__a, __j, __imm) == __y;
++        else __hit = __j >= __la && __j >= __lb;
++        break;
++      default:
++        __hit = 1;
++        for (__i = 0; __i < __n - __j && __i < __la && __hit; __i++) __hit = __j + __i < __lb && __orivon_elem(__a, __i, __imm) == __orivon_elem(__b, __j + __i, __imm);
++    }
++    __r |= (unsigned)__hit << __j;
++  }
++  if (__imm & 0x10) __r ^= (__imm & 0x20) ? (1u << __lb) - 1 : (1u << __n) - 1;
++  return __r;
++}
++
++static __inline__ int __orivon_stri(unsigned __r, int __imm)
++{
++  int __n = (__imm & 1) ? 8 : 16;
++  if (!__r) return __n;
++  return (__imm & 0x40) ? 31 - __builtin_clz(__r) : __builtin_ctz(__r);
++}
++
++static __inline__ __m128i __orivon_strm(unsigned __r, int __imm)
++{
++  unsigned char __o[16] = {0};
++  if (!(__imm & 0x40)) { __o[0] = (unsigned char)__r; __o[1] = (unsigned char)(__r >> 8); }
++  else for (int __j = 0; __j < 16; __j++) __o[__j] = (__r >> ((__imm & 1) ? __j / 2 : __j)) & 1 ? 0xff : 0;
++  return (__m128i)wasm_v128_load(__o);
++}
++
++#define __ORIVON_I(a, b, m) __orivon_strcmp((a), __orivon_strlen((a), (m)), (b), __orivon_strlen((b), (m)), (m))
++#define __ORIVON_E(a, la, b, lb, m) __orivon_strcmp((a), __orivon_estrlen((la), (m)), (b), __orivon_estrlen((lb), (m)), (m))
++
++#define _mm_cmpistri(a, b, m) __orivon_stri(__ORIVON_I(a, b, m), (m))
++#define _mm_cmpistrm(a, b, m) __orivon_strm(__ORIVON_I(a, b, m), (m))
++#define _mm_cmpistrc(a, b, m) (__ORIVON_I(a, b, m) != 0)
++#define _mm_cmpistro(a, b, m) ((int)(__ORIVON_I(a, b, m) & 1))
++#define _mm_cmpistrs(a, b, m) (__orivon_strlen((a), (m)) < ((m) & 1 ? 8 : 16))
++#define _mm_cmpistrz(a, b, m) (__orivon_strlen((b), (m)) < ((m) & 1 ? 8 : 16))
++#define _mm_cmpistra(a, b, m) (!_mm_cmpistrc(a, b, m) && !_mm_cmpistrz(a, b, m))
++
++#define _mm_cmpestri(a, la, b, lb, m) __orivon_stri(__ORIVON_E(a, la, b, lb, m), (m))
++#define _mm_cmpestrm(a, la, b, lb, m) __orivon_strm(__ORIVON_E(a, la, b, lb, m), (m))
++#define _mm_cmpestrc(a, la, b, lb, m) (__ORIVON_E(a, la, b, lb, m) != 0)
++#define _mm_cmpestro(a, la, b, lb, m) ((int)(__ORIVON_E(a, la, b, lb, m) & 1))
++#define _mm_cmpestrs(a, la, b, lb, m) (__orivon_estrlen((la), (m)) < ((m) & 1 ? 8 : 16))
++#define _mm_cmpestrz(a, la, b, lb, m) (__orivon_estrlen((lb), (m)) < ((m) & 1 ? 8 : 16))
++#define _mm_cmpestra(a, la, b, lb, m) (!_mm_cmpestrc(a, la, b, lb, m) && !_mm_cmpestrz(a, la, b, lb, m))
+ 
+ #endif /* __emscripten_nmmintrin_h__ */
+diff -ru a/system/include/compat/xmmintrin.h b/system/include/compat/xmmintrin.h
+--- a/system/include/compat/xmmintrin.h
++++ b/system/include/compat/xmmintrin.h
+@@ -707,6 +707,8 @@
+ #define _MM_GET_EXCEPTION_MASK() (_mm_getcsr() & _MM_MASK_MASK)
+ #define _MM_GET_ROUNDING_MODE() (_mm_getcsr() & _MM_ROUND_MASK)
+ #define _MM_GET_FLUSH_ZERO_MODE() (_mm_getcsr() & _MM_FLUSH_ZERO_MASK)
++// Denormals are never flushed to zero here: setting the mode is taken and does nothing, and it reads as off.
++#define _MM_SET_FLUSH_ZERO_MODE(mode) ((void)(mode))
+ 
+ // Unavailable functions:
+ // void _MM_SET_EXCEPTION_STATE(unsigned int __a);

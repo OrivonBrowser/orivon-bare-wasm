@@ -13,8 +13,8 @@ int main(void) { puts("hello from WebAssembly"); return 0; }
 
 Then five commands (the third downloads the compiler once, about 210 MB):
 ```bash
-tar -xf orivon-wasix-0.2.0-linux-x64.tar.xz
-export PATH="$PWD/orivon-wasix-0.2.0-linux-x64/bin:$PATH"
+tar -xf orivon-wasix-0.3.0-linux-x64.tar.xz
+export PATH="$PWD/orivon-wasix-0.3.0-linux-x64/bin:$PATH"
 orivon-setup
 orivon-cc hello.c -o hello.wasm
 npx --yes --package=orivon-shim wasix-run hello.wasm
@@ -154,8 +154,9 @@ meson test -C meson-app/build -v
 ```
 
 ## Rust
-`orivon-cargo` is your own `cargo` ([rustup.rs](https://rustup.rs)) with the WASIX Rust compiler and this library. That compiler is
-fetched once, about 420 MB; there is none for a Mac with an Intel processor.
+`orivon-cargo` is your own `cargo` ([rustup.rs](https://rustup.rs)) with a target of this kit's, `wasm32-orivon-linux-musl`: `cfg(unix)` and
+`target_os = "linux"` hold, so a crate takes its Linux code and `Cargo.toml` stays as it is. The compiler is Rust 1.100.1 from
+rust-lang.org, fetched once, about 120 MB; its standard library, over this C library, is in the kit.
 ```toml
 # file: rust-app/Cargo.toml
 [package]
@@ -165,15 +166,13 @@ edition = "2021"
 
 [dependencies]
 libc = "0.2"
-
-[patch.crates-io]
-libc = { git = "https://github.com/wasix-org/libc", branch = "wasix-0.2.186" }
 ```
 ```rust
 // file: rust-app/src/main.rs
 fn main() {
     let sum: u32 = std::thread::spawn(|| (1..=8).sum()).join().unwrap();
     println!("rust, a thread says {sum}");
+    println!("rust, a panic is caught: {}", std::panic::catch_unwind(|| panic!("on purpose")).is_err());
 }
 ```
 ```rust
@@ -192,10 +191,16 @@ orivon-setup rust
 (cd rust-app && orivon-cargo run --release --bin rust-app)
 (cd rust-app && ORIVON_BUILD=fork orivon-cargo run --release --bin forks)
 ```
-The program is `target/wasm32-wasmer-wasi/release/rust-app.wasm`. A crate that knows each system by name needs a version that knows
-WASIX, as `libc` above: [wasix-org](https://github.com/wasix-org) has `tokio`, `mio`, `socket2` and others. `tokio::process`,
-`tokio::signal` and a child that reads a pipe of `std::process` to its end do not work: that is in WASIX's Rust, and `libc` has the
-calls that do.
+The program is `target/wasm32-orivon-linux-musl/release/rust-app.wasm`.
+
+What to know:
+- Starting programs (`std::process::Command`) needs no `fork`. `pre_exec`, another `uid` or `gid`, `chroot` and `libc::fork` do: build with
+  `ORIVON_BUILD=fork`. There a panic ends the program, as with `panic = "abort"`.
+- Whichever `libc` 0.2 a project asks for, it is built from the kit's, 0.2.192 with this library's numbers and structures; `libc` 1.0 is not known yet.
+- The numbers of `errno` are not Linux's: compare with `libc::EAGAIN` or an `ErrorKind`, never with 11.
+- A crate that writes machine code for each processor (`ring`, `aws-lc-rs`) or makes it while it runs (a JIT) needs its portable way, if it has one.
+- `dylib` and `RTLD_NEXT` are not there, and a backtrace names no functions.
+- Code only for the family `wasm` (`cfg(target_family = "wasm")`) is not taken; code for `target_arch = "wasm32"` is, and may expect a page's JavaScript.
 
 ## A project's tests, and files it reads
 `ctest` and `meson test` run what you built through `wasix-run` by themselves, once that is installed. Automake does with
@@ -249,9 +254,20 @@ ORIVON_BUILD=forkpic orivon-cc both.c -o both.wasm
 wasix-run --dir plugins both.wasm
 ```
 
+Names go as on Linux: the first module that defines one gives it to all, a library's own calls included, in the order program, libraries it is
+linked with, libraries opened with `RTLD_GLOBAL`, then the library itself. `-Wl,-Bsymbolic` gives a library its own names first, which also makes a
+very large one load faster. The last `dlclose` runs a library's destructors and frees its memory.
+
 ## Limits
 A program has 4 GB of memory at most, 3 GB if it can fork or shares memory with `mmap`; past it `malloc` answers `ENOMEM`.
 A file name has 255 bytes at most and a path 4096, as on Linux. `licenses/README` in the kit says whose code is inside.
+
+In a tab, one thread's calls end near 8,000 small frames, whatever its stack size, and all of a tab's programs share about 6 GiB and, on a
+computer of 16 GB, some 350 threads: past that a start, a thread or memory fails with an errno. `RLIMIT_AS` and `RLIMIT_DATA` are read back and
+not enforced. A call on a file waits as long as the disk takes. Locks are kept by one program and those it
+starts: programs started apart, or in another tab, hold a file one at a time.
+
+A program that uses `setjmp` or a shared library, built with an earlier kit, is built again: a library linked before keeps its old behaviour.
 
 `examples/` in the kit builds real programs to copy from: bash, git, SQLite, curl with OpenSSL, CPython, c-ares. Run one in
 an empty folder: `bash <kit>/examples/sqlite.sh`.
@@ -259,8 +275,39 @@ an empty folder: `bash <kit>/examples/sqlite.sh`.
 `-ffast-math` and `-ffp-contract=fast` are safe as the kit compiles. With `-mrelaxed-simd`, which it leaves out, this compiler puts the
 operands of `a * b + c` in the wrong order: a program that asks for that flag needs `-ffp-contract=off` as well.
 
+`p[-sizeof(x)]`, a negative constant of an unsigned type as an index, reads the word before `p`, as on Linux. C leaves it undefined, and
+this compiler alone would read outside the memory. The kit finds such a file and compiles it again with `-fwrapv-pointer`.
+
+Maths sets `errno` as on Linux (`EDOM`, `ERANGE`). `-fno-math-errno` or `-ffast-math` leaves it out, and is worth it in a loop of `sqrt` over an array,
+which then runs up to three times as fast.
+
+Compile all of a program with one version of the kit, its static libraries too.
+
 A program built with the kit 0.1.0 that has threads can be given the same memory twice, by `malloc` and by `mmap`: build it again.
+A program built with a kit before 0.3.0 that uses `setjmp` or shared libraries is built again too, its libraries with it: one linked before keeps its old behaviour.
+An object or library compiled with 0.2.0 that is linked by 0.3.0 gets from `getrusage` the two times and nothing more: its `ru_maxrss` stays unset.
 `VERSION` in the kit names the commit of its source, for a licence that asks for the exact source of what you distribute.
+
+`dlsym` finds the program's own functions, and in a program linked without `dlopen` (`eh`, `fork`) of the C library's those the link was asked for:
+`-Wl,--export=strcmp`. A GtkBuilder file that names `strcmp` needs it. Numbers round to the nearest: `fesetround` refuses every other way.
+
+## What the compiler does differently from one for a PC
+| In a C program | What it finds here |
+|---|---|
+| Sizes | Those of a 32-bit Linux: `long` and pointers have 4 bytes, `long double` 16, `char` is signed. `long long` and `double` are aligned to 8, where i386 has 4. `__int128` is there |
+| Undefined conversions | A `double` too large for an `int` gives the largest or smallest one, and NaN gives 0, as on ARM. `INT_MIN % -1` is 0; `INT_MIN / -1` and a division by 0 are `SIGFPE` |
+| `__builtin_trap()` | `SIGABRT`, or `SIGILL` where the program handles that |
+| `-fsanitize=undefined` | Add `-fsanitize-trap=undefined`: the first fault ends the program. The messages need a library the kit does not have |
+| `-fsanitize=address`, `thread`, `leak`, `memory`, and `-fopenmp` | Not there: the link or the compiler refuses. Look for memory faults in a build for Linux |
+| `ifunc`, inline assembly, `_Float16`, `__builtin_setjmp`, `-march=`, `-msse2` | Not there: build the plain C version. Code of SSE or AVX intrinsics compiles with `--config=<sysroot>/include/compat/x86.cfg` in place of `-msse2`. `asm("" ::: "memory")` and `asm("" : "+r"(x))` work |
+| `__builtin_return_address(0)` | NULL |
+| Labels as values, sections with `__start_` and `__stop_`, `weak`, `alias`, constructors by priority, `cleanup`, unaligned reads, atomics of a structure, `-flto` | As on Linux |
+
+## Old C
+Old C builds as gcc 13 takes it: a missing type or declaration is a warning, and an error with `-Werror`.
+A function that a file declares otherwise than another defines it (`int foo();`, `void tputs()`, no declaration at all) is called as on a 32-bit Linux: arguments
+too many are dropped, missing ones are 0, a result that is not there is 0, and a function with `...` finds what it was given. `-fcommon` makes one variable of an
+`int x;` in several files. A function declared with `...` and defined without is the exception: it reads wrong arguments and nothing says so. Give it its real declaration.
 
 ## When a build is refused
 | Message | What to do |
@@ -269,6 +316,10 @@ A program built with the kit 0.1.0 that has threads can be given the same memory
 | `a shared library needs ORIVON_BUILD=pic` | Use `pic`, or link the code statically |
 | `undefined symbol: <name>` | The library has no such function yet. Turn the feature off (`--disable-...`), or check that every `-l` was built by this kit |
 | a `configure` check that says `no` | `config.log` in that folder has the compiler's own error. A check that must run a program takes `name=value` on the command line |
+| `duplicate symbol: <name>` of a variable | Two files define it, which gcc took before version 10: add `-fcommon` |
+| `type specifier missing`, `call to undeclared function`, or a `configure` that says the compiler `cannot create executables` | A source older than the compiler, which a current clang on Linux refuses too: add `-Wno-implicit-int -Wno-implicit-function-declaration` to `CFLAGS` |
+| `warning: function signature mismatch: <name>` with `it is given the bits` | Two files disagree about `<name>`: one takes an integer where the other gives a floating-point number, or the other way round. The call runs, as on Linux with another number than was meant. Correct the declaration |
+| `error: function signature mismatch: <name>` with `no conversion` | One file gives a vector where the other takes a number. Both files are named |
 | `relocation ... recompile with -fPIC` | One object came from another build. `make clean` and build all of it with one `ORIVON_BUILD` |
 
 ## Options read when a program starts
@@ -279,6 +330,20 @@ Set them in the program's environment (`wasix-run --env NAME=value`, or `env` of
 | `ORIVON_CALL_CASTS=0` | Turns off what is on without it: a call through a function pointer of another type works as on Linux, where `=0` ends the program there |
 | `ORIVON_NULL_CHECKS=1` | A read or write near address 0 raises `SIGSEGV`, as on Linux, instead of going on |
 | `ORIVON_PREEMPT=1` or `=0` | A thread that only computes takes its signals at the head of its loops, so Ctrl-C ends or interrupts a long loop. On by itself for a program that can arm a timer (`alarm`, `setitimer`, `timer_create`) and for one started in a terminal (`wasix-run --tty`), off otherwise; `1` turns it on, `0` off |
+
+## Where Orivon says what it has to say
+A program's stderr holds what the program wrote and nothing else, as on Linux: tests and scripts that compare it work. Where the
+program crashed (the reason and the stack), a call the system does not have, and what a function does otherwise than on Linux
+(`mprotect` takes no access away, a shared mapping of a file is a copy) is said once for each program, in the page's console: the
+browser's developer tools, tab Console. `wasix-run` prints it on its own stderr when that is a terminal. When it is a file or a
+pipe, set `ORIVON_WASIX_NOTES=1` in the environment of `wasix-run`:
+
+```bash
+ORIVON_WASIX_NOTES=1 wasix-run hello.wasm 2> log.txt
+```
+
+A program that cannot be started at all is an error, never a note: the child's `error` event, or a line and status 126 or 127 from
+`wasix-run`. A program built with an older kit writes some of these lines on its stderr by itself: build it again.
 
 ## From a Web3site
 Ship the file with your site and start it as Node starts a program. The site's page uses `orivon-shim` (or an Orivon SDK build):
@@ -292,6 +357,13 @@ child.on('error', (error) => console.log('not started:', error.message))
 
 The site's manifest (`/.well-known/orivon.json`) lists the file in `assets` and asks `"crossOriginIsolated": true`; without
 that no program starts. The path is on the site's own origin. The program has what the site has: its files, its network grant, nothing of the computer.
+A network grant for `*:*` does not cover this computer's own ports: ask for `localhost:*`, or a connect there answers `EACCES`.
+
+`'exit'` comes when the first program ends and `'close'` when the last holder of its output does. `child.kill('SIGKILL')` ends that one program;
+`process.kill(-child.pid, 'SIGKILL')` ends the ones it started too.
+
+What the site ships is a file of root's to the program: it reads it and never writes it, removes it or takes its name (`EACCES`). The folder it is in is the program's: new files
+go beside it and stay for the next visit. So copy a default configuration to a name of the program's own before changing it.
 
 ## Why it does not run in other WASIX runtimes
 The C library asks for what WASIX has no function for (file locks, signals with data, sockets by path, `/proc` and more) through one

@@ -1,0 +1,8 @@
+threads: bad 0
+started: bad 0, KEEP=kept, ONCE 1, entries with no = 0
+[A=1][PLAIN][][=odd][B=] 5
+[A=1][PLAIN][][=odd][B=] 5
+exec: exit 7
+execve: exit 0
+posix_spawn: exit 0
+exit 0

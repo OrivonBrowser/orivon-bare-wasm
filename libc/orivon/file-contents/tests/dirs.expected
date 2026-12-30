@@ -1,0 +1,38 @@
+opendir = 0
+count 16: . .. .hidden B a-1 a1 a10 a9 b file.009 file.010 file.09 file.9 ln sub x 
+readdir at end = -1 errno 0
+again 16
+types right 1 inodes right 1
+seekdir back to 16 of 16
+goes on in order 1
+dirfd fstat = 0
+  dir 1
+cloexec = 1
+openat by dirfd 1
+closedir = 0
+its fd is closed = -1 EBADF
+opendir missing = -1 ENOENT
+opendir file = -1 ENOTDIR
+opendir empty = -1 ENOENT
+opendir link loop = -1 ELOOP
+fdopendir = 0
+count 16
+closedir = 0
+fd closed with it = -1 EBADF
+fdopendir file = -1 ENOTDIR
+fdopendir bad = -1 EBADF
+fdopendir O_PATH = -1 EBADF
+readdir_r 16 entries, ends 0 1
+alphasort 13: B a-1 a1 a10 a9 b file.009 file.010 file.09 file.9 ln sub x
+versionsort 13: B a-1 a1 a9 a10 b file.009 file.010 file.09 file.9 ln sub x
+all 16: . .. .hidden B a-1 a1 a10 a9 b file.009 file.010 file.09 file.9 ln sub x
+scandir missing = -1 ENOENT
+scandir file = -1 ENOTDIR
+scandirat = 2
+sub 2: . ..
+getdents 16 end 0
+getdents small = -1 EINVAL
+getdents file = -1 ENOTDIR
+getdents bad = -1 EBADF
+posix_getdents 16 end 0
+exit 0

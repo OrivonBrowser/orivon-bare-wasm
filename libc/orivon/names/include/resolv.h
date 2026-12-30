@@ -2,6 +2,8 @@
 #define _RESOLV_H
 
 #include <stdint.h>
+#include <stdio.h>
+#include <sys/types.h>
 #include <arpa/nameser.h>
 #include <netinet/in.h>
 
@@ -104,6 +106,11 @@ struct res_sym {
 #define RES_SNGLKUPREOP	0x00400000
 #define RES_USE_DNSSEC	0x00800000
 
+#define RES_NOTLDQUERY	0x01000000
+#define RES_NORELOAD	0x02000000
+#define RES_TRUSTAD	0x04000000
+#define RES_NOAAAA	0x08000000
+
 #define RES_DEFAULT	(RES_RECURSE|RES_DEFNAMES|RES_DNSRCH|RES_NOIP6DOTINT)
 
 #define RES_PRF_STATS	0x00000001
@@ -142,6 +149,14 @@ int res_nsend(res_state, const unsigned char *, int, unsigned char *, int);
 int dn_comp(const char *, unsigned char *, int, unsigned char **, unsigned char **);
 int dn_expand(const unsigned char *, const unsigned char *, const unsigned char *, char *, int);
 int dn_skipname(const unsigned char *, const unsigned char *);
+int res_hnok(const char *);
+int res_ownok(const char *);
+int res_mailok(const char *);
+int res_dnok(const char *);
+#define b64_ntop __b64_ntop
+#define b64_pton __b64_pton
+int __b64_ntop(const unsigned char *, size_t, char *, size_t);
+int __b64_pton(const char *, unsigned char *, size_t);
 
 #ifdef __cplusplus
 }

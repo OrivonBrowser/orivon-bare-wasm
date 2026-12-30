@@ -1,6 +1,7 @@
 // build: fork
 // Two processes hand a turn back and forth over process-shared semaphores, then over a process-shared mutex and
 // condition variable, while a third sprays both with signals that have handlers, with and without SA_RESTART.
+// covers: f:pthread_cond_broadcast f:pthread_cond_signal f:sem_wait
 #include <errno.h>
 #include <pthread.h>
 #include <semaphore.h>

@@ -1,0 +1,10 @@
+speeds 22: out 22 in 22 both 22
+cfsetospeed bad: -1 EINVAL
+cfsetispeed bad: -1 EINVAL
+cfsetspeed bad: -1 EINVAL
+tcsetattr: 0
+kept 1 1
+iflag 1
+oflag 1 lflag 1
+cflag 1 min 1 time 0
+exit 0

@@ -1,0 +1,8 @@
+nicname 43
+whois 43 whois
+localhost 127.0.0.1
+200 lines, last 'line 199 for example.org', error 0
+200 lines, last 'line 199 for -h x.example', error 0
+connect: Connection refused
+getaddrinfo(127.0.0.1): Servname not supported for ai_socktype
+exit 0

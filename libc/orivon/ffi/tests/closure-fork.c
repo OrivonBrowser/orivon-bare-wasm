@@ -1,6 +1,7 @@
 // flags: -lffi
 // build: fork
 // Closures in the build with fork, which is linked statically: made and called in any thread, and in a child.
+// covers: f:fork
 #include <ffi.h>
 #include <pthread.h>
 #include <semaphore.h>

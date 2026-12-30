@@ -1,0 +1,42 @@
+acosl(.5)              ok
+asinl(.5)              ok
+atanl(1)               ok
+atan2l(1,-1)           ok
+acoshl(2)              ok
+asinhl(1)              ok
+atanhl(.5)             ok
+cbrtl(2)               ok
+cosl(1)                ok
+sinl(1)                ok
+tanl(1)                ok
+sincosl s              ok
+sincosl c              ok
+coshl(1)               ok
+sinhl(1)               ok
+tanhl(1)               ok
+erfl(1)                ok
+erfcl(1)               ok
+expl(1)                ok
+exp2l(.5)              ok
+exp10l(.5)             ok
+pow10l(.5)             ok
+expm1l(1)              ok
+powl(2,.5)             ok
+powl(3,3)              ok
+logl(2)                ok
+logl(10)               ok
+log2l(10)              ok
+log10l(2)              ok
+log1pl(1)              ok
+hypotl(1,1)            ok
+sqrtl(2)               ok
+lgammal(.5)            ok
+lgammal_r(.5)          ok
+tgammal(.5)            ok
+expl small             ok
+sinl(1000)             ok
+range: expl 1 1 powl 1 1
+range: exp2l 1 exp10l 1 coshl 1 sinhl 1 hypotl 1
+range: logl 1 log2l 1 log10l 1 log1pl 1 sqrtl 1 cbrtl 1
+tiny: logl 1 sqrtl 1 atanl 1 sinl 1
+exit 0

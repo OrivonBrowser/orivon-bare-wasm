@@ -1,6 +1,7 @@
 // build: fork
 // SIGUSR1 sent just as a process is entering or leaving each kind of wait: epoll_pwait, ppoll, pselect with a mask and
 // a timeout, sigsuspend, sem_timedwait, a read of a pipe, waitpid and fork. Every signal ends its wait or is taken.
+// covers: f:kill f:pipe
 #define _GNU_SOURCE
 #include <errno.h>
 #include <poll.h>

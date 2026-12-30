@@ -2,6 +2,7 @@
 // limit: 60
 // What a vfork child changes is its own, and what another thread of the parent changes meanwhile stays: handlers,
 // dispositions and the working folder. The child waits for the other thread, so the order is always the same.
+// covers: f:chdir f:getcwd
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <sched.h>

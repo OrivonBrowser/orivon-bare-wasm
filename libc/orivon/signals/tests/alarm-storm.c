@@ -4,6 +4,7 @@
 // A handled interval timer never ends the program, whatever it is doing when the signal comes: computing, calling the
 // host, blocking and unblocking, changing the handler for the same one, stopping and arming the timer, forking, spawning,
 // running a vfork child and with other threads running.
+// covers: f:posix_spawn f:setitimer f:sigaction
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>

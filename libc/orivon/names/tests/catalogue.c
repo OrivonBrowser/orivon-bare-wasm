@@ -1,4 +1,5 @@
 // Message catalogues as gencat writes them.
+// covers: f:catclose f:catgets
 #include <nl_types.h>
 #include <stdio.h>
 #include <stdlib.h>

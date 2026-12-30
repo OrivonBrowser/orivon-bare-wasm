@@ -1,0 +1,86 @@
+Subject: [PATCH] Name the program in syslog and lay fmtmsg out as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/misc/fmtmsg.c b/libc-top-half/musl/src/misc/fmtmsg.c
+index 868331a..52ca4d9 100644
+--- a/libc-top-half/musl/src/misc/fmtmsg.c
++++ b/libc-top-half/musl/src/misc/fmtmsg.c
+@@ -87,12 +87,21 @@ int fmtmsg(long classification, const char *label, int severity,
+ 		goto done;
+ 	}
+ 
++	// A label is "facility:name", of at most 10 and 14 characters.
++	if (label) {
++		const char *colon = strchr(label, ':');
++		if (!colon || colon - label > 10 || strlen(colon + 1) > 14) {
++			ret = MM_NOTOK;
++			goto done;
++		}
++	}
++
+ 	// To the system log, as glibc: there is no console to open.
+ 	if (classification & MM_CONSOLE) {
+ 		syslog(LOG_ERR, "%s%s%s%s%s%s%s%s%s%s",
+ 		       label?label:"", label?": ":"",
+ 		       own?own:"", own?": ":severity?errstring:"", text?text:"",
+-		       action?"\nTO FIX: ":"", action?action:"", action && tag?"  ":"", tag?tag:"");
++		       text && (action||tag)?"\n":"", action?"TO FIX: ":"", action?action:"", action && tag?"  ":"", tag?tag:"");
+ 	}
+ 
+ 	if (classification & MM_PRINT) {
+@@ -112,13 +121,14 @@ int fmtmsg(long classification, const char *label, int severity,
+ 		}
+ 		if (!verb) verb = 0xFF;
+ 		int shown_action = verb&8 && action, shown_tag = verb&16 && tag;
+-		if (dprintf(2, "%s%s%s%s%s%s%s%s%s\n",
++		if (dprintf(2, "%s%s%s%s%s%s%s%s%s%s\n",
+ 		            (verb&1 && label) ? label : "",
+ 		            (verb&1 && label) ? ": " : "",
+ 		            (verb&2 && own) ? own : "",
+ 		            (verb&2 && severity) ? own ? ": " : errstring : "",
+ 		            (verb&4 && text) ? text : "",
+-		            (verb&8 && action) ? "\nTO FIX: " : "",
++		            (verb&4 && text) && (shown_action || shown_tag) ? "\n" : "",
++		            shown_action ? "TO FIX: " : "",
+ 		            (verb&8 && action) ? action : "",
+ 		            shown_action && shown_tag ? "  " : "",
+ 		            (verb&16 && tag) ? tag : "" ) < 1)
+diff --git a/libc-top-half/musl/src/misc/syslog.c b/libc-top-half/musl/src/misc/syslog.c
+index 1b310f4..61aba16 100644
+--- a/libc-top-half/musl/src/misc/syslog.c
++++ b/libc-top-half/musl/src/misc/syslog.c
+@@ -20,6 +20,7 @@
+ long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+ #endif
+ 
++extern char *__progname;
+ static volatile int lock[1];
+ static char log_ident[32];
+ static int log_opt;
+@@ -54,6 +55,7 @@ void closelog(void)
+ 	LOCK(lock);
+ 	close(log_fd);
+ 	log_fd = -1;
++	log_ident[0] = 0;
+ 	UNLOCK(lock);
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 	pthread_setcancelstate(cs, 0);
+@@ -119,7 +121,7 @@ static void _vsyslog(int priority, const char *message, va_list ap)
+ 
+ 	pid = (log_opt & LOG_PID) ? getpid() : 0;
+ 	l = snprintf(buf, sizeof buf, "<%d>%s %n%s%s%.0d%s: ",
+-		priority, timebuf, &hlen, log_ident, "["+!pid, pid, "]"+!pid);
++		priority, timebuf, &hlen, *log_ident ? log_ident : __progname, "["+!pid, pid, "]"+!pid);
+ 	errno = errno_save;
+ 	l2 = vsnprintf(buf+l, sizeof buf - l, message, ap);
+ 	if (l2 >= 0) {
+@@ -153,7 +155,9 @@ static void __vsyslog(int priority, const char *message, va_list ap)
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cs);
+ #endif
+ 	LOCK(lock);
++	int kept = errno;
+ 	_vsyslog(priority, message, ap);
++	errno = kept;
+ 	UNLOCK(lock);
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 	pthread_setcancelstate(cs, 0);

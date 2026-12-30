@@ -1,0 +1,36 @@
+getcwd: yes
+stat .: yes
+read of /proc/self/exe: yes
+read of /proc/self/maps: yes
+read of /proc/self/status: yes
+read of /proc/self/cmdline: yes
+read of /proc/cpuinfo: yes
+read of /proc/meminfo: yes
+read of /proc/stat: yes
+read of /etc/passwd: yes
+read of /etc/hosts: yes
+read of /dev/null: yes
+read of /dev/zero: yes
+read of /dev/urandom: yes
+list of /: yes
+list of /proc: yes
+list of /proc/self/fd: yes
+list of /dev: yes
+list of /dev/shm: yes
+list of /etc: yes
+list of /usr: yes
+list of /usr/bin: yes
+list of /tmp: yes
+nothing there: yes
+nothing here: yes
+realpath of /proc/self/exe: yes
+getpwuid: yes
+shm_open: yes
+sem_open: yes
+memfd_create: yes
+chdir /dev/shm: yes
+chdir /: yes
+chdir back: yes
+  started again
+posix_spawn of itself: 0, status 5
+exit 0

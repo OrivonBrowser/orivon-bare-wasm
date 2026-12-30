@@ -1,0 +1,11 @@
+~library's object
+caught
+~program's thread
+value 1
+~program's callback
+~library's frame
+~program's thread
+value 2
+~library's thread
+cancelled 1
+exit 0

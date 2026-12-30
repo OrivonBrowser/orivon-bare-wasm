@@ -1,4 +1,5 @@
 // Every other function the C library calls back, declared with another type than the one it is passed as.
+// covers: f:fwrite f:scandir f:tfind f:timer_create f:timer_settime
 #include <ftw.h>
 #include <pthread.h>
 #include <search.h>

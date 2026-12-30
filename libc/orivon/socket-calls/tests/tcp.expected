@@ -1,0 +1,93 @@
+port picked: 1
+listen again: 0
+SO_ACCEPTCONN: 1
+accept with none waiting: EAGAIN
+listener quiet: 0
+getpeername before connect: ENOTCONN
+send before connect: EPIPE
+recv before connect: ENOTCONN
+shutdown before connect: ENOTCONN
+connect: 0
+connect again: EISCONN
+listener ready: 1 in
+accept: ok
+accept address: len 16 family 1 loopback 1
+getpeername: 0
+peer is the listener: 1 len 16
+accepted peer port is client's: 1
+accepted local port is listener's: 1
+accepted peer: 1
+getsockname short: 0
+short len 16 family 1 rest untouched 1
+getsockname bad fd: EBADF
+getpeername a file: ENOTSOCK
+accepted flags: nonblock 0 cloexec 0
+send: 5
+recv: 5
+got hello
+send zero: 0
+write: 5
+read: 5
+got world
+quiet conn: 1 out
+send last: 3
+shutdown wr: 0
+shutdown wr again: 0
+send after shut wr: EPIPE
+peer sees: 1 in rdhup
+recv last: 3
+recv end: 0
+recv end again: 0
+answer after eof: 6
+read answer: 6
+close other: 0
+eof: 0
+both ended: 1 in out hup rdhup
+bad how: EINVAL
+shutdown closed: EBADF
+shutdown a file: ENOTSOCK
+shutdown rd: 0
+recv after shut rd: 0
+can still send: 3
+peer reads: 3
+shutdown rdwr: 0
+peer eof: 0
+first send to a closed peer: 1
+second send: EPIPE
+third send: EPIPE
+socket flags: 1 1
+accept4 bad flag: EINVAL
+accept4: ok
+accept4 flags: 1 1
+nonblock recv: EAGAIN
+accept without listen: EINVAL
+listen on udp: EOPNOTSUPP
+accept on udp: EOPNOTSUPP
+listen on a file: ENOTSOCK
+accept bad fd: EBADF
+bind a port in use: EADDRINUSE
+bind short: EINVAL
+bind any port: 0
+bind twice: EINVAL
+bind a foreign address: EADDRNOTAVAIL
+bind wrong family: EAFNOSUPPORT
+bind closed: EBADF
+listen unbound: 0
+has a port: 1
+bound has a port: 1
+connect refused: ECONNREFUSED
+getpeername after refused: ENOTCONN
+nonblocking connect: EINPROGRESS
+refused ready: 1 out hup err
+SO_ERROR: ECONNREFUSED
+SO_ERROR read once: 0
+nonblocking connect: EINPROGRESS
+ready: 1 out
+SO_ERROR: 0
+connect afterwards: 0
+and again: EISCONN
+recv nothing: EAGAIN
+accept a client that closed: 0
+connect v6 address on v4 socket: EAFNOSUPPORT
+connect short: EINVAL
+exit 0

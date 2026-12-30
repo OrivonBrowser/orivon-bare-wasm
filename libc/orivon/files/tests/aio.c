@@ -1,4 +1,5 @@
 // The asynchronous reads and writes of <aio.h>, and what a list of them tells.
+// covers: f:aio_error f:aio_read f:aio_return f:aio_write f:lio_listio
 #include <aio.h>
 #include <errno.h>
 #include <fcntl.h>

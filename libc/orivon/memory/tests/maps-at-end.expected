@@ -1,0 +1,10 @@
+7000 units out of one map: 0 refused, all there again, 0 not zero
+given back: 0 refused
+all of it taken: ENOMEM
+given back: 0 refused
+2400 maps with gaps, three times: 0 refused, 0 not zero
+with the last page taken: 0 not given back, 0 not there again
+eight threads, 300 maps each: 0 refused, 0 not zero
+900 MiB in one piece: yes
+and by malloc: yes
+exit 0

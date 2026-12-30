@@ -1,0 +1,52 @@
+nameindex 1
+count>=1 1 ok 1 lo 1 dup 0
+freed
+nametoindex none 0 ENODEV
+nametoindex empty 0 ENODEV
+nametoindex long 0 ENODEV
+nametoindex 16 0 ENODEV
+nametoindex LO 0 ENODEV
+indextoname 0 0 ENXIO
+indextoname 9999 0 ENXIO
+indextoname max 0 ENXIO
+indextoname 1 1 lo rest x
+getifaddrs 0
+lo packet flags up 1 loopback 1 running 1 broadcast 0
+lo inet flags up 1 loopback 1 running 1 broadcast 0 127.0.0.1/255.0.0.0
+lo4 1 lopacket 1 bad 0 total>=2 1
+freed
+500 ok
+SIOCGIFINDEX lo 1
+SIOCGIFFLAGS lo up 1 loop 1 running 1
+SIOCGIFADDR lo 127.0.0.1
+SIOCGIFNETMASK lo 255.0.0.0
+SIOCGIFMTU lo 65536
+SIOCGIFHWADDR lo fam 772 zero 1
+SIOCGIFBRDADDR lo 0.0.0.0
+SIOCGIFDSTADDR lo 127.0.0.1
+SIOCGIFINDEX nosuch0 ENODEV
+SIOCGIFFLAGS nosuch0 ENODEV
+SIOCGIFADDR nosuch0 ENODEV
+SIOCGIFHWADDR nosuch0 ENODEV
+SIOCGIFNAME 1 0 lo
+SIOCGIFNAME 9999 -1 ENODEV
+IFCONF null 0 size>0 1 mult 0
+IFCONF 0 lo 1
+IFCONF 0 0 len 0
+IFCONF one 0 len 1
+null -1 EFAULT
+badfd -1 EBADF
+pipe -1 ENOTTY
+unix lo up 1 loop 1 running 1
+unix lo ENOTTY
+unix lo ENOTTY
+tcp6 lo 1
+tcp6 lo ENOTTY
+tcp6 lo ENOTTY
+tcp6 lo ENOTTY
+tcp6 lo 65536
+twice 1
+nameindex 1
+count>=1 1 ok 1 lo 1 dup 0
+freed
+exit 0

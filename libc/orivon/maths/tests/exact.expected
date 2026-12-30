@@ -1,0 +1,112 @@
+ceil         3365d0854903cf12
+ceilf        7f728768a285fc03
+ceill        c776d1afd00e95a4
+floor        a1ddc47ba3eb8104
+floorf       c485a28f321b83af
+floorl       58cffa81d888cf1a
+round        bd1de2fae10e6646
+roundf       06da37b07289c657
+roundl       f983ce7b14c3fbd4
+trunc        a46396d850b6ebd4
+truncf       510c0a9b4d013377
+truncl       784f54dfbc5cec06
+rint         4e9e07f0590300f6
+rintf        34d36451f7b8e4e9
+rintl        d5a7935c7ae5f58c
+nearbyint    4e9e07f0590300f6
+nearbyintf   34d36451f7b8e4e9
+nearbyintl   d5a7935c7ae5f58c
+fabs         58fd3a0c0422f18a
+fabsf        9264ba85c09326f6
+fabsl        2d9053e0e69bcf28
+logb         039e87cd1820cd03
+logbf        8c34a762a7c20e03
+logbl        9bdb43b8f3999863
+sqrt         26dbe6cb03faed97
+sqrtf        954c788ba3d53f13
+sqrtl        7adda370058d82ef
+copysign     d8fd3a0c0422f18a
+copysignf    730cafee409326f6
+copysignl    ad9053e0e69bcf28
+fdim         1c6c8bb1d153441d
+fdimf        414b7c54334a89f4
+fdiml wrong 0
+fmax         cc6233e12efcb38c
+fmaxf        11a1c57f319317b5
+fmaxl        7b3c0c9cb19317b5
+fmin         a197408f140b6103
+fminf        7eb901c5f385e84b
+fminl        7b585534f385e84b
+fmod         e655bde41b73c48a
+fmodf        df13ab5f91c854ae
+fmodl        a214714e35b6629e
+remainder    4b079814d043364e
+remainderf   128b3a1b5b5d52a2
+remainderl   ae286463eea018ec
+nextafter    72e203959b86acc5
+nextafterf   eb68a4ef61a9133f
+ilogb        46c2821b0d7157fb
+ilogbf       293604015be08ad7
+ilogbl       46c2821b0d7157fb
+lrint        09ea7ccd312cd6ce
+lrintf       f25330cdad0fa63b
+lrintl       09ea7ccd312cd6ce
+llrint       6e9ee481b953ec00
+llrintf      34e20489c6665197
+llrintl      6e9ee481b953ec00
+lround       f2f8e6be4b0b4985
+lroundf      005a549f28c5cd88
+lroundl      f2f8e6be4b0b4985
+llround      34d3aaf18bfb244e
+llroundf     4ebfbdbb8a490b64
+llroundl     34d3aaf18bfb244e
+fma          0ca248cbe84c3600
+fmaf         ccf06c5e7438a1e4
+fma exact product wrong 0
+fmal once 1
+fmal range 1 1
+frexp        6a7f0e74241d7277
+frexpf       77076089ba1d41d5
+frexpl       95abeafd9be89313
+ldexp        84c83744e9ec2410
+ldexpf       858e073e41ee6288
+ldexpl       8f241c1898a4afe7
+scalbn       84c83744e9ec2410
+scalbnf      858e073e41ee6288
+scalbnl      8f241c1898a4afe7
+scalbln      84c83744e9ec2410
+scalblnf     858e073e41ee6288
+scalblnl     8f241c1898a4afe7
+scalb        ddd48fe98cd799c4
+scalbf       8e32eb24cfdfdd91
+extreme exponents inf 0 -inf 0 inf 0
+scalb special inf 0 1 1
+modf         851f916fa1c78f16
+modff        377b2150e8c07449
+modfl        564b53407d2c02d8
+remquo       c3a4758c81951c1b
+remquof      548e356e042a4df5
+remquol      45ccbb4cf07e7bcb
+drem         4b079814d043364e
+dremf        128b3a1b5b5d52a2
+significand  cc0d0d484be996a6
+significandf 396ccbd46cebfa59
+finite       c8553099e942ecdd
+finitef      e7f88875760ff958
+nexttoward   72e203959b86acc5
+nexttowardf  eb68a4ef61a9133f
+nextl 1 1 1 1
+nexttoward between 1 1
+nan("") 7ff8000000000000 7fc00000 1
+nan("1") 7ff8000000000001 7fc00001 1
+nan("0x1234") 7ff8000000001234 7fc01234 1
+nan("077") 7ff800000000003f 7fc0003f 1
+nan("123456789") 7ff80000075bcd15 7fdbcd15 1
+nan("abc") 7ff8000000000000 7fc00000 1
+nan("0x8000000000000") 7ff8000000000000 7fc00000 1
+nan("0xfffffffffffff") 7fffffffffffffff 7fffffff 1
+fabs payload 7ff8000000abcdef
+copysign payload fff8000000abcdef
+ilogb special 1 1 1
+FP_ILOGB0 -2147483648 FP_ILOGBNAN -2147483648
+exit 0

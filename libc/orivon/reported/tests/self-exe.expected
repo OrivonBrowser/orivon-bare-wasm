@@ -1,0 +1,70 @@
+the link is an absolute path: yes
+it ends as argv[0] does: yes
+stat of the path: yes
+stat through the link: yes
+they are one file: yes
+lstat says a link: yes
+access X_OK of the path: done
+access X_OK of the link: done
+access W_OK of the link: done
+realpath of the link: yes
+realpath of the path: yes
+its folder is one: yes
+its folder lists it: yes
+readlink into 4 bytes: 4
+  and those are its first: yes
+readlink into 0 bytes: Invalid argument
+readlink with a slash after it: Not a directory
+read through the link and by the path: the same: yes
+the end of it as well: yes
+the open file's link names it: yes
+fstat is stat: yes
+no writing to it: yes
+open with O_NOFOLLOW is ELOOP: yes
+readlinkat of the link held by O_PATH: yes
+no removing the link: yes
+make the link: File exists
+by the process's number: yes
+by the thread's number: yes
+by a folder held open: yes
+a process that is not there: No such file or directory
+from a thread: yes
+  child by execv of the link: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+  child by execv of the path: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+  child by execv of the parent's link: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+  child by fexecve: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+  child by posix_spawn of the link: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+posix_spawn: 0
+  child by posix_spawnp of the path: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+posix_spawnp: 0
+  child by a shell: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+  child by a shell, by the link: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+a link to it: done
+  child by a link of another name: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+chdir: yes
+the link from another folder: yes
+  child by the link from another folder: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+copied whole: yes
+  child by a copy: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+  remove it while it runs: done
+  its link says (deleted): yes
+  its link still leads to it: yes
+  child by the link of a removed file: same file 1, argv0 1, short name 1, AT_EXECFN 1
+  status 7
+an open file's link: yes
+  once it is moved: yes
+  once it is removed: yes
+  and opened again by it: yes
+the root's link: yes
+exit 0

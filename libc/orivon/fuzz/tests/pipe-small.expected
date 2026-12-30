@@ -1,0 +1,5 @@
+nothing to a pipe no one reads: 0
+a byte to it: -1 Broken pipe
+splice a FIFO into itself: -1 Invalid argument
+what is left in it: 4
+exit 0

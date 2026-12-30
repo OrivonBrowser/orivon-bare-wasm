@@ -1,5 +1,6 @@
 // build: fork
 // A handler that forks while a signal arrives inside a call with a 64-bit answer, and a limit on how many processes there are.
+// covers: f:setrlimit
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>

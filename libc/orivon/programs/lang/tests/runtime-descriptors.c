@@ -1,5 +1,7 @@
 // What a language runtime checks of the descriptors it opens: close-on-exec, the wrong direction, and calls on no file.
 // build: fork
+// covers: f:dup3 f:fcntl f:fpathconf f:pathconf f:sched_getparam f:sched_getscheduler f:stat f:timerfd_create f:timerfd_gettime f:timerfd_settime
+// covers: f:write
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

@@ -1,0 +1,16 @@
+Subject: [PATCH] Print no colon in psignal for an empty string
+
+---
+diff --git a/libc-top-half/musl/src/signal/psignal.c b/libc-top-half/musl/src/signal/psignal.c
+index 962a485..95ee3f5 100644
+--- a/libc-top-half/musl/src/signal/psignal.c
++++ b/libc-top-half/musl/src/signal/psignal.c
+@@ -18,7 +18,7 @@ void psignal(int sig, const char *msg)
+ 	int old_mode = f->mode;
+ 	int old_errno = errno;
+ 
+-	if (fprintf(f, "%s%s%s\n", msg?msg:"", msg?": ":"", s)>=0)
++	if (fprintf(f, "%s%s%s\n", msg?msg:"", msg&&*msg?": ":"", s)>=0)
+ 		errno = old_errno;
+ 	f->mode = old_mode;
+ 	f->locale = old_locale;

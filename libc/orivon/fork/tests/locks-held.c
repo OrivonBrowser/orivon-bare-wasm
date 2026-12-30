@@ -2,6 +2,7 @@
 // limit: 120
 // fork() while another thread is inside the library: the child must find none of its locks held. A thread does one thing
 // over and over, the main thread forks, and each child does that thing too; alarm() tells a child that hangs.
+// covers: f:fopen f:pthread_join f:waitpid
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <pthread.h>

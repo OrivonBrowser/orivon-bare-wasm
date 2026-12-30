@@ -1,4 +1,5 @@
 // std::filesystem, which the C++ library was built with: what each kind of file is, listed and asked for.
+// covers: f:bind
 #include <cstdio>
 #include <filesystem>
 #include <fstream>

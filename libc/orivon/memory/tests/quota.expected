@@ -1,0 +1,5 @@
+shmget, attach, detach, remove: 40 of 40
+removed while attached: 40 of 40
+shm_open, map, unlink, unmap: 40 of 40
+shared anonymous map and unmap: 40 of 40
+exit 0

@@ -1,0 +1,47 @@
+init 2 0
+getvalue 0
+value 2
+wait 0
+trywait 0
+trywait empty EAGAIN
+value 0
+timedwait ETIMEDOUT
+past ETIMEDOUT
+bad nsec EINVAL
+post 0
+free with past 0
+posted while waiting 0
+destroy 0
+init too big EINVAL
+init max 0
+post at max EOVERFLOW
+still max 1
+pshared 0
+post 0
+wait 0
+interrupted wait EINTR
+handler ran 1
+restarted wait 0
+handler ran 2
+sum 12502500
+value with 20 waiting not above 0 1
+all 20 woke, value 0
+== named
+open missing ENOENT
+create 1
+value 3
+exclusive again EEXIST
+same object 1 value 3
+wait 0
+seen by the other handle 2
+close 0
+still usable 0
+unlink 0
+usable after unlink 0
+new one after unlink is distinct 1 value 7
+unlink missing ENOENT
+long name ENAMETOOLONG
+value too big EINVAL
+no slash 1
+same as with slash 1
+exit 0

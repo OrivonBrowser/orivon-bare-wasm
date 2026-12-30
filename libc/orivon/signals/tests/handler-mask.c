@@ -1,5 +1,6 @@
 // A signal the running handler's mask holds back, and nothing handles, waits for the handler to end.
 // build: fork
+// covers: f:fork f:sigismember
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>

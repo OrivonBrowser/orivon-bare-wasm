@@ -1,0 +1,42 @@
+mlock: 0 -
+mlock unaligned: 0 -
+mlock len 0: 0 -
+munlock: 0 -
+mlock2 0: 0 -
+mlock2 onfault: 0 -
+mlock2 bad flag: -1 EINVAL
+mlockall current: 0 -
+mlockall future: 0 -
+mlockall 0: -1 EINVAL
+mlockall bad: -1 EINVAL
+munlockall: 0 -
+memory unharmed: yes
+membarrier query answers: yes
+membarrier unknown command is EINVAL: yes
+mincore: 0 -
+touched page resident: yes
+mincore unaligned: -1 EINVAL
+mincore len 0: 0 -
+mincore unmapped: -1 ENOMEM
+memfd_create: yes
+memfd empty regular: yes
+memfd cloexec: yes
+memfd write: yes
+memfd pread: yes
+memfd ftruncate: 0 -
+memfd map: yes
+memfd map store readable: yes
+memfd dup shares: yes
+mapping outlives fd: yes
+memfd empty name: yes
+memfd long name: yes
+memfd bad flag: yes
+add seal shrink: 0 -
+get seals: yes
+sealed shrink refused: yes
+grow still fine: 0 -
+remap_file_pages: 0 -
+page 0 shows file page 3: yes
+remap_file_pages private: 0 -
+remap_file_pages prot: -1 EINVAL
+exit 0

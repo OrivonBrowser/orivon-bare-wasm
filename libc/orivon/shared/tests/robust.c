@@ -1,4 +1,6 @@
 // build: fork
+// covers: f:kill f:pthread_mutex_consistent f:pthread_mutex_init f:pthread_mutex_lock f:pthread_mutex_unlock f:pthread_mutexattr_setpshared
+// covers: f:pthread_mutexattr_setrobust
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>

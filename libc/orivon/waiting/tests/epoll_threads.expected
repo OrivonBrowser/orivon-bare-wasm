@@ -1,0 +1,8 @@
+edge, one epoll: woke 1
+level, one epoll: woke 8
+exclusive: at least one 1
+added while waiting: woke 1
+modified while waiting: woke 1
+writer closed while waiting: woke 1
+pool: total 3200, short 0
+exit 0

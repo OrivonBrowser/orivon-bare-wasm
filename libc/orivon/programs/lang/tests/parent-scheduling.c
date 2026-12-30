@@ -1,4 +1,5 @@
 // A program may read how the process that started it is scheduled, as a runtime's own tests do.
+// covers: f:getppid f:sched_getscheduler
 #include <sched.h>
 #include <stdio.h>
 #include <unistd.h>

@@ -1,3 +1,4 @@
+// covers: f:pthread_cancel f:pthread_create f:pthread_join f:pthread_mutex_trylock f:pthread_mutex_unlock f:pthread_setcancelstate
 #include <errno.h>
 #include <pthread.h>
 #include <semaphore.h>

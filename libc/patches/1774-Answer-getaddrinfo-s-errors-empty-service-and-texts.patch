@@ -1,0 +1,117 @@
+Subject: [PATCH] Answer getaddrinfo's errors, empty service and texts as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/network/gai_strerror.c b/libc-top-half/musl/src/network/gai_strerror.c
+index 9596580..7640864 100644
+--- a/libc-top-half/musl/src/network/gai_strerror.c
++++ b/libc-top-half/musl/src/network/gai_strerror.c
+@@ -1,25 +1,28 @@
+ #include <netdb.h>
+ #include "locale_impl.h"
+ 
++// glibc's texts, from 0 down to -12.
+ static const char msgs[] =
+-	"Invalid flags\0"
+-	"Name does not resolve\0"
+-	"Try again\0"
+-	"Non-recoverable error\0"
+-	"Unknown error\0"
+-	"Unrecognized address family or invalid length\0"
+-	"Unrecognized socket type\0"
+-	"Unrecognized service\0"
+-	"Unknown error\0"
+-	"Out of memory\0"
++	"Success\0"
++	"Bad value for ai_flags\0"
++	"Name or service not known\0"
++	"Temporary failure in name resolution\0"
++	"Non-recoverable failure in name resolution\0"
++	"No address associated with hostname\0"
++	"ai_family not supported\0"
++	"ai_socktype not supported\0"
++	"Servname not supported for ai_socktype\0"
++	"Address family for hostname not supported\0"
++	"Memory allocation failure\0"
+ 	"System error\0"
+-	"Overflow\0"
++	"Result too large for supplied buffer\0"
+ 	"\0Unknown error";
+ 
+ const char *gai_strerror(int ecode)
+ {
+ 	const char *s;
+-	for (s=msgs, ecode++; ecode && *s; ecode++, s++) for (; *s; s++);
+-	if (!*s) s++;
++	for (s=msgs; ecode<0 && *s; ecode++, s++) for (; *s; s++);
++	if (ecode) s = "";
++	if (!*s) s = "Unknown error";
+ 	return LCTRANS_CUR(s);
+ }
+diff --git a/libc-top-half/musl/src/network/getaddrinfo.c b/libc-top-half/musl/src/network/getaddrinfo.c
+index efaab30..4782fc0 100644
+--- a/libc-top-half/musl/src/network/getaddrinfo.c
++++ b/libc-top-half/musl/src/network/getaddrinfo.c
+@@ -2,6 +2,7 @@
+ #include <sys/socket.h>
+ #include <netinet/in.h>
+ #include <netdb.h>
++#include <arpa/inet.h>
+ #include <string.h>
+ #include <pthread.h>
+ #include <unistd.h>
+@@ -85,6 +86,19 @@ int getaddrinfo(const char *restrict host, const char *restrict serv, const stru
+ 		}
+ 	}
+ 
++	char v4[16];
++	/* A number of the other family is no name to look up: as glibc, an IPv4 one written as IPv6 is taken. */
++	if (host && family != AF_UNSPEC) {
++		struct in6_addr a6;
++		struct in_addr a4;
++		if (family == AF_INET && inet_pton(AF_INET6, host, &a6) == 1) {
++			if (!IN6_IS_ADDR_V4MAPPED(&a6)) return EAI_ADDRFAMILY;
++			host = inet_ntop(AF_INET, a6.s6_addr+12, v4, sizeof v4);
++		} else if (family == AF_INET6 && !(flags & AI_V4MAPPED) && inet_aton(host, &a4))
++			return EAI_ADDRFAMILY;
++	}
++	if (!host && (flags & AI_CANONNAME)) return EAI_BADFLAGS;
++
+ 	nservs = __lookup_serv(ports, serv, proto, socktype, flags);
+ 	if (nservs < 0) return nservs;
+ 
+diff --git a/libc-top-half/musl/src/network/lookup_serv.c b/libc-top-half/musl/src/network/lookup_serv.c
+index 6a99b25..b49bc1b 100644
+--- a/libc-top-half/musl/src/network/lookup_serv.c
++++ b/libc-top-half/musl/src/network/lookup_serv.c
+@@ -31,7 +31,7 @@ int __lookup_serv(struct service buf[static MAXSERVS], const char *name, int pro
+ 		case IPPROTO_TCP:
+ 			break;
+ 		default:
+-			return EAI_SERVICE;
++			return EAI_SOCKTYPE;
+ 		}
+ 		break;
+ 	case SOCK_DGRAM:
+@@ -41,12 +41,12 @@ int __lookup_serv(struct service buf[static MAXSERVS], const char *name, int pro
+ 		case IPPROTO_UDP:
+ 			break;
+ 		default:
+-			return EAI_SERVICE;
++			return EAI_SOCKTYPE;
+ 		}
+ 	case 0:
+ 		break;
+ 	default:
+-		if (name) return EAI_SERVICE;
++		if (name) return socktype == SOCK_RAW ? EAI_SERVICE : EAI_SOCKTYPE;
+ 		buf[0].port = 0;
+ 		buf[0].proto = proto;
+ 		buf[0].socktype = socktype;
+@@ -54,7 +54,6 @@ int __lookup_serv(struct service buf[static MAXSERVS], const char *name, int pro
+ 	}
+ 
+ 	if (name) {
+-		if (!*name) return EAI_SERVICE;
+ 		port = strtoul(name, &z, 10);
+ 	}
+ 	if (!*z) {

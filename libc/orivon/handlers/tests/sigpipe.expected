@@ -1,0 +1,17 @@
+pipe: by default ended by SIGPIPE 1
+ignored: -1 EPIPE 1
+caught: 499 wrong 0
+writev: -1 EPIPE 1 ran 500
+blocked: -1 pending 1 ran 0
+then ran 1
+left by a jump 200
+socket: by default ended by SIGPIPE 1
+ignored: -1 EPIPE 1
+caught: 500 wrong 0
+writev: -1 EPIPE 1 ran 501
+MSG_NOSIGNAL: -1 EPIPE 1 ran 0
+blocked: -1 pending 1 ran 0
+then ran 1
+left by a jump 200
+while it waits: 1
+exit 0

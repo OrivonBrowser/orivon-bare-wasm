@@ -1,0 +1,14 @@
+inotify 128 EMFILE
+again 1
+mq 256 ENOSPC
+again 1
+msg 1024 ENOSPC
+again 1
+sem 4096 ENOSPC
+again 1
+pty 256 EAGAIN
+again 1
+pipes 1500
+each took a page 1, full ones say EAGAIN 1
+after: a pipe takes 65536
+exit 0

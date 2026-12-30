@@ -2,6 +2,7 @@
 // eight, each with files of its own. V=1 in the environment prints a line for each call, to find the first that differs.
 // flags: -DP=65536
 // limit: 120
+// covers: f:ftruncate f:mprotect f:mremap f:pread f:pwrite
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -18,11 +19,11 @@ typedef struct { char *at; int pages, f, off, write, resv; } map_t;
 typedef struct { unsigned s; int who, steps; char *out; size_t len; uint32_t h; } job;
 static unsigned rnd(unsigned *s) { *s = *s * 1103515245u + 12345u; return (*s >> 16) & 0x7fff; }
 static uint32_t sum(uint32_t h, const void *p, size_t n) { const unsigned char *c = p; while (n--) h = (h ^ *c++) * 16777619u; return h; }
-static int verbose;
+static int verbose, turn; /* each round has files of its own: what the one before left mapped is still mapped */
 static void *work(void *a) {
   job *j = a; unsigned *s = &j->s; map_t m[64]; int n = 0, fd[2]; char nm[64]; long size[2]; static _Thread_local char buf[N * P + 9];
   FILE *o = open_memstream(&j->out, &j->len);
-  for (int i = 0; i < 2; i++) { sprintf(nm, "random-%d-%d", j->who, i); fd[i] = open(nm, O_RDWR); size[i] = N * P; }
+  for (int i = 0; i < 2; i++) { sprintf(nm, "random-%d-%d-%d", turn, j->who, i); fd[i] = open(nm, O_RDWR); size[i] = N * P; }
   uint32_t h = 2166136261u;
   for (int i = 0; i < j->steps; i++) {
     int op = rnd(s) % 20, k = n ? rnd(s) % n : 0, r = -9; map_t *c = &m[k]; uint32_t was = h;
@@ -44,9 +45,13 @@ static void *work(void *a) {
       if (from) m[n++] = (map_t){ q.at, from, q.f, q.off, q.write }; if (from + len < q.pages) m[n++] = (map_t){ q.at + (from + len) * P, q.pages - from - len, q.f, q.off + from + len, q.write }; }
     else if (op == 12) { r = munmap(c->at, c->pages * P); m[k] = m[--n]; }
     else if (op == 13) { int to = 1 + rnd(s) % (N - c->off); char *p = mremap(c->at, c->pages * P, to * P, MREMAP_MAYMOVE); r = p == MAP_FAILED; if (!r) c->at = p, c->pages = to; }
-    else if (op == 14) { /* over memory of no file, kept for it */
-      char *z = mmap(0, 4 * P, 3, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); int f = rnd(s) % 2; char *p = mmap(z + P, 2 * P, 3, MAP_SHARED | MAP_FIXED, fd[f], P); r = p != z + P;
-      munmap(z, P); munmap(z + 3 * P, P); if (!r) m[n++] = (map_t){ p, 2, f, 1, 1 }; }
+    else if (op == 14) { /* over memory of no file, kept for it: where no other mapping shows the same part, which would be refused here (memory/twice.c) */
+      int f = rnd(s) % 2, at = 1 + rnd(s) % 60000, taken = 0; for (int q = 0; q < n; q++) taken |= m[q].f == f && m[q].off < 3 && m[q].off + m[q].pages > 1;
+      if (taken) continue;
+      char *z = mmap(0, 4 * P, 3, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0), *p = mmap(z + P, 2 * P, 3, MAP_SHARED | MAP_FIXED, fd[f], P); r = p != z + P;
+      if (!r && at + P + 9 < size[f]) memset(p + at, 1 + rnd(s) % 250, 9);
+      pread(fd[f], buf, 1, 0); if (!r && size[f] >= 3 * P) h = sum(h, p, 2 * P);
+      munmap(z, 4 * P); }
     else if (op == 15) { int w = rnd(s) % 3 != 0; r = mprotect(c->at, c->pages * P, w ? 3 : PROT_READ); c->write = w; }
     else if (op == 16) { int f = rnd(s) % 2; long at = rnd(s) * 16 % (N * P); int len = 1 + rnd(s) % 9000; memset(buf, 1 + rnd(s) % 250, len); r = pwrite(fd[f], buf, len, at) == len; if (at + len > size[f]) size[f] = at + len; }
     else if (op == 17) { int f = rnd(s) % 2; long to = rnd(s) % 3 ? N * P : rnd(s) * 16 % (N * P); r = ftruncate(fd[f], to); size[f] = to; }
@@ -63,9 +68,10 @@ static void *work(void *a) {
 static void round_of(int seed, int threads) {
   static char b[N * P + 9];
   char nm[64];
+  turn = seed;
   pthread_t t[8];
   job j[8];
-  for (int w = 0; w < threads; w++) for (int i = 0; i < 2; i++) { sprintf(nm, "random-%d-%d", w, i); int f = open(nm, O_RDWR | O_CREAT | O_TRUNC, 0644); memset(b, 'a' + i, N * P); write(f, b, N * P); close(f); }
+  for (int w = 0; w < threads; w++) for (int i = 0; i < 2; i++) { sprintf(nm, "random-%d-%d-%d", turn, w, i); int f = open(nm, O_RDWR | O_CREAT | O_TRUNC, 0644); memset(b, 'a' + i, N * P); write(f, b, N * P); close(f); }
   for (int i = 0; i < threads; i++) j[i] = (job){ seed * 8191u + i * 77u + 1, i, 60 };
   for (int i = 0; i < threads; i++) pthread_create(t + i, 0, work, j + i);
   for (int i = 0; i < threads; i++) pthread_join(t[i], 0);
@@ -73,12 +79,12 @@ static void round_of(int seed, int threads) {
   for (int i = 0; i < threads; i++) { printf("%s %08x", j[i].out, j[i].h); free(j[i].out); }
   /* What is still mapped is in the files all the same. */
   uint32_t h = 1;
-  for (int w = 0; w < threads; w++) for (int i = 0; i < 2; i++) { sprintf(nm, "random-%d-%d", w, i); int f = open(nm, O_RDONLY); long n = read(f, b, sizeof b); h = sum(sum(h, &(int){ n }, 4), b, n); close(f); }
+  for (int w = 0; w < threads; w++) for (int i = 0; i < 2; i++) { sprintf(nm, "random-%d-%d-%d", turn, w, i); int f = open(nm, O_RDONLY); long n = read(f, b, sizeof b); h = sum(sum(h, &(int){ n }, 4), b, n); close(f); }
   printf(", files %08x\n", h);
 }
 
 int main(void) {
   verbose = getenv("V") != 0;
-  for (int seed = 0; seed < 6; seed++) round_of(seed, seed & 1 ? 8 : 1);
+  for (int seed = 0; seed < 12; seed++) round_of(seed, seed & 1 ? 8 : 1);
   return 0;
 }

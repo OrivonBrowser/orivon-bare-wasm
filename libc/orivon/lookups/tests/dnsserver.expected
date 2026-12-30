@@ -1,0 +1,16 @@
+init 0 servers 1 search corp.test lab.test
+mx: code 0 answers 2 [mail.test 15 ttl 300 10 mx1.mail.test] [mail.test 15 ttl 301 11 mx2.mail.test]
+txt: code 0 answers 2 [mail.test 16 ttl 300 text record number 00] [mail.test 16 ttl 301 text record number 01]
+not there: -1 h_errno 1
+no such record: -1 h_errno 4
+server fails: -1 h_errno 2
+server refuses: -1 h_errno 2
+search: code 0 answers 2 [host.lab.test 16 ttl 300 text record number 00] [host.lab.test 16 ttl 301 text record number 01]
+search of a full name: code 0 answers 2 [mail.test 16 ttl 300 text record number 00] [mail.test 16 ttl 301 text record number 01]
+domain: code 0 answers 2 [host.lab.test 16 ttl 300 text record number 00] [host.lab.test 16 ttl 301 text record number 01]
+too long for a datagram: code 0 answers 60 [big.test 16 ttl 300 text record number 00] [big.test 16 ttl 359 text record number 59]
+small buffer 1
+send id 1234
+send: code 0 answers 2 [mail.test 15 ttl 300 10 mx1.mail.test] [mail.test 15 ttl 301 11 mx2.mail.test]
+silent: -1 h_errno 2
+exit 0

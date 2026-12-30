@@ -1,0 +1,3 @@
+getifaddrs 0
+lo inet6 flags up 1 loopback 1 running 1 broadcast 0 ::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff scope 0
+exit 0

@@ -1,0 +1,29 @@
+exec: -1 ETXTBSY
+while open to be written: exit 99
+exec: -1 ETXTBSY
+while open for both: exit 99
+child ran
+while open to be read: exit 7
+exec: -1 ETXTBSY
+while its other name is open: exit 99
+child ran
+after close: exit 7
+exec: -1 ETXTBSY
+a script that is open: exit 99
+exec: -1 ETXTBSY
+a script whose interpreter is open: exit 99
+running, O_WRONLY: ETXTBSY
+running, O_RDWR: ETXTBSY
+running, O_CREAT|O_TRUNC: ETXTBSY
+running, O_CREAT|O_EXCL: EEXIST
+running, by its other name: ETXTBSY
+running, O_RDONLY: ok
+truncate: ETXTBSY
+rename: ok
+renamed, O_WRONLY: ETXTBSY
+unlink: ok
+a new file of the name: ok
+the one that ran: exit 5
+over, O_WRONLY: ok
+over, truncate: 0 0 size 3
+exit 0

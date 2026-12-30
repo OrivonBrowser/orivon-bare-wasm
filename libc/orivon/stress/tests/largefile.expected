@@ -1,0 +1,9 @@
+tmpfile64 1
+open 1
+fallocate64 0
+size 4096
+setlk 0
+child setlk -1 held
+child getlk 0 type 1 start 10 len 20 parent 1
+unlock 0
+exit 0

@@ -1,0 +1,53 @@
+personality query: 0
+personality set: 0
+query again: 0
+get name: 0
+name set 1
+set name: 0
+name abc
+long name: 0
+name 0123456789abcde
+set name NULL: -1 EFAULT
+get name NULL: -1 EFAULT
+thread starts with main
+thread now worker
+main still main
+comm main
+get pdeathsig: 0
+0
+set pdeathsig: 0
+10
+bad pdeathsig: -1 EINVAL
+get pdeathsig NULL: -1 EFAULT
+child's pdeathsig 0
+child: exit 0
+middle: exit 0
+orphan got signal 1
+get subreaper: 0
+0
+set subreaper: 0
+1
+middle: exit 0
+adopted 1
+grandchild: exit 44
+dumpable: 1
+set dumpable 0: 0
+dumpable now: 0
+set dumpable 7: -1 EINVAL
+no_new_privs set: 0
+no_new_privs get: 1
+unknown option: -1 EINVAL
+timerslack: 1
+readv self: 10
+read acros
+readv scattered: 16
+rea|d across one 
+writev self: 7
+written
+readv none: 0
+readv flags: -1 EINVAL
+readv nobody: -1 ESRCH
+readv too many: -1 EINVAL
+readv bad remote: -1 EFAULT
+readv bad local: -1 EFAULT
+exit 0

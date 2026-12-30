@@ -1,0 +1,7 @@
+wait: failed 0, count 300, each 100 100 100, torn or old 0
+wait: the file says 300, 1
+try: failed 0, count 300, each 100 100 100, torn or old 0
+try: the file says 300, 1
+flock: failed 0, count 300, each 100 100 100, torn or old 0
+flock: the file says 300, 1
+exit 0

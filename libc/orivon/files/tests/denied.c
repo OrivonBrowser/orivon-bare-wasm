@@ -1,5 +1,6 @@
 // What only root may do: an ordinary user is told so, and a program carries on.
 // build: eh
+// covers: f:chroot f:mount f:open_by_handle_at f:swapon f:umount2
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

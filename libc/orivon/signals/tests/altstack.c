@@ -1,3 +1,4 @@
+// covers: f:raise f:sigaltstack
 #include <errno.h>
 #include <setjmp.h>
 #include <signal.h>

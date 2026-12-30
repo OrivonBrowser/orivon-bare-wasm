@@ -1,4 +1,5 @@
 // rt_sigqueueinfo given a thread's number reaches that thread's process, and tgkill reaches the thread, from a child too.
+// covers: f:getpid f:syscall
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <signal.h>

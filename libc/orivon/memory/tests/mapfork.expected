@@ -1,0 +1,12 @@
+maps: yes
+child saw shared, not private change: yes
+parent saw child shared: yes
+parent private untouched: yes
+4 children add atomically: yes
+file map: yes
+exec child shares file map: yes
+exec child status: yes
+file has it: yes
+private file map in child: yes
+child unmap leaves parent: yes
+exit 0

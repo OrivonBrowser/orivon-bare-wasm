@@ -1,4 +1,5 @@
 // What a folder's size and blocks are, and what du and ls -l add up over a small tree.
+// covers: f:lstat
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>

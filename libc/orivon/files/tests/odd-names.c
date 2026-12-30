@@ -1,4 +1,5 @@
 // Names a disk elsewhere would refuse and Linux takes: each is made, listed, read, renamed, linked and removed.
+// covers: f:chdir f:close f:getcwd f:link f:mkdir f:read f:rename f:rmdir f:stat f:strdup f:symlink f:unlink f:waitpid f:write
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>

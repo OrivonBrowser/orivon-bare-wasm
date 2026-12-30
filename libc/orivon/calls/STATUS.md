@@ -9,7 +9,7 @@ A function called through a pointer of another type. Native code allows it; WebA
 | `atexit`, `at_quick_exit`, `pthread_atfork`, `pthread_once`, key destructors, cleanup handlers, thread functions | full | They run whatever their declared arguments and integer result. |
 | `SIGEV_THREAD` notify functions, `makecontext`, `dl_iterate_phdr`, `fopencookie`, `clone` | full | They run whatever their declared arguments and integer result. |
 | A program's own calls through a pointer of another type | full | They run as on Linux, in the program and its libraries, with nothing to set. |
-| A callback that takes a float where an integer is given, or the reverse | different | The number is converted, and a line says so once. Linux passes what another register holds. |
+| A callback that takes a float where an integer is given, or the reverse | different | It is given the bits, another number, as on a 32-bit Linux, and a line says so once. A 64-bit Linux passes what another register holds. |
 | A call that gives a variadic function, or takes it for one, another number of arguments | different | Arguments are matched by position, so a variadic function reads wrong ones; a line says so once per pair of types. |
 | A mistyped call inside `try`, or past destructors, in C++ built with fork | limit | It traps: those calls go through the exception catcher, which calls the exact type. |
 | Very many function types: the call's type has more than 24 that could be meant | limit | A function outside the 24 nearest types still traps. |
@@ -21,7 +21,7 @@ To find the calls in a program: clang's `-Wcast-function-type-strict` names ever
 `-Wincompatible-function-pointer-types` (on by default) every assignment without a cast.
 
 The host rewrites a program and its libraries as it loads them: a missing argument is 0, an extra one is dropped, a
-missing result is 0 and numbers are converted (32 to 64 bits without sign). Each table slot's type is remembered in a small array, so a call of the
+missing result is 0 and a number of another size is cut, or widened without sign (`../declared/README.md`). Each table slot's type is remembered in a small array, so a call of the
 right type costs a compare more. `ORIVON_CALL_CASTS=0` in the first program's environment leaves the whole family as it
 was compiled, where such a call traps. binaryen's `--fpcast-emu` is not the way: it changes every table function's type,
 which `reflect_signature`, `call_dynamic` and the thread and signal entries read.

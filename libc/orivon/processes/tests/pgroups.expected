@@ -1,0 +1,27 @@
+getpgrp is getpgid 0: 1
+group positive: 1
+getpgid nobody: -1 ESRCH
+setpgid negative: -1 EINVAL
+setpgid nobody: -1 ESRCH
+setpgid to no group: -1 EPERM
+child starts in the parent's: 1
+setpgid child: 0
+getpgid child: 1
+kill the group: 0
+wait for the group: 1
+child: signal 15
+setpgid self: 0
+leader now: 1
+setpgrp again: 0
+own again: 1
+grandchild in it: 1
+grandchild: exit 0
+a leader starts no session: -1 EPERM
+group leader: exit 0
+daemon's parent: exit 0
+heard from the daemon: 1
+it ran on d
+second parent: exit 0
+heard: 1
+at the root and quiet y
+exit 0

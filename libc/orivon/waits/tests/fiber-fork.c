@@ -1,6 +1,7 @@
 // build: fork
 // fork and vfork inside a context made by makecontext: the child goes on in that context, can switch to the contexts that
 // were waiting and to new ones, and fork again; the parent's are as before.
+// covers: f:execlp f:getpid
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>

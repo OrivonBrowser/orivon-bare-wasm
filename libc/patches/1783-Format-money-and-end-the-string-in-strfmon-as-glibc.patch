@@ -1,0 +1,140 @@
+Subject: [PATCH] Format money and end the string in strfmon as glibc does in the C locale
+
+---
+diff --git a/libc-top-half/musl/src/locale/strfmon.c b/libc-top-half/musl/src/locale/strfmon.c
+index 7cf2136..fc9f610 100644
+--- a/libc-top-half/musl/src/locale/strfmon.c
++++ b/libc-top-half/musl/src/locale/strfmon.c
+@@ -1,78 +1,77 @@
+ #include <stdio.h>
+-#include <ctype.h>
++#include <string.h>
+ #include <stdarg.h>
++#include <ctype.h>
++#include <math.h>
+ #include <monetary.h>
+ #include <errno.h>
++#include <limits.h>
+ #include "locale_impl.h"
+ 
++/* The C locale's money, which is every locale's here: no currency sign, no grouping, two places, "-" for a debt. */
+ static ssize_t vstrfmon_l(char *s, size_t n, locale_t loc, const char *fmt, va_list ap)
+ {
+-	size_t l;
+-	double x;
+-	int fill, nogrp, negpar, nosym, left, intl;
+-	int lp, rp, w, fw;
+-	char *s0=s;
+-	for (; n && *fmt; ) {
+-		if (*fmt != '%') {
+-		literal:
++	char *s0 = s;
++	while (*fmt) {
++		if (*fmt != '%' || fmt[1] == '%') {
++			if (*fmt == '%') fmt++;
++			if (n < 2) goto toobig;
+ 			*s++ = *fmt++;
+ 			n--;
+ 			continue;
+ 		}
+ 		fmt++;
+-		if (*fmt == '%') goto literal;
+ 
+-		fill = ' ';
+-		nogrp = 0;
+-		negpar = 0;
+-		nosym = 0;
+-		left = 0;
++		int fill = ' ', negpar = 0, left = 0;
+ 		for (; ; fmt++) {
+-			switch (*fmt) {
+-			case '=':
+-				fill = *++fmt;
+-				continue;
+-			case '^':
+-				nogrp = 1;
+-				continue;
+-			case '(':
+-				negpar = 1;
+-			case '+':
+-				continue;
+-			case '!':
+-				nosym = 1;
+-				continue;
+-			case '-':
+-				left = 1;
+-				continue;
+-			}
+-			break;
++			if (*fmt == '=' && fmt[1]) fill = *++fmt;
++			else if (*fmt == '(') negpar = 1;
++			else if (*fmt == '-') left = 1;
++			else if (!*fmt || !strchr("^+!", *fmt)) break;
+ 		}
+ 
+-		for (fw=0; isdigit(*fmt); fmt++)
+-			fw = 10*fw + (*fmt-'0');
+-		lp = 0;
+-		rp = 2;
+-		if (*fmt=='#') for (lp=0, fmt++; isdigit(*fmt); fmt++)
+-			lp = 10*lp + (*fmt-'0');
+-		if (*fmt=='.') for (rp=0, fmt++; isdigit(*fmt); fmt++)
+-			rp = 10*rp + (*fmt-'0');
+-
+-		intl = *fmt++ == 'i';
+-
+-		w = lp + 1 + rp;
+-		if (!left && fw>w) w = fw;
+-
+-		x = va_arg(ap, double);
+-		l = snprintf(s, n, "%*.*f", w, rp, x);
+-		if (l >= n) {
+-			errno = E2BIG;
++		size_t fw = 0, lp = 0;
++		int rp = 2, aligned = 0;
++		for (; isdigit(*fmt); fmt++)
++			if (fw < INT_MAX/10) fw = 10*fw + (*fmt-'0');
++		if (*fmt == '#')
++			for (aligned = 1, fmt++; isdigit(*fmt); fmt++)
++				if (lp < INT_MAX/10) lp = 10*lp + (*fmt-'0');
++		if (*fmt == '.')
++			for (rp = 0, fmt++; isdigit(*fmt); fmt++)
++				if (rp < INT_MAX/10) rp = 10*rp + (*fmt-'0');
++		if (*fmt != 'i' && *fmt != 'n') {
++			errno = EINVAL;
+ 			return -1;
+ 		}
+-		s += l;
+-		n -= l;
++		fmt++;
++
++		double x = va_arg(ap, double);
++		int neg = !!signbit(x);
++		int len = snprintf(0, 0, "%.*f", rp, fabs(x));
++		if (len < 0) goto toobig;
++		int whole = len - (rp ? rp+1 : 0);
++		size_t pad = aligned && lp > whole ? lp - whole : 0;
++		/* With #, what has no sign keeps its place, so columns line up. */
++		const char *before = neg ? negpar ? "(" : "-" : aligned ? " " : "";
++		const char *after = !negpar ? "" : neg ? ")" : aligned ? " " : "";
++		size_t body = strlen(before) + pad + len + strlen(after);
++		size_t gap = fw > body ? fw - body : 0;
++		if (body + gap >= n) goto toobig;
++		if (!left) memset(s, ' ', gap), s += gap;
++		s = stpcpy(s, before);
++		memset(s, fill, pad), s += pad;
++		snprintf(s, len+1, "%.*f", rp, fabs(x)), s += len;
++		s = stpcpy(s, after);
++		if (left) memset(s, ' ', gap), s += gap;
++		n -= body + gap;
+ 	}
+-	return s-s0;
++	if (!n) goto toobig;
++	*s = 0;
++	return s - s0;
++toobig:
++	errno = E2BIG;
++	return -1;
+ }
+ 
+ ssize_t strfmon_l(char *restrict s, size_t n, locale_t loc, const char *restrict fmt, ...)

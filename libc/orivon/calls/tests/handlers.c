@@ -1,4 +1,5 @@
 // Signal handlers declared with another type than the one they are registered as.
+// covers: f:sigaction f:sigaltstack f:signal
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>

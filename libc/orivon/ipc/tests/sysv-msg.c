@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:getpid f:msgctl f:msgget f:msgrcv f:msgsnd
 #include "common.h"
 #include <sys/ipc.h>
 #include <sys/msg.h>

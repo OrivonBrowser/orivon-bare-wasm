@@ -1,0 +1,180 @@
+-- stream
+socketpair: 0
+type right 1 domain 1 protocol 0 accept 0
+send one: 3
+send two: 5
+recv 2 bytes: 2
+recv next: 6
+'ethree'
+recv third: EAGAIN
+empty message: 0
+recv it: EAGAIN
+write back: 4
+read: 4
+peek trunc: 2
+trunc: 2
+left: 4
+recvmsg whole: 6 'abcdef' files 0 ctrunc 0 trunc 0 eor 0 cloexec-flag 0
+recvmsg short: 2
+trunc flag 0
+shutdown wr: 0
+peer reads end: 0
+send after shut: EPIPE
+peer reads after close: 0
+send to closed: EPIPE
+poll after close: 1 in out hup rdhup
+-- dgram
+socketpair: 0
+type right 1 domain 1 protocol 0 accept 0
+send one: 3
+send two: 5
+recv 2 bytes: 2
+recv next: 5
+'three'
+recv third: EAGAIN
+empty message: 0
+recv it: 0
+write back: 4
+read: 4
+peek trunc: 6
+trunc: 6
+left: EAGAIN
+recvmsg whole: 6 'abcdef' files 0 ctrunc 0 trunc 0 eor 0 cloexec-flag 0
+recvmsg short: 2
+trunc flag 1
+shutdown wr: 0
+peer reads end: EAGAIN
+send after shut: EPIPE
+peer reads after close: EAGAIN
+send to closed: ECONNREFUSED
+poll after close: 1 out
+-- seqpacket
+socketpair: 0
+type right 1 domain 1 protocol 0 accept 0
+send one: 3
+send two: 5
+recv 2 bytes: 2
+recv next: 5
+'three'
+recv third: EAGAIN
+empty message: 0
+recv it: 0
+write back: 4
+read: 4
+peek trunc: 6
+trunc: 6
+left: EAGAIN
+recvmsg whole: 6 'abcdef' files 0 ctrunc 0 trunc 0 eor 0 cloexec-flag 0
+recvmsg short: 2
+trunc flag 1
+shutdown wr: 0
+peer reads end: 0
+send after shut: EPIPE
+peer reads after close: 0
+send to closed: EPIPE
+poll after close: 1 in out hup rdhup
+socketpair inet: EOPNOTSUPP
+socketpair bad type: EINVAL
+socketpair bad protocol: EPROTONOSUPPORT
+socketpair nonblock: 0
+flags 1 1
+== named stream abstract 0
+connect before: ENOENT
+bind: 0
+stat: 0
+is a socket 1
+bind again elsewhere: EADDRINUSE
+name len right 1 same 1
+listen: 0
+accept: ok
+peer unnamed len 2 family 1
+getpeername len 2
+accepted name is the listener's 1
+peercred: 0
+child's pid 1 uid 1 len 1
+recv: 10
+'from child'
+child exit 0
+connect after close: ECONNREFUSED
+bind over the file: EADDRINUSE
+unlink: 0
+bind after unlink: 0
+== named seqpacket abstract 0
+connect before: ENOENT
+bind: 0
+stat: 0
+is a socket 1
+bind again elsewhere: EADDRINUSE
+name len right 1 same 1
+listen: 0
+accept: ok
+peer unnamed len 2 family 1
+getpeername len 2
+accepted name is the listener's 1
+peercred: 0
+child's pid 1 uid 1 len 1
+recv: 10
+'from child'
+child exit 0
+connect after close: ECONNREFUSED
+bind over the file: EADDRINUSE
+unlink: 0
+bind after unlink: 0
+== named stream abstract 1
+connect before: ECONNREFUSED
+bind: 0
+bind again elsewhere: EADDRINUSE
+bind twice: EINVAL
+name len right 1 same 1
+listen: 0
+accept: ok
+peer unnamed len 2 family 1
+getpeername len 2
+accepted name is the listener's 1
+peercred: 0
+child's pid 1 uid 1 len 1
+recv: 10
+'from child'
+child exit 0
+connect after close: ECONNREFUSED
+abstract name is free: 0
+pipe: 0
+child receives: 5 'files' files 3 ctrunc 0 trunc 0 eor 0 cloexec-flag 1
+child reads the file from the shared offset: 456
+child exit 0, sent 5
+offset moved to 7
+pipe read: 16
+'through the pipe'
+pipe end once the child is gone: 0
+tcp read: 11
+'through tcp'
+tcp end: 0
+pipe: 0
+no room at all: 1 'x' files 0 ctrunc 1 trunc 0 eor 0 cloexec-flag 0
+room for one: 1 'y' files 1 ctrunc 1 trunc 0 eor 0 cloexec-flag 0
+plain recv drops them: 1
+no writer is left: 0
+send a bad descriptor: EBADF
+send itself: 2
+got itself: 2 'me' files 1 ctrunc 0 trunc 0 eor 0 cloexec-flag 0
+write on the copy: 1
+read it: 1
+first with its file: 2 'aa' files 1 ctrunc 0 trunc 0 eor 0 cloexec-flag 0
+passcred: 0
+passcred reads: 1
+  credentials: pid set 1, uid 1 gid 1, pid is mine 1
+with credentials: 3 'who' files 0 ctrunc 0 trunc 0 eor 0 cloexec-flag 0
+to a name: 2
+recvfrom unnamed: 2
+from len 0
+recvfrom named: 2
+from dg.c
+to nobody: ENOENT
+to a closed one: ECONNREFUSED
+to a missing one: ENOENT
+unconnected send: ENOTCONN
+datagram 100000: 100000
+arrives: 100000
+datagram 300000: EMSGSIZE
+queue fills: EAGAIN, after some 1
+exit 0

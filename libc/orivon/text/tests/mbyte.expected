@@ -1,0 +1,109 @@
+== C 1
+MB_CUR_MAX fits 1
+btowc:
+wctob 128, -1 97 -1
+code points: 128 taken 0 refused 0 wrong
+== C.UTF-8 1
+MB_CUR_MAX fits 1
+btowc:
+wctob 128, -1 97 -1
+code points: 269459 taken 2048 refused 0 wrong
+bytes 80: -1 EILSEQ
+bytes bf: -1 EILSEQ
+bytes c0 80: -1 EILSEQ
+bytes c1 bf: -1 EILSEQ
+bytes c2 41: -1 EILSEQ
+bytes c2: -2 init=0
+bytes e0 80 80: -1 EILSEQ
+bytes e0 9f bf: -1 EILSEQ
+bytes e0 a0: -2 init=0
+bytes ed a0 80: -1 EILSEQ
+bytes ed bf bf: -1 EILSEQ
+bytes ee 80 80: 3 U+E000
+bytes ef bf bf: 3 U+FFFF
+bytes f0 80 80 80: -1 EILSEQ
+bytes f0 8f bf bf: -1 EILSEQ
+bytes f4 8f bf bf: 4 U+10FFFF
+bytes fe: -1 EILSEQ
+bytes ff: -1 EILSEQ
+bytes e2 82: -2 init=0
+bytes e2 28 a1: -1 EILSEQ
+bytes f0 9f 98: -2 init=0
+bytes 00: 0 U+0000
+bytes: -2 init=1
+null in the middle: -1 EILSEQ
+null at start: 0, init 1 1
+len 0: -2 7
+mbrlen: 3 -2 1 0
+mbrlen bad: -1 EILSEQ
+wcrtomb null: 1 1
+mbsrtowcs 0: 0 at 0 last 99
+mbsrtowcs 1: 1 at 1 last 99
+mbsrtowcs 2: 2 at 3 last 99
+mbsrtowcs 3: 3 at 6 last 99
+mbsrtowcs 4: 4 at 10 last 99
+mbsrtowcs 5: 5 at 11 last 99
+mbsrtowcs 6: 5 at -1 last 0
+mbsrtowcs 7: 5 at -1 last 0
+mbsnrtowcs 0: 0 then 5 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 1: 1 then 4 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 2: 1 then 4 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 3: 2 then 3 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 4: 2 then 3 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 5: 2 then 3 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 6: 3 then 2 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 7: 3 then 2 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 8: 3 then 2 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 9: 3 then 2 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 10: 4 then 1 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 11: 5 then 0 -1 [61 e9 20ac 1f600 7a]
+mbsnrtowcs 12: 5 [61 e9 20ac 1f600 7a]
+count: 5 kept 1
+bad: -1 EILSEQ at 2 61 62
+wcsrtombs 0: 0 at 0 next 23
+wcsrtombs 1: 1 at 1 next 23
+wcsrtombs 2: 1 at 1 next 23
+wcsrtombs 3: 3 at 2 next 23
+wcsrtombs 4: 3 at 2 next 23
+wcsrtombs 5: 3 at 2 next 23
+wcsrtombs 6: 6 at 3 next 23
+wcsrtombs 7: 6 at 3 next 23
+wcsrtombs 8: 6 at 3 next 23
+wcsrtombs 9: 6 at 3 next 23
+wcsrtombs 10: 10 at 4 next 23
+wcsrtombs 11: 11 at 5 next 23
+wcsrtombs 12: 11 at -1 next 00
+wcsnrtombs 0: 0 at 0 []
+wcsnrtombs 1: 1 at 1 [a]
+wcsnrtombs 2: 3 at 2 [aé]
+wcsnrtombs 3: 6 at 3 [aé€]
+wcsnrtombs 4: 10 at 4 [aé€😀]
+wcsnrtombs 5: 11 at 5 [aé€😀z]
+wcsnrtombs 6: 11 at -1 [aé€😀z]
+wcsnrtombs 7: 11 at -1 [aé€😀z]
+surrogate: -1 EILSEQ at 1
+count: 11
+c16: 61(1) e9(2) 20ac(3) d83d(4) de00(-3) 7a(1) err -2
+c32: 61(1) e9(2) 20ac(3) 1f600(4) 7a(1) err
+c16 by bytes: 1=61 -2 1=e9 -2 -2 1=20ac -2 -2 -2 1=d83d -3=de00 1=7a
+c32 by bytes: 1=61 -2 1=e9 -2 -2 1=20ac -2 -2 -2 1=1f600 1=7a
+c16rtomb 61: 1
+c16rtomb e9: 2
+c16rtomb 20ac: 3
+c16rtomb d83d: 0
+c16rtomb de00: 4
+[aé€😀]
+lone low: -1 EILSEQ
+high then letter: -1 EILSEQ
+c32rtomb 61: 1 61
+c32rtomb e9: 2 c3 a9
+c32rtomb 1f600: 4 f0 9f 98 80
+c32rtomb 10ffff: 4 f4 8f bf bf
+c32rtomb d800: -1 EILSEQ
+c32rtomb 0: 1 00
+mbstowcs 2 wcstombs 3 mblen 2 mbtowc 2 wctomb 3
+thread 0: 0 wrong
+thread 1: 0 wrong
+thread 2: 0 wrong
+thread 3: 0 wrong
+exit 0

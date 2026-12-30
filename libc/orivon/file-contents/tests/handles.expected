@@ -1,0 +1,4 @@
+name_to_handle_at = -1 EOPNOTSUPP
+open_by_handle_at = -1 EPERM
+the file still reads = 0
+exit 0

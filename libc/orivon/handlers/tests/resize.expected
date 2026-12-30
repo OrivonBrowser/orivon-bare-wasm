@@ -1,0 +1,6 @@
+read of the self-pipe: resized 250 told 250 wrong 0
+poll: resized 250 told 250 wrong 0
+select: resized 250 told 250 wrong 0
+a loop: resized 250 told 250 wrong 0
+writing the screen: resized 250 told 250 wrong 0
+exit 0

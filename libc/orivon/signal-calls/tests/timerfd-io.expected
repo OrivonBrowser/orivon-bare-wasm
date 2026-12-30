@@ -1,0 +1,4 @@
+write: -1 EINVAL
+lseek: 0 -
+alarm clock as a user: -1 EPERM
+exit 0

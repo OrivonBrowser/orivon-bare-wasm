@@ -1,0 +1,52 @@
+top 0 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top 1 0: 1 top:folder:0
+top 2 0: 0 top:folder:0
+top 3 0: 0 top:folder:0
+top/a 0 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a 1 0: 1 top/a:folder:1 top:folder:0
+top/a 2 0: 0 top/a:folder:1 top:folder:0
+top/a 3 0: 0 top/a:folder:1 top:folder:0
+top/a/b 0 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b 1 0: 1 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b 2 0: 0 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b 3 0: 0 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b/c/file 0 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b/c/file 1 0: 1 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b/c/file 2 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top/a/b/c/file 3 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+none 0 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+none 1 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+none 2 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+none 3 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a:folder:1 top:folder:0
+top 0 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top 1 8: 1 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top 2 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top 3 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a 0 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a 1 8: 1 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1
+top/a 2 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a 3 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/b 0 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/b 1 8: 1 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2
+top/a/b 2 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/b 3 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/b/c/file 0 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/b/c/file 1 8: 1 top/a/b/c/file:file:4
+top/a/b/c/file 2 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/b/c/file 3 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+none 0 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+none 1 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+none 2 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+none 3 8: 0 top/a/b/c/file:file:4 top/a/b/c:after:3 top/a/b:after:2 top/a:after:1 top:after:0
+top/a/d 2 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a/d:folder:2 top/a/e/in:file:3 top/a/e:folder:2 top/a:folder:1 top:folder:0
+top/a/b 2 0: 0 top/a/b:folder:2 top/a/d/in:file:3 top/a/d:folder:2 top/a/e/in:file:3 top/a/e:folder:2 top/a:folder:1 top:folder:0
+top/a/d/in 3 0: 0 top/a/b/c/file:file:4 top/a/b/c:folder:3 top/a/b:folder:2 top/a/d/in:file:3 top/a/d:folder:2 top/a/e/in:file:3 top/a/e:folder:2 top/a:folder:1 top:folder:0
+top/a/b 2 4: 0 top/a/b:folder:2 top/a/d/in:file:3 top/a/d:folder:2 top/a/e/in:file:3 top/a/e:folder:2 top/a:folder:1 top:folder:0
+all: 0 1 2 3 9 10 40
+add 0 EBADF
+from 10: 0 1 2 3 9
+then 20 made: 0 1 2 3 9 20
+and closed from 9: 0 1 2 3
+3 kept: 0 1 2 3
+nothing there: 0 1 2 3 9 10 40
+exit 0

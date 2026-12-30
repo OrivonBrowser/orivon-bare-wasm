@@ -1,5 +1,6 @@
 // What a mode is kept as, the umask, and chmod of every kind.
 // build: eh
+// covers: f:chmod f:fchmod f:fchmodat f:lchmod f:mkfifo f:rename f:umask f:unlink
 #include "common.h"
 
 int main(void) {

@@ -1,4 +1,5 @@
 // link() of a symbolic link makes a second name of the link itself; linkat() with AT_SYMLINK_FOLLOW of its target.
+// covers: f:chdir f:link f:linkat f:lstat
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

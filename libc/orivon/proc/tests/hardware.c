@@ -1,5 +1,6 @@
 // build: fork
 // What lscpu, lsmem, lsblk, lslocks, vmstat and pmap read: facts about the form of each file, never its numbers.
+// covers: f:fcntl f:getpid f:sscanf
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>

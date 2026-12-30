@@ -1,0 +1,74 @@
+write lock: 0
+read lock beside: 0
+own lock is free to me: free (start 0 len 0)
+child sees write: write start 0 len 4 whence 0 by first
+child not inherited: -1 EAGAIN
+child write over: -1 EAGAIN
+child read over write: -1 EAGAIN
+child read over read: 0
+write over read seen: read start 6 len 2 whence 0 by first
+read over read free: free (start 6 len 1)
+child beside: 0
+child to end: 0
+child unlock nothing held: 0
+after the child is gone: 0
+split low: write start 0 len 3 whence 0 by first
+split hole: free (start 3 len 4)
+split high: write start 7 len 3 whence 0 by first
+merged: write start 0 len 10 whence 0 by first
+downgraded part: read start 2 len 3 whence 0 by first
+still write before: write start 0 len 2 whence 0 by first
+seek cur: 0
+cur is 6: write start 6 len 2 whence 0 by first
+seek end: 0
+end is 7: write start 7 len 2 whence 0 by first
+negative len: 0
+is 5 to 7: write start 5 len 3 whence 0 by first
+before the start: -1 EINVAL
+negative past start: -1 EINVAL
+bad whence: -1 EINVAL
+bad type: -1 EINVAL
+getlk unlck: -1 EINVAL
+closed fd: -1 EBADF
+null: -1 EFAULT
+write lock read-only: -1 EBADF
+read lock write-only: -1 EBADF
+getlk on read-only asks write: free (start 0 len 0)
+after closing another: free (start 0 len 0)
+after closing a dup: free (start 0 len 0)
+closing another file keeps: write start 0 len 0 whence 0 by first
+busy: -1 EAGAIN
+holder: write start 0 len 0 whence 0 by second
+setlkw interrupted: -1 EINTR
+setlkw restarts then gets it: 0
+handler ran: 1
+held: -1 EAGAIN
+waits out the dead: 0
+deadlock: -1 EDEADLK
+other got it: 0
+ofd pid must be 0: -1 EINVAL
+ofd getlk pid must be 0: -1 EINVAL
+ofd write: 0
+ofd same process other open: -1 EAGAIN
+record lock against ofd: -1 EAGAIN
+ofd getlk: write start 0 len 4 whence 0 by -1
+record getlk sees ofd: write start 0 len 4 whence 0 by -1
+ofd dup shares: 0
+kept after closing a dup: -1 EAGAIN
+ofd inherited: 0
+child own open refused: -1 EAGAIN
+kept after child exit: -1 EAGAIN
+freed by last close: 0
+ofd setlkw interrupted: -1 EINTR
+ofd setlkw woken: 0
+lockf lock: 0
+lockf test own: 0
+lockf child tlock: -1 EAGAIN
+lockf child test: -1 EACCES
+lockf child beyond: 0
+lockf unlock: 0
+lockf child after: 0
+lockf bad cmd: -1 EINVAL
+lockf closed: -1 EBADF
+lockf read-only: -1 EBADF
+exit 0

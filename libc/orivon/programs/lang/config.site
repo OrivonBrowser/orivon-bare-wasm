@@ -16,3 +16,5 @@
 : ${ac_cv_func_memcmp_working=yes}
 : ${tcl_cv_strstr_unbroken=ok}
 : ${tcl_cv_strtoul_unbroken=ok}
+# CPython: tzset() sets the zone from TZ, which configure can only learn by running a program.
+: ${ac_cv_working_tzset=yes}

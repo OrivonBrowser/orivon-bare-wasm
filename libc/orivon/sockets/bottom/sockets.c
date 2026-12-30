@@ -18,6 +18,20 @@
 // A call that may wait is a cancellation point: before it, and when it was cut short to end the thread.
 #define WAITING(n, a, b, c, d, e, f) \
   ({ pthread_testcancel(); long long answer = CALL(n, a, b, c, d, e, f); if (answer < 0 && errno == EINTR) pthread_testcancel(); answer; })
+// As on Linux, a handler with SA_RESTART takes up the call again, except on a socket with a time limit (option).
+#define RESTARTING(option, n, a, b, c, d, e, f) \
+  ({ int before = __orivon_interrupted(); long long got; \
+     do got = WAITING(n, a, b, c, d, e, f); while (got < 0 && errno == EINTR && __orivon_interrupted() == before && !limited(fd, option)); got; })
+
+int __orivon_interrupted(void);
+
+static int limited(int fd, int option) {
+  struct timeval limit = {0, 0};
+  socklen_t size = sizeof limit;
+  int failed = getsockopt(fd, SOL_SOCKET, option, &limit, &size);
+  errno = EINTR;
+  return !failed && (limit.tv_sec || limit.tv_usec);
+}
 
 int socket(int domain, int type, int protocol) {
   return CALL(SYS_socket, I(domain), I(type), I(protocol), 0, 0, 0);
@@ -34,7 +48,7 @@ int bind(int fd, const struct sockaddr *address, socklen_t length) {
 int listen(int fd, int backlog) { return CALL(SYS_listen, I(fd), I(backlog), 0, 0, 0, 0); }
 
 int accept4(int fd, struct sockaddr *restrict address, socklen_t *restrict length, int flags) {
-  return WAITING(SYS_accept4, I(fd), W(address), W(length), I(flags), 0, 0);
+  return RESTARTING(SO_RCVTIMEO, SYS_accept4, I(fd), W(address), W(length), I(flags), 0, 0);
 }
 
 int accept(int fd, struct sockaddr *restrict address, socklen_t *restrict length) {
@@ -54,23 +68,23 @@ int getpeername(int fd, struct sockaddr *restrict address, socklen_t *restrict l
 }
 
 ssize_t sendto(int fd, const void *buffer, size_t size, int flags, const struct sockaddr *to, socklen_t length) {
-  return WAITING(SYS_sendto, I(fd), W(buffer), W(size), I(flags), W(to), W(length));
+  return RESTARTING(SO_SNDTIMEO, SYS_sendto, I(fd), W(buffer), W(size), I(flags), W(to), W(length));
 }
 
 ssize_t send(int fd, const void *buffer, size_t size, int flags) { return sendto(fd, buffer, size, flags, 0, 0); }
 
 ssize_t recvfrom(int fd, void *restrict buffer, size_t size, int flags, struct sockaddr *restrict from, socklen_t *restrict length) {
-  return WAITING(SYS_recvfrom, I(fd), W(buffer), W(size), I(flags), W(from), W(length));
+  return RESTARTING(SO_RCVTIMEO, SYS_recvfrom, I(fd), W(buffer), W(size), I(flags), W(from), W(length));
 }
 
 ssize_t recv(int fd, void *buffer, size_t size, int flags) { return recvfrom(fd, buffer, size, flags, 0, 0); }
 
 ssize_t sendmsg(int fd, const struct msghdr *message, int flags) {
-  return WAITING(SYS_sendmsg, I(fd), W(message), I(flags), 0, 0, 0);
+  return RESTARTING(SO_SNDTIMEO, SYS_sendmsg, I(fd), W(message), I(flags), 0, 0, 0);
 }
 
 ssize_t recvmsg(int fd, struct msghdr *message, int flags) {
-  return WAITING(SYS_recvmsg, I(fd), W(message), I(flags), 0, 0, 0);
+  return RESTARTING(SO_RCVTIMEO, SYS_recvmsg, I(fd), W(message), I(flags), 0, 0, 0);
 }
 
 int sendmmsg(int fd, struct mmsghdr *messages, unsigned int count, unsigned int flags) {

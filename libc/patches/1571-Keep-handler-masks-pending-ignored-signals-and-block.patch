@@ -1,0 +1,30 @@
+Subject: [PATCH] Keep handler masks, pending ignored signals and blocked traps as Linux does
+
+---
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 4094b0b..01cf14e 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -516,6 +516,8 @@ __attribute__((export_name("__orivon_crash")))
+ int __orivon_crash(int sig) {
+ 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
+ 	if (ksa.handler == 0 || ksa.handler == SIG_IGN) return 0;
++	/* A trap whose signal is blocked ends the program, as on Linux. */
++	if (__sigset_test(&__pthread_self()->sigmask, sig)) return 0;
+ 	siginfo_t si;
+ 	memset(&si, 0, sizeof si);
+ 	si.si_signo = sig;
+@@ -609,7 +611,13 @@ int __libc_sigaction(int sig, const struct sigaction *restrict sa, struct sigact
+ 		LOCK(__eintr_handler_lock);
+ 		ksa_old = __eintr_handler_callbacks[sig];
+ 		if (sa) {
++			/* As on Linux, a handler's mask never holds these two. */
++			__sigset_del((void *)&ksa.mask, SIGKILL);
++			__sigset_del((void *)&ksa.mask, SIGSTOP);
+ 			__eintr_handler_callbacks[sig] = ksa;
++			/* A signal that is waiting and is now to be ignored is dropped. */
++			if (ksa.handler == SIG_IGN || (ksa.handler == SIG_DFL && (sig == SIGCHLD || sig == SIGURG || sig == SIGWINCH)))
++				__sigset_del(&__pthread_self()->sigpending, sig);
+ 		}
+ 		UNLOCK(__eintr_handler_lock);
+ 		if (sa) __orivon_tell_signals();

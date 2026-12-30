@@ -9,10 +9,13 @@
 | `include/` | New public headers, or ones that take the place of the library's |
 | `top/*.c` | New sources that use musl's internals (`syscall.h`, `pthread_impl.h`) |
 | `bottom/*.c` | New sources that call WASIX itself (`wasi/api.h`), and `orivon_syscall.h` |
-| `tests/*.c`, `*.expected` | Programs that print what they see, and what Linux prints (`libc/test.sh`) |
+| `tests/*.c`, `*.expected` | Programs that print what they see, and what Linux prints (`libc/test.sh`). A first comment line `covers:` says what the test proves: `f:` is a function, `h:` a header, and the other letters number the lines of the public support table |
 
 `core/` holds what the others stand on: the numbers and the raw call. A file of the library that is already built and is wrong is changed in
 `src/wasix-libc` and kept by `libc/patch.sh <number> "<subject>"` as a patch. Build with `libc/dev.sh`, test with `libc/test.sh <area>`.
+
+`libc/private-names.mjs` gives the finished `libc.a` a private name for each function the library calls, so that a program's own `read` or
+`close` is never called by the library: a stack trace shows `__orivon_libc_read`. Nothing in the sources has to do anything for it.
 
 ## Programs already built
 

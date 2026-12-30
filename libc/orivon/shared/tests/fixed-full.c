@@ -1,5 +1,6 @@
 // When memory is full a mapping is made of what the program freed. It is still a mapping: MAP_FIXED over it and
 // mremap onto it replace it, as allocators that decommit and recommit do.
+// covers: f:munmap
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

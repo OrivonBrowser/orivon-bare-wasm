@@ -57,3 +57,46 @@ _Bool compare_any(size_t size, volatile void *object, void *expected, void *desi
 _Bool lock_free_any(size_t size, const volatile void *object) {
     return (size == 1 || size == 2 || size == 4 || size == 8) && (uintptr_t)object % size == 0;
 }
+
+/* Sixteen bytes are no instruction either: the calls a compiler makes by their size, under the same locks as the ones above. */
+typedef unsigned __int128 u128;
+#pragma redefine_extname load16 __atomic_load_16
+#pragma redefine_extname store16 __atomic_store_16
+#pragma redefine_extname exchange16 __atomic_exchange_16
+#pragma redefine_extname compare16 __atomic_compare_exchange_16
+u128 load16(const volatile void *object, int order) {
+    u128 v;
+    load_any(16, object, &v, order);
+    return v;
+}
+void store16(volatile void *object, u128 v, int order) { store_any(16, object, &v, order); }
+u128 exchange16(volatile void *object, u128 v, int order) {
+    u128 old;
+    exchange_any(16, object, &v, &old, order);
+    return old;
+}
+_Bool compare16(volatile void *object, void *expected, u128 desired, int success, int failure) {
+    return compare_any(16, object, expected, &desired, success, failure);
+}
+/* fetch_x answers what was there, x_fetch what is there now. */
+#define OPERATION(x, result) \
+    u128 __atomic_fetch_##x##_16(volatile void *object, u128 v, int order) { \
+        _Atomic int *l = lock(object); \
+        u128 old, a, b = v; \
+        memcpy(&old, (const void *)object, 16); \
+        a = old; \
+        u128 now = result; \
+        memcpy((void *)object, &now, 16); \
+        unlock(l); \
+        return old; \
+    } \
+    u128 __atomic_##x##_fetch_16(volatile void *object, u128 v, int order) { \
+        u128 a = __atomic_fetch_##x##_16(object, v, order), b = v; \
+        return result; \
+    }
+OPERATION(add, a + b)
+OPERATION(sub, a - b)
+OPERATION(and, a & b)
+OPERATION(or, a | b)
+OPERATION(xor, a ^ b)
+OPERATION(nand, ~(a & b))

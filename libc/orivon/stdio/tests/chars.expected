@@ -1,0 +1,54 @@
+put 97 98 255 255
+fputs_unlocked 1
+get 97 98 255 255
+fgets1 1 0
+fgets0 1 z
+fgets-neg 1
+\0a
+ li
+ne2\0a
+eof 1 z 1 0
+eofgetc -1 -1
+sticky -1
+after clear 109
+ungetc -1 97
+push 81 0
+81 98
+depth 8:76543210 then 255
+wide value 254 254
+discarded 255
+eof then push 1 107 0 107 -1 1
+putc on read -1 1 1
+fwrite on read 0 1
+getc on write -1 1 1 0
+fgets on write 1
+line 4 1 one\0a\00
+line 1 1 \0a\00
+line 8 1 two\00mid\0a\00
+line 4 1 last\00
+end -1 1 0
+nul 9 one\0a\0atwo\00
+nul 8 mid\0alast
+o 1 o
+o 7 ne\0a\0atwo
+einval -1 1
+einval -1 1
+grow 4 one
+null with size 4 1
+100MB 1 x x 1
+5 after
+putw 0 0 0
+size 12
+getw 5 -1 -2147483648 -1 1 0
+short -1 1
+fwrite 2 0 0 2
+fread 2 abcdefij 1
+zero 0 0 0
+unl 3 abc
+large 300000 300000 1
+AB
+gets 1 [first gets]
+gets 1 []
+gets 1 [last]
+gets 1 -1
+exit 0
