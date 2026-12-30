@@ -1,7 +1,7 @@
 // A child made by fork while other threads change the environment has it to itself: it sets, finds and clears variables, and no lock
 // another thread held as it was made keeps it waiting.
 // build: fork
-// covers: f:fork f:setenv f:clearenv
+// covers: f:setenv f:clearenv
 // linux: no, glibc's child waits for ever where another thread held the lock of the environment
 #include <pthread.h>
 #include <stdio.h>

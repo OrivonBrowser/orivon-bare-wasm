@@ -7,7 +7,7 @@ import { HERMETIC_RESOLVER } from '../support/smoke-helpers.mjs'
 import { clickAddressBarRetrying, closeElectronApp, navigateToFixture, shellTabViews } from '../support/e2e-helpers.js'
 import { findChrome } from '../support/smoke-helpers.mjs'
 import { openTab } from '../support/search-engine-ui-support.js'
-import { ORIGIN, serveSite } from './tabd-spawn.test.js'
+import { ORIGIN, serveSite } from './tabd-spawn-site.js'
 
 const OUT = process.env['SPAWN_IN_PAGE_OUT'] ?? ''
 const KINDS = ['spawn', 'ignore', 'detached', 'orphan', 'exec', 'shell', 'inpage', 'node']

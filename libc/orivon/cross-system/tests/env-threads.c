@@ -1,7 +1,7 @@
 // Threads that set, change, remove and look for variables at once, then a program started with what they left: no variable is lost,
 // none is there twice, and every start is told of. And entries of an environment with no '=' in them, which Linux hands on.
 // build: fork
-// covers: f:setenv f:getenv f:unsetenv f:putenv f:clearenv f:execve f:posix_spawn
+// covers: f:setenv f:getenv f:unsetenv f:execve f:posix_spawn
 // limit: 90
 #define _GNU_SOURCE
 #include <errno.h>

@@ -9,6 +9,8 @@
 #  - A wait for a condition variable is no noexcept, as with libstdc++ (libc/cxx/ends.patch): a thread cancelled in one unwinds, and
 #    a catch (...) takes what is not C++'s, as the end of a thread is. A wait for a semaphore, an atomic, a future or a timed or shared
 #    mutex is no cancellation point, as there, though made of one.
+#  - A static object of a function and std::call_once are initialised by the C library (orivon/fork/top/initialisers.c, libc/cxx/once.patch): a
+#    forked child runs again what another thread was initialising, where libc++ waits for that thread for ever.
 #  - eh and pic have exceptions and use the toolchain's unwinder. fork and forkpic have none: asyncify, which gives a
 #    program fork(), cannot rewrite a function that catches.
 #  - forkeh and forkpiceh are the builds with fork and exceptions: the calls inside a try go out to the host, and the
@@ -38,6 +40,7 @@ fi
 # Beside the preparation, which a tree prepared earlier does not do again.
 grep -q __orivon_no_cancel "$src/libcxx/include/__thread/support/pthread.h" || patch -s -d "$src" -p1 < "$ROOT/libc/cxx/ends.patch"
 grep -q __orivon_run_main "$src/libcxxabi/src/cxa_exception.cpp" || patch -s -d "$src" -p1 < "$ROOT/libc/cxx/terminate.patch"
+grep -q __orivon_initialiser_starts "$src/libcxxabi/src/cxa_guard.cpp" || patch -s -d "$src" -p1 < "$ROOT/libc/cxx/once.patch"
 exec 9>&-
 flags=
 case $kind in
@@ -55,7 +58,7 @@ esac
 export "$@" WASIXCC_SYSROOT="$sysroot" WASIXCC_RUN_WASM_OPT=no ORIVON_WASI=1 ORIVON_CXX_BUILD=1
 as_wasi="-U__linux__ -U__linux -Ulinux -U__unix__ -U__unix -Uunix"
 out=$build/install
-if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ "$ROOT/scripts/wasixcc" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/typeinfo.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/ends.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/terminate.patch" -nt "$build/.built" ] ||
+if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ "$ROOT/scripts/wasixcc" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/typeinfo.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/ends.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/terminate.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/once.patch" -nt "$build/.built" ] ||
    { [ $eh = ON ] && [ -n "$(find "$ROOT/libc/orivon/eh" -maxdepth 1 -type f -newer "$build/.built" -print -quit)" ]; } ||
    [ -n "$(find "$sysroot/include" -path "$sysroot/include/c++" -prune -o -name '*.h' -newer "$build/.built" -print -quit)" ]; then
   rm -rf "$build"; mkdir -p "$build"; started=$build/.started; touch "$started"
