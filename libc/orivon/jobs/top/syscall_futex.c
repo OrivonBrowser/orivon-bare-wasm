@@ -7,18 +7,16 @@
 #include <stdint.h>
 #include <time.h>
 #include <wasi/api.h>
+#include <orivon_address.h>
 #include "orivon_signals.h"
 #include "pthread_impl.h"
 #include "syscall_table.h"
 #undef syscall
 
-// Where the memory processes share begins (the host's layout). Below it, an address past the memory's end is a fault.
-#define SHARED 0xc0000000u
-
 static int fault(const void *address) {
   uintptr_t at = (uintptr_t)address;
   if (at % 4) return EINVAL;
-  if (!at || (at < SHARED && at / 65536 >= __builtin_wasm_memory_size(0))) return EFAULT;
+  if (__orivon_bad(address, 4)) return EFAULT;
   return 0;
 }
 
@@ -134,6 +132,7 @@ hidden long __orivon_sys_futex(va_list *ap) {
     case FUTEX_WAIT_BITSET: {
       const struct timespec *time = NEXT(const struct timespec *);
       long long left = -1;
+      if (time && __orivon_bad(time, sizeof *time)) return fail(EFAULT);
       if (time && (time->tv_sec < 0 || (unsigned long)time->tv_nsec >= 1000000000)) return fail(EINVAL);
       if (command == FUTEX_WAIT_BITSET) {
         NEXT(int *);
@@ -168,8 +167,11 @@ hidden long __orivon_sys_futex(va_list *ap) {
       return requeue(word, (int)value, second);
     }
     case FUTEX_LOCK_PI:
-    case FUTEX_LOCK_PI2:
-      return lock(word, NEXT(const struct timespec *), 0);
+    case FUTEX_LOCK_PI2: {
+      const struct timespec *time = NEXT(const struct timespec *);
+      if (time && __orivon_bad(time, sizeof *time)) return fail(EFAULT);
+      return lock(word, time, 0);
+    }
     case FUTEX_TRYLOCK_PI:
       return lock(word, 0, 1);
     case FUTEX_UNLOCK_PI:

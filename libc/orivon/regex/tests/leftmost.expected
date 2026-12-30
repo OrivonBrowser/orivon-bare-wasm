@@ -1,0 +1,13 @@
+.a{1,2}(b*)(b*) in 'bbaaabbb': 1..4
+.(a|b)(a|b)(b*)(b*) in 'abaaba': 0..3
+b?(a|b)[ab](b*)(b*) in 'abababx': 0..2
+[^a][^a](b*)(b*)(b*)b? in 'bbxb': 0..2
+a.(a|)(a)(b*)(b*) in 'baaaaaba': 1..5
+ab|b?b(a|)(b*) in ' abb ba ': 1..3
+(a*)b[^a](a+|b)*(b*) in 'bb aabbb': 0..2
+(b*)(b*)a(a)(b*)(b*) in 'xaaabbaab': 1..3
+x?.(a|b)b?(b*)(b*) in 'aaabb': 0..2
+a{1,2}(b*)(b*) in 'xxaaabbb': 2..4
+(a|ab)(c|bcd)(d*) in 'abcd': 0..4
+(a{2,3})(a*) in 'xaaaaaaa': 1..8
+exit 0

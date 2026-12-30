@@ -1,0 +1,123 @@
+pipe(NULL): EFAULT
+pipe(bad): EFAULT
+pipe2(NULL): EFAULT
+socketpair(NULL): EFAULT
+openat: EFAULT
+mkdirat: EFAULT
+mknodat: EFAULT
+unlinkat: EFAULT
+faccessat: EFAULT
+faccessat2: EFAULT
+fchmodat: EFAULT
+fchownat: EFAULT
+readlinkat path: EFAULT
+newfstatat path: EFAULT
+newfstatat buf: EFAULT
+utimensat path: EFAULT
+utimensat times: EFAULT
+symlinkat target: EFAULT
+symlinkat name: EFAULT
+linkat old: EFAULT
+linkat new: EFAULT
+renameat old: EFAULT
+renameat new: EFAULT
+statfs path: EFAULT
+statfs buf: EFAULT
+fstatfs buf: EFAULT
+truncate: EFAULT
+chdir: EFAULT
+chroot: EFAULT
+getcwd: EFAULT
+statx path: EFAULT
+statx buf: EFAULT
+setxattr path: EFAULT
+getxattr name: EFAULT
+listxattr path: EFAULT
+removexattr name: EFAULT
+openat2 how: EFAULT
+read: EFAULT
+read at start: EFAULT
+read pipe: EFAULT
+write: EFAULT
+write pipe: EFAULT
+readv vector: EFAULT
+readv base: EFAULT
+writev vector: EFAULT
+writev base: EFAULT
+pread64: EFAULT
+pwrite64: EFAULT
+preadv vector: EFAULT
+pwritev vector: EFAULT
+fstat: EFAULT
+getdents64: EFAULT
+fcntl getlk: EFAULT
+fcntl setlk: EFAULT
+ioctl: EFAULT
+pipe2: EFAULT
+socketpair: EFAULT
+ppoll fds: EFAULT
+ppoll time: EFAULT
+pselect6 set: EFAULT
+epoll_ctl: EFAULT
+epoll_pwait: EFAULT
+sendfile offset: EFAULT
+bind: EFAULT
+connect: EFAULT
+getsockname: EFAULT
+sendto buf: EFAULT
+sendto addr: EFAULT
+recvfrom buf: EFAULT
+sendmsg: EFAULT
+recvmsg: EFAULT
+setsockopt: EFAULT
+getsockopt value: EFAULT
+getsockopt length: EFAULT
+nanosleep: EFAULT
+clock_nanosleep: EFAULT
+clock_gettime: EFAULT
+clock_getres: EFAULT
+clock_settime: EFAULT
+gettimeofday: EFAULT
+getresuid: EFAULT
+getresgid: EFAULT
+uname: EFAULT
+getcpu: EFAULT
+wait4 status: EFAULT
+waitid info: EFAULT
+execve path: EFAULT
+execve args: EFAULT
+execveat path: EFAULT
+getrandom: EFAULT
+sigaltstack: EFAULT
+rt_sigaction new: EFAULT
+rt_sigaction old: EFAULT
+rt_sigprocmask new: EFAULT
+rt_sigprocmask old: EFAULT
+rt_sigsuspend: EFAULT
+rt_sigpending: EFAULT
+rt_sigtimedwait: EFAULT
+getitimer: EFAULT
+setitimer: EFAULT
+getrlimit: EFAULT
+setrlimit: EFAULT
+prlimit64: EFAULT
+getrusage: EFAULT
+sysinfo: EFAULT
+times: EFAULT
+adjtimex: EFAULT
+sched_getaffinity: EFAULT
+sched_setaffinity: EFAULT
+sched_getparam: EFAULT
+sched_setparam: EFAULT
+sched_setscheduler: EFAULT
+sched_rr_get_interval: EFAULT
+prctl get_name: EFAULT
+prctl set_name: EFAULT
+memfd_create: EFAULT
+mount type: EFAULT
+umount2: EFAULT
+quotactl bad type: EINVAL
+futex wait: EFAULT
+futex time: EFAULT
+mincore vector: EFAULT
+exit 0

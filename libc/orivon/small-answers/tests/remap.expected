@@ -1,0 +1,6 @@
+anonymous: -1 Invalid argument
+anonymous reads abcd
+file: -1 Invalid argument
+file reads abcd
+private: -1 Invalid argument
+exit 0

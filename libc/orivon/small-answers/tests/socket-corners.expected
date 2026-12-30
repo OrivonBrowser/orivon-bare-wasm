@@ -1,0 +1,17 @@
+bind: 0
+listen: 0
+connect: 0
+recv 0 of nothing, not waiting: -1 Resource temporarily unavailable
+send: 1
+recv 0 with a byte there: 0
+recv: 1
+udp bind to port 0: 0
+udp has a port: 1
+udp connect: 0
+udp disconnect: 0
+udp keeps a port: 0
+udp bind to a chosen port: 0
+udp connect: 0
+udp disconnect: 0
+udp keeps the chosen port: 1
+exit 0

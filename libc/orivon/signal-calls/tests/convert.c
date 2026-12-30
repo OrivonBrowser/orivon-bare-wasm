@@ -1,4 +1,5 @@
 // gmtime(3), timegm(3), mktime(3), asctime(3), ctime(3), difftime(3), strftime(3), strptime(3) from 1901 to 2100, in UTC and TZ rules.
+// limit: 120
 // covers: f:gmtime f:gmtime_r f:timegm f:mktime f:localtime f:localtime_r f:ctime f:ctime_r f:asctime f:asctime_r f:difftime f:strftime f:strftime_l f:strptime f:tzset
 #include <limits.h>
 #include <locale.h>

@@ -15,6 +15,7 @@
 #include <sys/syscall.h>
 #include <sys/timerfd.h>
 #include <unistd.h>
+#include <orivon_address.h>
 #include "syscall_table.h"
 #include "../../files/bottom/linux_numbers.h"
 #undef syscall
@@ -61,14 +62,17 @@ long __orivon_syscall_fn(long number, ...) {
       int folder = va_arg(list, int);
       const char *path = va_arg(list, const char *);
       int flags = va_arg(list, int);
-      result = __orivon_openat(folder, path, flags, va_arg(list, mode_t));
+      if (__orivon_bad_string(path)) { errno = EFAULT; result = -1; }
+      else result = __orivon_openat(folder, path, flags, va_arg(list, mode_t));
       break;
     }
     case SYS_openat2: {
       int folder = va_arg(list, int);
       const char *path = va_arg(list, const char *);
       const unsigned char *how = va_arg(list, const unsigned char *);
-      result = open_how(folder, path, how, va_arg(list, size_t));
+      size_t size = va_arg(list, size_t);
+      if (size == 24 && (__orivon_bad(how, size) || __orivon_bad_string(path))) { errno = EFAULT; result = -1; }
+      else result = open_how(folder, path, how, size);
       break;
     }
     case SYS_fcntl: {

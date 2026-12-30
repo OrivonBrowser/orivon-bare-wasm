@@ -10,6 +10,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <orivon_address.h>
 #include "orivon_syscall.h"
 
 #define W(x) ((long long)(unsigned long)(x))
@@ -38,6 +39,7 @@ int socket(int domain, int type, int protocol) {
 }
 
 int socketpair(int domain, int type, int protocol, int fd[2]) {
+  if (__orivon_bad(fd, 2 * sizeof *fd)) return errno = EFAULT, -1;
   return CALL(SYS_socketpair, I(domain), I(type), I(protocol), W(fd), 0, 0);
 }
 

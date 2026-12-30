@@ -9,7 +9,7 @@
 static inline const char *en(int e) {
   switch (e) {
     case 0: return "0"; case EINTR: return "EINTR"; case EINVAL: return "EINVAL"; case EAGAIN: return "EAGAIN";
-    case EPERM: return "EPERM"; case ESRCH: return "ESRCH"; case EBADF: return "EBADF"; case ENOMEM: return "ENOMEM";
+    case EPERM: return "EPERM"; case ESPIPE: return "ESPIPE"; case ESRCH: return "ESRCH"; case EBADF: return "EBADF"; case ENOMEM: return "ENOMEM";
     case ENOTSUP: return "ENOTSUP"; case ENOSYS: return "ENOSYS"; case EFAULT: return "EFAULT"; case ETIMEDOUT: return "ETIMEDOUT";
     case ECANCELED: return "ECANCELED"; case EPIPE: return "EPIPE"; case ECHILD: return "ECHILD"; case ENOENT: return "ENOENT";
     default: { static char b[16]; snprintf(b, sizeof b, "errno%d", e); return b; }

@@ -4,6 +4,11 @@
 #include <net/if.h>
 #include <linux/types.h>
 
+/* <net/if.h> leaves it out of strict C, where the kernel's own headers still use it. */
+#ifndef IFNAMSIZ
+#define IFNAMSIZ 16
+#endif
+
 #ifndef IFF_LOWER_UP
 #define IFF_LOWER_UP (1 << 16)
 #define IFF_DORMANT (1 << 17)

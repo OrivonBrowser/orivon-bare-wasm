@@ -1,0 +1,23 @@
+new: 0.0.0.0, port none, peer ENOTCONN
+disconnect ok
+never connected: 0.0.0.0, port none, peer ENOTCONN
+connected: 127.0.0.1, port one, peer ok
+disconnect ok
+disconnected: 0.0.0.0, port none, peer ENOTCONN
+what had come is read
+what comes later is lost
+send EDESTADDRREQ
+sendto ok, arrives 1
+sent again: 0.0.0.0, port one, peer ENOTCONN
+its port by another ok
+bind anew ok
+bound anew: 127.0.0.1, port one, peer ENOTCONN
+bound to port 0: 127.0.0.1, port none, peer ENOTCONN
+sendto ok, arrives 1
+sent again: 127.0.0.1, port one, peer ENOTCONN
+bind to a port ok
+a stranger while connected 0
+bound to a port: 127.0.0.1, port the same, peer ENOTCONN
+a stranger after 1
+bind again EINVAL
+exit 0

@@ -1,0 +1,47 @@
+Subject: [PATCH] Say what is missing on the way before a rename of dot is busy
+
+---
+diff --git a/libc-bottom-half/sources/posix.c b/libc-bottom-half/sources/posix.c
+index 5b9c198..b66f737 100644
+--- a/libc-bottom-half/sources/posix.c
++++ b/libc-bottom-half/sources/posix.c
+@@ -2,6 +2,7 @@
+ //! terms of `__wasilibc_find_relpath` and `*at`-style functions.
+ 
+ #include <errno.h>
++#include <limits.h>
+ #include <string.h>
+ #include <dirent.h>
+ #include <fcntl.h>
+@@ -307,9 +308,30 @@ static int is_dotted(const char *path) {
+     return n == 1 || path[n - 2] == '/';
+ }
+ 
++// Whether the folder the last name of `path` is looked for in is there: 0, or -1 with why not in errno.
++static int looked_in(const char *path) {
++    char folder[PATH_MAX];
++    struct stat found;
++    size_t n = strlen(path);
++    if (n + 2 > sizeof folder) {
++        errno = ENAMETOOLONG;
++        return -1;
++    }
++    memcpy(folder, path, n + 1);
++    if (!is_dotted(path)) {
++        while (n > 0 && folder[n - 1] == '/') n--;
++        while (n > 0 && folder[n - 1] != '/') n--;
++        if (n == 0) return 0;
++        memcpy(folder + n, ".", 2);
++    }
++    return stat(folder, &found);
++}
++
+ int rename(const char *old, const char *new) {
+     if (is_dotted(old) || is_dotted(new)) {
+-        errno = EBUSY;
++        // What a name is looked for in comes before the name.
++        if (looked_in(old) == 0 && looked_in(new) == 0)
++            errno = EBUSY;
+         return -1;
+     }
+     char *old_relative_path;

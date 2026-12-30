@@ -1,0 +1,4 @@
+refused with ENOMEM: 1
+refused at last: 1
+between 3 and 6 GiB given: 1
+exit 0

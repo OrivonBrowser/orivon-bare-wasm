@@ -1,0 +1,23 @@
+Subject: [PATCH] Refuse a thread asked for with a real-time priority, as Linux does
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index 9cccbb1..4edd6a5 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -472,6 +472,15 @@ int __pthread_create(pthread_t *restrict res, const pthread_attr_t *restrict att
+ 	}
+ 	if (attrp && !c11) attr = *attrp;
+ 
++#ifndef __wasilibc_unmodified_upstream
++	/* A policy or priority of the thread's own that an ordinary user may not have is refused before a thread starts. */
++	if (attr._a_sched && ((attr._a_policy != SCHED_OTHER && attr._a_policy != 3 /* SCHED_BATCH */ && attr._a_policy != 5 /* SCHED_IDLE */) || attr._a_prio)) {
++		struct sched_param wanted = { .sched_priority = attr._a_prio };
++		ret = pthread_setschedparam(self, attr._a_policy, &wanted);
++		if (ret) return ret;
++	}
++#endif
++
+ 	__acquire_ptc();
+ 	if (!attrp || c11) {
+ 		attr._a_stacksize = __default_stacksize;

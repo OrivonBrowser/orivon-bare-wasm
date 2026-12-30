@@ -1,0 +1,44 @@
+Subject: [PATCH] Declare the options of IPv6 headers and strptime for a locale
+
+---
+diff --git a/libc-top-half/musl/include/netinet/in.h b/libc-top-half/musl/include/netinet/in.h
+index a7832e6..8f81a9d 100644
+--- a/libc-top-half/musl/include/netinet/in.h
++++ b/libc-top-half/musl/include/netinet/in.h
+@@ -475,6 +475,22 @@ uint16_t ntohs(uint16_t);
+ #define __UAPI_DEF_IN6_PKTINFO  0
+ #define __UAPI_DEF_IP6_MTUINFO  0
+ 
++#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++int inet6_opt_init(void *, socklen_t);
++int inet6_opt_append(void *, socklen_t, int, uint8_t, socklen_t, uint8_t, void **);
++int inet6_opt_finish(void *, socklen_t, int);
++int inet6_opt_set_val(void *, int, void *, socklen_t);
++int inet6_opt_next(void *, socklen_t, int, uint8_t *, socklen_t *, void **);
++int inet6_opt_find(void *, socklen_t, int, uint8_t, socklen_t *, void **);
++int inet6_opt_get_val(void *, int, void *, socklen_t);
++socklen_t inet6_rth_space(int, int);
++void *inet6_rth_init(void *, socklen_t, int, int);
++int inet6_rth_add(void *, const struct in6_addr *);
++int inet6_rth_reverse(const void *, void *);
++int inet6_rth_segments(const void *);
++struct in6_addr *inet6_rth_getaddr(const void *, int);
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/libc-top-half/musl/include/time.h b/libc-top-half/musl/include/time.h
+index 7cc53a7..9661b33 100644
+--- a/libc-top-half/musl/include/time.h
++++ b/libc-top-half/musl/include/time.h
+@@ -141,6 +141,9 @@ extern char *tzname[2];
+ 
+ #if defined(_XOPEN_SOURCE) || defined(_BSD_SOURCE) || defined(_GNU_SOURCE)
+ char *strptime (const char *__restrict, const char *__restrict, struct tm *__restrict);
++#if defined(_GNU_SOURCE) && !defined(__cplusplus)
++char *strptime_l (const char *__restrict, const char *__restrict, struct tm *__restrict, struct __locale_struct *);
++#endif
+ extern int daylight;
+ extern long timezone;
+ extern int getdate_err;

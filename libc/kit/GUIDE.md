@@ -13,8 +13,8 @@ int main(void) { puts("hello from WebAssembly"); return 0; }
 
 Then five commands (the third downloads the compiler once, about 210 MB):
 ```bash
-tar -xf orivon-wasix-0.3.0-linux-x64.tar.xz
-export PATH="$PWD/orivon-wasix-0.3.0-linux-x64/bin:$PATH"
+tar -xf orivon-wasix-0.4.0-linux-x64.tar.xz
+export PATH="$PWD/orivon-wasix-0.4.0-linux-x64/bin:$PATH"
 orivon-setup
 orivon-cc hello.c -o hello.wasm
 npx --yes --package=orivon-shim wasix-run hello.wasm
@@ -53,6 +53,10 @@ int main(void) {
 ```bash
 ORIVON_BUILD=fork orivon-cc forks.c -o forks.wasm && wasix-run forks.wasm
 ```
+
+**Recursion in a tab is bounded by the browser's own stack for calls**, whatever stack size the program asks for: near 8,000 small
+calls in C. A C++ function with objects to clean up takes more of it: one that returned a `std::set` ended past 3,500 levels in the
+`eh` build and past 1,750 in the `fork` build. The program then ends with `SIGSEGV`. `wasix-run` has 8 MiB for it, so the same program can pass there.
 
 C++ with exceptions needs no flag:
 ```cpp
@@ -286,6 +290,7 @@ Compile all of a program with one version of the kit, its static libraries too.
 A program built with the kit 0.1.0 that has threads can be given the same memory twice, by `malloc` and by `mmap`: build it again.
 A program built with a kit before 0.3.0 that uses `setjmp` or shared libraries is built again too, its libraries with it: one linked before keeps its old behaviour.
 An object or library compiled with 0.2.0 that is linked by 0.3.0 gets from `getrusage` the two times and nothing more: its `ru_maxrss` stays unset.
+A program built with a kit before 0.3.0 that calls `vfork` in a `vfork` child is ended there, which C leaves undefined: build it again, and it works.
 `VERSION` in the kit names the commit of its source, for a licence that asks for the exact source of what you distribute.
 
 `dlsym` finds the program's own functions, and in a program linked without `dlopen` (`eh`, `fork`) of the C library's those the link was asked for:
@@ -295,6 +300,7 @@ An object or library compiled with 0.2.0 that is linked by 0.3.0 gets from `getr
 | In a C program | What it finds here |
 |---|---|
 | Sizes | Those of a 32-bit Linux: `long` and pointers have 4 bytes, `long double` 16, `char` is signed. `long long` and `double` are aligned to 8, where i386 has 4. `__int128` is there |
+| `wint_t` | Signed, where Linux has it unsigned: compare with `WEOF`, not with `<` or `>`, and give a `switch` a cast. Compiled C++ libraries carry the type in their names, so it stays |
 | Undefined conversions | A `double` too large for an `int` gives the largest or smallest one, and NaN gives 0, as on ARM. `INT_MIN % -1` is 0; `INT_MIN / -1` and a division by 0 are `SIGFPE` |
 | `__builtin_trap()` | `SIGABRT`, or `SIGILL` where the program handles that |
 | `-fsanitize=undefined` | Add `-fsanitize-trap=undefined`: the first fault ends the program. The messages need a library the kit does not have |
@@ -302,6 +308,8 @@ An object or library compiled with 0.2.0 that is linked by 0.3.0 gets from `getr
 | `ifunc`, inline assembly, `_Float16`, `__builtin_setjmp`, `-march=`, `-msse2` | Not there: build the plain C version. Code of SSE or AVX intrinsics compiles with `--config=<sysroot>/include/compat/x86.cfg` in place of `-msse2`. `asm("" ::: "memory")` and `asm("" : "+r"(x))` work |
 | `__builtin_return_address(0)` | NULL |
 | Labels as values, sections with `__start_` and `__stop_`, `weak`, `alias`, constructors by priority, `cleanup`, unaligned reads, atomics of a structure, `-flto` | As on Linux |
+| A destructor function (`__attribute__((destructor))`) | Runs in turn with what `atexit` was given and with the destructors of C++ objects, the last registered first. On Linux those functions come after all the others when the program ends |
+| `LD_PRELOAD` | The library loads first and answers the calls the program's shared libraries make. The program's own calls of the C library stay as they are, since that library is inside the program: the console names the functions. To replace one there, define it in the program |
 
 ## Old C
 Old C builds as gcc 13 takes it: a missing type or declaration is a warning, and an error with `-Werror`.
@@ -319,6 +327,7 @@ too many are dropped, missing ones are 0, a result that is not there is 0, and a
 | `duplicate symbol: <name>` of a variable | Two files define it, which gcc took before version 10: add `-fcommon` |
 | `type specifier missing`, `call to undeclared function`, or a `configure` that says the compiler `cannot create executables` | A source older than the compiler, which a current clang on Linux refuses too: add `-Wno-implicit-int -Wno-implicit-function-declaration` to `CFLAGS` |
 | `warning: function signature mismatch: <name>` with `it is given the bits` | Two files disagree about `<name>`: one takes an integer where the other gives a floating-point number, or the other way round. The call runs, as on Linux with another number than was meant. Correct the declaration |
+| `error: <program> is not valid WebAssembly: function ...` | The compiler wrote code that no engine takes. `already so in <file>` names the object or library to compile again with this kit: C++ that the kit 0.3.0 compiled with `-fstack-protector`, `-strong` or `-all` can be such a file |
 | `error: function signature mismatch: <name>` with `no conversion` | One file gives a vector where the other takes a number. Both files are named |
 | `relocation ... recompile with -fPIC` | One object came from another build. `make clean` and build all of it with one `ORIVON_BUILD` |
 

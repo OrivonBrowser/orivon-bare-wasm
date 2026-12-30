@@ -1,0 +1,55 @@
+Subject: [PATCH] Choose as glibc does in the hour the clocks go through twice
+
+---
+diff --git a/libc-top-half/musl/src/time/mktime.c b/libc-top-half/musl/src/time/mktime.c
+index 3a00c34..4d2fa0d 100644
+--- a/libc-top-half/musl/src/time/mktime.c
++++ b/libc-top-half/musl/src/time/mktime.c
+@@ -1,17 +1,38 @@
+ #include "time_impl.h"
+ #include <errno.h>
+ 
++/* Whether a clock that is `off` ahead of UTC shows `local` at some moment. */
++static int shown(long long local, long off)
++{
++	int dst, now;
++	long opp;
++	const char *name;
++	__secs_to_zone(local - off, 0, &dst, &now, &opp, &name);
++	return now == off;
++}
++
+ time_t mktime(struct tm *tm)
+ {
+ 	struct tm new;
+ 	long opp;
+-	long long t = __tm_to_secs(tm);
++	/* As glibc: in the hour the clocks go through twice, and with no word on summer time, the side nearer to the last
++	 * answer is meant. A program that walks through that hour, or asks again for what it was told, stays on its side. */
++	static volatile int last;
++	long long t = __tm_to_secs(tm), local = t;
+ 
+ 	__secs_to_zone(t, 1, &new.tm_isdst, &new.__tm_gmtoff, &opp, &new.__tm_zone);
+ 
+ 	if (tm->tm_isdst>=0 && new.tm_isdst!=tm->tm_isdst)
+ 		t -= opp - new.__tm_gmtoff;
+ 
++	if (tm->tm_isdst<0 && opp != new.__tm_gmtoff && shown(t, opp) && shown(t, new.__tm_gmtoff)) {
++		int dst, near;
++		long other;
++		const char *name;
++		__secs_to_zone(t - last, 0, &dst, &near, &other, &name);
++		if (near == opp) new.__tm_gmtoff = opp;
++	}
++
+ 	t -= new.__tm_gmtoff;
+ 	if ((time_t)t != t) goto error;
+ 
+@@ -26,6 +47,7 @@ time_t mktime(struct tm *tm)
+ 
+ 	if (__secs_to_tm(t + new.__tm_gmtoff, &new) < 0) goto error;
+ 
++	last = local - t;
+ 	*tm = new;
+ 	return t;
+ 

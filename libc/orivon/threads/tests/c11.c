@@ -7,7 +7,7 @@
 #include <unistd.h>
 static const char *E(int e) { return e == thrd_success ? "success" : e == thrd_busy ? "busy" : e == thrd_error ? "error" : e == thrd_nomem ? "nomem" : e == thrd_timedout ? "timedout" : "?"; }
 #define P(l, x) printf(l " %s\n", E(x))
-static mtx_t M; static cnd_t C, D; static once_flag once = ONCE_FLAG_INIT; static int inits, waiting, go, woke, dtors, rounds; static tss_t k, k2; static thrd_t seen; static volatile int ran;
+static mtx_t M; static cnd_t C, D; static once_flag once = ONCE_FLAG_INIT; static int inits, waiting, go, woke; static _Atomic int dtors, rounds; /* counted by many exiting threads at once */ static tss_t k, k2; static thrd_t seen; static volatile int ran;
 static void init(void) { thrd_sleep(&(struct timespec){ 0, 20000000 }, 0); inits++; }
 static int f(void *a) { seen = thrd_current(); call_once(&once, init); return (int)(long)a + 1 + inits * 100; }
 static void deep(void) { thrd_exit(-7); }
@@ -40,9 +40,9 @@ int main(void) {
   go = 1; P("signal", cnd_signal(&C)); while (woke < 1) cnd_wait(&D, &M); printf("one woke %d\n", woke);
   go = 7; P("broadcast", cnd_broadcast(&C)); while (woke < 8) cnd_wait(&D, &M); mtx_unlock(&M); for (int i = 0; i < 8; i++) thrd_join(t[i], 0); printf("all woke %d\n", woke); cnd_destroy(&C); cnd_destroy(&D); mtx_destroy(&M);
   P("tss create", tss_create(&k, dtor)); tss_create(&k2, redo); P("set", tss_set(k, (void *)5)); printf("get %ld\n", (long)tss_get(k));
-  int bad = 0; for (int i = 0; i < 8; i++) thrd_create(&t[i], tsser, (void *)(long)(i + 9)); for (int i = 0; i < 8; i++) { thrd_join(t[i], &r); bad += r; } printf("wrong %d destructors %d rounds %d main keeps %ld\n", bad, dtors, rounds, (long)tss_get(k));
+  int bad = 0; for (int i = 0; i < 8; i++) thrd_create(&t[i], tsser, (void *)(long)(i + 9)); for (int i = 0; i < 8; i++) { thrd_join(t[i], &r); bad += r; } printf("wrong %d destructors %d rounds %d main keeps %ld\n", bad, (int)dtors, (int)rounds, (long)tss_get(k));
   { thrd_t h; int before = dtors; tss_create(&gone, dtor); thrd_create(&h, holder, (void *)1); while (!set_it) thrd_yield(); tss_delete(gone); deleted = 1; thrd_join(h, 0); printf("a deleted key runs no destructor %d\n", dtors == before); }
-  tss_delete(k); tss_delete(k2); printf("after delete main destructors %d\n", dtors);
+  tss_delete(k); tss_delete(k2); printf("after delete main destructors %d\n", (int)dtors);
   struct timespec d = { 0, 60000000 }, rem = { 9, 9 }, s, e; timespec_get(&s, TIME_UTC); r = thrd_sleep(&d, &rem); timespec_get(&e, TIME_UTC); long ms = (e.tv_sec - s.tv_sec) * 1000 + (e.tv_nsec - s.tv_nsec) / 1000000; printf("sleep %d, long enough %d\n", r, ms >= 55);
   r = thrd_sleep(&(struct timespec){ 0, -1 }, 0); printf("sleep bad negative and not -1 %d\n", r < 0 && r != -1);
   thrd_yield(); puts("yield returns");

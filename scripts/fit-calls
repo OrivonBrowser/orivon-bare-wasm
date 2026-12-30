@@ -3,6 +3,7 @@
 //   fit-calls link <lld> <arguments of wasm-ld>...   links, with an adapter for each such call (scripts/wasm-ld asks for it)
 //   fit-calls common <file.o> <variable>...          says that these variables are one with those of that name in other files (-fcommon)
 //   fit-calls object <file.o>                        mends the calls of that kind inside one file (scripts/clang-declared asks for it)
+//   fit-calls check <program> <file.o>...            is what was linked valid WebAssembly? `link` asks that itself
 // The rules, which calls through pointers follow too, are in libc/orivon/declared/README.md.
 //
 // WebAssembly calls a function by its exact type, and wasm-ld puts a function that ends the program where the types differ. Here the calling
@@ -12,6 +13,7 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import { setFlagsFromString } from 'node:v8'
 
 const KIND = { 0x7f: 'i32', 0x7e: 'i64', 0x7d: 'f32', 0x7c: 'f64', 0x7b: 'v128' }
 const BYTE = { i32: 0x7f, i64: 0x7e, f32: 0x7d, f64: 0x7c }
@@ -467,7 +469,11 @@ function linkIn (lld, line, work) {
   // The code of files of -flto is made at the link: --save-temps leaves it beside the output, which is therefore written in a folder of our own.
   const out = outputOf(line); const aside = join(work, 'out')
   const first = run(lld, [...line.slice(0, out.from), ...line.slice(out.to), '-o', aside, '--trace', '--save-temps']); const files = []; const said = []; const seen = new Map()
-  const finish = () => { if (existsSync(aside) && (!existsSync(out.path) || statSync(out.path).isFile())) { copyFileSync(aside, out.path); chmodSync(out.path, statSync(aside).mode & 0o777); settle(lld, out.path, line, files) } }
+  const finish = () => {
+    if (!existsSync(aside) || (existsSync(out.path) && !statSync(out.path).isFile())) return 0
+    copyFileSync(aside, out.path); chmodSync(out.path, statSync(aside).mode & 0o777); settle(lld, out.path, line, files)
+    return check(out.path, line, files)
+  }
   const load = (path) => { let bytes = seen.get(path); if (bytes === undefined) seen.set(path, bytes = existsSync(path) && statSync(path).isFile() ? readFileSync(path) : null); return bytes }
   const parts = new Map(); const taken = new Map()
   for (const each of first.stdout.split('\n')) {
@@ -575,7 +581,7 @@ function linkIn (lld, line, work) {
   if (bad.length > 0) {
     if (existsSync(out.path) && statSync(out.path).isFile()) rmSync(out.path)
     tell(talk, `${others}${bad.map((each) => `wasm-ld: error: ${each}\n`).join('\n')}`); return 1 }
-  if (changed.length === 0) { if (first.status === 0) finish(); tell(talk, first.stderr); return first.status }
+  if (changed.length === 0) { tell(talk, first.stderr); return first.status === 0 ? finish() : first.status }
   // The changed files take the place of the old ones in the line; an archive is copied with its members changed.
   // What -flto made serves the second link too, which need not make it again.
   for (const file of made) if (!changed.includes(file)) changed.push(file)
@@ -606,7 +612,32 @@ function linkIn (lld, line, work) {
   let left = second.stderr; for (const [path, to] of places) if (typeof to === 'string') left = left.replaceAll(to, path)
   if (second.status === 0) settle(lld, out.path, line, files)
   tell(second.stdout, left + shown)
-  return second.status
+  return second.status === 0 ? check(out.path, line, files) : second.status
+}
+
+/** A module with one function, whose one local is an exnref: the engine that reads it knows every instruction the compiler writes. */
+const WITH_EXNREF = Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 4, 1, 0x60, 0, 0, 3, 2, 1, 0, 10, 6, 1, 4, 1, 1, 0x69, END])
+/** What says that this engine cannot tell, not that the file is wrong: a newer instruction, or a size that wasm-opt may still bring down. */
+const NOT_JUDGED = /--experimental|invalid (?:numeric |simd |atomic )?opcode|maximum|too large|out of memory/i
+
+/** What is wrong with a module, in the engine's words; undefined where nothing is, or where this node cannot tell. */
+function invalid (bytes) {
+  if (!WebAssembly.validate(WITH_EXNREF)) { setFlagsFromString('--experimental-wasm-exnref'); if (!WebAssembly.validate(WITH_EXNREF)) return undefined }
+  if (WebAssembly.validate(bytes)) return undefined
+  try { new WebAssembly.Module(bytes); return undefined } catch (error) { return NOT_JUDGED.test(error.message) ? undefined : error.message.replace(/^WebAssembly\.Module\(\): (?:Compiling )?/, '') }
+}
+
+/** A program no engine compiles ends at its start: the link fails instead, with the function and the files that were wrong before it. */
+function check (path, line, files) {
+  // A relocatable file is judged with the program it goes into; what a configure script only links to see that it can is never started.
+  if (line.includes('-r') || line.includes('--relocatable') || /(?:^|\/)(?:conftest|cmTC_)[^/]*$/.test(path) || !existsSync(path) || !statSync(path).isFile()) return 0
+  const bytes = readFileSync(path)
+  const wrong = isObject(bytes) ? invalid(bytes) : undefined
+  if (wrong === undefined) return 0
+  const from = files.filter((file) => isObject(file.bytes) && invalid(file.bytes) !== undefined).map((file) => `>>> already so in ${file.said}, which has to be compiled again\n`)
+  process.stderr.write(`wasm-ld: error: ${path} is not valid WebAssembly: ${wrong}\n${from.join('')}`)
+  rmSync(path)
+  return 1
 }
 
 /**
@@ -688,4 +719,5 @@ const [what, ...rest] = process.argv.slice(2)
 if (what === 'link') process.exitCode = link(rest[0], rest.slice(1))
 else if (what === 'object' && rest.length === 1) process.exitCode = object(rest[0])
 else if (what === 'common') process.exitCode = common(rest[0], rest.slice(1))
-else { process.stderr.write('fit-calls link <lld> <argument>... | object <file.o>\n'); process.exitCode = 64 }
+else if (what === 'check' && rest.length > 0) process.exitCode = check(rest[0], [], rest.slice(1).map((path) => ({ said: path, bytes: readFileSync(path) })))
+else { process.stderr.write('fit-calls link <lld> <argument>... | object <file.o> | common <file.o> <variable>... | check <program> <file.o>...\n'); process.exitCode = 64 }

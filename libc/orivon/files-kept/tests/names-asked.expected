@@ -1,0 +1,18 @@
+a file: EINVAL
+a folder: EINVAL
+nothing: ENOENT
+a link now: f
+nothing again: ENOENT
+the file is a link now: e
+no room: -1 1
+realpath: d/e
+realpath: d/e
+realpath: d/e
+was: file
+was: through (a link)
+target: through
+was: empty before (a link)
+target: empty before
+n19: round 19 (a link)
+other: round 19
+exit 0

@@ -1,0 +1,35 @@
+app: 1 1 1 1
+app.net: 0 1 1 1
+app.disk: 0 0 1 1
+qt: 0 0 1 1
+qt.debugged: 0 1 1 1
+qt.wayland: 1 0 1 1
+quiet: 0 0 0 1
+else: 0 0 1 1
+none 7 one 196 wide 2199023255849 real 147
+pointer 99 virtual 882 98
+big 203 made 99 104
+100 given
+many 10 either 98 199
+caught 102 -101
+each other -102 102
+cast 104
+held 106
+app: 1 1 1 1
+app.net: 0 1 1 1
+app.disk: 0 0 1 1
+qt: 0 0 1 1
+qt.debugged: 0 1 1 1
+qt.wayland: 1 0 1 1
+quiet: 0 0 0 1
+else: 0 0 1 1
+none 7 one 196 wide 2199023255849 real 147
+pointer 99 virtual 882 98
+big 203 made 99 104
+100 given
+many 10 either 98 199
+caught 102 -101
+each other -102 102
+cast 104
+held 106
+exit 0

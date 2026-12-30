@@ -1,0 +1,16 @@
+one family 1
+AF_ROUTE: bind 0
+link lo up 1 loopback 1
+link eth0 up 1 loopback 0
+address of lo 127.0.0.1/8
+address of eth0, ipv4
+default route on eth0, gateway none named
+default routes 1
+AF_NETLINK: bind 0
+link lo up 1 loopback 1
+link eth0 up 1 loopback 0
+address of lo 127.0.0.1/8
+address of eth0, ipv4
+default route on eth0, gateway none named
+default routes 1
+exit 0

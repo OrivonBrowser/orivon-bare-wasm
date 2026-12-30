@@ -59,7 +59,7 @@ static void events (void) {
   v = ~0ull - 1; CHK("write one below", w_fd_write(e, P(cv(&v, 8)), 1, P(&n)), 0);
   v = 1; CHK("overflow would block", w_fd_write(e, P(cv(&v, 8)), 1, P(&n)), ERR(AGAIN));
   w_fd_read(e, P(iv(&v, 8)), 1, P(&n)); CHK("big value", v, ~0ull - 1);
-  CHK("seek an event", w_fd_seek(e, 0, 0, P(&fsize)), ERR(SPIPE));
+  CHK("seek an event", w_fd_seek(e, 0, 0, P(&fsize)), 0); CHK("which moves nothing", fsize, 0);
   w_fd_close(e);
   CHK("semaphore", w_fd_event(2, 1, P(&e)), 0); nonblock(e);
   w_fd_read(e, P(iv(&v, 8)), 1, P(&n)); CHK("one at a time", v, 1); w_fd_read(e, P(iv(&v, 8)), 1, P(&n)); CHK("again one", v, 1);

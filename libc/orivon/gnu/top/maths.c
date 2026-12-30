@@ -44,3 +44,8 @@ long double scalbl(long double x, long double n)
 	if (rintl(n) != n) return (n - n) / (n - n);
 	return scalbnl(x, n > 65000 ? 65000 : n < -65000 ? -65000 : (int)n);
 }
+
+/* The current way of rounding is this one, always. */
+double roundeven(double x) { return rint(x); }
+float roundevenf(float x) { return rintf(x); }
+long double roundevenl(long double x) { return rintl(x); }

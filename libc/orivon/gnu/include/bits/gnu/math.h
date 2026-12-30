@@ -34,6 +34,7 @@
 #define FP_LLOGBNAN (-__LONG_MAX__ - 1)
 
 #define __ORIVON_MATHS(type, f) \
+	type roundeven##f(type); \
 	type nextup##f(type); \
 	type nextdown##f(type); \
 	long llogb##f(type); \

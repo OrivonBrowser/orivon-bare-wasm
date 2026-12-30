@@ -280,10 +280,16 @@ for arg in "$@"; do case $arg in -E) args=(-Wno-unused-command-line-argument "${
 # of its backend takes an unmarked call there for one that is never reached and puts a trap in its place: that clean-up is left out. For
 # objects of -flto it runs at the link.
 catches=()
-if [ $fork = no ] && [[ " $* " != *" -disable-cleanups "* ]]; then
-  catches=(-mllvm -disable-cleanups)
+if [ $fork = no ]; then
   case " $* " in *" -print-"* | *" --print-"* | *" -dump"* | *" --version "* | *" -version "*) link=no ;; esac
-  [ $link = no ] || catches+=(-Wl,-mllvm,-disable-cleanups)
+  # A function with a stack protector (-fstack-protector, which many projects pass) that ends in a tail call: this clang puts the check
+  # between the arguments and the call, and the module is invalid. Made one step earlier, in the compiler's own language, the check
+  # stands in front of both.
+  for option in -disable-cleanups -enable-selectiondag-sp=false; do
+    case " $* " in *[\ ,]${option%%=*}[\ ,=]*) continue ;; esac
+    catches+=(-mllvm $option)
+    [ $link = no ] || catches+=(-Wl,-mllvm,$option)
+  done
 fi
 # A thread cancelled in one of these, or in one that stdio.h marks with __ORIVON_CANCELS, unwinds out of it. The compiler takes them for
 # functions that never throw, and would leave out the destructors of the function that calls one.
