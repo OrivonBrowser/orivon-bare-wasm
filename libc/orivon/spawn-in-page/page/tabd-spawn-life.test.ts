@@ -18,7 +18,7 @@ it.skipIf(OUT === '' || !(process.env['SPAWN_IN_PAGE_GROUPS'] ?? '').split(' ').
   const say = (line: string): void => { lines.push(line); console.log(`LIFE ${line}`); writeFileSync(`${OUT}/life.out`, lines.join('\n') + '\n') }
   try {
     await serveSite(app)
-    const view = await navigateToFixture(app, `${ORIGIN}/`, 'row spawn') as unknown as Page
+    const view = await navigateToFixture(app, `${ORIGIN}/`, 'spawn in page') as unknown as Page
     const page = view as any
     // Polled here: a tab behind another draws no frames, which is what Playwright's own wait goes by.
     const ready = async (on: Page): Promise<void> => {

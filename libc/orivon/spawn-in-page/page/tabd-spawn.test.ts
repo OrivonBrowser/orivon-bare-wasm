@@ -14,7 +14,7 @@ it.skipIf(OUT === '')('runs the spawn cases', async () => {
   const app = await launchElectron({ appPath: '.', args: [HERMETIC_RESOLVER] })
   try {
     await serveSite(app)
-    let view = await navigateToFixture(app, `${ORIGIN}/`, 'row spawn') as unknown as Page
+    let view = await navigateToFixture(app, `${ORIGIN}/`, 'spawn in page') as unknown as Page
     await waitForPageGlobal(view as never, 'rowspawn')
     view.on('console', (m) => { console.log(`[page] ${m.type()} ${m.text().slice(0, 300)}`) })
     view.on('pageerror', (e) => { console.log(`PAGE ERROR ${String(e).slice(0, 600)}`) })
