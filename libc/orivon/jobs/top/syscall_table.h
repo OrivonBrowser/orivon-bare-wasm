@@ -5,6 +5,7 @@
 #define NEXT(type) va_arg(*ap, type)
 
 hidden long __orivon_syscall_list(long number, va_list *ap);
+hidden int __orivon_sys_bad(long number, va_list *ap);
 hidden long __orivon_sys_futex(va_list *ap);
 hidden int __orivon_sys_files(long number, va_list *ap, long *result);
 hidden int __orivon_sys_paths(long number, va_list *ap, long *result);

@@ -23,7 +23,13 @@ typedef struct __jmp_buf_tag {
 
 typedef jmp_buf sigjmp_buf;
 
+// Never merged: of two calls in two branches made one, a jump to the first would go on with what the function's variables,
+// which are no registers here that a jump puts back, held at the second.
+#if __has_attribute(__nomerge__)
+int setjmp(jmp_buf) __attribute__((__returns_twice__, __nomerge__));
+#else
 int setjmp(jmp_buf) __attribute__((__returns_twice__));
+#endif
 _Noreturn void longjmp(jmp_buf, int);
 #define setjmp setjmp
 

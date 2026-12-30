@@ -1,0 +1,80 @@
+gmtime_r 0: 1970-01-01 00:00:00 wday 4 yday 0 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r -1: 1969-12-31 23:59:59 wday 3 yday 364 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 1: 1970-01-01 00:00:01 wday 4 yday 0 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 86399: 1970-01-01 23:59:59 wday 4 yday 0 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 86400: 1970-01-02 00:00:00 wday 5 yday 1 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 951782399: 2000-02-28 23:59:59 wday 1 yday 58 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 951782400: 2000-02-29 00:00:00 wday 2 yday 59 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 2147483647: 2038-01-19 03:14:07 wday 2 yday 18 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 2147483648: 2038-01-19 03:14:08 wday 2 yday 18 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 4102444800: 2100-01-01 00:00:00 wday 5 yday 0 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r -2208988800: 1900-01-01 00:00:00 wday 1 yday 0 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime_r 253402300800: 10000-01-01 00:00:00 wday 6 yday 0 dst 0 off 0
+same pointer 1
+timegm back 1
+gmtime agrees 1
+gmtime of the largest time: null, errno EOVERFLOW
+gmtime_r of the largest time: null, errno EOVERFLOW
+timegm normalised 40003259
+its fields: 1971-04-09 00:00:59 wday 5 yday 98 dst 0 off 0
+timegm before the epoch -1
+difftime 7.0 -7.0 0.0
+difftime wide 8000000000.0
+difftime by address 5.0
+strptime 2024-02-29 13:05:09 with %Y-%m-%d %H:%M:%S: rest '' 2024-2-29 13:5:9 wday 4 yday 59
+strptime 2024-02-29 with %F: rest '' 2024-2-29 0:0:0 wday 4 yday 59
+strptime 13:05 with %R: rest '' 1900-1-0 13:5:0 wday 0 yday 0
+strptime Thu, 29 Feb 2024 with %a, %d %b %Y: rest '' 2024-2-29 0:0:0 wday 4 yday 59
+strptime thursday february 29 2024 with %A %B %d %Y: rest '' 2024-2-29 0:0:0 wday 4 yday 59
+strptime 12/31/99 with %D: rest '' 1999-12-31 0:0:0 wday 5 yday 364
+strptime 01:02:03 PM with %I:%M:%S %p: rest '' 1900-1-0 13:2:3 wday 0 yday 0
+strptime 12:00:00 AM with %r: rest '' 1900-1-0 0:0:0 wday 0 yday 0
+strptime 060 with %j: rest '' 1900-1-0 0:0:0 wday 0 yday 59
+strptime   5 rest with %d: rest ' rest' 1900-1-5 0:0:0 wday 5 yday 4
+strptime 19 2024 with %C %y: rest '24' 1920-1-0 0:0:0 wday 3 yday -1
+strptime 68 with %y: rest '' 2068-1-0 0:0:0 wday 6 yday -1
+strptime 69 with %y: rest '' 1969-1-0 0:0:0 wday 2 yday -1
+strptime 1709211909 with %s: rest '' 2024-2-29 13:5:9 wday 4 yday 59
+strptime 2024x with %Y: rest 'x' 2024-1-0 0:0:0 wday 0 yday -1
+strptime 32 with %d: no
+strptime 13 with %m: no
+strptime 25 with %H: no
+strptime Fbruary with %B: no
+strptime 50% with %d%%: no
+strptime a b with a%nb: rest '' 1900-1-0 0:0:0 wday 0 yday 0
+strptime  with %Y: no
+strptime abc with : rest 'abc' 1900-1-0 0:0:0 wday 0 yday 0
+exit 0

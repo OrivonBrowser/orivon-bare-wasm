@@ -1,0 +1,45 @@
+Subject: [PATCH] pipe given no place for its ends answers EFAULT
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/pipe.c b/libc-bottom-half/cloudlibc/src/libc/unistd/pipe.c
+index 5e451f8..27b79f1 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/pipe.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/pipe.c
+@@ -2,11 +2,16 @@
+ #include <wasi/libc.h>
+ #include <errno.h>
+ #include <unistd.h>
++#include <orivon_address.h>
+ 
+ int pipe(int fd[2])
+ {
+ 	int fd1;
+ 	int fd2;
++    if (__orivon_bad(fd, 2 * sizeof *fd)) {
++        errno = EFAULT;
++        return -1;
++    }
+     __wasi_errno_t error = __wasi_fd_pipe(&fd1, &fd2);
+     if (error != 0) {
+         errno = error;
+diff --git a/libc-bottom-half/cloudlibc/src/libc/unistd/pipe2.c b/libc-bottom-half/cloudlibc/src/libc/unistd/pipe2.c
+index 2380c7a..95627c2 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/unistd/pipe2.c
++++ b/libc-bottom-half/cloudlibc/src/libc/unistd/pipe2.c
+@@ -3,11 +3,16 @@
+ #include <errno.h>
+ #include <fcntl.h>
+ #include <unistd.h>
++#include <orivon_address.h>
+ 
+ int pipe2(int fd[2], int flag)
+ {
+ 	int fd1;
+ 	int fd2;
++    if (__orivon_bad(fd, 2 * sizeof *fd)) {
++        errno = EFAULT;
++        return -1;
++    }
+     __wasi_errno_t error = __wasi_fd_pipe(&fd1, &fd2);
+     if (error != 0) {
+         errno = error;

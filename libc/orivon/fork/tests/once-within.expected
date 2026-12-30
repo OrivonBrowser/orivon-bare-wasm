@@ -1,0 +1,5 @@
+child: the other thread's was run again, runs 2
+child: a thread that waited for the object finds 2
+child: the object is 2
+parent: the object is 1, runs 1, the child ended with 4
+exit 0

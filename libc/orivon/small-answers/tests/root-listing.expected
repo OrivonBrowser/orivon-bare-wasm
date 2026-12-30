@@ -1,0 +1,6 @@
+/ lists orivon: 1, a folder 1
+stat /orivon: 1
+/orivon lists app: 1, a folder 1
+/orivon/app lists orivon: 0
+/ lists tmp, dev, proc: 1 1 1
+exit 0

@@ -6,7 +6,7 @@
 | inotify of changes made outside the program | different | A change by the page or another program of the app tells create, modify, close and delete; a move tells as delete and create. |
 | inotify after `truncate` by path | different | Also tells an open and a close-after-writing. |
 | inotify after `chmod`, `chown` | different | Tells nothing; `utime` and `touch` tell `IN_ATTRIB`. |
-| `timerfd_create`, `timerfd_settime`, `timerfd_gettime`, `sys/timerfd.h` | full | All clocks, absolute times, intervals and overrun counts, under `poll` and `epoll`. |
+| `timerfd_create`, `timerfd_settime`, `timerfd_gettime`, `sys/timerfd.h` | full | The steady clocks and the time of day, absolute times, intervals and overrun counts, under `poll` and `epoll`. |
 | `TFD_TIMER_CANCEL_ON_SET` | different | Accepted; setting the program's clock does not cancel the timer. |
 | `signalfd`, `sys/signalfd.h` | different | A signal in the set goes to the descriptor even when not blocked; programs block it first, and see Linux's behaviour. |
 | `ppoll`, `pselect`, `epoll_pwait`, `epoll_pwait2` | full | The signal mask holds for the wait, and a pending signal it lets through ends it with `EINTR`. |

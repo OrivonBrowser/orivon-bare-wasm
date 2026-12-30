@@ -1,0 +1,7 @@
+FIFO 1: set 0 0, create Operation not permitted, ran 0
+RR 50: set 0 0, create Operation not permitted, ran 0
+OTHER 0: set 0 0, create 0, ran 1
+FIFO inherited: set 0 0, create 0, ran 1
+setschedparam: Operation not permitted
+OTHER after: set 0 0, create 0, ran 1
+exit 0

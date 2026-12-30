@@ -1,0 +1,12 @@
+the rights of a folder: 0
+opened with them: 0
+a file made in it: 0
+written: 3
+the folder written: Bad file descriptor
+size 3
+open for writing: -1 Is a directory
+open for writing: -1 Is a directory
+open for writing: -1 Is a directory
+open for writing: -1 Is a directory
+open to read: 1
+exit 0

@@ -44,14 +44,14 @@ if [ "${ORIVON_LD_PULLED:-}" != 1 ]; then
     exit $status
   fi
 fi
-first=() libs=() last=() rest=() block=() whole=no libc=no shared=no static=no search=() stack=(--stack-first)
+first=() libs=() last=() rest=() block=() whole=no libc=no shared=no relocatable=no static=no search=() stack=(--stack-first)
 keep () { first+=("$1"); rest+=("$1"); }
 # A library asked for whole twice (two .pc files name it) is taken once: twice is every name defined twice.
 whole_one () { case $1 in -l?*) [[ " ${block[*]} " != *" $1 "* ]] || return 0 ;; esac; first+=("$1"); block+=("$1"); }
 # A shared library takes its C library from the program that loads it, as on Linux. One linked with -lc, as libtool links
 # every library, would otherwise carry a second allocator and a second set of streams of its own.
 for arg in "$@"; do
-  case $arg in -shared | --shared | -Bshareable) shared=yes stack=() ;; -r | --relocatable | --global-base | --global-base=*) stack=() ;; esac
+  case $arg in -shared | --shared | -Bshareable) shared=yes stack=() ;; -r | --relocatable) relocatable=yes stack=() ;; --global-base | --global-base=*) stack=() ;; esac
 done
 # A program that makes functions while it runs (libffi's closures) needs a function table the host can grow and the stack
 # pointer. A program with shared libraries has both.
@@ -121,6 +121,7 @@ lld="$(dirname "$0")/lld"
 # (libc/orivon/declared/README.md). scripts/fit-calls makes that so. It is asked where the linker warns of two types, where a C file
 # calls what it does not know the parameters of (scripts/clang-declared), and for what the linker says nothing of: a member of an
 # archive that a call of another type pulls in, the files of -flto, and a shared library, which says what of it takes `...`. It needs node, as everything that runs these programs does.
+# With node every program and shared library is looked at as an engine will: one that is not valid WebAssembly is an error of the link.
 declared () {
   local fit said status arg next= out=a.out objects=()
   fit=$(dirname "$0")/fit-calls
@@ -135,7 +136,11 @@ declared () {
   if LC_ALL=C grep -qF 'function signature mismatch: ' "$said" || { [ $status = 0 ] && [ -f "$out" ] && LC_ALL=C grep -qaF orivon.unprototyped "$out"; }; then
     rm -f "$said"; node "$fit" link "$lld" "$@"; return
   fi
-  cat "$said" >&2; rm -f "$said"; return $status
+  cat "$said" >&2; rm -f "$said"
+  # fit-calls has asked this of what it linked itself. The files for a relocatable link, and what a configure script only links, are not judged.
+  [ $status = 0 ] && [ $relocatable = no ] || return $status
+  case ${out##*/} in conftest* | cmTC_*) return 0 ;; esac
+  node "$fit" check "$out" ${objects[@]+"${objects[@]}"}
 }
 line=("${first[@]}" ${stack[@]+"${stack[@]}"} "${libs[@]}" ${closures[@]+"${closures[@]}"} "${last[@]}")
 if [ $libc = no ] || [ ${#block[@]} = 0 ]; then declared "${line[@]}"; exit; fi

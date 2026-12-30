@@ -1,0 +1,274 @@
+Subject: [PATCH] Give a vfork child a working folder of its own beside its parent's threads
+
+---
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 11f1c45..3c043d0 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -18,20 +18,44 @@ void __wasilibc_cwd_unlock(void);
+ #define __wasilibc_cwd_unlock() (void)0
+ #endif
+ extern char *__wasilibc_cwd;
+-static int __wasilibc_cwd_mallocd = 0;
+-static int __wasilibc_cwd_is_synced = 0;
+ 
+-// The folder may be renamed, by this program or another: the host then writes 1 here, and the copy of its name is asked
+-// for again. It is told this word's address once (number 10180 of the extra call).
++// The working folder as this library knows it: the host keeps the real one.
++struct folder {
++    char **path;
++    int mallocd;
++    int synced;
++    // The folder may be renamed, by this program or another: the host then writes 1 in `moved`, and the copy of its name is
++    // asked for again. It is told this word's address once (number 10180 of the extra call).
++    int told;
++    volatile int moved;
++    char *own_path;
++};
++static struct folder shared = { .path = &__wasilibc_cwd };
++// A vfork child has a folder of its own, while the parent's other threads run on in the same memory and keep theirs. It
++// stands in the thread's own memory, where a late word of the host about a child that has ended does no harm.
++static __thread struct folder own;
++
++static struct folder *mine(void) { return own.path ? &own : &shared; }
++
+ __attribute__((__import_module__("orivon_32v1"), __import_name__("syscall")))
+ long long __orivon_cwd_syscall(int number, long long a, long long b, long long c, long long d, long long e, long long f);
+-static volatile int __orivon_cwd_moved;
+-static int __orivon_cwd_told = 0;
+ 
+-static void tell_of_cwd(void) {
+-    if (__orivon_cwd_told) return;
+-    __orivon_cwd_told = 1;
+-    __orivon_cwd_syscall(10180, (uintptr_t)&__orivon_cwd_moved, 0, 0, 0, 0, 0);
++static void tell_of_cwd(struct folder *folder) {
++    if (folder->told) return;
++    folder->told = 1;
++    __orivon_cwd_syscall(10180, (uintptr_t)&folder->moved, 0, 0, 0, 0, 0);
++}
++
++// Takes `path`, which was allocated, as the folder's name.
++static void take(struct folder *folder, char *path, int synced) {
++    __wasilibc_cwd_lock();
++    char *before = *folder->path;
++    int mallocd = folder->mallocd;
++    *folder->path = path;
++    folder->mallocd = 1;
++    if (synced) folder->synced = 1;
++    __wasilibc_cwd_unlock();
++    if (mallocd) free(before);
+ }
+ 
+ int chdir_legacy(const char *path)
+@@ -56,7 +80,7 @@ int chdir_legacy(const char *path)
+         
+     // Create a string that looks like:
+     //
+-    //    __wasilibc_cwd = "/" + abs + "/" + relative_buf
++    //    the folder = "/" + abs + "/" + relative_buf
+     //
+     // If `relative_buf` is equal to "." or `abs` is equal to the empty string,
+     // however, we skip that part and the middle slash.
+@@ -75,15 +99,7 @@ int chdir_legacy(const char *path)
+     if (copy_relative)
+         strcpy(new_cwd + 1 + abs_len + mid, relative_buf);
+ 
+-    __wasilibc_cwd_lock();
+-    char *prev_cwd = __wasilibc_cwd;
+-    __wasilibc_cwd = new_cwd;
+-
+-    if (__wasilibc_cwd_mallocd)
+-        free(prev_cwd);
+-
+-    __wasilibc_cwd_mallocd = 1;
+-    __wasilibc_cwd_unlock();
++    take(mine(), new_cwd, 0);
+     return 0;
+ }
+ 
+@@ -91,34 +107,24 @@ int chdir_legacy(const char *path)
+ // the caller frees: another thread resolves its own paths at the same time.
+ static const char *make_absolute(const char *path) {
+     // if the libc has not synced with the runtime yet, call into the runtime to get the cwd
+-    if (__atomic_load_n(&__orivon_cwd_moved, __ATOMIC_SEQ_CST)) {
+-        __wasilibc_cwd_is_synced = 0;
+-        __atomic_store_n(&__orivon_cwd_moved, 0, __ATOMIC_SEQ_CST);
++    struct folder *folder = mine();
++    if (__atomic_load_n(&folder->moved, __ATOMIC_SEQ_CST)) {
++        folder->synced = 0;
++        __atomic_store_n(&folder->moved, 0, __ATOMIC_SEQ_CST);
+     }
+-    if (!__wasilibc_cwd_is_synced) {
+-        tell_of_cwd();
++    if (!folder->synced) {
++        tell_of_cwd(folder);
+         char cwd[4096];
+         // Not getcwd(), which a program may define itself, over opendir and so back here.
+         __wasi_pointersize_t size = sizeof(cwd);
+         if (__wasi_getcwd((uint8_t *)cwd, &size) == 0) {
+-            char *new_cwd = malloc(strlen(cwd) + 1);
+-            if (new_cwd != NULL) {
+-                strcpy(new_cwd, cwd);
+-            }
+-
+-            __wasilibc_cwd_lock();
+-            char *prev_cwd = __wasilibc_cwd;
+-            __wasilibc_cwd = new_cwd;
+-
+-            if (__wasilibc_cwd_mallocd)
+-                free(prev_cwd);
+-
+-            __wasilibc_cwd_is_synced = 1; // we synced the cwd
+-            __wasilibc_cwd_mallocd = 1; // we allocated so next time, prev_cwd must be freed.
+-            __wasilibc_cwd_unlock();
+-        } else if (__wasilibc_cwd) {
++            char *new_cwd = strdup(cwd);
++            if (new_cwd == NULL)
++                return NULL;
++            take(folder, new_cwd, 1);
++        } else if (*folder->path) {
+             // The folder was removed: it has no name to ask for, and nothing is found in it under the last one.
+-            __wasilibc_cwd_is_synced = 1;
++            folder->synced = 1;
+         } else {
+             return NULL;
+         }
+@@ -138,15 +144,15 @@ static const char *make_absolute(const char *path) {
+     // input `path`. Note that this doesn't do any normalization (like removing
+     // `/./`).
+     __wasilibc_cwd_lock();
+-    size_t cwd_len = strlen(__wasilibc_cwd);
++    size_t cwd_len = strlen(*folder->path);
+     size_t path_len = path ? strlen(path) : 0;
+-    int need_slash = __wasilibc_cwd[cwd_len - 1] == '/' ? 0 : 1;
++    int need_slash = (*folder->path)[cwd_len - 1] == '/' ? 0 : 1;
+     char *abs = malloc(cwd_len + path_len + 2 + need_slash);
+     if (abs == NULL) {
+         __wasilibc_cwd_unlock();
+         return NULL;
+     }
+-    strcpy(abs, __wasilibc_cwd);
++    strcpy(abs, *folder->path);
+     __wasilibc_cwd_unlock();
+ 
+     // If the path is empty, that is all: "./" without its start. "." stays in the path: a folder that was removed is still
+@@ -250,27 +256,53 @@ int chdir(const char *path)
+ }
+ 
+ int __orivon_keep_cwd(char *path) {
+-    tell_of_cwd();
++    struct folder *folder = mine();
++    tell_of_cwd(folder);
++    take(folder, path, 1);
++    return 0;
++}
++
++/* From here to __orivon_vfork_cwd_back() this thread is a vfork child, or about to be one, with a folder of its own that
++ * starts as the parent's. A parent that is a vfork child itself has its own put aside in `*outer`. */
++int __orivon_vfork_cwd(void **outer) {
++    struct folder *folder = mine();
++    /* Not synced: the child asks the host when it first needs the name, and tells it its own word then. */
++    struct folder child = { .path = &own.own_path };
++    *outer = NULL;
+     __wasilibc_cwd_lock();
+-    char *prev_cwd = __wasilibc_cwd;
+-    __wasilibc_cwd = path;
+-    if (__wasilibc_cwd_mallocd)
+-        free(prev_cwd);
+-    __wasilibc_cwd_mallocd = 1;
+-    __wasilibc_cwd_is_synced = 1;
++    child.own_path = strdup(*folder->path);
+     __wasilibc_cwd_unlock();
++    if (child.own_path == NULL) return ENOMEM;
++    child.mallocd = 1;
++    if (own.path) {
++        struct folder *aside = malloc(sizeof own);
++        if (aside == NULL) {
++            free(child.own_path);
++            return ENOMEM;
++        }
++        *aside = own;
++        *outer = aside;
++    }
++    own = child;
+     return 0;
+ }
+ 
+-/* A vfork child borrows this copy of the folder and may fill it or change it. What the parent had is put aside, or
+- * nothing when it had not asked the host yet: it then asks for its own, never the child's. */
+-char *__orivon_vfork_cwd(void) {
+-    return __wasilibc_cwd_is_synced ? strdup(__wasilibc_cwd) : NULL;
++void __orivon_vfork_cwd_back(void *outer) {
++    free(own.own_path);
++    if (outer == NULL) {
++        own = (struct folder){0};
++        return;
++    }
++    own = *(struct folder *)outer;
++    free(outer);
++    /* The host may have written of a move into the word while a child had it. */
++    own.synced = 0;
+ }
+ 
+-void __orivon_vfork_cwd_back(char *saved) {
+-    /* A child that asked registered its own process for the word the host writes, not this one. */
+-    __orivon_cwd_told = 0;
+-    if (saved) __orivon_keep_cwd(saved);
+-    else __wasilibc_cwd_is_synced = 0;
++/* A fork made by a vfork child: the copy of the memory is all its own, and so is this folder. */
++void __orivon_vfork_cwd_keep(void) {
++    if (own.path == NULL) return;
++    shared = (struct folder){ .path = &__wasilibc_cwd, .mallocd = 1 };
++    __wasilibc_cwd = own.own_path;
++    own = (struct folder){0};
+ }
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index c363eee..ebd52e5 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -247,7 +247,7 @@ static __thread struct {
+ 	sigset_t mask, pending;
+ 	int tid, robust_off;
+ 	void *robust_pending;
+-	char *folder;
++	void *folder;
+ 	/* Where the parent is a vfork child itself: what its own parent had. */
+ 	void *outer;
+ } vfork_parent;
+@@ -255,18 +255,23 @@ static __thread struct {
+ void __orivon_tell_signals(void);
+ 
+ /* The folder is the child's own too, though this library keeps it in memory. */
+-char *__orivon_vfork_cwd(void);
+-void __orivon_vfork_cwd_back(char *saved);
++int __orivon_vfork_cwd(void **outer);
++void __orivon_vfork_cwd_back(void *outer);
++void __orivon_vfork_cwd_keep(void);
+ 
+ int __orivon_vfork_save(void)
+ {
+-	void *outer = 0;
++	void *outer = 0, *folder;
++	if (__orivon_vfork_cwd(&folder)) return ENOMEM;
+ 	if (own_actions) {
+-		if (!(outer = malloc(sizeof vfork_parent))) return ENOMEM;
++		if (!(outer = malloc(sizeof vfork_parent))) {
++			__orivon_vfork_cwd_back(folder);
++			return ENOMEM;
++		}
+ 		memcpy(outer, &vfork_parent, sizeof vfork_parent);
+ 	}
+ 	vfork_parent.outer = outer;
+-	vfork_parent.folder = __orivon_vfork_cwd();
++	vfork_parent.folder = folder;
+ 	pthread_t self = __pthread_self();
+ 	LOCK(__eintr_handler_lock);
+ 	if (!own_actions) memcpy(vfork_parent.actions, (void *)shared_actions, sizeof vfork_parent.actions);
+@@ -286,6 +291,7 @@ int __orivon_vfork_save(void)
+ void __orivon_vfork_keep(void)
+ {
+ 	if (!own_actions) return;
++	__orivon_vfork_cwd_keep();
+ 	memcpy((void *)shared_actions, (void *)own_actions, sizeof shared_actions);
+ 	own_actions = 0;
+ 	told[0] = ~0ULL;

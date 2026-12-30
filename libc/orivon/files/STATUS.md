@@ -27,7 +27,7 @@
 | fallocate | limit | Extends, zeroes and punches; KEEP_SIZE reserves nothing; collapsing and inserting ranges are EOPNOTSUPP. |
 | renameat2 RENAME_EXCHANGE | different | Swaps through a third name, so another program can see one name missing for a moment. |
 | statfs, fstatfs, statvfs, fstatvfs | different | Each mount says its type; room is the browser's estimate for the site. |
-| chroot, mount, umount, umount2, pivot_root, quotactl, swapon, swapoff, acct | full | Refused with EPERM, as to any ordinary user. |
+| chroot, mount, umount, umount2, pivot_root, quotactl, swapon, swapoff, acct | full | Refused with EPERM, as to any ordinary user; `quotactl` of a kind of quota there is not with EINVAL. |
 | name_to_handle_at, open_by_handle_at | different | No file system gives handles: EOPNOTSUPP, and EPERM to open one. |
 | sys/mount.h, sys/swap.h, sys/quota.h, sys/acct.h, aio.h | full | Headers are there. |
 | aio_read, aio_write, aio_fsync, aio_error, aio_return, aio_suspend, aio_cancel, lio_listio | full | Run on threads; a completion signal carries the value the program gave. |

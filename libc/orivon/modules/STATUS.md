@@ -23,7 +23,7 @@
 | madvise | different | DONTNEED zeroes anonymous pages, WIPEONFORK wipes in the child; a private file mapping keeps its changes. |
 | posix_madvise, mincore | full | Advice is checked; every mapped page reports as in memory. |
 | mlock, mlock2, mlockall, munlock, munlockall | different | Succeed and lock nothing: memory may go to the computer's swap. Said once on the console. |
-| remap_file_pages | full | Puts another part of a shared file at the pages. |
+| remap_file_pages | different | Puts another part of a shared file at the pages. In a program that shares memory between processes it is refused with EINVAL. |
 | sbrk, brk | full | Any size, up and down, apart from malloc's memory; after 16 MiB it may continue in a new stretch. |
 | getcontext, setcontext, makecontext, swapcontext, ucontext.h | full | On the caller's stacks, with uc_link and signal masks, in both builds; a context that has started stays in its thread. |
 | Many fibers on stacks of the program's own | limit | Thousands run; a Ruby program with 100 threads of hundreds of fibers each still crashes (SIGSEGV), cause not found. |

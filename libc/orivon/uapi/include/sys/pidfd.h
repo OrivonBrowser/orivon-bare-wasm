@@ -3,6 +3,7 @@
 #define _SYS_PIDFD_H
 #include <fcntl.h>
 #include <signal.h>
+#include <bits/gnu/signal-posix.h>
 #include <sys/wait.h>
 #include <sys/types.h>
 

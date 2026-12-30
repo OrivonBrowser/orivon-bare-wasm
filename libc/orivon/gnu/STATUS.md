@@ -13,4 +13,6 @@
 | `glob`: `GLOB_BRACE`, `GLOB_NOMAGIC`, `GLOB_ONLYDIR`, `GLOB_ALTDIRFUNC`; `fnmatch`: `FNM_EXTMATCH`; `nftw`: `FTW_ACTIONRETVAL` | full | As on Linux. |
 | `posix_spawn_file_actions_addclosefrom_np` | full | Closes what this program has open at the call and what the actions before it opened. |
 | `setlocale` of `LC_PAPER` to `LC_IDENTIFICATION` | different | The name is kept; nothing reads it. |
-| `getrpcent`, `getaddrinfo_a`, `rcmd`, `register_printf_function`, `dlmopen`, `inet6_opt_*`, `j0l` | limit | Not declared: a program that calls them does not compile. |
+| `strtol_l`, `wcstod_l`, `strptime_l` and their kin, `roundeven` | full | Every locale reads as C's does. The `_l` readers are declared in C alone: the C++ library has its own. |
+| `inet6_opt_*`, `inet6_rth_*` | full | As RFC 3542 has them; of routing headers, type 0. |
+| `getrpcent`, `getaddrinfo_a`, `rcmd`, `register_printf_function`, `dlmopen`, `fcloseall`, `clog10`, `j0l` | limit | Not declared: a program that calls them does not compile. |

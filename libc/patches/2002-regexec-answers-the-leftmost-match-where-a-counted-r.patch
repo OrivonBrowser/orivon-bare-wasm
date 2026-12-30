@@ -1,0 +1,101 @@
+Subject: [PATCH] regexec answers the leftmost match where a counted repeat comes before groups
+
+---
+diff --git a/libc-top-half/musl/src/regex/regexec.c b/libc-top-half/musl/src/regex/regexec.c
+index ddfcad8..725db19 100644
+--- a/libc-top-half/musl/src/regex/regexec.c
++++ b/libc-top-half/musl/src/regex/regexec.c
+@@ -197,6 +197,9 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+   int num_tags, i;
+ 
+   regoff_t match_eo = -1;	   /* end offset of match (-1 if no match found yet) */
++  /* Where the match found began. Each path keeps where it began in the slot after its tags: the match asked for is
++     the leftmost, which the order of the tags alone does not give (a counted repeat). */
++  regoff_t match_so = -1;
+   int new_match = 0;
+   regoff_t *tmp_tags = NULL;
+   regoff_t *tmp_iptr;
+@@ -219,7 +222,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+ 
+     /* Ensure that tbytes and xbytes*num_states cannot overflow, and that
+      * they don't contribute more than 1/8 of SIZE_MAX to total_bytes. */
+-    if (num_tags > SIZE_MAX/(8 * sizeof(regoff_t) * tnfa->num_states))
++    if (num_tags >= SIZE_MAX/(8 * sizeof(regoff_t) * tnfa->num_states) - 1)
+       return REG_ESPACE;
+ 
+     /* Likewise check rbytes. */
+@@ -231,10 +234,10 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+       return REG_ESPACE;
+ 
+     /* Compute the length of the block we need. */
+-    tbytes = sizeof(*tmp_tags) * num_tags;
++    tbytes = sizeof(*tmp_tags) * (num_tags + 1);
+     rbytes = sizeof(*reach_next) * (tnfa->num_states + 1);
+     pbytes = sizeof(*reach_pos) * tnfa->num_states;
+-    xbytes = sizeof(regoff_t) * num_tags;
++    xbytes = sizeof(regoff_t) * (num_tags + 1);
+     total_bytes =
+       (sizeof(long) - 1) * 4 /* for alignment paddings */
+       + (rbytes + xbytes * tnfa->num_states) * 2 + tbytes + pbytes;
+@@ -294,6 +297,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+ 		  reach_next_i->state = trans_i->state;
+ 		  for (i = 0; i < num_tags; i++)
+ 		    reach_next_i->tags[i] = -1;
++		  reach_next_i->tags[num_tags] = pos;
+ 		  tag_i = trans_i->tags;
+ 		  if (tag_i)
+ 		    while (*tag_i >= 0)
+@@ -305,6 +309,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+ 		  if (reach_next_i->state == tnfa->final)
+ 		    {
+ 		      match_eo = pos;
++		      match_so = pos;
+ 		      new_match = 1;
+ 		      for (i = 0; i < num_tags; i++)
+ 			match_tags[i] = reach_next_i->tags[i];
+@@ -401,7 +406,7 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+ 		    }
+ 
+ 		  /* Compute the tags after this transition. */
+-		  for (i = 0; i < num_tags; i++)
++		  for (i = 0; i <= num_tags; i++)
+ 		    tmp_tags[i] = reach_i->tags[i];
+ 		  tag_i = trans_i->tags;
+ 		  if (tag_i != NULL)
+@@ -425,9 +430,10 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+ 		      if (reach_next_i->state == tnfa->final
+ 			  && (match_eo == -1
+ 			      || (num_tags > 0
+-				  && reach_next_i->tags[0] <= match_tags[0])))
++				  && reach_next_i->tags[num_tags] <= match_so)))
+ 			{
+ 			  match_eo = pos;
++			  match_so = reach_next_i->tags[num_tags];
+ 			  new_match = 1;
+ 			  for (i = 0; i < num_tags; i++)
+ 			    match_tags[i] = reach_next_i->tags[i];
+@@ -441,16 +447,20 @@ tre_tnfa_run_parallel(const tre_tnfa_t *tnfa, const void *string,
+ 		      /* Another path has also reached this state.  We choose
+ 			 the winner by examining the tag values for both
+ 			 paths. */
+-		      if (tre_tag_order(num_tags, tnfa->tag_directions,
+-					tmp_tags,
+-					*reach_pos[trans_i->state_id].tags))
++		      regoff_t *held = *reach_pos[trans_i->state_id].tags;
++		      if (tmp_tags[num_tags] != held[num_tags]
++			  ? tmp_tags[num_tags] < held[num_tags]
++			  : tre_tag_order(num_tags, tnfa->tag_directions,
++					  tmp_tags, held))
+ 			{
+ 			  /* The new path wins. */
+ 			  tmp_iptr = *reach_pos[trans_i->state_id].tags;
+ 			  *reach_pos[trans_i->state_id].tags = tmp_tags;
+-			  if (trans_i->state == tnfa->final)
++			  if (trans_i->state == tnfa->final
++			      && (match_eo == -1 || (*reach_pos[trans_i->state_id].tags)[num_tags] <= match_so))
+ 			    {
+ 			      match_eo = pos;
++			      match_so = (*reach_pos[trans_i->state_id].tags)[num_tags];
+ 			      new_match = 1;
+ 			      for (i = 0; i < num_tags; i++)
+ 				match_tags[i] = tmp_tags[i];

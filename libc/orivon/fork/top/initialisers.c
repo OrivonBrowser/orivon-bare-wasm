@@ -13,13 +13,25 @@
 extern weak int __orivon_forks;
 #define FORKS ((&__orivon_forks ? (unsigned)__orivon_forks : 0u) << FORK_SHIFT)
 
-/* How many initialisers this thread is in; and, in a forked child, how many the thread that forked was in and has not ended, which go on. */
+/* The words whose initialisers this thread is in, the innermost last; and, in a forked child, those the thread that forked was in, which
+ * go on there. One nested deeper than the list is long counts as going on, whoever ran it. */
+enum { DEEP = 32 };
+static __thread volatile int *mine[DEEP];
 static __thread int inside;
-static volatile int kept;
+static volatile int *kept[DEEP];
+static int kept_count;
 
 void __orivon_initialisers_forked(void)
 {
-	kept = inside;
+	kept_count = inside;
+	for (int i = 0; i < DEEP; i++) kept[i] = i < inside ? mine[i] : 0;
+}
+
+static int goes_on(volatile int *word)
+{
+	if (kept_count > DEEP) return 1;
+	for (int i = 0; i < kept_count; i++) if (kept[i] == word) return 1;
+	return 0;
 }
 
 /* Whether the caller is to run it, and then to call __orivon_initialiser_ends. */
@@ -29,16 +41,15 @@ int __orivon_initialiser_starts(volatile int *word)
 		int found = a_cas(word, 0, FORKS | STARTED);
 		if (!found) break;
 		if (found & 1) return 0;
-		if (((unsigned)found ^ FORKS) >> FORK_SHIFT) {
-			/* Started before the fork, by a thread that is not here or by the one that forked. */
-			int left = kept;
-			if (left) __wait(&kept, 0, left, 1);
-			else if (a_cas(word, found, FORKS | STARTED) == found) break;
+		/* Started before the fork, by a thread that is not here. */
+		if (((unsigned)found ^ FORKS) >> FORK_SHIFT && !goes_on(word)) {
+			if (a_cas(word, found, FORKS | STARTED) == found) break;
 			continue;
 		}
 		if (!(found & WAITED) && a_cas(word, found, found | WAITED) != found) continue;
 		__wait(word, 0, found | WAITED, 1);
 	}
+	if (inside < DEEP) mine[inside] = word;
 	inside++;
 	return 1;
 }
@@ -48,9 +59,5 @@ void __orivon_initialiser_ends(volatile int *word, int value)
 {
 	unsigned was = a_swap(word, value);
 	inside--;
-	if ((was ^ FORKS) >> FORK_SHIFT) {
-		a_dec(&kept);
-		__wake(&kept, -1, 1);
-	}
 	if (was & WAITED) __wake(word, -1, 1);
 }

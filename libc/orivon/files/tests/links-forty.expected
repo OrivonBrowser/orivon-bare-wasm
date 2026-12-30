@@ -1,0 +1,11 @@
+38 one after the other: stat ok, open ok, access ok, chdir and back ok, realpath ok /sl, allocated ok
+39 one after the other: stat ok, open ok, access ok, chdir and back ok, realpath ok /sl, allocated ok
+40 one after the other: stat ok, open ok, access ok, chdir and back ok, realpath ok /sl, allocated ok
+41 one after the other: stat ELOOP, open ELOOP, access ELOOP, chdir and back ELOOP, realpath ELOOP , allocated ELOOP
+42 one after the other: stat ELOOP, open ELOOP, access ELOOP, chdir and back ELOOP, realpath ELOOP , allocated ELOOP
+39 links to links: stat ok, open ok, access ok, chdir and back ok, realpath ok /child, allocated ok
+40 links to links: stat ok, open ok, access ok, chdir and back ok, realpath ok /child, allocated ok
+41 links to links: stat ELOOP, open ELOOP, access ELOOP, chdir and back ELOOP, realpath ELOOP , allocated ELOOP
+42 links to links: stat ELOOP, open ELOOP, access ELOOP, chdir and back ELOOP, realpath ELOOP , allocated ELOOP
+1 in a ring: stat ELOOP, open ELOOP, access ELOOP, chdir and back ELOOP, realpath ELOOP , allocated ELOOP
+exit 0

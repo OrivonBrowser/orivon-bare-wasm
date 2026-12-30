@@ -1,0 +1,35 @@
+a: 0 mode 100600 links 1
+a without a name: 0 mode 100600 links 0
+and another mode: 0 mode 100640 links 0
+b replaced: 0 mode 100711 links 0
+a in its place: 0 mode 100600 links 1
+the one replaced, another mode: 0 mode 100700 links 0
+a as it was: 0 mode 100600 links 1
+c with a second name: 0 mode 100755 links 1
+and with none: 0 mode 100755 links 0
+in a folder: 0 mode 100700 links 0
+under a pipe: 0 mode 100755 links 0
+opened to read: 0 mode 100755 links 0
+an ordinary one: 0 mode 100644 links 0
+rename . x: -1 EBUSY
+rename . ../x: -1 EBUSY
+rename ../cur/. ../x: -1 EBUSY
+rename .. x: -1 EBUSY
+rename n .: -1 EBUSY
+rename n ..: -1 EBUSY
+rename file .: -1 EBUSY
+rename . file: -1 EBUSY
+rename nothing .: -1 EBUSY
+rename nothing/. x: -1 ENOENT
+rename nothing/.. x: -1 ENOENT
+rename file/. x: -1 ENOTDIR
+rename file/.. x: -1 ENOTDIR
+rename n nothing/.: -1 ENOENT
+rename n file/.: -1 ENOTDIR
+rename nothing/x .: -1 ENOENT
+rename file/x ..: -1 ENOTDIR
+rename . nothing/x: -1 ENOENT
+rename ../cur x: -1 EINVAL
+rename ../cur ../moved: 0 
+here still: 0
+exit 0

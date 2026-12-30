@@ -1,0 +1,10 @@
+a terminal made with no size: 0 x 0, 0 x 0
+PARMRK: 61 ff ff 62
+PARMRK with ISTRIP: 61 7f 62
+a directory: 1 IN OUT
+select of a directory: 2 1 1 0
+a TCP socket never connected: 1 OUT HUP
+a UDP socket never connected: 1 OUT
+a socket bound and not listening: 1 OUT HUP
+a listener with nobody waiting: 0
+exit 0

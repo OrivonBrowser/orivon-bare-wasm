@@ -52,3 +52,11 @@ int strfroml(char *__restrict, size_t, const char *__restrict, long double);
 typedef int (*__compar_fn_t)(const void *, const void *);
 typedef __compar_fn_t comparison_fn_t;
 #endif
+#if defined(_GNU_SOURCE) && !defined(__cplusplus)
+/* Not for C++, whose own library defines these names itself in <locale>. */
+struct __locale_struct;
+long strtol_l(const char *__restrict, char **__restrict, int, struct __locale_struct *);
+unsigned long strtoul_l(const char *__restrict, char **__restrict, int, struct __locale_struct *);
+long long strtoll_l(const char *__restrict, char **__restrict, int, struct __locale_struct *);
+unsigned long long strtoull_l(const char *__restrict, char **__restrict, int, struct __locale_struct *);
+#endif

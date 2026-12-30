@@ -1,0 +1,44 @@
+event:
+ cur: 0 -
+ set: 0 -
+ end: 0 -
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+timer:
+ cur: 0 -
+ set: 0 -
+ end: 0 -
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+epoll:
+ cur: 0 -
+ set: 0 -
+ end: 0 -
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+inotify:
+ cur: 0 -
+ set: 0 -
+ end: 0 -
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+signal:
+ cur: 0 -
+ set: 0 -
+ end: 0 -
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+pipe:
+ cur: -1 ESPIPE
+ set: -1 ESPIPE
+ end: -1 ESPIPE
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+socket:
+ cur: -1 ESPIPE
+ set: -1 ESPIPE
+ end: -1 ESPIPE
+ whence 9: -1 EINVAL
+ pread: -1 ESPIPE 1
+the event's count after it: 3
+exit 0

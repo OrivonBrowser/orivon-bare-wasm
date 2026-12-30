@@ -135,7 +135,9 @@ hidden long __orivon_syscall_list(long number, va_list *ap) {
   long result = -1;
   const char *types;
   number = plain(number);
-  if (number == SYS_futex) {
+  if (__orivon_sys_bad(number, ap)) {
+    errno = EFAULT;
+  } else if (number == SYS_futex) {
     result = __orivon_sys_futex(ap);
   } else if ((types = shape(number))) {
     result = pass(number, types, ap);
