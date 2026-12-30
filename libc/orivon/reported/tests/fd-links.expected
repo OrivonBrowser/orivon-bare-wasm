@@ -1,0 +1,22 @@
+open to be read: 0 link 1 mode 500 size 64, file
+to be written: 0 link 1 mode 300 size 64, file
+both: 0 link 1 mode 700 size 64, file
+a folder: 0 link 1 mode 500 size 64, folder
+/dev/null: 0 link 1 mode 700 size 64, /dev/null
+an eventfd: 0 link 1 mode 700 size 64, anon_inode:[eventfd]
+an epoll instance: 0 link 1 mode 700 size 64, anon_inode:[eventpoll]
+a file of /proc: 0 link 1 mode 500 size 64, /proc/PID/status
+O_PATH: 0 link 1 mode 0 size 64, file
+O_PATH of a folder: 0 link 1 mode 0 size 64, folder
+O_PATH of a link: 0 link 1 mode 0 size 64, link
+exe: size 0 mode 777
+cwd: size 0 mode 777
+self: size 0 mode 777
+read of O_PATH itself: -1 EBADF
+opened by its link: 5 bytes, written 1
+O_PATH once it is renamed: 0 link 1 mode 0 size 64, moved
+opened by it: 6 bytes+
+O_PATH of a link, opened: ELOOP
+and read: file
+a folder opened by its link: 1
+exit 0

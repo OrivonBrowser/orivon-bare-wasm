@@ -1,0 +1,16 @@
+SA_RESTART 0
+mq_receive: EINTR
+mq_send: EINTR
+msgrcv: EINTR
+semop: EINTR
+sem_wait: EINTR
+mq_timedreceive: EINTR
+SA_RESTART 1
+mq_receive: ok
+mq_send: ok
+msgrcv: EINTR
+semop: EINTR
+sem_wait: ok
+mq_timedreceive: ok
+handled: 12
+exit 0

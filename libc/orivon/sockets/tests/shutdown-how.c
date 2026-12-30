@@ -1,4 +1,5 @@
 // shutdown() given its how as a number, as scripts and many programs give it: 0 ends reading, 1 writing, 2 both.
+// covers: f:read f:shutdown
 #include <errno.h>
 #include <stdio.h>
 #include <sys/socket.h>

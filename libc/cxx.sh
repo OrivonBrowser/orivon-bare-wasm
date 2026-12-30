@@ -6,6 +6,9 @@
 #    another base then answers null.
 #  - std::array's and std::string_view's iterators are pointers, as with libstdc++: programs take one for a pointer. The
 #    archive holds no function of either, so only the headers say which.
+#  - A wait for a condition variable is no noexcept, as with libstdc++ (libc/cxx/ends.patch): a thread cancelled in one unwinds, and
+#    a catch (...) takes what is not C++'s, as the end of a thread is. A wait for a semaphore, an atomic, a future or a timed or shared
+#    mutex is no cancellation point, as there, though made of one.
 #  - eh and pic have exceptions and use the toolchain's unwinder. fork and forkpic have none: asyncify, which gives a
 #    program fork(), cannot rewrite a function that catches.
 #  - forkeh and forkpiceh are the builds with fork and exceptions: the calls inside a try go out to the host, and the
@@ -32,6 +35,9 @@ if [ ! -f "$src/.prepared" ]; then
   sed -i 's/^#if defined(__linux__) || /#if (defined(__linux__) \&\& !defined(__wasi__)) || /' "$src/libcxx/include/__atomic/contention_t.h"
   touch "$src/.prepared"
 fi
+# Beside the preparation, which a tree prepared earlier does not do again.
+grep -q __orivon_no_cancel "$src/libcxx/include/__thread/support/pthread.h" || patch -s -d "$src" -p1 < "$ROOT/libc/cxx/ends.patch"
+grep -q __orivon_run_main "$src/libcxxabi/src/cxa_exception.cpp" || patch -s -d "$src" -p1 < "$ROOT/libc/cxx/terminate.patch"
 exec 9>&-
 flags=
 case $kind in
@@ -49,8 +55,8 @@ esac
 export "$@" WASIXCC_SYSROOT="$sysroot" WASIXCC_RUN_WASM_OPT=no ORIVON_WASI=1 ORIVON_CXX_BUILD=1
 as_wasi="-U__linux__ -U__linux -Ulinux -U__unix__ -U__unix -Uunix"
 out=$build/install
-if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ "$ROOT/scripts/wasixcc" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/typeinfo.patch" -nt "$build/.built" ] ||
-   { [ -n "$flags" ] && [ -n "$(find "$ROOT/libc/orivon/eh" -maxdepth 1 -type f -newer "$build/.built" -print -quit)" ]; } ||
+if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ "$ROOT/scripts/wasixcc" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/typeinfo.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/ends.patch" -nt "$build/.built" ] || [ "$ROOT/libc/cxx/terminate.patch" -nt "$build/.built" ] ||
+   { [ $eh = ON ] && [ -n "$(find "$ROOT/libc/orivon/eh" -maxdepth 1 -type f -newer "$build/.built" -print -quit)" ]; } ||
    [ -n "$(find "$sysroot/include" -path "$sysroot/include/c++" -prune -o -name '*.h' -newer "$build/.built" -print -quit)" ]; then
   rm -rf "$build"; mkdir -p "$build"; started=$build/.started; touch "$started"
   off () { for o; do printf -- '-D%s=OFF ' "$o"; done; }
@@ -75,9 +81,15 @@ if [ ! -f "$build/.built" ] || [ "$ROOT/libc/cxx.sh" -nt "$build/.built" ] || [ 
   done
   "$BW_TOOLS/llvm/bin/llvm-ar" rs "$out/lib/libc++.a" "$build/filesystem/"*.cpp.obj
   # What runs the destructors of a thread_local object, which libc++abi's own build leaves out of a system it takes for no Unix.
+  # The C library has __cxa_thread_atexit_impl, which a weak reference would not link.
   wasix++ $map -std=c++23 -O2 -DNDEBUG -D_LIBCXXABI_BUILDING_LIBRARY -w -nostdinc++ -isystem "$out/include/c++/v1" -I"$src/libcxxabi/include" -I"$src/libcxxabi/src" \
-    $flags $([ $pic = ON ] && echo -fPIC) -c "$src/libcxxabi/src/cxa_thread_atexit.cpp" -o "$build/cxa_thread_atexit.cpp.obj"
+    -DHAVE___CXA_THREAD_ATEXIT_IMPL $flags $([ $pic = ON ] && echo -fPIC) -c "$src/libcxxabi/src/cxa_thread_atexit.cpp" -o "$build/cxa_thread_atexit.cpp.obj"
   "$BW_TOOLS/llvm/bin/llvm-ar" rs "$out/lib/libc++abi.a" "$build/cxa_thread_atexit.cpp.obj"
+  # What a thread's end unwinds to, and is thrown with.
+  if [ $kind = eh ] || [ $kind = pic ]; then
+    wasix++ $map -O2 $([ $pic = ON ] && echo -fPIC) -c "$ROOT/libc/orivon/eh/catching.cpp" -o "$build/catching.cpp.obj"
+    "$BW_TOOLS/llvm/bin/llvm-ar" rs "$out/lib/libc++abi.a" "$build/catching.cpp.obj"
+  fi
   [ -z "$flags" ] || bash "$ROOT/libc/orivon/eh/runtime.sh" "$src" "$out" $pic || exit 1
   # A header changed while this ran is seen by the next run.
   touch -r "$started" "$build/.built"

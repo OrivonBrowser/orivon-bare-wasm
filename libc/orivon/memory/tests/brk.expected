@@ -1,0 +1,13 @@
+sbrk 0: yes
+sbrk grows: yes
+break moved: yes
+new memory zero: yes
+malloc leaves sbrk memory: yes
+brk grows: yes
+brk memory usable: yes
+brk shrinks back: yes
+after shrink same start: yes
+sbrk negative returns old break: yes
+brk too big: yes
+break unchanged after failures: yes
+exit 0

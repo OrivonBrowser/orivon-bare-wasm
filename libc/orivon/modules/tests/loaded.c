@@ -2,6 +2,7 @@
 // lib: one two
 // What a program asks about the modules it runs: dladdr, dl_iterate_phdr, dlinfo, the handles of dlopen, RTLD_NEXT,
 // the order of constructors and destructors, and what dlerror says.
+// covers: f:dladdr f:dlclose f:dlerror f:dlopen f:dlsym f:write
 #include <dlfcn.h>
 #include <gnu/lib-names.h>
 #include <link.h>

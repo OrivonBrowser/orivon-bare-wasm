@@ -1,0 +1,288 @@
+[a,b,,c]/[,] strtok: <a> <b> <c> again=(null)
+  strtok_r: <a> <b> <c> again=(null)
+  strsep: <a> <b> <> <c> left=(null)
+[,,a,,]/[,] strtok: <a> again=(null)
+  strtok_r: <a> again=(null)
+  strsep: <> <> <a> <> <> left=(null)
+[]/[,] strtok: again=(null)
+  strtok_r: again=(null)
+  strsep: <> left=(null)
+[,,,,]/[,] strtok: again=(null)
+  strtok_r: again=(null)
+  strsep: <> <> <> <> <> left=(null)
+[abc]/[] strtok: <abc> again=(null)
+  strtok_r: <abc> again=(null)
+  strsep: <abc> left=(null)
+[a b	c]/[ 	] strtok: <a> <b> <c> again=(null)
+  strtok_r: <a> <b> <c> again=(null)
+  strsep: <a> <b> <c> left=(null)
+[no-delims]/[,] strtok: <no-delims> again=(null)
+  strtok_r: <no-delims> again=(null)
+  strsep: <no-delims> left=(null)
+[ÿa€b]/[ÿ€] strtok: <a> <b> again=(null)
+  strtok_r: <a> <b> again=(null)
+  strsep: <> <a> <b> left=(null)
+1x 2y 3z | k v w
+strsep of null: (null)
+vers  0 =<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  1 >=<<<>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  2 >>=<<>>>>>><<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  3 >>>=<>>>>>><<<<<<<<<<<<>>>>>><<<<<<<<>
+vers  4 >>>>=>>>>>><<<<<<<<<<<<>>>>>><<<<<<<<>
+vers  5 ><<<<=<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  6 ><<<<>=<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  7 ><<<<>>=<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  8 ><<<<>>>=<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers  9 ><<<<>>>>=<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers 10 >><<<>>>>>=<<<<<<<<<<<<<<<<<<<<<<<<<<<
+vers 11 >>>>>>>>>>>=<<<<<<<<<<<>>>>>><<<<<<<>>
+vers 12 >>>>>>>>>>>>=>><<<<<<<<>>>>>><<<<<<<>>
+vers 13 >>>>>>>>>>>><=<<<<<<<<<>>>>>><<<<<<<>>
+vers 14 >>>>>>>>>>>><>=<<<<<<<<>>>>>><<<<<<<>>
+vers 15 >>>>>>>>>>>>>>>=<<<<<<<>>>>>><<<<<<<>>
+vers 16 >>>>>>>>>>>>>>>>=<>>><<>>>>>><<<<<<<>>
+vers 17 >>>>>>>>>>>>>>>>>=>>><<>>>>>><<<<<<<>>
+vers 18 >>>>>>>>>>>>>>>><<=><<<>>>>>><<<<<<<>>
+vers 19 >>>>>>>>>>>>>>>><<<=<<<>>>>>><<<<<<<>>
+vers 20 >>>>>>>>>>>>>>>><<>>=<<>>>>>><<<<<<<>>
+vers 21 >>>>>>>>>>>>>>>>>>>>>=<>>>>>><<<<<<<>>
+vers 22 >>>>>>>>>>>>>>>>>>>>>>=>>>>>><<<<<<<>>
+vers 23 >>><<>>>>>><<<<<<<<<<<<=<<<<<<<<<<<<<<
+vers 24 >>><<>>>>>><<<<<<<<<<<<>=<<<<<<<<<<<<<
+vers 25 >>><<>>>>>><<<<<<<<<<<<>>=<<<<<<<<<<<<
+vers 26 >>><<>>>>>><<<<<<<<<<<<>>>=<<<<<<<<<<<
+vers 27 >>><<>>>>>><<<<<<<<<<<<>>>>=><<<<<<<<<
+vers 28 >>><<>>>>>><<<<<<<<<<<<>>>><=<<<<<<<<<
+vers 29 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>=<<<<<<>>
+vers 30 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>=><<<<>>
+vers 31 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>><=<<<<>>
+vers 32 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>=><<>>
+vers 33 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><=<<>>
+vers 34 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>=>>>
+vers 35 >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>><=>>
+vers 36 >>>>>>>>>>><<<<<<<<<<<<>>>>>><<<<<<<=>
+vers 37 >>><<>>>>>><<<<<<<<<<<<>>>>>><<<<<<<<=
+args: -a -b val -cX -c Y file
+  0 'ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  0 ':ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  0 '+ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  0 '-ab:c::': a b=val c=X c #1=Y #1=file | ind 8 flag 0 | -a -b val -cX -c Y file
+  0 'a': a ?(opt 98) ?(opt 99) ?(opt 88) ?(opt 99) | ind 5 flag 0 | -a -b -cX -c val Y file
+  1 'ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  1 ':ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  1 '+ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  1 '-ab:c::': a b=val c=X c #1=Y #1=file | ind 8 flag 0 | -a -b val -cX -c Y file
+  1 'a': a ?(opt 98) ?(opt 99) ?(opt 88) ?(opt 99) | ind 5 flag 0 | -a -b -cX -c val Y file
+  2 'ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  2 ':ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  2 '+ab:c::': a b=val c=X c | ind 6 flag 0 | -a -b val -cX -c Y file
+  2 '-ab:c::': a b=val c=X c #1=Y #1=file | ind 8 flag 0 | -a -b val -cX -c Y file
+args: -abval f1 -a f2 -- -a
+  0 'ab:c::': a b=val a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  0 ':ab:c::': a b=val a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  0 '+ab:c::': a b=val | ind 2 flag 0 | -abval f1 -a f2 -- -a
+  0 '-ab:c::': a b=val #1=f1 a #1=f2 | ind 6 flag 0 | -abval f1 -a f2 -- -a
+  0 'a': a ?(opt 98) ?(opt 118) a ?(opt 108) a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  1 'ab:c::': a b=val a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  1 ':ab:c::': a b=val a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  1 '+ab:c::': a b=val | ind 2 flag 0 | -abval f1 -a f2 -- -a
+  1 '-ab:c::': a b=val #1=f1 a #1=f2 | ind 6 flag 0 | -abval f1 -a f2 -- -a
+  1 'a': a ?(opt 98) ?(opt 118) a ?(opt 108) a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  2 'ab:c::': a b=val a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  2 ':ab:c::': a b=val a | ind 4 flag 0 | -abval -a -- f1 f2 -a
+  2 '+ab:c::': a b=val | ind 2 flag 0 | -abval f1 -a f2 -- -a
+  2 '-ab:c::': a b=val #1=f1 a #1=f2 | ind 6 flag 0 | -abval f1 -a f2 -- -a
+args: -b
+  0 'ab:c::': ?(opt 98) | ind 2 flag 0 | -b
+  0 ':ab:c::': :(opt 98) | ind 2 flag 0 | -b
+  0 '+ab:c::': ?(opt 98) | ind 2 flag 0 | -b
+  0 '-ab:c::': ?(opt 98) | ind 2 flag 0 | -b
+  0 'a': ?(opt 98) | ind 2 flag 0 | -b
+  1 'ab:c::': ?(opt 98) | ind 2 flag 0 | -b
+  1 ':ab:c::': :(opt 98) | ind 2 flag 0 | -b
+  1 '+ab:c::': ?(opt 98) | ind 2 flag 0 | -b
+  1 '-ab:c::': ?(opt 98) | ind 2 flag 0 | -b
+  1 'a': ?(opt 98) | ind 2 flag 0 | -b
+  2 'ab:c::': ? | ind 2 flag 0 | -b
+  2 ':ab:c::': : | ind 2 flag 0 | -b
+  2 '+ab:c::': ? | ind 2 flag 0 | -b
+  2 '-ab:c::': ? | ind 2 flag 0 | -b
+args: -z -a - x
+  0 'ab:c::': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  0 ':ab:c::': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  0 '+ab:c::': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  0 '-ab:c::': ?(opt 122) a #1=- #1=x | ind 5 flag 0 | -z -a - x
+  0 'a': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  1 'ab:c::': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  1 ':ab:c::': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  1 '+ab:c::': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  1 '-ab:c::': ?(opt 122) a #1=- #1=x | ind 5 flag 0 | -z -a - x
+  1 'a': ?(opt 122) a | ind 3 flag 0 | -z -a - x
+  2 'ab:c::': ? a | ind 3 flag 0 | -z -a - x
+  2 ':ab:c::': ? a | ind 3 flag 0 | -z -a - x
+  2 '+ab:c::': ? a | ind 3 flag 0 | -z -a - x
+  2 '-ab:c::': ? a #1=- #1=x | ind 5 flag 0 | -z -a - x
+args: --alpha --beta=2 --beta 3 --gamma g --gamma=h
+  0 'ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 45) b=eta=2 ?(opt 45) b=eta ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 104) | ind 6 flag 0 | --alpha --beta=2 --beta --gamma --gamma=h 3 g
+  0 ':ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 45) b=eta=2 ?(opt 45) b=eta ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 104) | ind 6 flag 0 | --alpha --beta=2 --beta --gamma --gamma=h 3 g
+  0 '+ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 45) b=eta=2 ?(opt 45) b=eta | ind 4 flag 0 | --alpha --beta=2 --beta 3 --gamma g --gamma=h
+  0 '-ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 45) b=eta=2 ?(opt 45) b=eta #1=3 ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a #1=g ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 104) | ind 8 flag 0 | --alpha --beta=2 --beta 3 --gamma g --gamma=h
+  0 'a': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 45) ?(opt 98) ?(opt 101) ?(opt 116) a ?(opt 61) ?(opt 50) ?(opt 45) ?(opt 98) ?(opt 101) ?(opt 116) a ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 45) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 104) | ind 6 flag 0 | --alpha --beta=2 --beta --gamma --gamma=h 3 g
+  1 'ab:c::': a@0 b=2@1 b=3@1 g@2 g=h@2 | ind 7 flag 0 | --alpha --beta=2 --beta 3 --gamma --gamma=h g
+  1 ':ab:c::': a@0 b=2@1 b=3@1 g@2 g=h@2 | ind 7 flag 0 | --alpha --beta=2 --beta 3 --gamma --gamma=h g
+  1 '+ab:c::': a@0 b=2@1 b=3@1 g@2 | ind 6 flag 0 | --alpha --beta=2 --beta 3 --gamma g --gamma=h
+  1 '-ab:c::': a@0 b=2@1 b=3@1 g@2 #1=g g=h@2 | ind 8 flag 0 | --alpha --beta=2 --beta 3 --gamma g --gamma=h
+  1 'a': a@0 b=2@1 b=3@1 g@2 g=h@2 | ind 7 flag 0 | --alpha --beta=2 --beta 3 --gamma --gamma=h g
+  2 'ab:c::': a@0 b=2@1 b=3@1 g@2 g=h@2 | ind 7 flag 0 | --alpha --beta=2 --beta 3 --gamma --gamma=h g
+  2 ':ab:c::': a@0 b=2@1 b=3@1 g@2 g=h@2 | ind 7 flag 0 | --alpha --beta=2 --beta 3 --gamma --gamma=h g
+  2 '+ab:c::': a@0 b=2@1 b=3@1 g@2 | ind 6 flag 0 | --alpha --beta=2 --beta 3 --gamma g --gamma=h
+  2 '-ab:c::': a@0 b=2@1 b=3@1 g@2 #1=g g=h@2 | ind 8 flag 0 | --alpha --beta=2 --beta 3 --gamma g --gamma=h
+args: --verbose --verb --ver --veri --number=5
+  0 'ab:c::': ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=ose ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=--ver ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 105) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er=5 | ind 6 flag 0 | --verbose --verb --ver --veri --number=5
+  0 ':ab:c::': ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=ose ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=--ver ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 105) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er=5 | ind 6 flag 0 | --verbose --verb --ver --veri --number=5
+  0 '+ab:c::': ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=ose ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=--ver ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 105) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er=5 | ind 6 flag 0 | --verbose --verb --ver --veri --number=5
+  0 '-ab:c::': ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=ose ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) b=--ver ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 105) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er=5 | ind 6 flag 0 | --verbose --verb --ver --veri --number=5
+  0 'a': ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 98) ?(opt 111) ?(opt 115) ?(opt 101) ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 98) ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 45) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 105) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) ?(opt 98) ?(opt 101) ?(opt 114) ?(opt 61) ?(opt 53) | ind 6 flag 0 | --verbose --verb --ver --veri --number=5
+  1 'ab:c::': #0@3 #0@3 ?(opt 0) y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  1 ':ab:c::': #0@3 #0@3 ?(opt 0) y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  1 '+ab:c::': #0@3 #0@3 ?(opt 0) y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  1 '-ab:c::': #0@3 #0@3 ?(opt 0) y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  1 'a': #0@3 #0@3 ?(opt 0) y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  2 'ab:c::': #0@3 #0@3 ? y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  2 ':ab:c::': #0@3 #0@3 ? y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  2 '+ab:c::': #0@3 #0@3 ? y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+  2 '-ab:c::': #0@3 #0@3 ? y@4 #300=5@5 | ind 6 flag 7 | --verbose --verb --ver --veri --number=5
+args: --beta
+  0 'ab:c::': ?(opt 45) b=eta | ind 2 flag 0 | --beta
+  0 ':ab:c::': ?(opt 45) b=eta | ind 2 flag 0 | --beta
+  0 '+ab:c::': ?(opt 45) b=eta | ind 2 flag 0 | --beta
+  0 '-ab:c::': ?(opt 45) b=eta | ind 2 flag 0 | --beta
+  0 'a': ?(opt 45) ?(opt 98) ?(opt 101) ?(opt 116) a | ind 2 flag 0 | --beta
+  1 'ab:c::': ?(opt 98) | ind 2 flag 0 | --beta
+  1 ':ab:c::': :(opt 98) | ind 2 flag 0 | --beta
+  1 '+ab:c::': ?(opt 98) | ind 2 flag 0 | --beta
+  1 '-ab:c::': ?(opt 98) | ind 2 flag 0 | --beta
+  1 'a': ?(opt 98) | ind 2 flag 0 | --beta
+  2 'ab:c::': ? | ind 2 flag 0 | --beta
+  2 ':ab:c::': : | ind 2 flag 0 | --beta
+  2 '+ab:c::': ? | ind 2 flag 0 | --beta
+  2 '-ab:c::': ? | ind 2 flag 0 | --beta
+args: --alpha=1 --nope --number 7 tail
+  0 'ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 61) ?(opt 49) ?(opt 45) ?(opt 110) ?(opt 111) ?(opt 112) ?(opt 101) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er | ind 4 flag 0 | --alpha=1 --nope --number 7 tail
+  0 ':ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 61) ?(opt 49) ?(opt 45) ?(opt 110) ?(opt 111) ?(opt 112) ?(opt 101) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er | ind 4 flag 0 | --alpha=1 --nope --number 7 tail
+  0 '+ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 61) ?(opt 49) ?(opt 45) ?(opt 110) ?(opt 111) ?(opt 112) ?(opt 101) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er | ind 4 flag 0 | --alpha=1 --nope --number 7 tail
+  0 '-ab:c::': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 61) ?(opt 49) ?(opt 45) ?(opt 110) ?(opt 111) ?(opt 112) ?(opt 101) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) b=er #1=7 #1=tail | ind 6 flag 0 | --alpha=1 --nope --number 7 tail
+  0 'a': ?(opt 45) a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 61) ?(opt 49) ?(opt 45) ?(opt 110) ?(opt 111) ?(opt 112) ?(opt 101) ?(opt 45) ?(opt 110) ?(opt 117) ?(opt 109) ?(opt 98) ?(opt 101) ?(opt 114) | ind 4 flag 0 | --alpha=1 --nope --number 7 tail
+  1 'ab:c::': ?(opt 97) ?(opt 0) #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  1 ':ab:c::': ?(opt 97) ?(opt 0) #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  1 '+ab:c::': ?(opt 97) ?(opt 0) #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  1 '-ab:c::': ?(opt 97) ?(opt 0) #300=7@5 #1=tail | ind 6 flag 0 | --alpha=1 --nope --number 7 tail
+  1 'a': ?(opt 97) ?(opt 0) #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  2 'ab:c::': ? ? #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  2 ':ab:c::': ? ? #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  2 '+ab:c::': ? ? #300=7@5 | ind 5 flag 0 | --alpha=1 --nope --number 7 tail
+  2 '-ab:c::': ? ? #300=7@5 #1=tail | ind 6 flag 0 | --alpha=1 --nope --number 7 tail
+args: -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  0 'ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta a a b=-verbose ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 9 flag 0 | -alpha -beta -a -ab -verbose -g -gamma=1 -x 9
+  0 ':ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta a a b=-verbose ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 9 flag 0 | -alpha -beta -a -ab -verbose -g -gamma=1 -x 9
+  0 '+ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta | ind 3 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  0 '-ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta #1=9 a a b=-verbose ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 10 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  0 'a': a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 98) ?(opt 101) ?(opt 116) a a a ?(opt 98) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 98) ?(opt 111) ?(opt 115) ?(opt 101) ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 9 flag 0 | -alpha -beta -a -ab -verbose -g -gamma=1 -x 9
+  1 'ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta a a b=-verbose ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 9 flag 0 | -alpha -beta -a -ab -verbose -g -gamma=1 -x 9
+  1 ':ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta a a b=-verbose ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 9 flag 0 | -alpha -beta -a -ab -verbose -g -gamma=1 -x 9
+  1 '+ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta | ind 3 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  1 '-ab:c::': a ?(opt 108) ?(opt 112) ?(opt 104) a b=eta #1=9 a a b=-verbose ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 10 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  1 'a': a ?(opt 108) ?(opt 112) ?(opt 104) a ?(opt 98) ?(opt 101) ?(opt 116) a a a ?(opt 98) ?(opt 118) ?(opt 101) ?(opt 114) ?(opt 98) ?(opt 111) ?(opt 115) ?(opt 101) ?(opt 103) ?(opt 103) a ?(opt 109) ?(opt 109) a ?(opt 61) ?(opt 49) ?(opt 120) | ind 9 flag 0 | -alpha -beta -a -ab -verbose -g -gamma=1 -x 9
+  2 'ab:c::': a@0 b=9@1 a a b=-verbose g@2 g=1@2 ? | ind 10 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  2 ':ab:c::': a@0 b=9@1 a a b=-verbose g@2 g=1@2 ? | ind 10 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  2 '+ab:c::': a@0 b=9@1 a a b=-verbose g@2 g=1@2 ? | ind 10 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+  2 '-ab:c::': a@0 b=9@1 a a b=-verbose g@2 g=1@2 ? | ind 10 flag 0 | -alpha -beta 9 -a -ab -verbose -g -gamma=1 -x
+args: x y -a z -b 1 w
+  0 'ab:c::': a b=1 | ind 4 flag 0 | -a -b 1 x y z w
+  0 ':ab:c::': a b=1 | ind 4 flag 0 | -a -b 1 x y z w
+  0 '+ab:c::': | ind 1 flag 0 | x y -a z -b 1 w
+  0 '-ab:c::': #1=x #1=y a #1=z b=1 #1=w | ind 8 flag 0 | x y -a z -b 1 w
+  0 'a': a ?(opt 98) | ind 3 flag 0 | -a -b x y z 1 w
+  1 'ab:c::': a b=1 | ind 4 flag 0 | -a -b 1 x y z w
+  1 ':ab:c::': a b=1 | ind 4 flag 0 | -a -b 1 x y z w
+  1 '+ab:c::': | ind 1 flag 0 | x y -a z -b 1 w
+  1 '-ab:c::': #1=x #1=y a #1=z b=1 #1=w | ind 8 flag 0 | x y -a z -b 1 w
+  1 'a': a ?(opt 98) | ind 3 flag 0 | -a -b x y z 1 w
+  2 'ab:c::': a b=1 | ind 4 flag 0 | -a -b 1 x y z w
+  2 ':ab:c::': a b=1 | ind 4 flag 0 | -a -b 1 x y z w
+  2 '+ab:c::': | ind 1 flag 0 | x y -a z -b 1 w
+  2 '-ab:c::': #1=x #1=y a #1=z b=1 #1=w | ind 8 flag 0 | x y -a z -b 1 w
+args: -- -a --alpha
+  0 'ab:c::': | ind 2 flag 0 | -- -a --alpha
+  0 ':ab:c::': | ind 2 flag 0 | -- -a --alpha
+  0 '+ab:c::': | ind 2 flag 0 | -- -a --alpha
+  0 '-ab:c::': | ind 2 flag 0 | -- -a --alpha
+  0 'a': | ind 2 flag 0 | -- -a --alpha
+  1 'ab:c::': | ind 2 flag 0 | -- -a --alpha
+  1 ':ab:c::': | ind 2 flag 0 | -- -a --alpha
+  1 '+ab:c::': | ind 2 flag 0 | -- -a --alpha
+  1 '-ab:c::': | ind 2 flag 0 | -- -a --alpha
+  1 'a': | ind 2 flag 0 | -- -a --alpha
+  2 'ab:c::': | ind 2 flag 0 | -- -a --alpha
+  2 ':ab:c::': | ind 2 flag 0 | -- -a --alpha
+  2 '+ab:c::': | ind 2 flag 0 | -- -a --alpha
+  2 '-ab:c::': | ind 2 flag 0 | -- -a --alpha
+args: -: -; --= --a
+  0 'ab:c::': ?(opt 58) ?(opt 59) ?(opt 45) ?(opt 61) ?(opt 45) a | ind 5 flag 0 | -: -; --= --a
+  0 ':ab:c::': ?(opt 58) ?(opt 59) ?(opt 45) ?(opt 61) ?(opt 45) a | ind 5 flag 0 | -: -; --= --a
+  0 '+ab:c::': ?(opt 58) ?(opt 59) ?(opt 45) ?(opt 61) ?(opt 45) a | ind 5 flag 0 | -: -; --= --a
+  0 '-ab:c::': ?(opt 58) ?(opt 59) ?(opt 45) ?(opt 61) ?(opt 45) a | ind 5 flag 0 | -: -; --= --a
+  0 'a': ?(opt 58) ?(opt 59) ?(opt 45) ?(opt 61) ?(opt 45) a | ind 5 flag 0 | -: -; --= --a
+  1 'ab:c::': ?(opt 58) ?(opt 59) ?(opt 0) a@0 | ind 5 flag 0 | -: -; --= --a
+  1 ':ab:c::': ?(opt 58) ?(opt 59) ?(opt 0) a@0 | ind 5 flag 0 | -: -; --= --a
+  1 '+ab:c::': ?(opt 58) ?(opt 59) ?(opt 0) a@0 | ind 5 flag 0 | -: -; --= --a
+  1 '-ab:c::': ?(opt 58) ?(opt 59) ?(opt 0) a@0 | ind 5 flag 0 | -: -; --= --a
+  1 'a': ?(opt 58) ?(opt 59) ?(opt 0) a@0 | ind 5 flag 0 | -: -; --= --a
+  2 'ab:c::': ? ? ? a@0 | ind 5 flag 0 | -: -; --= --a
+  2 ':ab:c::': ? ? ? a@0 | ind 5 flag 0 | -: -; --= --a
+  2 '+ab:c::': ? ? ? a@0 | ind 5 flag 0 | -: -; --= --a
+  2 '-ab:c::': ? ? ? a@0 | ind 5 flag 0 | -: -; --= --a
+empty: -1 1
+errors: 84, 0 empty, 0 alike, 0 unknown; No such file or directory | Permission denied
+out of range: 1 1
+_l: No such file or directory / 1
+_r: Permission denied
+_r unknown: 1
+sig 1: 1
+sig 2: 1
+sig 3: 1
+sig 4: 1
+sig 5: 1
+sig 6: 1
+sig 7: 1
+sig 8: 1
+sig 9: 1
+sig 10: 1
+sig 11: 1
+sig 12: 1
+sig 13: 1
+sig 14: 1
+sig 15: 1
+sig 16: 1
+sig 17: 1
+sig 18: 1
+sig 19: 1
+sig 20: 1
+sig 21: 1
+sig 22: 1
+sig 23: 1
+sig 24: 1
+sig 25: 1
+sig 26: 1
+sig 27: 1
+sig 28: 1
+sig 29: 1
+sig 30: 1
+sig 31: 1
+Interrupt | Segmentation fault | Hangup
+sig rt: 1 1
+thread 0: 0 wrong
+thread 1: 0 wrong
+thread 2: 0 wrong
+thread 3: 0 wrong
+exit 0

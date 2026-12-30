@@ -1,0 +1,26 @@
+new: device ok "" 0, index ok 0
+set lo: ok
+after lo: device ok "lo" 3, index ok 1
+set index 0: Operation not permitted
+after index 0: device ok "lo" 3, index ok 1
+set index 1: Operation not permitted
+after index 1: device ok "lo" 3, index ok 1
+set none: Operation not permitted
+after none: device ok "lo" 3, index ok 1
+bind one: ok
+bind one again: EADDRINUSE
+bind two: EINVAL
+two is not there
+bind abstract: EINVAL
+bind to any name: ok
+still one
+bind one, left behind: EADDRINUSE
+bind abstract: ok
+bind it again: EINVAL
+recv 0, nothing there, DONTWAIT: EAGAIN
+read 0, nothing there: 0
+recv 0 waits for something: 0 waited
+recv 0, something there: 0
+it is still there: 1
+recv 0 at the end: 0
+exit 0

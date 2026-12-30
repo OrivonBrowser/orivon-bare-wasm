@@ -1,0 +1,9 @@
+stdin and stdout are one file: 0
+stdout and stderr have an inode: 1 1
+two sockets are one file: 0
+a socket keeps its inode: 1
+a socket and its dup are one file: 1
+the ends of a socketpair are one file: 0
+two pipes are one file: 0
+/proc names a socket by its inode: 1
+exit 0

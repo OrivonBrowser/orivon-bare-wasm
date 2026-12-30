@@ -1,0 +1,164 @@
+Subject: [PATCH] Set errno in exp, pow, cosh and sinh up to the very limit
+
+And in atanhl at 1 and past it, and not in hypotf of an infinity.
+
+---
+diff --git a/libc-top-half/musl/src/math/__expo2.c b/libc-top-half/musl/src/math/__expo2.c
+index 0da9d6e..422a49c 100644
+--- a/libc-top-half/musl/src/math/__expo2.c
++++ b/libc-top-half/musl/src/math/__expo2.c
+@@ -20,7 +20,7 @@ double __expo2(double x)
+ 	/* in directed rounding correct sign before rounding or overflow is important */
+ 	return exp(x - kln2) * (sign * scale) * scale;
+ #else
+-	x = exp(x - kln2) * scale;
+-	return isfinite(x) && isinf(x * scale) ? __math_oflow(0) : x * scale;
++	double y = exp(x - kln2) * scale * scale;
++	return isfinite(x) && isinf(y) ? __math_oflow(0) : y;
+ #endif
+ }
+diff --git a/libc-top-half/musl/src/math/__expo2f.c b/libc-top-half/musl/src/math/__expo2f.c
+index 4be70e8..334e53f 100644
+--- a/libc-top-half/musl/src/math/__expo2f.c
++++ b/libc-top-half/musl/src/math/__expo2f.c
+@@ -20,7 +20,7 @@ float __expo2f(float x)
+ 	/* in directed rounding correct sign before rounding or overflow is important */
+ 	return expf(x - kln2) * (sign * scale) * scale;
+ #else
+-	x = expf(x - kln2) * scale;
+-	return isfinite(x) && isinf(x * scale) ? __math_oflowf(0) : x * scale;
++	float y = expf(x - kln2) * scale * scale;
++	return isfinite(x) && isinf(y) ? __math_oflowf(0) : y;
+ #endif
+ }
+diff --git a/libc-top-half/musl/src/math/atanhl.c b/libc-top-half/musl/src/math/atanhl.c
+index 87cd1cd..f5dbe7b 100644
+--- a/libc-top-half/musl/src/math/atanhl.c
++++ b/libc-top-half/musl/src/math/atanhl.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ #if LDBL_MANT_DIG == 53 && LDBL_MAX_EXP == 1024
+@@ -27,6 +28,12 @@ long double atanhl(long double x)
+ 			x = 0.5*log1pl(2*x + 2*x*x/(1-x));
+ 		}
+ 	} else {
++		if (x == 1) {
++			errno = ERANGE;
++			return s ? -INFINITY : INFINITY;
++		}
++		if (x > 1)
++			return __math_invalidl(x);
+ 		/* avoid overflow */
+ 		x = 0.5*log1pl(2*(x/(1-x)));
+ 	}
+diff --git a/libc-top-half/musl/src/math/exp.c b/libc-top-half/musl/src/math/exp.c
+index b764d73..1c66352 100644
+--- a/libc-top-half/musl/src/math/exp.c
++++ b/libc-top-half/musl/src/math/exp.c
+@@ -5,6 +5,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <errno.h>
+ #include <math.h>
+ #include <stdint.h>
+ #include "libm.h"
+@@ -37,6 +38,8 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
+ 		sbits -= 1009ull << 52;
+ 		scale = asdouble(sbits);
+ 		y = 0x1p1009 * (scale + scale * tmp);
++		/* past the largest number after all */
++		if (isinf(y)) errno = ERANGE;
+ 		return eval_as_double(y);
+ 	}
+ 	/* k < 0, need special care in the subnormal range.  */
+@@ -60,6 +63,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
+ 		fp_force_eval(fp_barrier(0x1p-1022) * 0x1p-1022);
+ 	}
+ 	y = 0x1p-1022 * y;
++	if (y == 0) errno = ERANGE;
+ 	return eval_as_double(y);
+ }
+ 
+diff --git a/libc-top-half/musl/src/math/exp2.c b/libc-top-half/musl/src/math/exp2.c
+index e0ff54b..05595f0 100644
+--- a/libc-top-half/musl/src/math/exp2.c
++++ b/libc-top-half/musl/src/math/exp2.c
+@@ -5,6 +5,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <errno.h>
+ #include <math.h>
+ #include <stdint.h>
+ #include "libm.h"
+@@ -35,6 +36,8 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
+ 		sbits -= 1ull << 52;
+ 		scale = asdouble(sbits);
+ 		y = 2 * (scale + scale * tmp);
++		/* past the largest number after all */
++		if (isinf(y)) errno = ERANGE;
+ 		return eval_as_double(y);
+ 	}
+ 	/* k < 0, need special care in the subnormal range.  */
+@@ -58,6 +61,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
+ 		fp_force_eval(fp_barrier(0x1p-1022) * 0x1p-1022);
+ 	}
+ 	y = 0x1p-1022 * y;
++	if (y == 0) errno = ERANGE;
+ 	return eval_as_double(y);
+ }
+ 
+diff --git a/libc-top-half/musl/src/math/hypotf.c b/libc-top-half/musl/src/math/hypotf.c
+index 787422b..6f71991 100644
+--- a/libc-top-half/musl/src/math/hypotf.c
++++ b/libc-top-half/musl/src/math/hypotf.c
+@@ -20,7 +20,7 @@ float hypotf(float x, float y)
+ 	if (uy.i == 0xff<<23)
+ 		return y;
+ 	if (ux.i >= 0xff<<23 || uy.i == 0 || ux.i - uy.i >= 25<<23)
+-		return isinf(x + y) ? __math_oflowf(0) : x + y;
++		return ux.i < 0xff<<23 && isinf(x + y) ? __math_oflowf(0) : x + y;
+ 
+ 	z = 1;
+ 	if (ux.i >= (0x7f+60)<<23) {
+diff --git a/libc-top-half/musl/src/math/orivon_quad.c b/libc-top-half/musl/src/math/orivon_quad.c
+index aedf9fc..a65d5b0 100644
+--- a/libc-top-half/musl/src/math/orivon_quad.c
++++ b/libc-top-half/musl/src/math/orivon_quad.c
+@@ -127,7 +127,11 @@ long double __orivon_expl(long double x)
+ 	}
+ 	long double k = rintl(x * LOG2E);
+ 	long double r = x - k * LN2_HI;
+-	return scalbnl(1 + expm1_small(r), (int)k);
++	r = scalbnl(1 + expm1_small(r), (int)k);
++	/* the largest number is a little below 11400 */
++	if (isinf(r))
++		errno = ERANGE;
++	return r;
+ }
+ 
+ long double __orivon_expm1l(long double x)
+diff --git a/libc-top-half/musl/src/math/pow.c b/libc-top-half/musl/src/math/pow.c
+index d245996..b86e7d2 100644
+--- a/libc-top-half/musl/src/math/pow.c
++++ b/libc-top-half/musl/src/math/pow.c
+@@ -131,6 +131,8 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
+ 		sbits -= 1009ull << 52;
+ 		scale = asdouble(sbits);
+ 		y = 0x1p1009 * (scale + scale * tmp);
++		/* past the largest number after all */
++		if (isinf(y)) errno = ERANGE;
+ 		return eval_as_double(y);
+ 	}
+ 	/* k < 0, need special care in the subnormal range.  */
+@@ -157,6 +159,7 @@ static inline double specialcase(double_t tmp, uint64_t sbits, uint64_t ki)
+ 		fp_force_eval(fp_barrier(0x1p-1022) * 0x1p-1022);
+ 	}
+ 	y = 0x1p-1022 * y;
++	if (y == 0) errno = ERANGE;
+ 	return eval_as_double(y);
+ }
+ 

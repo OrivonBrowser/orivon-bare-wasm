@@ -1,0 +1,106 @@
+// covers: s:stdio
+import { tools } from './lib.mjs'
+export default async function (h) {
+  const { cp, fs, path, kid, dir } = h
+  const t = tools(h)
+  const { say, go, throwing, sync, exec, shape } = t
+  const shapeOf = (c) => `${c.stdio.length} ${c.stdio.map((s) => s === null ? 'null' : typeof s).join(',')} stdin=${c.stdin === null ? 'null' : 'obj'} stdout=${c.stdout === null ? 'null' : 'obj'} stderr=${c.stderr === null ? 'null' : 'obj'} same=${c.stdin === c.stdio[0]},${c.stdout === c.stdio[1]},${c.stderr === c.stdio[2]}`
+  for (const stdio of [undefined, 'pipe', 'overlapped', 'ignore', 'inherit', [], ['pipe'], [null, undefined], ['ignore', 'pipe', 'ignore'], [0, 'pipe', 'pipe'], ['pipe', 'ignore', 'pipe', 'pipe'], ['ignore', 'ignore', 'ignore', 'ignore', 'pipe'], ['pipe', 'pipe', 'pipe', null, undefined], [process.stdin, 'pipe', 'pipe'], ['overlapped', 'overlapped', 'overlapped', 'overlapped']]) {
+    const what = `form ${JSON.stringify(stdio, (k, v) => v === process.stdin ? 'process.stdin' : v === undefined ? 'u' : v)}`
+    let child
+    try { child = cp.spawn(kid, ['fds', '6'], stdio === undefined ? {} : { stdio: stdio === 'inherit' ? ['ignore', 'pipe', 'pipe'] : stdio }) } catch (e) { say(what, 'threw', e.code); continue }
+    say(what, shapeOf(child))
+    child.stdin?.end()
+    const r = await t.within(what, t.watch(child))
+    // Past the standard three, only whether each is open: what a descriptor is made of is the system's.
+    say(what, 'open', (r?.stdout ?? '').trim().split(' ').map((w) => w.endsWith(':closed') ? w : w.split(':')[0] + ':open').join(' '))
+  }
+  for (const stdio of ['nope', ['pipe', 'nope'], ['ipc', 'ipc'], 5, {}, ['wrap'], [-1], ['pipe', 'pipe', 'pipe', 'ipc', 'ipc']]) throwing(`bad ${JSON.stringify(stdio)}`, () => cp.spawn(kid, ['say'], { stdio }))
+  throwing('unopened stream', () => cp.spawn(kid, ['say'], { stdio: [fs.createReadStream(path.join(dir, 'in.txt')).on('error', () => {}), 'pipe', 'pipe'] }))
+
+  await go('ignore all', ['say', 'x', 'y'], { stdio: 'ignore' })
+  await go('ignore stdin reads end', ['count'], { stdio: ['ignore', 'pipe', 'pipe'] })
+  sync('inherit sync', () => cp.spawnSync(kid, ['say', ''], { stdio: 'inherit' }))
+  await go('inherit', ['say', ''], { stdio: 'inherit' })
+
+  // Files by number and by stream.
+  const at = (name) => path.join(dir, name)
+  await fs.promises.writeFile(at('in.txt'), 'line one\nline two\n')
+  const open = (name, flags) => fs.openSync(at(name), flags)
+  const read = async (name) => JSON.stringify(t.cut(await fs.promises.readFile(at(name), 'utf8')))
+  let fd = open('in.txt', 'r')
+  await go('file in', ['cat'], { stdio: [fd, 'pipe', 'pipe'] })
+  fs.closeSync(fd)
+  fd = open('out.txt', 'w')
+  await go('file out', ['say', 'written', 'oops'], { stdio: ['pipe', fd, fd] })
+  say('file out has', await read('out.txt'))
+  fs.writeSync(fd, 'after')
+  say('file position shared', await read('out.txt'))
+  await go('file out again', ['say', ' more'], { stdio: ['pipe', fd, 'pipe'] })
+  say('file then has', await read('out.txt'))
+  fs.closeSync(fd)
+  fd = open('out.txt', 'a')
+  await go('file append', ['say', '+app'], { stdio: ['pipe', fd, 'pipe'] })
+  fs.closeSync(fd)
+  say('file appended', await read('out.txt'))
+  fd = open('big.txt', 'w')
+  await go('file out big', ['out', String(20 * 1024 * 1024)], { stdio: ['ignore', fd, 'pipe'] })
+  fs.closeSync(fd)
+  say('big size', (await fs.promises.stat(at('big.txt'))).size)
+  fd = open('big.txt', 'r')
+  await go('file in big', ['count'], { stdio: [fd, 'pipe', 'pipe'] })
+  fs.closeSync(fd)
+  fd = open('three.txt', 'w')
+  await go('file fd3', ['fdw', '3', 'to three'], { stdio: ['pipe', 'pipe', 'pipe', fd] })
+  fs.closeSync(fd)
+  say('fd3 file', await read('three.txt'))
+  fd = open('in.txt', 'r')
+  await go('file fd4 read', ['fdr', '4'], { stdio: ['pipe', 'pipe', 'pipe', 'ignore', fd] })
+  fs.closeSync(fd)
+  const ws = fs.createWriteStream(at('ws.txt'))
+  await new Promise((resolve) => ws.once('open', resolve))
+  await go('stream out', ['say', 'by stream'], { stdio: ['pipe', ws, 'pipe'] })
+  ws.end()
+  await new Promise((resolve) => ws.once('close', resolve))
+  say('ws has', await read('ws.txt'))
+  const rs = fs.createReadStream(at('in.txt'))
+  await new Promise((resolve) => rs.once('open', resolve))
+  await go('stream in', ['cat'], { stdio: [rs, 'pipe', 'pipe'] })
+  rs.destroy()
+  fd = open('in.txt', 'r')
+  sync('file in sync', () => cp.execFileSync(kid, ['cat'], { stdio: [fd, 'pipe', 'pipe'], encoding: 'utf8' }))
+  fs.closeSync(fd)
+  fd = open('sync.txt', 'w')
+  sync('file out sync', () => cp.spawnSync(kid, ['say', 'sync to file', 'e'], { stdio: ['ignore', fd, fd], encoding: 'utf8' }))
+  fs.closeSync(fd)
+  say('sync file has', await read('sync.txt'))
+  throwing('closed number', () => cp.spawn(kid, ['say'], { stdio: [99, 'pipe', 'pipe'] }))
+
+  // Pipes past the third entry, both ways.
+  await go('fd3 from child', ['fdw', '3', 'hello up'], { stdio: ['pipe', 'pipe', 'pipe', 'pipe'] }, { give: (c) => { let s = ''; c.stdio[3].on('data', (d) => { s += d }); c.stdio[3].on('end', () => say('fd3 got', s)) } })
+  await go('fd3 to child', ['fdr', '3'], { stdio: ['pipe', 'pipe', 'pipe', 'pipe'] }, { give: (c) => { c.stdio[3].end('hello down') } })
+  await go('fd9', ['fdw', '9', 'nine'], { stdio: ['pipe', 'pipe', 'pipe', 'ignore', 'ignore', 'ignore', 'ignore', 'ignore', 'ignore', 'pipe'] }, { give: (c) => { let s = ''; c.stdio[9].on('data', (d) => { s += d }); c.stdio[9].on('end', () => say('fd9 got', s)) } })
+  await go('fd3 ignored', ['fdw', '3', 'lost'], { stdio: ['pipe', 'pipe', 'pipe', 'ignore'] })
+  await go('fd3 absent', ['fdw', '3', 'lost'], {})
+
+  // One stream of one child into another.
+  const a = cp.spawn(kid, ['out', '300000'])
+  const b = cp.spawn(kid, ['count'])
+  a.stdout.pipe(b.stdin)
+  const [ra, rb] = await Promise.all([t.watch(cp.spawn(kid, ['say'])), t.watch(b)])
+  say('pipe()', t.brief(rb))
+  const c = cp.spawn(kid, ['say', 'through the handle'], { stdio: ['ignore', 'pipe', 'inherit'] })
+  const d = cp.spawn(kid, ['cat'], { stdio: [c.stdout, 'pipe', 'pipe'] })
+  const rd = await t.within('handle pipe', t.watch(d))
+  say('handle pipe', t.brief(rd))
+  const e = cp.spawn(kid, ['out', String(3 * 1024 * 1024)], { stdio: ['ignore', 'pipe', 'inherit'] })
+  const f = cp.spawn(kid, ['count'], { stdio: [e.stdout, 'pipe', 'pipe'] })
+  say('handle pipe big', t.brief(await t.within('handle pipe big', t.watch(f))))
+  const g = cp.spawn(kid, ['count'])
+  const i = cp.spawn(kid, ['say', 'into a stdin'], { stdio: ['ignore', g.stdin, 'inherit'] })
+  const rg = t.watch(g)
+  await t.watch(i)
+  g.stdin.end()
+  say('into stdin', t.brief(await t.within('into stdin', rg)))
+  await exec('shell pipeline', (cb) => cp.exec(`${kid} out 100000 | ${kid} count`, cb))
+}

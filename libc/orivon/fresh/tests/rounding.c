@@ -1,4 +1,5 @@
 // A program that rounds one way for a bound asks for the mode, and goes on to the nearest where it is refused.
+// covers: f:fegetround f:fesetround
 #include <fenv.h>
 #include <stdio.h>
 

@@ -2,6 +2,7 @@
 // env: ORIVON_MEMFD_OWN=1
 // A memfd the program holds in its own memory (ORIVON_MEMFD_OWN): mapped, grown, moved, mapped twice, cut, read and written,
 // each of which shows the same bytes. Built every way (TEST_BUILD), and compared with Linux.
+// covers: f:ftruncate f:lseek f:mmap f:munmap f:pread f:pwrite f:remap_file_pages f:sysconf f:write
 #include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -69,7 +70,8 @@ int main(void) {
   file("unmapped last", fd, 7 * STEP);
   char *again = map(fd, 8 * STEP, 0);
   printf("mapped again: %s, %s, %s\n", again, again + STEP, again + 7 * STEP);
-  // Another part of the file put at the first pages.
+  // Another part of the file put at the first pages, which it moves to.
+  if (munmap(again + STEP, STEP)) fail("munmap second part");
   if (remap_file_pages(again, STEP, 0, STEP / (size_t)sysconf(_SC_PAGESIZE), 0)) fail("remap_file_pages");
   printf("the second part at the first pages: %s\n", again);
   strcpy(again, "through them");

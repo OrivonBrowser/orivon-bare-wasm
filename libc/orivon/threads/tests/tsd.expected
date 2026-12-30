@@ -1,0 +1,17 @@
+create 0
+unset is null 1
+set 0
+get 9
+32 threads wrong 0, destructors 32, value null inside 1, main keeps 9
+null value, no destructor: 0
+a destructor that sets again ran 4 rounds, limit 4
+delete 0
+at least 128 keys 1, then EAGAIN
+duplicates 0
+all kept 1
+key again 0, starts null 1
+once 1, all saw it finished 1, again 0 1
+main's destructor ran with 4
+thread still runs after main ended; key value 0
+atexit after the last thread
+exit 0

@@ -1,0 +1,32 @@
+soft>=256 1 hard>=soft 1
+set 300: ok
+read 300 sysconf 300 tablesize 300
+opened 297 last 299 then EMFILE
+pipe: EMFILE
+socket: EMFILE
+socketpair: EMFILE
+epoll: EMFILE
+eventfd: EMFILE
+dup: EMFILE
+dupfd: EMFILE
+dupfd300: EINVAL
+dup2 300: EBADF
+dup2 299: 299
+fopen: EMFILE
+pipe one free: EMFILE
+open one free: 1
+bad reads 0
+after: ok
+high still reads 1
+dup2 to 150: EBADF
+soft>hard: EINVAL
+zero: ok
+open at 0: EMFILE
+4000: ok
+opened 3000
+bad reads 0
+poll 3000
+child bad 0
+child 0
+restore: ok
+exit 0

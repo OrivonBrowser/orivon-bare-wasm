@@ -1,0 +1,115 @@
+gai 127.0.0.1 80 f4 af0 t1 p0: 0
+   4 127.0.0.1:80 t1 p6 len 16 fam 1 scope 0
+gai ::1 80 f4 af0 t1 p0: 0
+   6 ::1:80 t1 p6 len 28 fam 1 scope 0
+gai 0.0.0.0 80 f4 af0 t1 p0: 0
+   4 0.0.0.0:80 t1 p6 len 16 fam 1 scope 0
+gai :: 80 f4 af0 t1 p0: 0
+   6 :::80 t1 p6 len 28 fam 1 scope 0
+gai 1.2.3.4 80 f4 af0 t1 p0: 0
+   4 1.2.3.4:80 t1 p6 len 16 fam 1 scope 0
+gai ::ffff:1.2.3.4 80 f4 af0 t1 p0: 0
+   6 ::ffff:1.2.3.4:80 t1 p6 len 28 fam 1 scope 0
+gai fe80::1%lo 80 f4 af0 t1 p0: 0
+   6 fe80::1:80 t1 p6 len 28 fam 1 scope 1
+gai fe80::1%1 80 f4 af0 t1 p0: 0
+   6 fe80::1:80 t1 p6 len 28 fam 1 scope 1
+gai ff02::1%lo 80 f4 af0 t1 p0: 0
+   6 ff02::1:80 t1 p6 len 28 fam 1 scope 1
+gai 127.1 80 f4 af0 t1 p0: 0
+   4 127.0.0.1:80 t1 p6 len 16 fam 1 scope 0
+gai 0x7f.1 80 f4 af0 t1 p0: 0
+   4 127.0.0.1:80 t1 p6 len 16 fam 1 scope 0
+gai 2130706433 80 f4 af0 t1 p0: 0
+   4 127.0.0.1:80 t1 p6 len 16 fam 1 scope 0
+gai 1.2.3.4 80 f0 af0 t0 p0: 0
+   4 1.2.3.4:80 t1 p6 len 16 fam 1 scope 0
+   4 1.2.3.4:80 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 NULL f0 af0 t0 p0: 0
+   4 1.2.3.4:0 t1 p6 len 16 fam 1 scope 0
+   4 1.2.3.4:0 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 0 f0 af0 t2 p0: 0
+   4 1.2.3.4:0 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 65535 f0 af0 t1 p0: 0
+   4 1.2.3.4:65535 t1 p6 len 16 fam 1 scope 0
+gai 1.2.3.4 53 f0 af0 t0 p17: 0
+   4 1.2.3.4:53 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 53 f0 af0 t0 p6: 0
+   4 1.2.3.4:53 t1 p6 len 16 fam 1 scope 0
+gai NULL 80 f0 af0 t1 p0: 0
+   4 127.0.0.1:80 t1 p6 len 16 fam 1 scope 0
+   6 ::1:80 t1 p6 len 28 fam 1 scope 0
+gai NULL 80 f1 af0 t1 p0: 0
+   4 0.0.0.0:80 t1 p6 len 16 fam 1 scope 0
+   6 :::80 t1 p6 len 28 fam 1 scope 0
+gai NULL 80 f1 af4 t1 p0: 0
+   4 0.0.0.0:80 t1 p6 len 16 fam 1 scope 0
+gai NULL 80 f0 af6 t1 p0: 0
+   6 ::1:80 t1 p6 len 28 fam 1 scope 0
+gai NULL http f5 af4 t1 p0: 0
+   4 0.0.0.0:80 t1 p6 len 16 fam 1 scope 0
+gai NULL NULL f0 af0 t0 p0: EAI_NONAME
+gai localhost 80 f0 af4 t1 p0: 0
+   4 127.0.0.1:80 t1 p6 len 16 fam 1 scope 0
+gai localhost NULL f2 af4 t1 p0: 0 canon localhost
+   4 127.0.0.1:0 t1 p6 len 16 fam 1 scope 0
+gai 127.0.0.1 NULL f2 af4 t1 p0: 0 canon 127.0.0.1
+   4 127.0.0.1:0 t1 p6 len 16 fam 1 scope 0
+gai ::1 NULL f2 af0 t1 p0: 0 canon ::1
+   6 ::1:0 t1 p6 len 28 fam 1 scope 0
+gai 1.2.3.4 NULL f8 af6 t1 p0: 0
+   6 ::ffff:1.2.3.4:0 t1 p6 len 28 fam 1 scope 0
+gai 1.2.3.4 NULL f18 af6 t1 p0: 0
+   6 ::ffff:1.2.3.4:0 t1 p6 len 28 fam 1 scope 0
+gai localhost 80 f4 af0 t1 p0: EAI_NONAME
+gai 1.2.3.4 http f400 af0 t1 p0: EAI_NONAME
+gai 1.2.3.4 http f0 af0 t1 p0: 0
+   4 1.2.3.4:80 t1 p6 len 16 fam 1 scope 0
+gai 1.2.3.4 https f0 af0 t0 p0: 0
+   4 1.2.3.4:443 t1 p6 len 16 fam 1 scope 0
+   4 1.2.3.4:443 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 domain f0 af0 t0 p0: 0
+   4 1.2.3.4:53 t1 p6 len 16 fam 1 scope 0
+   4 1.2.3.4:53 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 smtp f0 af0 t1 p0: 0
+   4 1.2.3.4:25 t1 p6 len 16 fam 1 scope 0
+gai 1.2.3.4 tftp f0 af0 t2 p0: 0
+   4 1.2.3.4:69 t2 p17 len 16 fam 1 scope 0
+gai 1.2.3.4 tftp f0 af0 t1 p0: EAI_SERVICE
+gai 1.2.3.4 nosuchservice f0 af0 t1 p0: EAI_SERVICE
+gai 1.2.3.4 -1 f0 af0 t1 p0: EAI_SERVICE
+gai 1.2.3.4 80x f0 af0 t1 p0: EAI_SERVICE
+gai  80 f0 af0 t1 p0: EAI_NONAME
+gai 1.2.3.4 80 f0 af1 t1 p0: EAI_FAMILY
+gai 1.2.3.4 80 f10000 af0 t1 p0: EAI_BADFLAGS
+gai nothing.invalid 80 f0 af0 t1 p0: EAI_NONAME
+gai a..b 80 f0 af0 t1 p0: EAI_NONAME
+long name EAI_NONAME
+null hints 0 family 1
+   4 1.2.3.4:0 t1 p6 len 16 fam 1 scope 0
+   4 1.2.3.4:0 t2 p17 len 16 fam 1 scope 0
+strerror distinct 1 unknown 1
+gni 1.2.3.4 80 sc0 f3 hl64 sl32: 0 1.2.3.4 80
+gni ::1 80 sc0 f3 hl64 sl32: 0 ::1 80
+gni ::ffff:1.2.3.4 1 sc0 f3 hl64 sl32: 0 ::ffff:1.2.3.4 1
+gni fe80::1 80 sc1 f3 hl64 sl32: 0 fe80::1%lo 80
+gni fe80::1 80 sc99 f3 hl64 sl32: 0 fe80::1%99 80
+gni ff02::1 80 sc1 f3 hl64 sl32: 0 ff02::1%lo 80
+gni 2001:db8::1 80 sc1 f3 hl64 sl32: 0 2001:db8::1%1 80
+gni 127.0.0.1 80 sc0 f0 hl64 sl32: 0 localhost http
+gni 127.0.0.1 80 sc0 f8 hl64 sl32: 0 localhost http
+gni 127.0.0.1 22 sc0 f1 hl64 sl32: 0 127.0.0.1 ssh
+gni 127.0.0.1 59999 sc0 f1 hl64 sl32: 0 127.0.0.1 59999
+gni 192.0.2.1 80 sc0 f8 hl64 sl32: EAI_NONAME
+gni 192.0.2.1 80 sc0 f0 hl64 sl32: 0 192.0.2.1 http
+gni 1.2.3.4 80 sc0 f3 hl8 sl32: 0 1.2.3.4 80
+gni 1.2.3.4 80 sc0 f3 hl7 sl32: EAI_OVERFLOW
+gni 1.2.3.4 80 sc0 f3 hl64 sl3: 0 1.2.3.4 80
+gni 1.2.3.4 80 sc0 f3 hl64 sl2: EAI_OVERFLOW
+gni 1.2.3.4 80 sc0 f3 hl-1 sl32: 0 - 80
+gni 1.2.3.4 80 sc0 f3 hl64 sl-1: 0 1.2.3.4 -
+gni 1.2.3.4 80 sc0 f3 hl-1 sl-1: 0 - -
+gni 1.2.3.4 80 sc0 f3 hl0 sl0: 0 - -
+gni short salen EAI_FAMILY
+32 threads bad 0
+exit 0

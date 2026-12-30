@@ -1,0 +1,58 @@
+chroot: -1 EPERM
+chroot /: -1 EPERM
+chroot nowhere: -1 ENOENT
+mount: -1 EPERM
+mount bind: -1 EPERM
+umount: -1 EPERM
+umount2: -1 EPERM
+umount2 bad flags: -1 EINVAL
+setns bad fd: -1 EBADF
+setns a folder: -1 EINVAL
+unshare nothing: 0
+unshare mount: -1 EPERM
+unshare net: -1 EPERM
+unshare uts: -1 EPERM
+unshare bad: -1 EINVAL
+ioperm on: -1 EPERM
+ioperm off: 0
+ioperm past the end: -1 EINVAL
+iopl 3: -1 EPERM
+iopl 0: 0
+iopl 4: -1 EINVAL
+capget: 0
+none held 1
+capget bad version: -1 EINVAL
+told the version 0x20080522
+capget nobody: -1 ESRCH
+capset empty: 0
+capset admin: -1 EPERM
+klog clear: -1 EPERM
+klog console level: -1 EPERM
+klog bad: -1 EPERM
+sethostname: -1 EPERM
+sethostname long: -1 EPERM
+setdomainname: -1 EPERM
+reboot: -1 EPERM
+reboot halt: -1 EPERM
+delete_module: -1 EPERM
+init_module: -1 EPERM
+swapon: -1 EPERM
+swapoff: -1 EPERM
+settimeofday: -1 EPERM
+settimeofday bad: -1 EINVAL
+stime: -1 EPERM
+acct off: -1 EPERM
+acct on: -1 EPERM
+adjtime read: 0
+nothing pending 1
+adjtime set: -1 EPERM
+adjtime nothing: 0
+adjtimex read ok 1, has time 1, tick 1
+adjtimex set: -1 EPERM
+adjtimex NULL: -1 EFAULT
+clock_adjtime read ok 1
+clock_adjtime set: -1 EPERM
+clock_adjtime monotonic: -1 ENOTSUP
+clock_adjtime bad clock: -1 EINVAL
+pivot_root: -1 EPERM
+exit 0

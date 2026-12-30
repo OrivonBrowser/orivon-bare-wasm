@@ -1,4 +1,5 @@
 // wordexp(): words, variables, patterns, arithmetic, command substitution and what it refuses.
+// covers: f:chdir
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

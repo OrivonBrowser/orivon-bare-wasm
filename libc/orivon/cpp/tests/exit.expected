@@ -1,0 +1,31 @@
+constructor
+made static first
+made tl a
+made tl b
+body ends
+gone tl b
+gone tl a
+joined
+made tl beside key
+gone tl beside key
+key destructor value
+made tl before future ready
+gone tl before future ready
+got 5
+made tl before notify
+gone tl before notify
+notified
+made tl of pthread_exit thread
+gone tl of pthread_exit thread
+returned 7
+cancelled 1
+made main tl a
+made main tl b
+made static last
+made local of main
+gone main tl b
+gone main tl a
+atexit
+gone static last
+gone static first
+exit 0

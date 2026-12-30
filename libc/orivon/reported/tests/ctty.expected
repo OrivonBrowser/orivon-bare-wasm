@@ -1,0 +1,29 @@
+open
+  /dev/tty opens, its session is ours, foreground ours
+  the master reads 11
+open with O_NOCTTY
+  /dev/tty: ENXIO
+  the master reads -1
+open, no session leader
+  /dev/tty: ENXIO
+  the master reads -1
+fopen
+  /dev/tty opens, its session is ours, foreground ours
+  the master reads 11
+openat in /dev/pts
+  /dev/tty opens, its session is ours, foreground ours
+  the master reads 11
+from the folder /dev/pts
+  /dev/tty opens, its session is ours, foreground ours
+  the master reads 11
+by a symbolic link
+  /dev/tty opens, its session is ours, foreground ours
+  the master reads 11
+a second terminal
+  the second is nobody's
+  /dev/tty opens, its session is ours, foreground ours
+  the master reads 11
+posix_spawn
+  /dev/tty opens, its session is ours, foreground ours
+  0
+exit 0

@@ -1,0 +1,23 @@
+write = 11
+chown = 0
+chmod = 0
+fsync = 0
+utime = 0
+keep old by link = 0
+rename over = 0
+pkg: tool tool.dpkg-tmp
+tool new version
+backup old
+the open old one still reads = 3
+  old
+mtime 200 mode-is-file 1
+symlink new = 0
+rename link = 0
+replace link = 0
+readlink = 5
+  other
+still a link 1
+folder fsync = 0
+remove backup = 0
+pkg: alias tool
+exit 0

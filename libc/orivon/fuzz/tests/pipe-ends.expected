@@ -1,0 +1,11 @@
+FIONREAD on the reading end: 0
+  5
+FIONREAD on the writing end: 0
+  5
+epoll_wait after the writer closed: 1
+  in 1 hup 1 rdhup 0
+poll: in 1 hup 1 rdhup 0
+open file/. O_CREAT: -1 Not a directory
+open file/ O_CREAT: -1 Is a directory
+open file/. to read: -1 Not a directory
+exit 0

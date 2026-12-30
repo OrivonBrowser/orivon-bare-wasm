@@ -1,0 +1,18 @@
+same 1 1
+named 1 round 1 group 1
+group named 1
+groups 1 has primary 1
+r 0 1
+getgroups 1
+unknown 1 errno 1
+logname me or none
+put 1
+put 1
+put 1
+put 1
+put 1
+user1 pts/1 1000001 (host1.example)
+user2 pts/2 1000002 (host2.example)
+user4 pts/4 1000004 (host4.example)
+# users=3 of 5
+exit 0

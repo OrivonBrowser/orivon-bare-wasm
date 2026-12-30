@@ -1,6 +1,7 @@
 // build: fork
 // A daemon checks that no descriptor above the standard three would reach a child, and closes all of them: D-Bus and
 // GLib do. Here the folders the program starts in have numbers of their own, which must pass that check.
+// covers: f:open
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/wait.h>

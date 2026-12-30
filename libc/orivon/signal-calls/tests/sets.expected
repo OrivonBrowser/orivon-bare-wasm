@@ -1,0 +1,44 @@
+sigemptyset: 0 -
+empty: isempty 1 members 0
+sigfillset: 0 -
+full: isempty 0 members 29 rt 1 1 internal 0 0
+rtmin above 31 1, rtmax 64, at least 8 apart 1
+add rtmin: 0 -
+member rtmin 1
+add 0: -1 EINVAL
+add 65: -1 EINVAL
+add -1: -1 EINVAL
+add 32: -1 EINVAL
+del 0: -1 EINVAL
+del 65: -1 EINVAL
+ismember 0: -1 EINVAL
+ismember 65: -1 EINVAL
+add twice: 0 -
+del absent: 0 -
+sigorset: 0 -
+or: 1 1 1 1 n=3
+sigandset: 0 -
+and: 0 1 0 0 n=1
+or into own: 0 -
+own n=3
+bad how with set: -1 EINVAL
+bad how without set: 0 -
+pthread bad how: EINVAL
+setmask empty: 0 -
+block all: 0 -
+old was empty 1
+blocked: n=29 kill 0 stop 0 rt 1
+nothing pending 1
+sigpending: 0 -
+pending: usr1 1 hup 1 rtmin 1 usr2 0 n=2; ran 0
+unblock usr1: 0 -
+after unblock: usr1 ran 1 total 1
+usr1 still pending 0 hup 1
+after setmask: hup 1 rtmin 2 total 4
+pending empty 1
+ignored while pending: ran 0
+thread inherits mask: usr1 1 usr2 0
+thread pending usr2 1, got 0
+main mask: usr1 1 usr2 0; usr2 ran 0
+main pending usr2 0
+exit 0

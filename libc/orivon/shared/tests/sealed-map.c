@@ -1,4 +1,5 @@
 // A memory file sealed against writing is not mapped to be written through, and is still mapped to be read.
+// covers: f:fcntl f:ftruncate
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

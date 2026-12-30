@@ -1,6 +1,7 @@
 // build: eh
 // A file mapped shared shows what the program then writes to it, as a database that maps its file to read and writes it
 // with pwrite counts on.
+// covers: f:ftruncate f:msync f:pwrite f:pwritev f:write f:writev
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>

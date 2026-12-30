@@ -1,0 +1,22 @@
+Subject: [PATCH] Find an empty needle in strcasestr as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/string/strcasestr.c b/libc-top-half/musl/src/string/strcasestr.c
+index af109f3..dd3d3dc 100644
+--- a/libc-top-half/musl/src/string/strcasestr.c
++++ b/libc-top-half/musl/src/string/strcasestr.c
+@@ -1,9 +1,13 @@
+ #define _GNU_SOURCE
++#include <ctype.h>
+ #include <string.h>
+ 
+ char *strcasestr(const char *h, const char *n)
+ {
+ 	size_t l = strlen(n);
+-	for (; *h; h++) if (!strncasecmp(h, n, l)) return (char *)h;
++	if (!l) return (char *)h;
++	int first = tolower((unsigned char)*n);
++	for (; *h; h++)
++		if (tolower((unsigned char)*h) == first && !strncasecmp(h, n, l)) return (char *)h;
+ 	return 0;
+ }

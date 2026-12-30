@@ -1,0 +1,78 @@
+Subject: [PATCH] Keep the sign of -nan, and say ERANGE for a number out of its type's range
+
+---
+diff --git a/libc-top-half/musl/src/internal/floatscan.c b/libc-top-half/musl/src/internal/floatscan.c
+index e59b15c..1fe32ab 100644
+--- a/libc-top-half/musl/src/internal/floatscan.c
++++ b/libc-top-half/musl/src/internal/floatscan.c
+@@ -77,6 +77,7 @@ static long double decfloat(FILE *f, int c, int bits, int emin, int sign, int po
+ 	int e2;
+ 	int emax = -emin-bits+3;
+ 	int denormal = 0;
++	int most = bits;
+ 	long double y;
+ 	long double frac=0;
+ 	long double bias=0;
+@@ -312,6 +313,8 @@ static long double decfloat(FILE *f, int c, int bits, int emin, int sign, int po
+ 			errno = ERANGE;
+ 	}
+ 
++	if (frac && fabsl(scalbnl(y, e2)) < scalbnl(1, emin+most-1)) errno = ERANGE;
++
+ 	return scalbnl(y, e2);
+ }
+ 
+@@ -327,6 +330,7 @@ static long double hexfloat(FILE *f, int bits, int emin, int sign, int pok)
+ 	long long e2 = 0;
+ 	int d;
+ 	int c;
++	int most = bits;
+ 
+ 	c = shgetc(f);
+ 
+@@ -414,6 +418,8 @@ static long double hexfloat(FILE *f, int bits, int emin, int sign, int pok)
+ 		if (bits<0) bits=0;
+ 	}
+ 
++	long double exact = sign*(long double)x + sign*y;
++
+ 	if (bits < LDBL_MANT_DIG)
+ 		bias = copysignl(scalbn(1, 32+LDBL_MANT_DIG-bits-1), sign);
+ 
+@@ -424,6 +430,11 @@ static long double hexfloat(FILE *f, int bits, int emin, int sign, int pok)
+ 
+ 	if (!y) errno = ERANGE;
+ 
++	/* Too large for the type asked for, or below its normal numbers and not held exactly: ERANGE, as glibc says. */
++	int top = -emin-most+3;
++	if (fabsl(scalbnl(y, e2)) >= scalbnl(1, top)) errno = ERANGE;
++	if (y != exact && fabsl(scalbnl(exact, e2)) < scalbnl(1, emin+most-1)) errno = ERANGE;
++
+ 	return scalbnl(y, e2);
+ }
+ 
+@@ -473,13 +484,13 @@ long double __floatscan(FILE *f, int prec, int pok)
+ 	if (i==3) {
+ 		if (shgetc(f) != '(') {
+ 			shunget(f);
+-			return NAN;
++			return sign<0 ? -NAN : NAN;
+ 		}
+ 		for (i=1; ; i++) {
+ 			c = shgetc(f);
+ 			if (c-'0'<10U || c-'A'<26U || c-'a'<26U || c=='_')
+ 				continue;
+-			if (c==')') return NAN;
++			if (c==')') return sign<0 ? -NAN : NAN;
+ 			shunget(f);
+ 			if (!pok) {
+ 				errno = EINVAL;
+@@ -487,7 +498,7 @@ long double __floatscan(FILE *f, int prec, int pok)
+ 				return 0;
+ 			}
+ 			while (i--) shunget(f);
+-			return NAN;
++			return sign<0 ? -NAN : NAN;
+ 		}
+ 		return NAN;
+ 	}

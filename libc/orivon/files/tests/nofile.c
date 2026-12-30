@@ -1,4 +1,5 @@
 // No descriptor's number reaches the limit a program set, so a table of that size holds them all.
+// covers: f:setrlimit
 #include <errno.h>
 #include <stdio.h>
 #include <sys/resource.h>

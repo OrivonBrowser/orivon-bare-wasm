@@ -1,0 +1,170 @@
+Subject: [PATCH] Unwind a thread's stack when it ends as glibc does
+
+pthread_exit and a cancelled thread throw to the frame that called the thread's first function, or main, so that the destructors of C++ objects on the stack run, in the order of glibc's: what catches and throws is orivon/eh's. In C++ pthread_cleanup_push is an object whose destructor runs the handler.
+
+---
+diff --git a/libc-bottom-half/crt/crt1-command.c b/libc-bottom-half/crt/crt1-command.c
+index d5a3a50..54a278c 100644
+--- a/libc-bottom-half/crt/crt1-command.c
++++ b/libc-bottom-half/crt/crt1-command.c
+@@ -9,6 +9,8 @@ extern int __main_void(void);
+ __attribute__((__weak__)) int __orivon_run_main(int (*run)(void)) {
+     return run();
+ }
++// The one of a program with threads takes its place: pthread_exit in main unwinds to it.
++__attribute__((__weak__)) int __orivon_main_until_end(void) { return __main_void(); }
+ extern void __wasm_call_dtors(void);
+ extern void __wasi_init_signals(void);
+ extern void __init_progname(void);
+@@ -52,7 +54,7 @@ void _start(void) {
+     // Call `__main_void` which will either be the application's zero-argument
+     // `__main_void` function or a libc routine which obtains the command-line
+     // arguments and calls `__main_argv_argc`.
+-    int r = __orivon_run_main(__main_void);
++    int r = __orivon_run_main(__orivon_main_until_end);
+ 
+     // Call atexit functions, destructors, stdio cleanup, etc.
+     __wasm_call_dtors();
+diff --git a/libc-top-half/musl/include/pthread.h b/libc-top-half/musl/include/pthread.h
+index 94f6808..509d696 100644
+--- a/libc-top-half/musl/include/pthread.h
++++ b/libc-top-half/musl/include/pthread.h
+@@ -225,8 +225,25 @@ struct __ptcb {
+ void _pthread_cleanup_push(struct __ptcb *, void (*)(void *), void *);
+ void _pthread_cleanup_pop(struct __ptcb *, int);
+ 
++#if defined(__cplusplus) && defined(__EXCEPTIONS)
++/* In C++ the handler runs as its scope is left, however that is, as with glibc. */
++struct __orivon_cleanup;
++void __orivon_cleanup_enter(struct __orivon_cleanup *);
++void __orivon_cleanup_leave(struct __orivon_cleanup *);
++struct __orivon_cleanup {
++	struct __ptcb __in_list;
++	void (*__run)(void *);
++	void *__arg;
++	int __wanted;
++	__orivon_cleanup(void (*__f)(void *), void *__x) : __run(__f), __arg(__x), __wanted(1) { __orivon_cleanup_enter(this); }
++	~__orivon_cleanup() { __orivon_cleanup_leave(this); }
++};
++#define pthread_cleanup_push(f, x) do { struct __orivon_cleanup __cb(f, x);
++#define pthread_cleanup_pop(r) __cb.__wanted = (r); } while(0)
++#else
+ #define pthread_cleanup_push(f, x) do { struct __ptcb __cb; _pthread_cleanup_push(&__cb, f, x);
+ #define pthread_cleanup_pop(r) _pthread_cleanup_pop(&__cb, (r)); } while(0)
++#endif
+ 
+ #ifdef _GNU_SOURCE
+ struct cpu_set_t;
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index 2b9650b..9cccbb1 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -3,6 +3,7 @@
+ #include "pthread_impl.h"
+ #ifndef __wasilibc_unmodified_upstream
+ #include "orivon_signals.h"
++#include "orivon_unwind.h"
+ #endif
+ #include "stdio_impl.h"
+ #include "libc.h"
+@@ -84,18 +85,21 @@ void __tl_sync(pthread_t td)
+ _Noreturn void __pthread_exit(void *result)
+ {
+ 	pthread_t self = __pthread_self();
+-	sigset_t set;
+ 
+ 	self->canceldisable = 1;
+ 	self->cancelasync = 0;
+ 	self->result = result;
+ 
+-	while (self->cancelbuf) {
+-		void (*f)(void *) = self->cancelbuf->__f;
+-		void *x = self->cancelbuf->__x;
+-		self->cancelbuf = self->cancelbuf->__next;
+-		ORIVON_CALL("vp", f, ((long long[]){ORIVON_WORD(x)}), x);
+-	}
++	__orivon_unwind();
++	__orivon_thread_end();
++}
++
++_Noreturn void __orivon_thread_end(void)
++{
++	pthread_t self = __pthread_self();
++	sigset_t set;
++
++	__orivon_all_handlers();
+ 
+ 	__orivon_thread_atexit_run();
+ 	__pthread_tsd_run_dtors();
+@@ -359,6 +363,12 @@ __attribute__((__weak__)) void *__orivon_run_thread(void *(*run)(void *), void *
+ 	return run(arg);
+ }
+ 
++/* The end of the thread unwinds to here, inside what catches the program's own exceptions. */
++static void *until_end(void *p)
++{
++	return __orivon_until_end(start_user, p);
++}
++
+ hidden void __wasi_thread_start_C(int tid, void *p)
+ {
+ 	struct start_args *args = p;
+@@ -372,7 +382,7 @@ hidden void __wasi_thread_start_C(int tid, void *p)
+ 	// without waiting.
+ 	atomic_store((atomic_int *) &(self->tid), tid);
+ 	__orivon_preempt_arm();
+-	__pthread_exit(__orivon_run_thread(start_user, args));
++	__pthread_exit(__orivon_run_thread(until_end, args));
+ }
+ #endif
+ 
+diff --git a/libc-top-half/musl/src/time/timer_create.c b/libc-top-half/musl/src/time/timer_create.c
+index 628cdde..569a470 100644
+--- a/libc-top-half/musl/src/time/timer_create.c
++++ b/libc-top-half/musl/src/time/timer_create.c
+@@ -3,6 +3,7 @@
+ #include <limits.h>
+ #include "pthread_impl.h"
+ #include "atomic.h"
++#include "orivon_unwind.h"
+ 
+ struct ksigevent {
+ 	union sigval sigev_value;
+@@ -33,14 +34,25 @@ static void cleanup_fromsig(void *p)
+ 	longjmp(p, 1);
+ }
+ 
++struct call {
++	void (*notify)(union sigval);
++	union sigval val;
++};
++
++static void *call_notify(void *arg)
++{
++	struct call *call = arg;
++	call->notify(call->val);
++	return 0;
++}
++
+ static void *start(void *arg)
+ {
+ 	pthread_t self = __pthread_self();
+ 	struct start_args *args = arg;
+ 	jmp_buf jb;
+ 
+-	void (*notify)(union sigval) = args->sev->sigev_notify_function;
+-	union sigval val = args->sev->sigev_value;
++	struct call call = { args->sev->sigev_notify_function, args->sev->sigev_value };
+ 
+ 	pthread_barrier_wait(&args->b);
+ 	for (;;) {
+@@ -48,7 +60,8 @@ static void *start(void *arg)
+ 		while (sigwaitinfo(SIGTIMER_SET, &si) < 0);
+ 		if (si.si_code == SI_TIMER && !setjmp(jb)) {
+ 			pthread_cleanup_push(cleanup_fromsig, jb);
+-			notify(val);
++			/* pthread_exit in it unwinds to here, and the handler above takes the thread back to its loop. */
++			__orivon_until_end(call_notify, &call);
+ 			pthread_cleanup_pop(1);
+ 		}
+ 		if (self->timer_id < 0) break;

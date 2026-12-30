@@ -1,4 +1,5 @@
 // A writer-preferring lock whose waiting writer is cancelled (asynchronously) lets new readers in again.
+// covers: f:pthread_cancel
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>

@@ -1,5 +1,6 @@
 // What a file removed while it is open and watched still tells, and the watches /proc/self/fdinfo lists.
 // build: fork
+// covers: f:fork f:sscanf
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

@@ -1,0 +1,132 @@
+1
+log(z): ERANGE -inf
+log(m): EDOM nan
+log(i): - inf
+log(n): - nan
+log(o): - 0
+log2(z): ERANGE -inf
+log2(m): EDOM nan
+log10(z): ERANGE -inf
+log10(m): EDOM nan
+log1p(m): ERANGE -inf
+log1p(-t): EDOM nan
+log1p(h): - number
+sqrt(m): EDOM nan
+sqrt(z): - 0
+sqrt(i): - inf
+sqrt(n): - nan
+sqrt(-i): EDOM nan
+exp(b): ERANGE inf
+exp(-b): ERANGE 0
+exp(i): - inf
+exp(-i): - 0
+exp(o): - number
+exp2(b): ERANGE inf
+exp2(t): - number
+expm1(b): ERANGE inf
+expm1(-b): - number
+expm1(i): - inf
+expm1(h): - number
+pow(z, m): ERANGE inf
+pow(b, t): ERANGE inf
+pow(m, h): EDOM nan
+pow(t, t): - number
+pow(b, -t): ERANGE 0
+pow(i, t): - inf
+pow(z, t): - 0
+pow(n, z): - number
+acos(t): EDOM nan
+asin(-t): EDOM nan
+acos(o): - 0
+acos(n): - nan
+asin(h): - number
+acosh(h): EDOM nan
+acosh(t): - number
+atanh(o): ERANGE inf
+atanh(m): ERANGE -inf
+atanh(t): EDOM nan
+atanh(h): - number
+asinh(t): - number
+sinh(b): ERANGE inf
+sinh(-b): ERANGE -inf
+sinh(i): - inf
+sinh(h): - number
+sinh(710.0 * o): - number
+cosh(b): ERANGE inf
+cosh(i): - inf
+cosh(o): - number
+cosh(710.0 * o): - number
+tanh(b): - number
+fmod(o, z): EDOM nan
+fmod(i, o): EDOM nan
+fmod(o, t): - number
+fmod(n, z): - nan
+remainder(o, z): EDOM nan
+remainder(i, t): EDOM nan
+remainder(t, o): - 0
+hypot(b, b): - number
+hypot(b * 1.7, b * 1.7): ERANGE inf
+hypot(i, n): - inf
+hypot(o, t): - number
+tgamma(z): ERANGE inf
+tgamma(m): EDOM nan
+tgamma(172.0 * o): ERANGE inf
+tgamma(b): ERANGE inf
+tgamma(5 * o): - number
+tgamma(i): - inf
+tgamma(h): - number
+lgamma(z): ERANGE inf
+lgamma(m): ERANGE inf
+lgamma(b): ERANGE inf
+lgamma(t): - 0
+lgamma(h): - number
+lgamma(i): - inf
+ldexp(b, 99): ERANGE inf
+ldexp(o, -2000): ERANGE 0
+ldexp(o, 3): - number
+ldexp(z, 9): - 0
+ldexp(i, 9): - inf
+scalbn(b, 99): ERANGE inf
+scalbn(o, 5): - number
+y0(z): ERANGE -inf
+y1(z): ERANGE -inf
+yn(2, z): ERANGE -inf
+sin(o): - number
+cos(b): - number
+atan2(z, z): - 0
+cbrt(m): - number
+erf(b): - number
+logf(z): ERANGE
+logf(m): EDOM
+sqrtf(m): EDOM
+expf(b): -
+powf(m, h): EDOM
+powf(z, m): ERANGE
+acosf(t): EDOM
+asinf(t): EDOM
+fmodf(o, z): EDOM
+sinhf(999.0 * o): ERANGE
+coshf(999.0 * o): ERANGE
+atanhf(o): ERANGE
+log10f(z): ERANGE
+log1pf(m): ERANGE
+hypotf(3e38 * o, 3e38 * o): ERANGE
+tgammaf(50 * o): ERANGE
+tgammaf(h): -
+ldexpf(o, 200): ERANGE
+expm1f(999 * o): ERANGE
+logf(o): -
+expf(o): -
+sqrtf(t): -
+logl(z): ERANGE
+logl(m): EDOM
+sqrtl(m): EDOM
+powl(m, h): EDOM
+acosl(t): EDOM
+asinl(t): EDOM
+fmodl(o, z): EDOM
+logl(o): -
+sqrtl(t): -
+expl(o): -
+powl(t, t): -
+exit 0

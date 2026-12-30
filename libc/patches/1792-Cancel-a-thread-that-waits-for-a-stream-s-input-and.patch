@@ -1,0 +1,159 @@
+Subject: [PATCH] Cancel a thread that waits for a stream's input and free the stream
+
+As glibc does. The read is made with cancellation masked, and acted on where the stream is known. It was held back altogether, so that pthread_join waited for ever. C++ calls the functions that read by names the compiler does not take for ones that never throw.
+
+---
+diff --git a/libc-top-half/musl/include/stdio.h b/libc-top-half/musl/include/stdio.h
+index 779da87..25ad762 100644
+--- a/libc-top-half/musl/include/stdio.h
++++ b/libc-top-half/musl/include/stdio.h
+@@ -5,6 +5,14 @@
+ extern "C" {
+ #endif
+ 
++#include <__orivon_names.h>
++/* The compiler knows these by name as functions that never throw. A thread cancelled in one unwinds out of it, so C++ calls them by another. */
++#if defined(__cplusplus) && defined(__EXCEPTIONS)
++#define __ORIVON_CANCELS(name) __ORIVON_LINUX(name)
++#else
++#define __ORIVON_CANCELS(name)
++#endif
++
+ #include <features.h>
+ 
+ #define __NEED_FILE
+@@ -100,16 +108,16 @@ int fsetpos(FILE *, const fpos_t *);
+ size_t fread(void *__restrict, size_t, size_t, FILE *__restrict);
+ size_t fwrite(const void *__restrict, size_t, size_t, FILE *__restrict);
+ 
+-int fgetc(FILE *);
+-int getc(FILE *);
+-int getchar(void);
++int fgetc(FILE *) __ORIVON_CANCELS("fgetc");
++int getc(FILE *) __ORIVON_CANCELS("getc");
++int getchar(void) __ORIVON_CANCELS("getchar");
+ int ungetc(int, FILE *);
+ 
+ int fputc(int, FILE *);
+ int putc(int, FILE *);
+ int putchar(int);
+ 
+-char *fgets(char *__restrict, int, FILE *__restrict);
++char *fgets(char *__restrict, int, FILE *__restrict) __ORIVON_CANCELS("fgets");
+ #if __STDC_VERSION__ < 201112L
+ #ifdef __wasilibc_unmodified_upstream /* gets is obsolete */
+ char *gets(char *);
+@@ -173,8 +181,8 @@ int getc_unlocked(FILE *);
+ int getchar_unlocked(void);
+ int putc_unlocked(int, FILE *);
+ int putchar_unlocked(int);
+-ssize_t getdelim(char **__restrict, size_t *__restrict, int, FILE *__restrict);
+-ssize_t getline(char **__restrict, size_t *__restrict, FILE *__restrict);
++ssize_t getdelim(char **__restrict, size_t *__restrict, int, FILE *__restrict) __ORIVON_CANCELS("getdelim");
++ssize_t getline(char **__restrict, size_t *__restrict, FILE *__restrict) __ORIVON_CANCELS("getline");
+ int renameat(int, const char *, int, const char *);
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+ #define RENAME_NOREPLACE 1
+diff --git a/libc-top-half/musl/src/stdio/__stdio_read.c b/libc-top-half/musl/src/stdio/__stdio_read.c
+index 24dccf3..29b2446 100644
+--- a/libc-top-half/musl/src/stdio/__stdio_read.c
++++ b/libc-top-half/musl/src/stdio/__stdio_read.c
+@@ -3,6 +3,8 @@
+ #include <unistd.h>
+ #endif
+ #include "stdio_impl.h"
++#include "pthread_impl.h"
++#include <errno.h>
+ #include <pthread.h>
+ #include <sys/uio.h>
+ 
+@@ -16,6 +18,14 @@ static void show_prompt(FILE *f)
+ 	funlockfile(o);
+ }
+ 
++/* A thread cancelled while it waits for input leaves the stream free, as with glibc, unless the program locked it itself. */
++static void cancelled(FILE *f)
++{
++	if ((f->lock & ~MAYBE_WAITERS) == __pthread_self()->tid && !f->lockcount) __unlockfile(f);
++	pthread_setcancelstate(PTHREAD_CANCEL_ENABLE, 0);
++	pthread_testcancel();
++}
++
+ size_t __stdio_read(FILE *f, unsigned char *buf, size_t len)
+ {
+ 	struct iovec iov[2] = {
+@@ -30,10 +40,13 @@ size_t __stdio_read(FILE *f, unsigned char *buf, size_t len)
+ 	cnt = iov[0].iov_len ? syscall(SYS_readv, f->fd, iov, 2)
+ 		: syscall(SYS_read, f->fd, iov[1].iov_base, iov[1].iov_len);
+ #else
++	/* Masked, a cancellation ends the wait and is acted on here, where the stream is known. */
+ 	int cancel;
+-	pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &cancel);
++	pthread_setcancelstate(PTHREAD_CANCEL_MASKED, &cancel);
++	if (cancel == PTHREAD_CANCEL_ENABLE && __pthread_self()->cancel) cancelled(f);
+ 	cnt = iov[0].iov_len ? readv(f->fd, iov, 2)
+ 		: read(f->fd, iov[1].iov_base, iov[1].iov_len);
++	if (cnt < 0 && errno == EINTR && cancel == PTHREAD_CANCEL_ENABLE && __pthread_self()->cancel) cancelled(f);
+ 	pthread_setcancelstate(cancel, 0);
+ #endif
+ 	if (cnt <= 0) {
+diff --git a/libc-top-half/musl/src/stdio/fgetc.c b/libc-top-half/musl/src/stdio/fgetc.c
+index 2578afc..3a22399 100644
+--- a/libc-top-half/musl/src/stdio/fgetc.c
++++ b/libc-top-half/musl/src/stdio/fgetc.c
+@@ -5,3 +5,5 @@ int fgetc(FILE *f)
+ {
+ 	return do_getc(f);
+ }
++
++weak_alias(fgetc, __orivon_fgetc);
+diff --git a/libc-top-half/musl/src/stdio/fgets.c b/libc-top-half/musl/src/stdio/fgets.c
+index 6171f39..5ae8bf3 100644
+--- a/libc-top-half/musl/src/stdio/fgets.c
++++ b/libc-top-half/musl/src/stdio/fgets.c
+@@ -46,3 +46,5 @@ char *fgets(char *restrict s, int n, FILE *restrict f)
+ }
+ 
+ weak_alias(fgets, fgets_unlocked);
++
++weak_alias(fgets, __orivon_fgets);
+diff --git a/libc-top-half/musl/src/stdio/getc.c b/libc-top-half/musl/src/stdio/getc.c
+index 8409fc2..cc43718 100644
+--- a/libc-top-half/musl/src/stdio/getc.c
++++ b/libc-top-half/musl/src/stdio/getc.c
+@@ -7,3 +7,5 @@ int getc(FILE *f)
+ }
+ 
+ weak_alias(getc, _IO_getc);
++
++weak_alias(getc, __orivon_getc);
+diff --git a/libc-top-half/musl/src/stdio/getchar.c b/libc-top-half/musl/src/stdio/getchar.c
+index df395ca..7aa2513 100644
+--- a/libc-top-half/musl/src/stdio/getchar.c
++++ b/libc-top-half/musl/src/stdio/getchar.c
+@@ -5,3 +5,5 @@ int getchar(void)
+ {
+ 	return do_getc(stdin);
+ }
++
++weak_alias(getchar, __orivon_getchar);
+diff --git a/libc-top-half/musl/src/stdio/getdelim.c b/libc-top-half/musl/src/stdio/getdelim.c
+index d2f5b15..9a3b5af 100644
+--- a/libc-top-half/musl/src/stdio/getdelim.c
++++ b/libc-top-half/musl/src/stdio/getdelim.c
+@@ -79,3 +79,5 @@ ssize_t getdelim(char **restrict s, size_t *restrict n, int delim, FILE *restric
+ }
+ 
+ weak_alias(getdelim, __getdelim);
++
++weak_alias(getdelim, __orivon_getdelim);
+diff --git a/libc-top-half/musl/src/stdio/getline.c b/libc-top-half/musl/src/stdio/getline.c
+index 476d0b0..3b3eb47 100644
+--- a/libc-top-half/musl/src/stdio/getline.c
++++ b/libc-top-half/musl/src/stdio/getline.c
+@@ -4,3 +4,5 @@ ssize_t getline(char **restrict s, size_t *restrict n, FILE *restrict f)
+ {
+ 	return getdelim(s, n, '\n', f);
+ }
++
++weak_alias(getline, __orivon_getline);

@@ -1,4 +1,5 @@
 // A limit on the address space or the data size makes malloc, mmap and sbrk answer ENOMEM, and lifting it lets them go on.
+// covers: f:sbrk f:setrlimit
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

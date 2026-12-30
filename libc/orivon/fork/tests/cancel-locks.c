@@ -2,6 +2,7 @@
 // limit: 60
 // The same shape as cancel-mmap.c: a call that holds a lock of the library across a cancellation point. Whether the
 // pending cancellation is acted on inside the call or after it, the next caller of the same function goes through.
+// covers: f:fopen f:newlocale
 #include <fcntl.h>
 #include <locale.h>
 #include <netdb.h>

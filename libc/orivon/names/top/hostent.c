@@ -1,6 +1,10 @@
 // The hosts and the networks one after another, from /etc/hosts and /etc/networks. Where there is no hosts file, the one
 // name every computer has: localhost.
+#define _GNU_SOURCE
 #include <netdb.h>
+#include <errno.h>
+#include <pthread.h>
+#include "orivon_pack.h"
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <stdio.h>
@@ -104,6 +108,9 @@ struct netent *getnetent(void)
 struct netent *getnetbyname(const char *name)
 {
 	struct netent *n;
+	// A walk under way keeps its place, as with glibc.
+	FILE *walk = networks;
+	networks = 0;
 	setnetent(0);
 	while ((n = getnetent())) {
 		char **alias = n->n_aliases;
@@ -112,15 +119,128 @@ struct netent *getnetbyname(const char *name)
 		if (*alias) break;
 	}
 	endnetent();
+	networks = walk;
 	return n;
 }
 
 struct netent *getnetbyaddr(uint32_t number, int type)
 {
 	struct netent *n;
+	// A walk under way keeps its place, as with glibc.
+	FILE *walk = networks;
+	networks = 0;
 	setnetent(0);
 	while ((n = getnetent()))
 		if (n->n_addrtype == type && n->n_net == number) break;
 	endnetent();
+	networks = walk;
 	return n;
+}
+
+// The other names of the first line of /etc/hosts that has this name and an address of this family: how many, or -1
+// where no line has it. The aliases point into line.
+int __orivon_host_aliases(const char *name, int family, char *line, size_t size, char **aliases, int max)
+{
+	FILE *f = fopen("/etc/hosts", "rbe");
+	int found = -1;
+	while (f && found < 0 && fgets(line, size, f)) {
+		char *save, *address = fields(line, &save), *word;
+		unsigned char bytes[16];
+		if (!address || inet_pton(family, address, bytes) != 1) continue;
+		char *first = strtok_r(0, " \t\r\n", &save);
+		if (!first) continue;
+		int n = 0, match = !strcasecmp(first, name);
+		while (n < max && (word = strtok_r(0, " \t\r\n", &save))) {
+			aliases[n++] = word;
+			match |= !strcasecmp(word, name);
+		}
+		if (match) found = n;
+	}
+	if (f) fclose(f);
+	return found;
+}
+
+static pthread_mutex_t walking = PTHREAD_MUTEX_INITIALIZER;
+
+// Nothing left, nothing found and no room, each in both of the ways these calls say it.
+static int answer(int error, int *h_errnop)
+{
+	*h_errnop = error == ERANGE ? NETDB_INTERNAL : error ? HOST_NOT_FOUND : NETDB_SUCCESS;
+	return error;
+}
+
+static int store_net(const struct netent *found, struct netent *out, char *buffer, size_t size, struct netent **result)
+{
+	struct pack p = __pack(buffer, size);
+	struct netent copy = *found;
+	copy.n_aliases = __pack_list(&p, found->n_aliases);
+	copy.n_name = __pack_text(&p, found->n_name);
+	if (!p.full) __pack_texts(&p, copy.n_aliases);
+	if (p.full) return ERANGE;
+	*out = copy;
+	*result = out;
+	return 0;
+}
+
+// An entry the buffer has no room for is given again to the next call, as glibc does.
+int gethostent_r(struct hostent *out, char *buffer, size_t size, struct hostent **result, int *h_errnop)
+{
+	*result = 0;
+	pthread_mutex_lock(&walking);
+	if (!hosts) sethostent(0);
+	off_t place = hosts ? ftello(hosts) : 0;
+	struct hostent *found = gethostent();
+	int error = ENOENT;
+	if (found) {
+		struct pack p = __pack(buffer, size);
+		struct hostent copy = *found;
+		copy.h_aliases = __pack_list(&p, found->h_aliases);
+		copy.h_addr_list = __pack_list(&p, found->h_addr_list);
+		char *address = __pack_bytes(&p, found->h_addr_list[0], found->h_length);
+		copy.h_name = __pack_text(&p, found->h_name);
+		if (!p.full) __pack_texts(&p, copy.h_aliases);
+		error = p.full ? ERANGE : 0;
+		if (!error) {
+			copy.h_addr_list[0] = address;
+			*out = copy;
+			*result = out;
+		} else fseeko(hosts, place, SEEK_SET);
+	}
+	pthread_mutex_unlock(&walking);
+	return answer(error, h_errnop);
+}
+
+int getnetent_r(struct netent *out, char *buffer, size_t size, struct netent **result, int *h_errnop)
+{
+	*result = 0;
+	pthread_mutex_lock(&walking);
+	if (!networks) setnetent(0);
+	off_t place = networks ? ftello(networks) : 0;
+	struct netent *found = getnetent();
+	int error = found ? store_net(found, out, buffer, size, result) : ENOENT;
+	if (error == ERANGE) fseeko(networks, place, SEEK_SET);
+	pthread_mutex_unlock(&walking);
+	return answer(error, h_errnop);
+}
+
+int getnetbyname_r(const char *name, struct netent *out, char *buffer, size_t size, struct netent **result, int *h_errnop)
+{
+	*result = 0;
+	pthread_mutex_lock(&walking);
+	struct netent *found = getnetbyname(name);
+	int error = found ? store_net(found, out, buffer, size, result) : 0;
+	pthread_mutex_unlock(&walking);
+	answer(found ? error : ENOENT, h_errnop);
+	return error;
+}
+
+int getnetbyaddr_r(uint32_t number, int type, struct netent *out, char *buffer, size_t size, struct netent **result, int *h_errnop)
+{
+	*result = 0;
+	pthread_mutex_lock(&walking);
+	struct netent *found = getnetbyaddr(number, type);
+	int error = found ? store_net(found, out, buffer, size, result) : 0;
+	pthread_mutex_unlock(&walking);
+	answer(found ? error : ENOENT, h_errnop);
+	return error;
 }

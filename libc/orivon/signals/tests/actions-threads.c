@@ -3,6 +3,7 @@
 // limit: 120
 // An action a thread installs is the process's own at once: while another thread installs others, and after a vfork that
 // made no child, the signal runs the handler and does not take the default action.
+// covers: f:close f:pipe
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>

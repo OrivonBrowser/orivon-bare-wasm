@@ -1,4 +1,5 @@
 // readdir_r fills every field of the caller's entry, those behind the name too: programs copy d_reclen bytes of it.
+// covers: f:readdir_r
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <stdio.h>

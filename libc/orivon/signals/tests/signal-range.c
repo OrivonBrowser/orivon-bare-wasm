@@ -1,4 +1,5 @@
 // A number past the last signal is refused with EINVAL, also where its low byte is a signal or 0.
+// covers: f:pthread_kill f:pthread_self
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>

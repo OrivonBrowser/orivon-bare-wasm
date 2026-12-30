@@ -1,0 +1,4 @@
+every thread wrote the newest block: yes
+readers saw the new memory: yes
+nothing lost: yes
+exit 0

@@ -1,0 +1,20 @@
+Subject: [PATCH] Leave scandir's entries unsorted when there is no comparison
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+index bb0c846..a09e315 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/scandirat.c
+@@ -160,8 +160,10 @@ int __wasilibc_nocwd_scandirat(int dirfd, const char *dir, struct dirent ***name
+   // Sort results and return them.
+   free(buffer);
+   close(fd);
+-  (qsort)(dirents, dirents_used, sizeof(*dirents),
+-          (int (*)(const void *, const void *))compar);
++  // Without a comparison the entries stay as the folder gave them.
++  if (compar != NULL)
++    (qsort)(dirents, dirents_used, sizeof(*dirents),
++            (int (*)(const void *, const void *))compar);
+   *namelist = dirents;
+   return dirents_used;
+ 

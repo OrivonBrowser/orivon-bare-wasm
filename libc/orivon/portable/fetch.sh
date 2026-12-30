@@ -25,6 +25,8 @@ tar xzf "$WORK/dl/emscripten.tgz" -C "$WORK/src/emscripten" --strip-components=1
 tar xzf "$WORK/dl/simde.tgz" -C "$WORK/src/simde" --strip-components=1 --wildcards '*/simde/*' '*/COPYING'
 for patch in "$HERE"/patches/*.patch; do (cd "$WORK/src/emscripten" && patch -s -p1 < "$patch"); done
 cp "$WORK/src/emscripten"/system/include/compat/*intrin.h "$OUT/x86/"
+# Written as the compiler's own functions: a program may have made macros of the plain names, which gcc's headers never use (Eigen's tests do).
+sed -i -E 's/(^|[^A-Za-z0-9_])(isnan|isinf|fabsf?|lrintf?|llrintf?|sqrtf?|rintf?|nearbyintf?)\(/\1__builtin_\2(/g' "$OUT"/x86/*intrin.h
 cp "$WORK/src/emscripten/LICENSE" "$OUT/x86/LICENSE.emscripten"
 cp -r "$WORK/src/simde/simde" "$OUT/simde"; cp "$WORK/src/simde/COPYING" "$OUT/simde/COPYING"
 rm -rf "$OUT/simde/mips" "$OUT/simde/arm/sve" "$OUT/simde/arm/sve.h"

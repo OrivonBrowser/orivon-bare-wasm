@@ -1,0 +1,42 @@
+Subject: [PATCH] Make the calls written as cancellation points end a cancelled thread
+
+---
+diff --git a/libc-top-half/musl/src/internal/syscall.h b/libc-top-half/musl/src/internal/syscall.h
+index c89f817..abcd2e2 100644
+--- a/libc-top-half/musl/src/internal/syscall.h
++++ b/libc-top-half/musl/src/internal/syscall.h
+@@ -426,7 +426,7 @@ hidden int __orivon_take_interrupted(void);
+ hidden void __pthread_testcancel(void);
+ #define __syscall_cp(...) ({ __pthread_testcancel(); long __cp = __syscall(__VA_ARGS__); \
+ 	if (__cp == -EINTR) __pthread_testcancel(); __cp; })
+-#define syscall_cp(...) syscall(__VA_ARGS__)
++#define syscall_cp(...) __syscall_ret(__syscall_cp(__VA_ARGS__))
+ /* A 64-bit offset is one argument. */
+ #define __SYSCALL_LL_E(x) (x)
+ #define __SYSCALL_LL_O(x) (x)
+diff --git a/libc-top-half/musl/src/process/waitid.c b/libc-top-half/musl/src/process/waitid.c
+index 0390efa..7f7b00c 100644
+--- a/libc-top-half/musl/src/process/waitid.c
++++ b/libc-top-half/musl/src/process/waitid.c
+@@ -6,7 +6,7 @@
+ int waitid(idtype_t type, id_t id, siginfo_t *info, int options)
+ {
+ 	long r;
+-	do r = __syscall(SYS_waitid, type, id, info, options, 0);
++	do r = __syscall_cp(SYS_waitid, type, id, info, options, 0);
+ 	while (r == -EINTR && !__orivon_take_interrupted());
+ 	return __syscall_ret(r);
+ }
+diff --git a/libc-top-half/musl/src/process/waitpid.c b/libc-top-half/musl/src/process/waitpid.c
+index bfe51dc..44787f9 100644
+--- a/libc-top-half/musl/src/process/waitpid.c
++++ b/libc-top-half/musl/src/process/waitpid.c
+@@ -5,7 +5,7 @@
+ pid_t waitpid(pid_t pid, int *status, int options)
+ {
+ 	long r;
+-	do r = __syscall(SYS_wait4, pid, status, options, 0);
++	do r = __syscall_cp(SYS_wait4, pid, status, options, 0);
+ 	while (r == -EINTR && !__orivon_take_interrupted());
+ 	return __syscall_ret(r);
+ }

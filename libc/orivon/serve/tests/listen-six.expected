@@ -1,0 +1,6 @@
+tcp ipv4 1
+tcp any 1
+tcp loopback 1
+udp any 1
+udp loopback 1
+exit 0

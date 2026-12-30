@@ -1,0 +1,27 @@
+Subject: [PATCH] Leave CLOCK_SGI_CYCLE out of time.h as glibc does: FFTW took it for its cycle counter and never ended planning
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_time.h b/libc-bottom-half/headers/public/__header_time.h
+index dba7bb0..eedcfb2 100644
+--- a/libc-bottom-half/headers/public/__header_time.h
++++ b/libc-bottom-half/headers/public/__header_time.h
+@@ -26,7 +26,6 @@
+ #define CLOCK_BOOTTIME 7
+ #define CLOCK_REALTIME_ALARM 8
+ #define CLOCK_BOOTTIME_ALARM 9
+-#define CLOCK_SGI_CYCLE 10
+ #define CLOCK_TAI 11
+ 
+ /*
+diff --git a/libc-top-half/musl/include/time.h b/libc-top-half/musl/include/time.h
+index aeebf2a..a5135c7 100644
+--- a/libc-top-half/musl/include/time.h
++++ b/libc-top-half/musl/include/time.h
+@@ -115,7 +115,6 @@ struct itimerspec {
+ #define CLOCK_BOOTTIME           7
+ #define CLOCK_REALTIME_ALARM     8
+ #define CLOCK_BOOTTIME_ALARM     9
+-#define CLOCK_SGI_CYCLE         10
+ #define CLOCK_TAI               11
+ 
+ #define TIMER_ABSTIME 1

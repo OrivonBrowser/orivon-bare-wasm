@@ -1,0 +1,44 @@
+stat: done
+a folder 1, mine 1, mode 755
+access W_OK: done
+list shipped: data.txt deep
+mkdir of it: EEXIST
+mkdir of one in it: EEXIST
+mkdir in one that is not there: ENOENT
+a new file in the deepest: done
+read shipped/deep/er/new: new
+read shipped/deep/er/more.txt: more
+list shipped/deep/er: more.txt new
+list shipped/deep: er
+list shipped: data.txt deep
+a new folder in it: done
+a file in that: done
+a link in it: done
+read shipped/deep/link: more
+mkstemp in it: done
+  removed: done
+rename into it: done
+read shipped/deep/inside: from outside
+rename out of it: done
+list shipped/deep: er link own
+shell
+the shell: 0
+read shipped/deep/copy: data more
+
+chdir in a child: done
+  a file there: done
+list .: a here more.txt new
+read ../../data.txt: data
+chdir: done
+getcwd is realpath's folder 1
+a file by a relative name: done
+read rel: rel
+remove it: done
+rmdir of a folder with files in it: ENOTEMPTY
+rmdir of the folder above: ENOTEMPTY
+open of the folder to write: EISDIR
+unlink of the folder is refused: done
+list shipped/deep/er: a here more.txt new
+list shipped/deep: copy er link own
+list shipped: data.txt deep
+exit 0

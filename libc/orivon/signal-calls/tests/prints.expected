@@ -1,0 +1,36 @@
+who: Hangup
+psiginfo 1: prefix 1 name 1 one line 1
+who: Interrupt
+psiginfo 2: prefix 1 name 1 one line 1
+who: Quit
+psiginfo 3: prefix 1 name 1 one line 1
+who: Illegal instruction
+psiginfo 4: prefix 1 name 1 one line 1
+who: Aborted
+psiginfo 6: prefix 1 name 1 one line 1
+who: Killed
+psiginfo 9: prefix 1 name 1 one line 1
+who: User defined signal 1
+psiginfo 10: prefix 1 name 1 one line 1
+who: Segmentation fault
+psiginfo 11: prefix 1 name 1 one line 1
+who: Broken pipe
+psiginfo 13: prefix 1 name 1 one line 1
+who: Alarm clock
+psiginfo 14: prefix 1 name 1 one line 1
+who: Terminated
+psiginfo 15: prefix 1 name 1 one line 1
+who: Continued
+psiginfo 18: prefix 1 name 1 one line 1
+who: Stopped (signal)
+psiginfo 19: prefix 1 name 1 one line 1
+who: Stopped
+psiginfo 20: prefix 1 name 1 one line 1
+who: Window changed
+psiginfo 28: prefix 1 name 1 one line 1
+who: Bad system call
+psiginfo 31: prefix 1 name 1 one line 1
+Interrupt
+Interrupt
+psiginfo no prefix: starts with name 1
+exit 0

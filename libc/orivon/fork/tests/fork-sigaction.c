@@ -2,6 +2,7 @@
 // limit: 120
 // fork() while another thread sets what SIGABRT does, which takes the lock of abort() and then the one of the signal
 // actions: fork must take them in the same order.
+// covers: f:waitpid
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>

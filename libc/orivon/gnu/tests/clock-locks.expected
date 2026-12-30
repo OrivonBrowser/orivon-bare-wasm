@@ -1,0 +1,37 @@
+clock 0
+free mutex 0 past 0 bad time, free 0
+held mutex ETIMEDOUT waited
+held, past ETIMEDOUT bad EINVAL
+held, long enough 0
+join 0 7
+free rwlock rd 0 wr 0 bad rd EINVAL wr EINVAL
+held rd ETIMEDOUT waited wr ETIMEDOUT
+join too early ETIMEDOUT waited
+join 0 0
+sem 0 empty -1 ETIMEDOUT waited bad -1 EINVAL
+sem posted meanwhile 0
+named 0 empty -1 ETIMEDOUT waited
+cond ETIMEDOUT waited
+clock 1
+free mutex 0 past 0 bad time, free 0
+held mutex ETIMEDOUT waited
+held, past ETIMEDOUT bad EINVAL
+held, long enough 0
+join 0 7
+free rwlock rd 0 wr 0 bad rd EINVAL wr EINVAL
+held rd ETIMEDOUT waited wr ETIMEDOUT
+join too early ETIMEDOUT waited
+join 0 0
+sem 0 empty -1 ETIMEDOUT waited bad -1 EINVAL
+sem posted meanwhile 0
+named 0 empty -1 ETIMEDOUT waited
+cond ETIMEDOUT waited
+another clock: mutex EINVAL rd EINVAL wr EINVAL cond EINVAL sem -1 EINVAL
+recursive 0 0 0 0 EPERM
+checked 0 EDEADLK EDEADLK 0 EPERM
+adaptive 0 EBUSY 0
+0 0 0 0 0 robust 0 0 1
+yield 0
+deferred 1
+cleaned up
+exit 0

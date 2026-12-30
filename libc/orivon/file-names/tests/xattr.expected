@@ -1,0 +1,80 @@
+get absent: -1 ENODATA
+set: 0
+set create again: -1 EEXIST
+set replace absent: -1 ENODATA
+set create: 0
+size query: 5
+get: 5
+value: hello
+get small: -1 ERANGE
+get exact: 5
+get empty: 0
+replace longer: 0
+get longer: 10
+value: 0123456789
+set binary: 0
+get binary: 5
+binary same: yes
+set both flags: -1 ENODATA
+set bad flags: -1 EINVAL
+set no namespace: -1 ENOTSUP
+set empty name: -1 ERANGE
+set bare user.: -1 EINVAL
+set name 255: 0
+get name 255: 1
+remove name 255: 0
+set name 256: -1 ERANGE
+get name 256: -1 ERANGE
+set value 65537: -1 E2BIG
+set no file: -1 ENOENT
+get no file: -1 ENOENT
+list no file: -1 ENOENT
+remove no file: -1 ENOENT
+set empty path: -1 ENOENT
+set through a file: -1 ENOTDIR
+list: user.a user.b user.bin
+list size: 23
+list small: -1 ERANGE
+remove: 0
+remove again: -1 ENODATA
+list after: user.a user.b
+get via link: 10
+set via link: 0
+target has it: 1
+lget on link: -1 ENODATA
+lset on link: -1 EPERM
+lremove on link: -1 EPERM
+llist link:
+lget file: 10
+lset file: 0
+llist file: user.a user.b user.l user.vialink
+lremove file: 0
+get dangling: -1 ENOENT
+set folder: 0
+get folder: 1
+list folder: user.dir
+fset on read only fd: 0
+fset create again: -1 EEXIST
+fset replace absent: -1 ENODATA
+fget: 3
+value: abc
+fget size: 3
+fget small: -1 ERANGE
+flist: user.a user.b user.fd user.vialink
+fremove: 0
+fremove again: -1 ENODATA
+fget closed: -1 EBADF
+fset closed: -1 EBADF
+flist closed: -1 EBADF
+fremove closed: -1 EBADF
+after rename: 10
+through hard link: 10
+set by one name: 0
+read by other: 1
+open after unlink: 10
+new file has none: -1 ENODATA
+after truncate: 4
+over: old gone: -1 ENODATA
+over: new there: 1
+folder after rename: 1
+exit 0

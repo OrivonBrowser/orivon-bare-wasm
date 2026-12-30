@@ -1,6 +1,7 @@
 // A signal sent to a child that waits in pause, having made no call since its fork, is taken at once, as on Linux.
 // build: fork
 // limit: 20
+// covers: f:fork
 #include <signal.h>
 #include <stdio.h>
 #include <sys/wait.h>

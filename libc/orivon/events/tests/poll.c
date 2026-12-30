@@ -1,5 +1,6 @@
 // poll, ppoll, select and pselect: the entries that ask for nothing, the third set, and the signal mask.
 // build: fork
+// covers: f:fork f:getppid f:kill f:sigismember
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

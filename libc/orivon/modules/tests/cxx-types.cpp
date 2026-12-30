@@ -2,6 +2,7 @@
 // a type's description, as inline classes and templates give it, with libraries loaded RTLD_LOCAL and RTLD_GLOBAL.
 // build: pic
 // lib: one two three four
+// covers: f:dlerror
 #include <any>
 #include <cstdio>
 #include <dlfcn.h>

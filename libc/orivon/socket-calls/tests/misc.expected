@@ -1,0 +1,50 @@
+htons 3412 ntohs 1234
+htonl 04030201 ntohl 01020304
+bytes 10 11 12 13
+by pointer too 04030201 0201
+by pointer 00ff 80000000, wide feffffff 4523
+sockatmark fresh: 0
+sockatmark udp: ENOTTY
+sockatmark file: ENOTTY
+sockatmark bad: EBADF
+sockatmark with data: 0
+FIONREAD: 0
+waiting 3
+FIONREAD after peek: 0
+waiting 3
+FIONBIO: 0
+nonblock 1
+recv: 3
+recv empty: EAGAIN
+blocking again 1
+TIOCOUTQ: 0
+udp FIONREAD: 0
+first datagram 5
+FIONREAD null: EFAULT
+unknown request: ENOTTY
+terminal request: ENOTTY
+bad fd: EBADF
+SIOCGIFINDEX lo: 0
+index 1
+SIOCGIFFLAGS: 0
+up 1 loopback 1 running 1
+SIOCGIFADDR: 0
+addr 127.0.0.1
+SIOCGIFNETMASK: 0
+mask 255.0.0.0
+SIOCGIFMTU: 0
+mtu 65536
+SIOCGIFINDEX none: ENODEV
+if_nametoindex 1
+if_indextoname lo
+localhost: 0
+has 127.0.0.1 port 80: 1
+service by name: 0 port 80
+unknown service: EAI_SERVICE
+getservbyname https 443
+getservbyport 25 smtp
+name behind 127.0.0.1: 0 localhost http
+numeric: 0 127.0.0.1 80
+gethostbyname 1
+gethostbyaddr localhost
+exit 0

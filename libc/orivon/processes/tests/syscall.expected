@@ -1,0 +1,32 @@
+getpid: 1
+getppid: 1
+gettid: 1
+getuid: 1
+direct
+write: 7
+write bad fd: -1 EBADF
+openat ok 1
+ftruncate past 4G: 0
+size 5000000000
+pwrite past 4G: 3
+pread past 4G: 3
+end
+lseek: 1000
+fsync: 0
+close: 0
+close again: -1 EBADF
+mkdirat: 0
+mkdirat again: -1 EEXIST
+unlinkat dir: 0
+getcwd length matches 1
+getcwd small: -1 ERANGE
+clock_gettime: 0
+sane 1
+uname: 0
+Linux
+kill 0: 0
+unknown number: -1 ENOSYS
+negative number: -1 ENOSYS
+sched_yield: 0
+1
+exit 0

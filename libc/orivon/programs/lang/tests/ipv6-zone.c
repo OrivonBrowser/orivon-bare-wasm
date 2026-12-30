@@ -1,4 +1,5 @@
 // An IPv6 address with its interface by name, as a server or a discovery protocol writes a link-local one: read and printed.
+// covers: f:getaddrinfo
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <netdb.h>

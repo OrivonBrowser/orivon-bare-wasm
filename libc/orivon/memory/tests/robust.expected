@@ -1,0 +1,14 @@
+lock after owner exited: EOWNERDEAD
+consistent: 0
+unlock: 0
+lock again: 0
+child killed: yes
+trylock after kill: EOWNERDEAD
+unlock without consistent: 0
+then: ENOTRECOVERABLE
+timedlock after thread ended: EOWNERDEAD
+waiter woken: EOWNERDEAD
+errorcheck relock: EDEADLK
+other process cannot unlock: yes
+turns: 100
+exit 0

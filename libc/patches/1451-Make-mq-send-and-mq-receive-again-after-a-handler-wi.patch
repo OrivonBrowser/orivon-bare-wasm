@@ -1,0 +1,71 @@
+Subject: [PATCH] Make mq_send and mq_receive again after a handler with SA_RESTART
+
+---
+diff --git a/libc-top-half/musl/src/mq/mq_timedreceive.c b/libc-top-half/musl/src/mq/mq_timedreceive.c
+index f41b664..827bb35 100644
+--- a/libc-top-half/musl/src/mq/mq_timedreceive.c
++++ b/libc-top-half/musl/src/mq/mq_timedreceive.c
+@@ -1,11 +1,12 @@
+ #include <mqueue.h>
+ #include <errno.h>
+ #include "syscall.h"
++#include "orivon_signals.h"
+ 
+ #define IS32BIT(x) !((x)+0x80000000ULL>>32)
+ #define CLAMP(x) (int)(IS32BIT(x) ? (x) : 0x7fffffffU+((0ULL+(x))>>63))
+ 
+-ssize_t mq_timedreceive(mqd_t mqd, char *restrict msg, size_t len, unsigned *restrict prio, const struct timespec *restrict at)
++static ssize_t once(mqd_t mqd, char *restrict msg, size_t len, unsigned *restrict prio, const struct timespec *restrict at)
+ {
+ #ifdef SYS_mq_timedreceive_time64
+ 	time_t s = at ? at->tv_sec : 0;
+@@ -22,3 +23,15 @@ ssize_t mq_timedreceive(mqd_t mqd, char *restrict msg, size_t len, unsigned *res
+ 	return syscall_cp(SYS_mq_timedreceive, mqd, msg, len, prio, at);
+ #endif
+ }
++
++// Linux makes this call again after a handler with SA_RESTART.
++ssize_t mq_timedreceive(mqd_t mqd, char *restrict msg, size_t len, unsigned *restrict prio, const struct timespec *restrict at)
++{
++	ssize_t r;
++	int interrupting;
++	do {
++		interrupting = __orivon_interrupted();
++		r = once(mqd, msg, len, prio, at);
++	} while (r == -1 && errno == EINTR && __orivon_interrupted() == interrupting);
++	return r;
++}
+diff --git a/libc-top-half/musl/src/mq/mq_timedsend.c b/libc-top-half/musl/src/mq/mq_timedsend.c
+index 56cfcbb..ccaaa75 100644
+--- a/libc-top-half/musl/src/mq/mq_timedsend.c
++++ b/libc-top-half/musl/src/mq/mq_timedsend.c
+@@ -1,11 +1,12 @@
+ #include <mqueue.h>
+ #include <errno.h>
+ #include "syscall.h"
++#include "orivon_signals.h"
+ 
+ #define IS32BIT(x) !((x)+0x80000000ULL>>32)
+ #define CLAMP(x) (int)(IS32BIT(x) ? (x) : 0x7fffffffU+((0ULL+(x))>>63))
+ 
+-int mq_timedsend(mqd_t mqd, const char *msg, size_t len, unsigned prio, const struct timespec *at)
++static int once(mqd_t mqd, const char *msg, size_t len, unsigned prio, const struct timespec *at)
+ {
+ #ifdef SYS_mq_timedsend_time64
+ 	time_t s = at ? at->tv_sec : 0;
+@@ -22,3 +23,15 @@ int mq_timedsend(mqd_t mqd, const char *msg, size_t len, unsigned prio, const st
+ 	return syscall_cp(SYS_mq_timedsend, mqd, msg, len, prio, at);
+ #endif
+ }
++
++// Linux makes this call again after a handler with SA_RESTART.
++int mq_timedsend(mqd_t mqd, const char *msg, size_t len, unsigned prio, const struct timespec *at)
++{
++	int r;
++	int interrupting;
++	do {
++		interrupting = __orivon_interrupted();
++		r = once(mqd, msg, len, prio, at);
++	} while (r == -1 && errno == EINTR && __orivon_interrupted() == interrupting);
++	return r;
++}

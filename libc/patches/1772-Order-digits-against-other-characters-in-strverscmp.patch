@@ -1,0 +1,16 @@
+Subject: [PATCH] Order digits against other characters in strverscmp as glibc does
+
+---
+diff --git a/libc-top-half/musl/src/string/strverscmp.c b/libc-top-half/musl/src/string/strverscmp.c
+index 4daf276..3258f68 100644
+--- a/libc-top-half/musl/src/string/strverscmp.c
++++ b/libc-top-half/musl/src/string/strverscmp.c
+@@ -18,7 +18,7 @@ int strverscmp(const char *l0, const char *r0)
+ 		else if (c!='0') z=0;
+ 	}
+ 
+-	if (l[dp]!='0' && r[dp]!='0') {
++	if (l[dp]-'1' < 9u && r[dp]-'1' < 9u) {
+ 		/* If we're not looking at a digit sequence that began
+ 		 * with a zero, longest digit string is greater. */
+ 		for (j=i; isdigit(l[j]); j++)

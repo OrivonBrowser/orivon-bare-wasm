@@ -1,5 +1,6 @@
 // Processor time counts computing, not sleeping or waiting.
 // build: fork
+// covers: f:fork f:write
 #include <pthread.h>
 #include <stdio.h>
 #include <sys/resource.h>

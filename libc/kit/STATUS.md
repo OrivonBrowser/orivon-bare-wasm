@@ -8,7 +8,7 @@
 | Archives for darwin-arm64 and darwin-x64 | limit | Made with the same sysroots and pinned compiler; not yet run on a Mac |
 | `orivon-cc`, `orivon-c++`, `orivon-ar`, `orivon-ranlib`, `orivon-nm`, `orivon-pkg-config` | full | `ORIVON_BUILD` or `--orivon-build=` chooses the build |
 | `orivon-configure` | full | autoconf gets the target and measured answers; an old `config.sub` is taught the target name |
-| `orivon-cargo` | full | Your own cargo with the WASIX Rust compiler (`orivon-setup rust`, about 420 MB) and this library; `ORIVON_BUILD=fork` for `fork()`; a crate's C code goes through `orivon-cc`. None for darwin-x64, and not yet run on a Mac |
+| `orivon-cargo` | full | Your own cargo with Rust's own compiler (`orivon-setup rust`, about 120 MB) and a standard library of the kit's (`rust/`), for which a program is a Linux one; `ORIVON_BUILD=fork` for `fork()`; a crate's C code goes through `orivon-cc`. Not yet run on a Mac |
 | `share/orivon.cmake`, `share/orivon.meson` | full | CMake and Meson cross builds for zlib-using programs |
 | `fork` or a shared library in a build without it | full | The error names the build to use |
 | `wasix-run` from orivon-shim | full | `npm install --global` or `npx`; needs Node 24 |

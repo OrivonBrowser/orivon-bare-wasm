@@ -2,6 +2,7 @@
 // build: fork
 // env: GONE=there
 // execve with no array gives the new program none.
+// covers: f:execl f:execv
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

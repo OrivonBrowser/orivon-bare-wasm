@@ -1,6 +1,7 @@
 // env: ORIVON_PREEMPT=1
 // build: fork
 // The same in the build with fork: a jump out of a loop, a return into it, and ^C at a terminal for a child that computes.
+// covers: f:read f:signal
 #include <pty.h>
 #include <setjmp.h>
 #include <signal.h>

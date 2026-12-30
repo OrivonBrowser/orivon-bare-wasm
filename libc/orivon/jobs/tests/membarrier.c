@@ -1,4 +1,5 @@
 // What membarrier refuses; which barriers it offers is the machine's business.
+// covers: f:syscall
 #include <errno.h>
 #include <stdio.h>
 #include <sys/syscall.h>

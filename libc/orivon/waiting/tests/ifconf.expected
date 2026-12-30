@@ -1,0 +1,19 @@
+size asked: 0
+need two 1
+list: 0
+count 2
+lo family inet 1 loopback 1
+eth0 family inet 1 loopback 0
+hwaddr lo: 0 0 zero 1
+hwaddr eth0: 0 0 zero 1
+room for one: 0
+len one 1
+room for none: 0
+len 0
+bad buffer: -1 EFAULT
+bad struct: -1 EFAULT
+on a file: -1 ENOTTY
+on closed: -1 EBADF
+SIOCGIFBR: -1 ENOPKG
+SIOCGIFBR NULL: -1 ENOPKG
+exit 0

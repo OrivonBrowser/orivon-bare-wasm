@@ -1,0 +1,19 @@
+Subject: [PATCH] Say EAI_AGAIN where no name server answered, not EAI_NONAME
+
+getaddrinfo answered EAI_NONAME for every failed lookup, so a program that is offline took the name for one that does not exist.
+
+---
+diff --git a/libc-top-half/musl/src/network/lookup_name.c b/libc-top-half/musl/src/network/lookup_name.c
+index ddcec94..044adc4 100644
+--- a/libc-top-half/musl/src/network/lookup_name.c
++++ b/libc-top-half/musl/src/network/lookup_name.c
+@@ -125,7 +125,8 @@ static int name_from_dns_search(struct address buf[static MAXADDRS], char canon[
+   __wasi_errno_t error = __wasi_resolve(name, 0, addrs, MAXADDRS, &naddrs);
+   if (error != 0) {
+     errno = error;
+-    rv = EAI_NONAME;
++    // The host says EAGAIN or ETIMEDOUT where no name server answered: the name may well exist.
++    rv = error == __WASI_ERRNO_AGAIN || error == __WASI_ERRNO_TIMEDOUT ? EAI_AGAIN : EAI_NONAME;
+     goto cleanup;
+   }
+ 

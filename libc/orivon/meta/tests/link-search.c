@@ -1,5 +1,6 @@
 // A link in a folder that may not be searched cannot be followed, wherever it leads.
 // build: eh
+// covers: f:chdir
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

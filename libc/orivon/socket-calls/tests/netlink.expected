@@ -1,0 +1,14 @@
+netlink: ok
+route: ok
+another protocol: EPROTONOSUPPORT
+bind: 0
+name: 0
+len 12 family 1 pid set 1
+ask: 17
+link 1 lo up 1 loopback 1
+link 2 eth0 up 1 loopback 0
+done
+ask: 17
+address on lo: family 4 prefix 8
+done
+exit 0

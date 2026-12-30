@@ -1,0 +1,41 @@
+there is a shell 1
+from the shell
+system echo: exit 0
+system exit: exit 3
+system not found: exit 127
+system killed: signal 15
+v1
+system env: exit 0
+popen r 1
+got read me
+then end 1
+pclose: exit 0
+pclose of exit 5: exit 5
+popen w 1
+written to it
+pclose w: exit 0
+cloexec 1
+no cloexec 0
+two at once 1 1
+first: exit 0
+second: exit 0
+40 popens 40
+pipe: 0
+lowest numbers 1
+flags 0 0 0 1
+write: 3
+read: 3
+abc
+read the writing end: -1 EBADF
+write the reading end: -1 EBADF
+lseek: -1 ESPIPE
+is a fifo 1
+end of file: 0
+no reader: -1 EPIPE
+no reader with the signal: signal 13
+pipe2 cloexec nonblock: 0
+flags 1 1 1 1
+empty: -1 EAGAIN
+fills at 65536 then EAGAIN
+pipe2 bad flag: -1 EINVAL
+exit 0

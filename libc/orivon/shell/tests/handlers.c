@@ -1,6 +1,7 @@
 // build: fork
 // The carried utilities where they end through a handler of their own (at exit, or on a signal), judged by this
 // computer's: dd with a seek, dd told to report by a signal, sed and patch writing a file in place, ps and top.
+// covers: f:chdir
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

@@ -1,4 +1,5 @@
 // Real-time signals sent while the handler of one of them runs: each runs it once, with what was sent.
+// covers: f:write
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>

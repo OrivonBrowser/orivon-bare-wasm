@@ -1,6 +1,7 @@
 // Many stacks of the program's own, as a runtime with fibers makes them: a pool of mappings with a guard page each, a
 // context per piece of work that is left for good once it is done, and several threads at once.
 // limit: 90
+// covers: f:mprotect
 #include <pthread.h>
 #include <stdio.h>
 #include <sys/mman.h>

@@ -1,0 +1,32 @@
+max null ENOMEM
+2G null ENOMEM
+calloc overflow null ENOMEM
+mmap 0 EINVAL
+mmap max ENOMEM
+1900+1100 1 held 1 1
+third null ENOMEM
+small after refusal 1
+1900+1100 1 held 1 1
+third null ENOMEM
+small after refusal 1
+1900+1100 1 held 1 1
+third null ENOMEM
+small after refusal 1
+64k blocks over 30000 1 under 66000 1 then ENOMEM
+64k blocks over 30000 1 under 66000 1 then ENOMEM
+64k blocks over 30000 1 under 66000 1 then ENOMEM
+realloc 1500 1 kept 1
+realloc too big 1 ENOMEM old 1
+shared 100M ok
+shmget 100M ok at ok
+shm_open ok trunc ok map ok
+held 1
+shared 100M ok
+shmget 100M ok at ok
+shm_open ok trunc ok map ok
+held 1
+shared 100M ok
+shmget 100M ok at ok
+shm_open ok trunc ok map ok
+held 1
+exit 0

@@ -1,0 +1,47 @@
+pid is stable: 1
+main tid is pid: 1
+has a parent: 1
+child: new pid 1 ppid ok 1 values 7 3 9
+child: exit 0
+fork gives the child: 1
+parent keeps 7 3 9
+deep child returned through 150 frames
+deep fork child: exit 0
+deep parent mark 0
+once or twice? once or twice? 
+buffer child: exit 0
+child reads 23
+reader: exit 0
+parent reads on: 2
+got 45, at 6
+flags child: exit 0
+status flag is shared 1, descriptor flag is not 0
+child sees before before
+mapper: exit 0
+private before, shared child
+send: 4
+back: 4
+ping
+echo: exit 0
+end of file: 0
+child: ignored 1 blocked 1 pending 0 alarm-left 0
+signal child: exit 0
+parent's alarm runs on 1
+child order 214
+atfork: exit 0
+parent order 213
+thread: tid differs from pid 1
+child of a thread: tls 42 specific 1 new-pid 1 tid-is-pid 1 ppid 1
+thread's child: exit 31
+child made 4 threads
+threaded child: exit 0
+after vfork the parent sees the child's write 1
+vfork: exit 4
+vfork exec child: 1
+vfork exec: exit 0
+failed exec in a vfork child left ENOENT
+vfork failed exec: exit 6
+wide: made 60 ok 60
+deepest level reported 63
+in a row 1000
+exit 0

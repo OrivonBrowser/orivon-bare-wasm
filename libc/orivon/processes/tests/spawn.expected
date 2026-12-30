@@ -1,0 +1,104 @@
+KEY=parent
+plain: exit 3
+KEY=given
+given env: exit 3
+missing: error ENOENT
+missing: nothing left behind 1
+directory: error EACCES
+directory: nothing left behind 1
+not a program: error EACCES
+not a program: nothing left behind 1
+posix_spawn does not search: error ENOENT
+posix_spawn does not search: nothing left behind 1
+KEY=given
+posix_spawnp searches: exit 3
+posix_spawnp missing: error ENOENT
+posix_spawnp missing: nothing left behind 1
+KEY=given
+posix_spawnp slash: exit 3
+KEY=given
+null pid: 0
+null pid child: exit 3
+fa init: 0
+addclose -1: EBADF
+adddup2 -1: EBADF
+adddup2 to -1: EBADF
+addopen -1: EBADF
+addfchdir -1: 0
+fa destroy: 0
+addopen: 0
+fd 7 open=0
+fd 8 open=1
+open dup close: exit 3
+child read 9 [file-data]
+same actions again: exit 3
+fd 57 open=0
+close of a closed one: exit 3
+dup2 of a closed one: error EBADF
+dup2 of a closed one: nothing left behind 1
+open of a missing one: error ENOENT
+open of a missing one: nothing left behind 1
+fd 20 open=0
+cloexec is closed: exit 3
+fd 20 open=1
+dup2 on itself keeps it: exit 3
+the parent's flag stays: 1
+addopen create: 0
+stdout to a file: exit 3
+file has KEY=given
+mode 600
+through a pipe: KEY=given
+pipe child: exit 3
+addchdir: 0
+child read 9 [file-data]
+chdir then relative open: exit 3
+child cwd ends /sub
+chdir: exit 3
+addfchdir: 0
+child cwd ends /sub
+fchdir: exit 3
+chdir to nowhere: error ENOENT
+chdir to nowhere: nothing left behind 1
+the parent did not move 1
+fd 100 open=1
+fd 299 open=1
+200 actions: exit 3
+attr init: 0
+at first: flags 0 pgroup 0 policy 0 priority 0 mask-empty 1
+default set at first empty 1
+setflags all: 0
+flags 63
+setflags unknown: EINVAL
+flags after 63
+setpgroup: 0
+pgroup 4321
+setsigmask: 0
+mask HUP 1 USR1 0
+setsigdefault: 0
+default USR2 1 HUP 0
+setschedparam: 0
+priority 0
+setschedpolicy: 0
+policy 0
+blocked HUP=0 USR1=1
+USR2 ignored
+INT ignored
+no attributes: exit 3
+blocked HUP=1 USR1=0
+USR2 default
+INT ignored
+mask and default: exit 3
+blocked HUP=0 USR1=1
+USR2 ignored
+INT ignored
+set but no flags: exit 3
+KEY=parent
+scheduler: exit 3
+KEY=parent
+new session: exit 3
+KEY=parent
+new group: exit 3
+attr destroy: 0
+200 in a row: 200
+20 at once: 20 20
+exit 0

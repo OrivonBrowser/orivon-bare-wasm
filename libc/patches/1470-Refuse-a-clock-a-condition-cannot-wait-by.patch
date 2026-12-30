@@ -1,0 +1,16 @@
+Subject: [PATCH] Refuse a clock a condition cannot wait by
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_condattr_setclock.c b/libc-top-half/musl/src/thread/pthread_condattr_setclock.c
+index 3c8491c..0146034 100644
+--- a/libc-top-half/musl/src/thread/pthread_condattr_setclock.c
++++ b/libc-top-half/musl/src/thread/pthread_condattr_setclock.c
+@@ -6,7 +6,7 @@
+ 
+ int pthread_condattr_setclock(pthread_condattr_t *a, clockid_t clk)
+ {
+-	if (clk < 0 || clk-2U < 2) return EINVAL;
++	if (clk != CLOCK_REALTIME && clk != CLOCK_MONOTONIC) return EINVAL;
+ 	a->__attr &= 0x80000000;
+ 	a->__attr |= clk;
+ 	return 0;

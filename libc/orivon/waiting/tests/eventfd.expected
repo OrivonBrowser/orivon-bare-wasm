@@ -1,0 +1,47 @@
+flags: cloexec 0 nonblock 0
+poll at 0: 0x4
+write 3: 0
+write 4: 0
+poll: 0x5
+read: 0
+value 7
+poll after read: 0x4
+write(8): 8
+read short 4: -1 EINVAL
+write short 4: -1 EINVAL
+write 0: -1 EINVAL
+read 16: 8
+write all ones: -1 EINVAL
+write 0 value: 8
+read: 0
+value 4
+pread: -1 ESPIPE
+stat: size 0, a fifo 0, a sock 0, a reg 0
+read closed: -1 EBADF
+write closed: -1 EBADF
+eventfd bad flags: -1 EINVAL
+flags: cloexec 1 nonblock 1
+read initial: 0
+value 5
+read empty: -1 EAGAIN
+write near max: 0
+poll at max: 0x1
+write over: -1 EAGAIN
+write 0 at max: 0
+value 18446744073709551614
+initial uint max 4294967295
+sem read 0: 0 1 0
+sem read 1: 0 1 0
+sem read 2: 0 1 0
+sem read 3: -1 0 EAGAIN
+blocking read: 0
+value 11
+blocking write over: 0
+value 5
+eight takers got 8
+read with signal: -1 EINTR
+handler ran 1
+read with SA_RESTART: 0
+value 5 ran 1
+sum 8000
+exit 0

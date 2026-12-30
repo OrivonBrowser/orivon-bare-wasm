@@ -1,0 +1,691 @@
+#!/usr/bin/env node
+// fit-calls: a call to a function that its caller declares otherwise than it is defined runs as on a 32-bit Linux.
+//   fit-calls link <lld> <arguments of wasm-ld>...   links, with an adapter for each such call (scripts/wasm-ld asks for it)
+//   fit-calls common <file.o> <variable>...          says that these variables are one with those of that name in other files (-fcommon)
+//   fit-calls object <file.o>                        mends the calls of that kind inside one file (scripts/clang-declared asks for it)
+// The rules, which calls through pointers follow too, are in libc/orivon/declared/README.md.
+//
+// WebAssembly calls a function by its exact type, and wasm-ld puts a function that ends the program where the types differ. Here the calling
+// object is changed instead, in a copy: its import takes the type of the definition, its calls go to a new local function of the type the
+// caller expects, and that one calls the import. The address of the function stays the one every other file sees.
+import { spawnSync } from 'node:child_process'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
+
+const KIND = { 0x7f: 'i32', 0x7e: 'i64', 0x7d: 'f32', 0x7c: 'f64', 0x7b: 'v128' }
+const BYTE = { i32: 0x7f, i64: 0x7e, f32: 0x7d, f64: 0x7c }
+const SIZE = { i32: 4, i64: 8, f64: 8 }
+const FUNCTION = 0, DATA = 1, GLOBAL = 2, SECTION = 3
+const WEAK = 1, LOCAL = 2, UNDEFINED = 0x10, EXPLICIT_NAME = 0x40
+const FUNCTION_INDEX_LEB = 0, GLOBAL_INDEX_LEB = 7
+// Relocations that carry an addend.
+const ADDENDS = new Set([3, 4, 5, 8, 9, 11, 14, 15, 16, 17, 21, 22, 23, 25])
+/** The lists scripts/clang-declared puts into an object; the linker leaves a section of the name .llvmcmd out of what it writes. */
+const VARIADIC = 'orivon.variadic', UNPROTOTYPED = 'orivon.unprototyped'
+/** The C library's functions with `...`; the plain names of those the headers rename are here too. */
+const LIBRARY_VARIADIC = new Set(('printf fprintf dprintf sprintf snprintf asprintf scanf fscanf sscanf wprintf fwprintf swprintf wscanf fwscanf swscanf syslog ' +
+  'open open64 openat openat64 fcntl fcntl64 ioctl execl execle execlp prctl ptrace syscall mremap semctl sem_open mq_open clone makecontext ' +
+  'err errx warn warnx error error_at_line strfmon strfmon_l ulimit').split(' '))
+
+/** How many parameters those of them have before the `...`, where it is not one. */
+const NAMED = { syslog: 2, fprintf: 2, dprintf: 2, sprintf: 2, snprintf: 3, open: 2, open64: 2, openat: 3, openat64: 3, fcntl: 2, fcntl64: 2, ioctl: 2, execl: 2, execle: 2, execlp: 2, semctl: 3, sem_open: 2, mq_open: 2, asprintf: 2, fscanf: 2, sscanf: 2, swprintf: 3, fwprintf: 2, fwscanf: 2, swscanf: 2, mremap: 4, clone: 4, makecontext: 3, err: 2, errx: 2, error: 3, error_at_line: 5, strfmon: 3, strfmon_l: 4 }
+
+/** The functions whose plain names take the numbers of earlier versions of the library, where the headers name another that takes Linux's: a file that includes none means Linux's. */
+const RENAMED = new Set(('accept4 aio_fsync dup3 epoll_create1 epoll_ctl epoll_pwait epoll_pwait2 epoll_wait eventfd fcntl inotify_init1 mkostemp mkostemps mq_getattr mq_open mq_setattr ' +
+  'open openat pipe2 poll posix_openpt posix_spawn_file_actions_addopen ppoll pselect readdir sem_open select shm_open shutdown signalfd socket socketpair timerfd_create').split(' '))
+const linuxName = (name) => name === 'syscall' ? '__orivon_syscall_fn' : RENAMED.has(name) ? `__orivon_${name}` : RENAMED.has(name.replace(/64$/, '')) ? `__orivon_${name.slice(0, -2)}` : undefined
+
+// Numbers and bytes.
+const uleb = (value) => { const out = []; do { const byte = value % 128; value = Math.floor(value / 128); out.push(value > 0 ? byte | 0x80 : byte) } while (value > 0); return out }
+const sleb = (value) => { const out = []; for (;;) { const byte = value & 0x7f; value >>= 7; if ((value === 0 && !(byte & 0x40)) || (value === -1 && (byte & 0x40))) { out.push(byte); return out } out.push(byte | 0x80) } }
+/** As the compiler writes a number that the linker fills in. */
+const padded = (value) => [value & 0x7f | 0x80, value >>> 7 & 0x7f | 0x80, value >>> 14 & 0x7f | 0x80, value >>> 21 & 0x7f | 0x80, value >>> 28]
+const text = (value) => { const bytes = Buffer.from(value); return [...uleb(bytes.length), ...bytes] }
+const typeKey = (type) => `(${type.parameters.join(', ')}) -> ${type.results.join(', ') || 'void'}`
+
+class Reader {
+  constructor (bytes, at = 0, end = bytes.length) { this.bytes = bytes; this.at = at; this.end = end }
+  byte () { if (this.at >= this.end) throw new Error('cut short'); return this.bytes[this.at++] }
+  u () { let value = 0; let scale = 1; for (;;) { const byte = this.byte(); value += (byte & 0x7f) * scale; if (byte < 0x80) return value; scale *= 128 } }
+  text () { const length = this.u(); this.at += length; return this.bytes.toString('utf8', this.at - length, this.at) }
+  take (length) { this.at += length; return this.bytes.subarray(this.at - length, this.at) }
+}
+
+/** An object file, or a shared library: its sections, types, functions and symbols. */
+class Module {
+  constructor (bytes) {
+    this.bytes = bytes
+    this.sections = []
+    this.types = []; this.functions = []; this.imports = []; this.symbols = []; this.exports = []
+    this.importedFunctions = 0; this.importedGlobals = 0
+    this.marks = new Map()
+    const reader = new Reader(bytes, 8)
+    while (reader.at < bytes.length) {
+      const id = reader.byte(); const size = reader.u(); const start = reader.at
+      const section = { id, name: '', start, body: bytes.subarray(start, start + size), changed: undefined }
+      reader.at = start + size
+      this.sections.push(section)
+      if (id === 0) this.#custom(section)
+      else if (id === 1) this.#types(section)
+      else if (id === 2) this.#imports(section)
+      else if (id === 3) this.#functions(section)
+      else if (id === 7) this.#exports(section)
+    }
+  }
+
+  section (id) { return this.sections.find((section) => section.id === id) }
+
+  #custom (section) {
+    const reader = new Reader(section.body)
+    section.name = reader.text(); section.after = reader.at
+    if (section.name === 'linking') this.#linking(section, reader)
+    if (section.name === '.llvmcmd' || section.name === UNPROTOTYPED) {
+      // The first is the compiler's own as well: ours begins with its title. A relocatable link joins the lists of its files.
+      const list = reader.take(reader.end - reader.at).toString().split('\n')
+      if (section.name !== UNPROTOTYPED && list.shift() !== VARIADIC) return
+      const names = this.marks.get(section.name) ?? new Set()
+      for (const name of list) if (name !== '') names.add(name)
+      this.marks.set(section.name, names)
+    }
+  }
+
+  #types (section) {
+    const reader = new Reader(section.body)
+    for (let left = reader.u(); left > 0; left--) {
+      if (reader.byte() !== 0x60) throw new Error('a type that is no function')
+      const kinds = () => Array.from({ length: reader.u() }, () => { const byte = reader.byte(); return KIND[byte] ?? `ref${byte}` })
+      this.types.push({ parameters: kinds(), results: kinds() })
+    }
+  }
+
+  #limits (reader) { const flags = reader.byte(); reader.u(); if (flags & 1) reader.u(); if (flags & 8) reader.u() }
+
+  #imports (section) {
+    const reader = new Reader(section.body)
+    for (let left = reader.u(); left > 0; left--) {
+      const entry = { module: reader.text(), name: reader.text(), kind: reader.byte() }
+      if (entry.kind === 0) { entry.type = reader.u(); entry.index = this.importedFunctions++; this.functions.push(entry.type) }
+      else if (entry.kind === 1) { const from = reader.at; reader.byte(); this.#limits(reader); entry.raw = section.body.subarray(from, reader.at) }
+      else if (entry.kind === 2) { const from = reader.at; this.#limits(reader); entry.raw = section.body.subarray(from, reader.at) }
+      else if (entry.kind === 3) { const from = reader.at; reader.byte(); reader.byte(); entry.raw = section.body.subarray(from, reader.at); entry.index = this.importedGlobals++ }
+      else if (entry.kind === 4) { const from = reader.at; reader.byte(); reader.u(); entry.raw = section.body.subarray(from, reader.at) }
+      else throw new Error('an import of an unknown kind')
+      this.imports.push(entry)
+    }
+  }
+
+  #functions (section) { const reader = new Reader(section.body); for (let left = reader.u(); left > 0; left--) this.functions.push(reader.u()) }
+
+  #exports (section) {
+    const reader = new Reader(section.body)
+    for (let left = reader.u(); left > 0; left--) { const name = reader.text(); const kind = reader.byte(); this.exports.push({ name, kind, index: reader.u() }) }
+  }
+
+  #linking (section, reader) {
+    this.version = reader.u(); this.parts = []
+    while (reader.at < reader.end) {
+      const kind = reader.byte(); const size = reader.u(); const body = reader.take(size)
+      this.parts.push({ kind, body })
+      if (kind !== 8) continue
+      const part = new Reader(body)
+      const imported = [FUNCTION, GLOBAL, 4, 5]
+      for (let left = part.u(); left > 0; left--) {
+        const symbol = { kind: part.byte(), flags: part.u(), name: undefined }
+        if (imported.includes(symbol.kind)) {
+          symbol.index = part.u()
+          if (!(symbol.flags & UNDEFINED) || symbol.flags & EXPLICIT_NAME) symbol.name = part.text()
+        } else if (symbol.kind === DATA) {
+          symbol.name = part.text()
+          if (!(symbol.flags & UNDEFINED)) symbol.place = [part.u(), part.u(), part.u()]
+        } else if (symbol.kind === SECTION) symbol.index = part.u()
+        else throw new Error('a symbol of an unknown kind')
+        this.symbols.push(symbol)
+      }
+    }
+    // An undefined symbol with no name of its own has its import's.
+    const imports = this.imports.filter((entry) => entry.kind === 0)
+    const globals = this.imports.filter((entry) => entry.kind === 3)
+    for (const symbol of this.symbols) {
+      if (symbol.name !== undefined || !(symbol.flags & UNDEFINED)) { symbol.called = symbol.name; continue }
+      symbol.called = (symbol.kind === FUNCTION ? imports : symbol.kind === GLOBAL ? globals : [])[symbol.index]?.name
+    }
+  }
+
+  typeOf (symbol) { return this.types[this.functions[symbol.index]] }
+
+  /** The symbols the code calls, by their number. */
+  get called () {
+    if (this.calls !== undefined) return this.calls
+    this.calls = new Set()
+    for (const section of this.sections) {
+      if (section.id !== 0 || !section.name.startsWith('reloc.')) continue
+      const reader = new Reader(section.body, section.after)
+      if (this.sections[reader.u()].id !== 10) continue
+      for (let left = reader.u(); left > 0; left--) {
+        const kind = reader.byte(); reader.u(); const index = reader.u()
+        if (kind === FUNCTION_INDEX_LEB) this.calls.add(index)
+        if (ADDENDS.has(kind)) while (reader.byte() & 0x80);
+      }
+    }
+    return this.calls
+  }
+
+  // Changes. None is written before write().
+
+  typeIndex (type) {
+    const key = typeKey(type)
+    let at = this.types.findIndex((each) => typeKey(each) === key)
+    if (at < 0) at = this.types.push(type) - 1
+    return at
+  }
+
+  stackPointer () {
+    const known = this.symbols.findIndex((symbol) => symbol.kind === GLOBAL && symbol.called === '__stack_pointer')
+    if (known >= 0) return known
+    this.imports.push({ module: 'env', name: '__stack_pointer', kind: 3, raw: [0x7f, 1], index: this.importedGlobals })
+    for (const symbol of this.symbols) if (symbol.kind === GLOBAL && symbol.index >= this.importedGlobals) symbol.index++
+    return this.symbols.push({ kind: GLOBAL, flags: UNDEFINED, index: this.importedGlobals++, name: undefined, called: '__stack_pointer' }) - 1
+  }
+
+  /** A new local function; `code` is bytes, with { symbol, kind } where the linker fills one in. The number of its symbol. */
+  addFunction (name, type, code) {
+    this.added ??= []
+    this.added.push({ type: this.typeIndex(type), code })
+    this.functions.push(this.typeIndex(type))
+    return this.symbols.push({ kind: FUNCTION, flags: LOCAL, index: this.functions.length - 1, name, called: name }) - 1
+  }
+
+  /** Every call of the symbol `from` in the code of the file goes to `to`. */
+  redirect (from, to) { (this.redirects ??= new Map()).set(from, to) }
+
+  write () {
+    const add = this.added ?? []
+    // The code grows at its end; only the number of functions in front may take a byte more.
+    const code = this.section(10); let shift = 0; const made = []
+    if (add.length > 0) {
+      const functions = this.section(3)
+      const count = this.functions.length - this.importedFunctions
+      const list = [...uleb(count), ...this.functions.slice(this.importedFunctions).flatMap((type) => uleb(type))]
+      if (functions !== undefined) functions.changed = Buffer.from(list)
+      else this.#insert(3, Buffer.from(list))
+      const old = code === undefined ? Buffer.from([0]) : code.body
+      const reader = new Reader(old); reader.u()
+      const head = uleb(count); shift = head.length - reader.at
+      const pieces = [Buffer.from(head), old.subarray(reader.at)]
+      let at = old.length + shift
+      for (const { code: items } of add) {
+        const body = []; const fills = []
+        for (const item of items) {
+          if (typeof item === 'number') { body.push(item); continue }
+          fills.push({ kind: item.kind, at: body.length, symbol: item.symbol })
+          body.push(...padded(0))
+        }
+        const size = uleb(body.length)
+        for (const fill of fills) made.push({ ...fill, at: at + size.length + fill.at })
+        pieces.push(Buffer.from([...size, ...body])); at += size.length + body.length
+      }
+      if (code !== undefined) code.changed = Buffer.concat(pieces)
+      else this.#insert(10, Buffer.concat(pieces))
+    }
+    const types = Buffer.from([...uleb(this.types.length), ...this.types.flatMap(({ parameters, results }) =>
+      [0x60, ...uleb(parameters.length), ...parameters.map(byteOf), ...uleb(results.length), ...results.map(byteOf)])])
+    if (this.section(1) === undefined) this.#insert(1, types); else this.section(1).changed = types
+    this.section(2).changed = Buffer.from([...uleb(this.imports.length), ...this.imports.flatMap((entry) =>
+      [...text(entry.module), ...text(entry.name), entry.kind, ...(entry.kind === 0 ? uleb(entry.type) : entry.raw)])])
+    for (const section of this.sections) if (section.name === 'linking') section.changed = this.#writeLinking()
+    this.#writeRelocations(shift, made)
+    const out = [this.bytes.subarray(0, 8)]
+    for (const section of this.sections) { const body = section.changed ?? section.body; out.push(Buffer.from([section.id, ...uleb(body.length)]), body) }
+    return Buffer.concat(out)
+  }
+
+  /** Sections stand in the order of their numbers, but tags (13) before globals and the data count (12) before code. */
+  #insert (id, body) {
+    const rank = (each) => ({ 13: 5.5, 12: 9.5 })[each] ?? each
+    let at = this.sections.findIndex((section) => section.id === 0 || rank(section.id) > rank(id))
+    if (at < 0) at = this.sections.length
+    for (const section of this.sections) if (section.target === undefined && section.name.startsWith('reloc.')) section.target = this.sections[new Reader(section.body, section.after).u()]
+    this.sections.splice(at, 0, { id, name: '', body, changed: undefined, start: 0 })
+  }
+
+  #writeLinking () {
+    const out = [...text('linking'), ...uleb(this.version)]
+    const symbols = [...uleb(this.symbols.length)]
+    for (const symbol of this.symbols) {
+      symbols.push(symbol.kind, ...uleb(symbol.flags))
+      if (symbol.kind === DATA) { symbols.push(...text(symbol.name)); if (symbol.place) symbols.push(...symbol.place.flatMap(uleb)) }
+      else { symbols.push(...uleb(symbol.index)); if (symbol.name !== undefined) symbols.push(...text(symbol.name)) }
+    }
+    const parts = this.parts.map((part) => part.kind === 8 ? Buffer.from(symbols) : part.body)
+    const all = [Buffer.from(out)]
+    this.parts.forEach((part, at) => all.push(Buffer.from([part.kind, ...uleb(parts[at].length)]), parts[at]))
+    return Buffer.concat(all)
+  }
+
+  #writeRelocations (shift, made) {
+    const code = this.section(10); const original = this.sections.filter((section) => section.id !== undefined)
+    let done = made.length === 0
+    for (const section of this.sections) {
+      if (section.id !== 0 || !section.name.startsWith('reloc.')) continue
+      const reader = new Reader(section.body, section.after)
+      const target = section.target ?? original[reader.at === undefined ? 0 : new Reader(section.body, section.after).u()]
+      reader.u(); const count = reader.u(); const isCode = target === code
+      const out = [Buffer.from([...text(section.name), ...uleb(this.sections.indexOf(target)), ...uleb(count + (isCode ? made.length : 0))])]
+      if (!isCode) out.push(section.body.subarray(reader.at))
+      else {
+        const list = []
+        for (let left = count; left > 0; left--) {
+          const kind = reader.byte(); const at = reader.u(); let index = reader.u()
+          if (kind === FUNCTION_INDEX_LEB) index = this.redirects?.get(index) ?? index
+          list.push(kind, ...uleb(at + shift), ...uleb(index))
+          if (ADDENDS.has(kind)) { do list.push(reader.byte()); while (list[list.length - 1] & 0x80) }
+          if (list.length > 60000) out.push(Buffer.from(list.splice(0)))
+        }
+        for (const { kind, at, symbol } of made) list.push(kind, ...uleb(at), ...uleb(symbol))
+        out.push(Buffer.from(list)); done = true
+      }
+      section.changed = Buffer.concat(out)
+    }
+    if (done) return
+    const list = [...text('reloc.CODE'), ...uleb(this.sections.indexOf(code)), ...uleb(made.length)]
+    for (const { kind, at, symbol } of made) list.push(kind, ...uleb(at), ...uleb(symbol))
+    this.sections.splice(this.sections.findIndex((section) => section.name === 'linking') + 1, 0, { id: 0, name: 'reloc.CODE', body: Buffer.from(list), changed: undefined })
+  }
+}
+const byteOf = (kind) => BYTE[kind] ?? (kind === 'v128' ? 0x7b : Number(kind.slice(3)))
+
+// The rules.
+
+const GET = 0x20, CALL = 0x10, DROP = 0x1a, CONST = 0x41, END = 0x0b
+const zero = (kind) => ({ i32: [CONST, 0], i64: [0x42, 0], f32: [0x43, 0, 0, 0, 0], f64: [0x44, 0, 0, 0, 0, 0, 0, 0, 0] })[kind]
+const number = (kind) => kind === 'i32' || kind === 'i64'
+/** From one kind of value to another, as the memory of a 32-bit Linux's stack holds it: the bits, their low half, or zeros above them. A float result comes back in a register that has no size. */
+const CONVERT = {
+  'i32>i64': [0xad], 'i64>i32': [0xa7], 'i32>f32': [0xbe], 'i64>f32': [0xa7, 0xbe], 'i32>f64': [0xad, 0xbf], 'i64>f64': [0xbf],
+  'f32>i32': [0xbc], 'f64>i32': [0xbd, 0xa7], 'f32>i64': [0xbc, 0xad], 'f64>i64': [0xbd], 'f32>f64': [0xbc, 0xad, 0xbf], 'f64>f32': [0xbd, 0xa7, 0xbe]
+}
+const RESULT = { 'f32>f64': [0xbb], 'f64>f32': [0xb6] }
+const fit = (from, to, table = CONVERT) => from === to ? [] : table[`${from}>${to}`] ?? CONVERT[`${from}>${to}`]
+const served = (type) => [...type.parameters, ...type.results].every((kind) => kind in BYTE) && type.results.length < 2
+/** Can a call of the type `wants` reach a function of the type `has`? Values that no conversion takes may only stand where both have them. */
+const serves = (wants, has) => (served(wants) && served(has)) || (wants.results.length < 2 && has.results.length < 2 &&
+  wants.parameters.length === has.parameters.length && wants.parameters.every((kind, at) => kind === has.parameters[at] || (kind in BYTE && has.parameters[at] in BYTE)) &&
+  (wants.results.length === 0 || wants.results[0] === has.results[0] || (wants.results[0] in BYTE && (has.results.length === 0 || has.results[0] in BYTE))))
+/** Whether a number is read as another kind of number: what Linux makes of it depends on the processor. */
+const guessed = (wants, has) => wants.parameters.some((kind, at) => has.parameters[at] !== undefined && number(kind) !== number(has.parameters[at])) ||
+  (wants.results.length > 0 && has.results.length > 0 && number(wants.results[0]) !== number(has.results[0]))
+const answered = (wants, has) => wants.results.length === 0 ? (has.results.length === 0 ? [] : [DROP]) : has.results.length === 0 ? zero(wants.results[0]) : fit(has.results[0], wants.results[0], RESULT)
+
+function adapter (wants, has, symbol) {
+  const code = [0]
+  has.parameters.forEach((kind, at) => code.push(...wants.parameters[at] === undefined ? zero(kind) : [GET, ...uleb(at), ...fit(wants.parameters[at], kind)]))
+  return [...code, CALL, { symbol, kind: FUNCTION_INDEX_LEB }, ...answered(wants, has), END]
+}
+
+/** The function takes `...`: what it is given beyond its named parameters goes to memory, where it looks. */
+function packed (wants, has, symbol, stack) {
+  const named = has.parameters.length - 1; const code = [1, 1, 0x7f]; const frame = wants.parameters.length
+  const stores = []; let size = 0
+  wants.parameters.slice(named).forEach((kind, at) => {
+    const as = kind === 'f32' ? 'f64' : kind; size = Math.ceil(size / SIZE[as]) * SIZE[as]
+    stores.push(GET, ...uleb(frame), GET, ...uleb(named + at), ...(kind === 'f32' ? [0xbb] : []), ...{ i32: [0x36, 2], i64: [0x37, 3], f64: [0x39, 3] }[as], ...uleb(size)); size += SIZE[as]
+  })
+  // An argument the function asks for and was not given is 0.
+  const rest = size; size = Math.ceil((size + 16) / 16) * 16
+  code.push(0x23, { symbol: stack, kind: GLOBAL_INDEX_LEB }, CONST, ...sleb(size), 0x6b, 0x22, ...uleb(frame), 0x24, { symbol: stack, kind: GLOBAL_INDEX_LEB }, ...stores)
+  for (let at = rest; at < size; at += 4) code.push(GET, ...uleb(frame), CONST, 0, 0x36, 2, ...uleb(at))
+  has.parameters.slice(0, named).forEach((kind, at) => code.push(...wants.parameters[at] === undefined ? zero(kind) : [GET, ...uleb(at), ...fit(wants.parameters[at], kind)]))
+  return [...code, GET, ...uleb(frame), CALL, { symbol, kind: FUNCTION_INDEX_LEB }, ...answered(wants, has),
+    GET, ...uleb(frame), CONST, ...sleb(size), 0x6a, 0x24, { symbol: stack, kind: GLOBAL_INDEX_LEB }, END]
+}
+
+// Files.
+
+const isObject = (bytes) => bytes.length >= 8 && bytes.readUInt32LE(0) === 0x6d736100
+const isBitcode = (bytes) => bytes.length >= 4 && (bytes.readUInt32LE(0) === 0xdec04342 || bytes.readUInt32LE(0) === 0x0b17c0de)
+
+/** The members of an archive, in order, each { name, from, size } of `bytes`; the index and the table of long names are left out. */
+function members (bytes, path) {
+  const thin = bytes.toString('latin1', 0, 8) === '!<thin>\n'; const list = []; let names = ''
+  for (let at = 8; at + 60 <= bytes.length;) {
+    const name = bytes.toString('latin1', at, at + 16).trimEnd(); const size = Number(bytes.toString('latin1', at + 48, at + 58)); const from = at + 60
+    const special = name === '/' || name === '//' || name === '/SYM64/' || name.startsWith('__.SYMDEF')
+    if (name === '//') names = bytes.toString('utf8', from, from + size)
+    else if (!special) {
+      let called = /^\/\d+$/.test(name) ? names.slice(Number(name.slice(1))).split(/\/?\n/, 1)[0] : name.replace(/\/$/, ''); let skip = 0
+      // The names of macOS stand in front of the content.
+      if (name.startsWith('#1/')) { skip = Number(name.slice(3)); called = bytes.toString('utf8', from, from + skip).replace(/\0+$/, '') }
+      list.push(thin ? { name: basename(called), file: called.startsWith('/') ? called : join(dirname(path), called) } : { name: basename(called), from: from + skip, size: size - skip })
+    }
+    at = from + (thin && !special ? 0 : size + size % 2)
+  }
+  return list
+}
+
+/** An archive of `list`, each { name, bytes }: two members may have one name, which no archiver's command keeps. */
+function archive (list) {
+  let names = ''; const out = [Buffer.from('!<arch>\n')]; const bodies = []
+  const head = (name, size) => Buffer.from(`${name.padEnd(16)}${'0'.padEnd(12)}${'0'.padEnd(6)}${'0'.padEnd(6)}${'100644'.padEnd(8)}${String(size).padEnd(10)}\`\n`, 'latin1')
+  const put = (name, bytes) => { bodies.push(head(name, bytes.length), bytes); if (bytes.length % 2) bodies.push(Buffer.from('\n')) }
+  for (const { name, bytes } of list) { put(`/${Buffer.byteLength(names)}`, bytes); names += `${name}/\n` }
+  const table = Buffer.from(names); out.push(head('//', table.length), table); if (table.length % 2) out.push(Buffer.from('\n'))
+  return Buffer.concat([...out, ...bodies])
+}
+
+// One link.
+
+/** The options of wasm-ld whose value is the next word. */
+const VALUED = new Set(['-o', '-L', '-l', '-u', '-m', '-z', '-y', '-e', '-mllvm', '--entry', '--export', '--undefined', '--wrap', '--defsym', '-Map', '--Map', '--sysroot', '--library', '--library-path', '-O', '-soname', '--soname', '-rpath'])
+
+function link (lld, given) {
+  const line = given.flatMap((arg) => arg.startsWith('@') && existsSync(arg.slice(1)) ? words(readFileSync(arg.slice(1), 'utf8')) : [arg])
+  const work = mkdtempSync(join(tmpdir(), 'fit-calls.'))
+  const folder = (process.env.FIT_CALLS_KEEP ?? '') === ''
+  try { return linkIn(lld, line, work) } finally { if (folder) rmSync(work, { recursive: true, force: true }) }
+}
+const words = (content) => [...content.matchAll(/(?:"((?:\\.|[^"\\])*)"|'([^']*)'|((?:\\.|[^\s"'\\])+))+/g)].map((match) => match[0].replace(/"((?:\\.|[^"\\])*)"|'([^']*)'|\\(.)/g, (_, quoted, plain, one) => quoted?.replace(/\\(.)/g, '$1') ?? plain ?? one))
+
+const run = (lld, line) => {
+  const done = spawnSync(lld, line, { argv0: 'wasm-ld', encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['inherit', 'pipe', 'pipe'] })
+  if (done.error) { process.stderr.write(`wasm-ld: error: ${done.error.message}\n`); return { status: 1, stdout: '', stderr: '' } }
+  return { status: done.status ?? 1, stdout: done.stdout, stderr: done.stderr }
+}
+const warned = /^(?:wasm-ld|ld-temp\.o|[^\n]*): (?:warning|error): function signature mismatch: .*\n(?:>>> .*\n)*\n?/gm
+
+/** The functions the compiler makes for a call inside a file through another type than the function's: .L<name>_bitcast, whose missing values are anything, and _bitcast_invalid, which ends the program. */
+const MADE = /^\.L(.+?)_bitcast(?:_invalid)?(?:\.\d+)?$/s
+
+const known = (module, name, flag) => module.symbols.findIndex((each) => each.kind === FUNCTION && each.called === name && (each.flags & UNDEFINED) === flag)
+
+/**
+ * Those of `module` for its own functions give way to a call by the rules. What `foreign` says of the file
+ * is whether it has one for a function of another file, which only the link can put right.
+ */
+function mendInside (module, said, refuse) {
+  let touched = false; let foreign = false
+  const variadic = module.marks.get('.llvmcmd')
+  for (let at = 0, count = module.symbols.length; at < count; at++) {
+    const symbol = module.symbols[at]; const parts = symbol.kind === FUNCTION && !(symbol.flags & UNDEFINED) ? MADE.exec(symbol.name) : null
+    if (parts === null) continue
+    const wants = module.typeOf(symbol); const name = parts[1]; const own = known(module, name, 0)
+    if (own < 0) { foreign = true; continue }
+    const has = module.typeOf(module.symbols[own]); const pack = variadic?.has(name) === true
+    if (!serves(wants, has) || (pack && !(served(wants) && served(has)))) { (refuse ?? ((what) => process.stderr.write(`${what}, and the call ends the program\n`)))(`${said}: warning: ${name} is called as ${typeKey(wants)} and is ${typeKey(has)}: no conversion makes one of the other`); continue }
+    module.redirect(at, module.addFunction(`${name} as ${typeKey(wants)}`, wants, pack ? packed(wants, has, own, module.stackPointer()) : adapter(wants, has, own))); touched = true
+  }
+  return { touched, foreign }
+}
+
+function object (path) {
+  const bytes = readFileSync(path)
+  if (!isObject(bytes)) return 0
+  const module = new Module(bytes); const { touched, foreign } = mendInside(module, path)
+  const out = [touched ? module.write() : bytes]
+  // A list with no name in it: scripts/wasm-ld then asks for this file to be looked at.
+  if (foreign && !module.marks.has(UNPROTOTYPED)) { const body = [...text(UNPROTOTYPED), 10]; out.push(Buffer.from([0, ...uleb(body.length), ...body])) }
+  if (out.length > 1 || touched) writeFileSync(path, Buffer.concat(out))
+  return 0
+}
+
+/** The first of several weak definitions is the linker's choice: the list tells the link to take the largest, which each of these begins with an = in. */
+function common (path, names) {
+  const module = new Module(readFileSync(path)); const found = []
+  for (const symbol of module.symbols) if (symbol.kind === DATA && symbol.place && !(symbol.flags & LOCAL) && names.includes(symbol.name)) { symbol.flags |= WEAK; found.push(`=${symbol.name}`) }
+  if (found.length === 0) return 0
+  const body = Buffer.from([...text(UNPROTOTYPED), ...Buffer.from(found.join('\n') + '\n')])
+  writeFileSync(path, Buffer.concat([module.write(), Buffer.from([0, ...uleb(body.length)]), body]))
+  return 0
+}
+
+/** Of the variables of one name that -fcommon makes one, the largest stands: the others are only named. The files this changes. */
+function largest (files) {
+  const shared = new Map(); const changed = new Set()
+  for (const file of files) for (const name of file.module?.marks.get(UNPROTOTYPED) ?? []) if (name.startsWith('=')) shared.set(name.slice(1), [])
+  if (shared.size === 0) return changed
+  for (const file of files) for (const symbol of file.module?.symbols ?? []) if (symbol.kind === DATA && symbol.place && !(symbol.flags & LOCAL)) shared.get(symbol.name)?.push({ file, symbol })
+  for (const list of shared.values()) {
+    if (list.some(({ symbol }) => !(symbol.flags & WEAK))) continue
+    if (list.length === 0) continue
+    const most = list.reduce((one, each) => each.symbol.place[2] > one.symbol.place[2] ? each : one)
+    if (most.symbol.place[2] === list[0]?.symbol.place[2]) continue
+    for (const { file, symbol } of list) if (symbol !== most.symbol) { symbol.place = undefined; symbol.flags = symbol.flags & ~WEAK | UNDEFINED; changed.add(file) }
+  }
+  return changed
+}
+
+/** The functions with `...` that a file of -flto defines, all or those named in `names`: its text says which. */
+function variadicOf (lld, file, names) {
+  const raw = file.bytes.toString('latin1')
+  if (!raw.includes('llvm.va_start') || (names !== undefined && ![...names].some((name) => raw.includes(name)))) return new Set()
+  const listing = spawnSync(join(dirname(lld), 'clang'), ['--target=wasm32-wasi', '-w', '-x', 'ir', '-', '-S', '-emit-llvm', '-Xclang', '-disable-llvm-passes', '-o', '-'], { input: file.bytes, encoding: 'utf8', maxBuffer: 1 << 30 })
+  return new Set([...(listing.stdout ?? '').matchAll(/^define (?!internal)[^@\n]*@"?([\w.$]+)"?\(.*[(, ]\.\.\.\)/gm)].map((match) => match[1]).filter((name) => names === undefined || names.has(name)))
+}
+
+function linkIn (lld, line, work) {
+  // --trace names each file and each member of an archive that the linker takes, on lines of their own.
+  // The code of files of -flto is made at the link: --save-temps leaves it beside the output, which is therefore written in a folder of our own.
+  const out = outputOf(line); const aside = join(work, 'out')
+  const first = run(lld, [...line.slice(0, out.from), ...line.slice(out.to), '-o', aside, '--trace', '--save-temps']); const files = []; const said = []; const seen = new Map()
+  const finish = () => { if (existsSync(aside) && (!existsSync(out.path) || statSync(out.path).isFile())) { copyFileSync(aside, out.path); chmodSync(out.path, statSync(aside).mode & 0o777); settle(lld, out.path, line, files) } }
+  const load = (path) => { let bytes = seen.get(path); if (bytes === undefined) seen.set(path, bytes = existsSync(path) && statSync(path).isFile() ? readFileSync(path) : null); return bytes }
+  const parts = new Map(); const taken = new Map()
+  for (const each of first.stdout.split('\n')) {
+    const inside = /^(.*)\(([^()]*)\)$/.exec(each); let bytes = each === '' ? null : load(each)
+    if (bytes !== null && (isObject(bytes) || isBitcode(bytes))) { files.push({ said: each, path: each, bytes }); continue }
+    const whole = inside === null ? null : load(inside[1])
+    if (whole !== null && whole.toString('latin1', 0, 2) === '!<') {
+      if (!parts.has(inside[1])) parts.set(inside[1], members(whole, inside[1]))
+      const all = parts.get(inside[1]).map((member, at) => ({ member, at })).filter(({ member }) => member.name === inside[2])
+      // Of two members of one name, each is taken as often as it is named.
+      const nth = taken.get(each) ?? 0; taken.set(each, nth + 1); const found = all[Math.min(nth, all.length - 1)]
+      if (found !== undefined) { files.push({ said: each, path: inside[1], at: found.at, bytes: found.member.file ? load(found.member.file) : whole.subarray(found.member.from, found.member.from + found.member.size) }); continue }
+    }
+    if (each !== '' && bytes === null) said.push(each)
+  }
+  // It does not name the shared libraries.
+  for (const { path } of named(line)) {
+    if (path === undefined || path.endsWith('.a') || files.some((file) => file.path === path)) continue
+    const bytes = load(path); if (bytes !== null && isObject(bytes)) files.push({ said: path, path, bytes })
+  }
+  const tell = (output, errors) => { if (output !== '') process.stdout.write(output); process.stderr.write(errors) }
+  const talk = said.length === 0 ? '' : said.join('\n') + '\n'
+  // Another error: nothing here can help.
+  const others = first.stderr.replace(warned, '')
+  if (first.status !== 0 && (/: error: /.test(others) || others === first.stderr)) { tell(talk, others); return first.status }
+  const wrapped = new Set(line.flatMap((arg, at) => arg === '--wrap' ? [line[at + 1]] : arg.startsWith('--wrap=') ? [arg.slice(7)] : []))
+  const target = (name) => wrapped.has(name) ? `__wrap_${name}` : name.startsWith('__real_') && wrapped.has(name.slice(7)) ? name.slice(7) : name
+  const compiled = files.filter((file) => isBitcode(file.bytes)); const made = []
+  if (compiled.length > 0) {
+    for (const name of readdirSync(work)) if (/^out\.lto(\.\d+)?\.o$/.test(name)) made.push({ said: `${out.path} (what -flto made)`, path: join(work, name), bytes: readFileSync(join(work, name)), made: true })
+    files.splice(files.indexOf(compiled[0]), 0, ...made)
+  }
+  const asked = new Set()
+  const defined = new Map(); const wanted = new Map(); const bad = []; const notes = []
+  for (const file of files) {
+    if (isBitcode(file.bytes)) continue
+    try { file.module = new Module(file.bytes) } catch (error) { bad.push(`${file.said}: ${error.message}`); continue }
+    for (const name of file.module.marks.get(UNPROTOTYPED) ?? []) asked.add(name)
+  }
+  const loose = new Set(); if (asked.size > 0) for (const file of compiled) for (const name of variadicOf(lld, file, asked)) loose.add(name)
+  for (const file of files) {
+    if (file.module === undefined) continue
+    const shared = file.module.version === undefined
+    const own = shared
+      ? file.module.exports.filter((entry) => entry.kind === 0).map((entry) => ({ name: entry.name, type: file.module.types[file.module.functions[entry.index]], weak: true, shared }))
+      : file.module.symbols.filter((symbol) => symbol.kind === FUNCTION && !(symbol.flags & (UNDEFINED | LOCAL))).map((symbol) => ({ name: symbol.name, type: file.module.typeOf(symbol), weak: (symbol.flags & WEAK) !== 0 }))
+    const variadic = file.module.marks.get('.llvmcmd'); const library = /\/lib\/wasm32-wasi\/lib[^/]*\.a\(/.test(file.said)
+    for (const each of own) {
+      const had = defined.get(each.name)
+      const entry = { ...each, file, variadic: variadic?.has(each.name) || (file.made && loose.has(each.name)) || (library && LIBRARY_VARIADIC.has(each.name)) }
+      // The linker's choice: a strong definition over a weak one, a file's over a shared library's, then the first.
+      if (had === undefined || (had.weak && !each.weak) || (had.shared && !each.shared)) defined.set(each.name, entry)
+    }
+  }
+  const changed = [...largest(files)]
+  for (const file of files) {
+    if (file.module === undefined || file.module.version === undefined) continue
+    const { module } = file; const unprototyped = module.marks.get(UNPROTOTYPED); let touched = file.made ? mendInside(module, file.said, (what) => bad.push(what.replace(': warning:', ':'))).touched : false
+    // The calls of functions of other files: those of an import, and those the compiler makes for a call of it by another type, which lose what the import does not take.
+    const calls = []; const made = new Map()
+    module.symbols.forEach((symbol, at) => {
+      if (symbol.kind !== FUNCTION || symbol.called === undefined) return
+      if (symbol.flags & UNDEFINED) { if (!(symbol.flags & LOCAL)) calls.push({ at, to: at, symbol }); return }
+      const parts = MADE.exec(symbol.name); const to = parts === null || known(module, parts[1], 0) >= 0 ? -1 : known(module, parts[1], UNDEFINED)
+      if (to >= 0) { calls.push({ at, to, symbol: module.symbols[to] }); made.set(to, [...made.get(to) ?? [], module.typeOf(symbol)]) }
+    })
+    for (const { at, to, symbol } of calls) {
+      const name = target(symbol.called); let answer = defined.get(name) ?? wanted.get(name)
+      const loosely = unprototyped?.has(symbol.called) === true
+      if (answer === undefined) {
+        // Nobody defines it here: a shared library, or the program that loads this one, will. The first file to name it says its type, by the call that gives most.
+        const variadic = LIBRARY_VARIADIC.has(name)
+        const type = loosely && variadic ? { parameters: new Array((NAMED[name] ?? 1) + 1).fill('i32'), results: ['i32'] }
+          : [module.typeOf(symbol), ...made.get(to) ?? []].reduce((most, each) => each.parameters.length > most.parameters.length ? each : most)
+        answer = { name, type, file, variadic }; wanted.set(name, answer)
+      }
+      // The import may have taken the type of the definition already.
+      const wants = at === to ? symbol.wants ?? module.typeOf(symbol) : module.typeOf(module.symbols[at]); const has = answer.type
+      const pack = answer.variadic && has.parameters.length > 0 && (loosely || wants.parameters.join() !== has.parameters.join())
+      const library = answer.file === file || /\/lib\/wasm32-wasi\/libc\.a\(/.test(answer.file.said)
+      const linux = loosely && library ? linuxName(name) : undefined
+      // --wrap turns the names after the linker has compared the types: a call that needs an adapter names its function itself.
+      const instead = linux ?? (wrapped.has(symbol.called) ? name : undefined)
+      if (typeKey(wants) === typeKey(has) && !pack && at === to && linux === undefined) continue
+      // Only its address is taken, and the linker gave the function's own.
+      if (at === to && !module.called.has(at) && !first.stderr.includes(`function signature mismatch: ${name}\n`)) continue
+      const both = `function signature mismatch: ${name}\n>>> called as ${typeKey(wants)} in ${file.said}\n>>> defined as ${typeKey(has)} in ${answer.file.said}`
+      if (!serves(wants, has) || (pack && !(served(wants) && served(has)))) { bad.push(`${both}\n>>> no conversion makes one of the other`); continue }
+      if (!pack && guessed(wants, has)) notes.push(`${both}\n>>> an integer is passed for a floating-point number, or the other way round: it is given the bits, which are another number`)
+      // The import takes the type of the definition, once, and what was its own type is kept for the calls that have it.
+      if (symbol.wants === undefined) {
+        symbol.wants = module.typeOf(symbol)
+        const entry = module.imports.filter((each) => each.kind === 0)[symbol.index]
+        entry.type = module.typeIndex(has); module.functions[symbol.index] = entry.type
+        if (instead !== undefined) {
+          const there = module.symbols.findIndex((each) => each.kind === FUNCTION && each.called === instead)
+          if (there < 0) { entry.name = instead; symbol.called = instead } else symbol.instead = there
+        }
+      }
+      const callee = symbol.instead ?? to
+      module.redirect(at, module.addFunction(`${name} as ${typeKey(wants)}`, wants, pack ? packed(wants, has, callee, module.stackPointer()) : adapter(wants, has, callee))); touched = true
+    }
+    if (touched && !changed.includes(file)) changed.push(file)
+  }
+  if (bad.length > 0) {
+    if (existsSync(out.path) && statSync(out.path).isFile()) rmSync(out.path)
+    tell(talk, `${others}${bad.map((each) => `wasm-ld: error: ${each}\n`).join('\n')}`); return 1 }
+  if (changed.length === 0) { if (first.status === 0) finish(); tell(talk, first.stderr); return first.status }
+  // The changed files take the place of the old ones in the line; an archive is copied with its members changed.
+  // What -flto made serves the second link too, which need not make it again.
+  for (const file of made) if (!changed.includes(file)) changed.push(file)
+  const places = new Map(); const byArchive = new Map(); let number_ = 0
+  const instead = []
+  for (const file of changed) {
+    if (file.made) { writeFileSync(file.path, file.module.write()); instead.push(file.path) }
+    else if (file.at === undefined) {
+      const path = join(work, String(number_++), basename(file.path)); mkdirSync(dirname(path)); writeFileSync(path, file.module.write()); places.set(file.path, path)
+    } else byArchive.set(file.path, [...byArchive.get(file.path) ?? [], file])
+  }
+  // The members that -flto made into code go from their archive, which may be taken whole.
+  const gone = new Set(compiled.filter((file) => file.at !== undefined).map((file) => { if (!byArchive.has(file.path)) byArchive.set(file.path, []); return `${file.at} ${file.path}` }))
+  for (const [path, list] of byArchive) {
+    // Its folder says that it is the C library's, for messages and for scripts/wasm-ld.
+    const to = join(work, String(number_++), 'lib', 'wasm32-wasi', basename(path)); mkdirSync(dirname(to), { recursive: true })
+    const new_ = new Map(list.map((file) => [file.at, file.module.write()])); const whole = load(path)
+    writeFileSync(to, archive(parts.get(path).flatMap((member, at) => gone.has(`${at} ${path}`) ? [] : [{ name: member.name, bytes: new_.get(at) ?? (member.file ? load(member.file) : whole.subarray(member.from, member.from + member.size)) }])))
+    const indexed = spawnSync(join(dirname(lld), 'llvm-ranlib'), [to], { encoding: 'utf8' })
+    if (indexed.status !== 0) { process.stderr.write(indexed.stderr ?? `wasm-ld: error: no index for ${to}\n`); return 1 }
+    places.set(path, to)
+  }
+  // What -flto made stands where its first file stood; the other files of -flto go, and nothing asks for a member of an archive that holds one.
+  if (instead.length > 0) compiled.filter((file) => file.at === undefined).forEach((file, at) => places.set(file.path, at === 0 ? instead : []))
+  const again = replaced(line, places); if (instead.length > 0 && !instead.every((path) => again.includes(path))) again.push(...instead)
+  const second = run(lld, again)
+  const shown = notes.map((each) => `wasm-ld: warning: ${each}\n`).join('\n')
+  let left = second.stderr; for (const [path, to] of places) if (typeof to === 'string') left = left.replaceAll(to, path)
+  if (second.status === 0) settle(lld, out.path, line, files)
+  tell(second.stdout, left + shown)
+  return second.status
+}
+
+/**
+ * The list of calls without parameters has done its work in a program. A relocatable link makes one file of many, which keeps the lists: but a name
+ * that another of its files calls with parameters is left out, as the two calls can no longer be told apart.
+ */
+function settle (lld, path, line, files) {
+  if (!existsSync(path) || !statSync(path).isFile()) return
+  const bytes = readFileSync(path)
+  if (!isObject(bytes)) return
+  const relocatable = line.includes('-r') || line.includes('--relocatable')
+  const extra = []; let found = false; const kept = [bytes.subarray(0, 8)]
+  for (const reader = new Reader(bytes, 8); reader.at < bytes.length;) {
+    const from = reader.at; const id = reader.byte(); const size = reader.u(); const end = reader.at + size
+    const list = id === 0 && reader.text() === UNPROTOTYPED
+    if (list) found = true
+    // Its relocations name the sections of a relocatable file by their place: an empty one stays there.
+    if (!list) kept.push(bytes.subarray(from, end)); else if (relocatable) kept.push(Buffer.from([0, 1, 0]))
+    reader.at = end
+  }
+  // A shared library keeps the list of its functions with `...`, for the programs linked with it.
+  const library = ['-shared', '--shared', '-Bshareable'].some((each) => line.includes(each))
+  if (library || relocatable) {
+    const names = { [UNPROTOTYPED]: new Set(), '.llvmcmd': new Set() }; const known = new Set()
+    for (const { module } of files) {
+      if (module?.version === undefined) continue
+      for (const title of Object.keys(names)) for (const name of module.marks.get(title) ?? []) names[title].add(name)
+      for (const symbol of module.symbols) if (symbol.kind === FUNCTION && symbol.flags & UNDEFINED && !module.marks.get(UNPROTOTYPED)?.has(symbol.called)) known.add(symbol.called)
+    }
+    for (const name of known) names[UNPROTOTYPED].delete(name)
+    if (library) {
+      names[UNPROTOTYPED].clear()
+      for (const file of files) if (isBitcode(file.bytes)) for (const name of variadicOf(lld, file)) names['.llvmcmd'].add(name)
+    }
+    for (const [title, list] of Object.entries(names)) {
+      if (list.size === 0) continue
+      const body = Buffer.from([...text(title), ...Buffer.from([...(title === UNPROTOTYPED ? [] : [VARIADIC]), ...list].join('\n') + '\n')])
+      extra.push(Buffer.from([0, ...uleb(body.length)]), body)
+    }
+  }
+  if (found || extra.length > 0) writeFileSync(path, Buffer.concat([...kept, ...extra]))
+}
+
+/** Where the line names its output: the words from `from` to `to`. */
+function outputOf (line) {
+  let at = -1; line.forEach((arg, index) => { if (/^-o./.test(arg) || arg === '-o' || arg.startsWith('--output=')) at = index })
+  if (at < 0) return { path: 'a.out', from: 0, to: 0 }
+  return line[at] === '-o' ? { path: line[at + 1], from: at, to: at + 2 } : { path: line[at].replace(/^(-o|--output=)/, ''), from: at, to: at + 1 }
+}
+
+/** The words of the line, each { arg, path }: the file it stands for, however the line names it, if it is one. */
+function named (line) {
+  const search = line.flatMap((arg, at) => arg === '-L' ? [line[at + 1]] : /^-L./.test(arg) ? [arg.slice(2)] : arg.startsWith('--library-path=') ? [arg.slice(15)] : [])
+  let archives = false
+  const find = (name) => {
+    const names = name.startsWith(':') ? [name.slice(1)] : archives ? [`lib${name}.a`] : [`lib${name}.so`, `lib${name}.a`]
+    for (const folder of search) for (const each of names) { const path = `${folder.replace(/\/$/, '')}/${each}`; if (existsSync(path)) return path }
+    return undefined
+  }
+  const out = []; let next
+  for (const arg of line) {
+    if (next === '-l') { out.pop(); out.push({ arg: `-l${arg}`, path: find(arg) }); next = undefined; continue }
+    if (next !== undefined) { out.push({ arg }); next = undefined; continue }
+    if (arg === '-Bstatic' || arg === '-static') archives = true
+    if (arg === '-Bdynamic' || arg === '-dynamic') archives = false
+    if (VALUED.has(arg)) { next = arg; out.push({ arg }); continue }
+    out.push(/^-l./.test(arg) ? { arg, path: find(arg.slice(2)) } : arg.startsWith('-') ? { arg } : { arg, path: arg })
+  }
+  return out
+}
+
+/** The line with each file of `places` named by its new path, or by the several that take its place. */
+function replaced (line, places) {
+  const byPath = new Map([...places].map(([path, to]) => [join(path), to]))
+  return named(line).flatMap(({ arg, path }) => path === undefined ? [arg] : byPath.get(join(path)) ?? [arg])
+}
+
+const [what, ...rest] = process.argv.slice(2)
+if (what === 'link') process.exitCode = link(rest[0], rest.slice(1))
+else if (what === 'object' && rest.length === 1) process.exitCode = object(rest[0])
+else if (what === 'common') process.exitCode = common(rest[0], rest.slice(1))
+else { process.stderr.write('fit-calls link <lld> <argument>... | object <file.o>\n'); process.exitCode = 64 }

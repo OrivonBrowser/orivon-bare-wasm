@@ -2,6 +2,7 @@
 // wasm: -Wl,--export-dynamic
 // The build with exceptions is linked statically: dlopen() of a library answers NULL and dlerror() says why, and
 // dlsym() finds what the program itself exports, by name.
+// covers: f:dlclose f:dlerror f:dlsym
 #include <dlfcn.h>
 #include <stdio.h>
 #include <string.h>

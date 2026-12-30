@@ -1,0 +1,67 @@
+Subject: [PATCH] Answer EOVERFLOW from asctime instead of ending the program
+
+---
+diff --git a/libc-top-half/musl/src/time/asctime.c b/libc-top-half/musl/src/time/asctime.c
+index 1febe54..2415a37 100644
+--- a/libc-top-half/musl/src/time/asctime.c
++++ b/libc-top-half/musl/src/time/asctime.c
+@@ -1,7 +1,11 @@
+ #include <time.h>
++#include <stddef.h>
++
++hidden char *__asctime_n(const struct tm *restrict, char *restrict, size_t);
+ 
+ char *asctime(const struct tm *tm)
+ {
+-	static char buf[26];
+-	return __asctime_r(tm, buf);
++	// Room for a year of any length, which the 26 bytes of asctime_r do not hold.
++	static char buf[64];
++	return __asctime_n(tm, buf, sizeof buf);
+ }
+diff --git a/libc-top-half/musl/src/time/asctime_r.c b/libc-top-half/musl/src/time/asctime_r.c
+index 26809ca..2d652f0 100644
+--- a/libc-top-half/musl/src/time/asctime_r.c
++++ b/libc-top-half/musl/src/time/asctime_r.c
+@@ -1,28 +1,29 @@
+ #include <time.h>
+ #include <stdio.h>
++#include <errno.h>
++#include <limits.h>
+ #include <langinfo.h>
+ #include "locale_impl.h"
+-#include "atomic.h"
+ 
+-char *__asctime_r(const struct tm *restrict tm, char *restrict buf)
++// A text that does not fit is EOVERFLOW, as glibc answers.
++hidden char *__asctime_n(const struct tm *restrict tm, char *restrict buf, size_t size)
+ {
+-	if (snprintf(buf, 26, "%.3s %.3s%3d %.2d:%.2d:%.2d %d\n",
++	if (tm->tm_year > INT_MAX - 1900 || (size_t)snprintf(buf, size, "%.3s %.3s%3d %.2d:%.2d:%.2d %d\n",
+ 		__nl_langinfo_l(ABDAY_1+tm->tm_wday, C_LOCALE),
+ 		__nl_langinfo_l(ABMON_1+tm->tm_mon, C_LOCALE),
+ 		tm->tm_mday, tm->tm_hour,
+ 		tm->tm_min, tm->tm_sec,
+-		1900 + tm->tm_year) >= 26)
++		1900 + tm->tm_year) >= size)
+ 	{
+-		/* ISO C requires us to use the above format string,
+-		 * even if it will not fit in the buffer. Thus asctime_r
+-		 * is _supposed_ to crash if the fields in tm are too large.
+-		 * We follow this behavior and crash "gracefully" to warn
+-		 * application developers that they may not be so lucky
+-		 * on other implementations (e.g. stack smashing..).
+-		 */
+-		a_crash();
++		errno = EOVERFLOW;
++		return 0;
+ 	}
+ 	return buf;
+ }
+ 
++char *__asctime_r(const struct tm *restrict tm, char *restrict buf)
++{
++	return __asctime_n(tm, buf, 26);
++}
++
+ weak_alias(__asctime_r, asctime_r);

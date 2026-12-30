@@ -1,0 +1,73 @@
+ftok: yes
+ftok differs by id: yes
+ftok differs by file: yes
+ftok layout: yes
+ftok missing: ENOENT
+shmget missing: ENOENT
+shmget: yes
+shmget excl: EEXIST
+shmget again same id: yes
+shmget bigger: EINVAL
+shmget size 0 new: EINVAL
+stat: ok
+fields: yes
+attach: yes
+nattch 1 and lpid: yes
+child inherits and attaches: yes
+child exit detaches: yes
+set: ok
+mode set: yes
+remove: ok
+removed segment stays for the attached: yes
+shmget after remove: ENOENT
+detach: ok
+detach twice: EINVAL
+attach removed: EINVAL
+stat removed: EINVAL
+private keys differ: yes
+bad cmd: EINVAL
+semget: yes
+semget excl: EEXIST
+semget too many: EINVAL
+semget zero new: EINVAL
+setall: ok
+getall: yes
+getval: yes
+setval range: ERANGE
+setval: ok
+nowait: EAGAIN
+atomic set: EAGAIN
+atomic set changed nothing: yes
+semop bad number: EFBIG
+semop zero ops: EINVAL
+semtimedop expires: EAGAIN
+semop interrupted: EINTR
+ncnt 1: yes
+waiter woken: yes
+getpid is the last operator: yes
+SEM_UNDO on exit: yes
+wait for zero: yes
+sem stat: ok
+nsems: yes
+sem remove: ok
+waiter gets EIDRM: yes
+semop removed: EINVAL
+msgget: yes
+msgget excl: EEXIST
+type 0: EINVAL
+five queued, 15 bytes: yes
+too big: E2BIG
+type 3: 3 3 m4
+lowest up to 2: 3 1 m5
+except 4: 3 2 m2
+first truncated: 1 4 m
+first: 3 5 m3
+empty nowait: ENOMSG
+blocked receiver by type: yes
+lower qbytes: ok
+first fits: ok
+full nowait: EAGAIN
+msg remove: ok
+blocked sender gets EIDRM: yes
+send removed: EINVAL
+exit 0

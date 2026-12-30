@@ -1,0 +1,5 @@
+set 0
+worker has one 1, main unchanged 1
+a thread that pins itself, and the one it makes: 11
+main unchanged 1
+exit 0

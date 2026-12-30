@@ -1,0 +1,11 @@
+written there, read here: never wrong
+then alone: x
+read there, written here: never wrong
+then alone: x
+written in both: never wrong
+then alone: x
+read there after it was written here: never wrong
+then alone: x
+written there after it was read here: never wrong
+then alone: x
+exit 0

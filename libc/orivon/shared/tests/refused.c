@@ -2,6 +2,7 @@
 // a child or the file's other readers would not see.
 // build: fork
 // flags: -pthread
+// covers: f:mmap
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <pthread.h>

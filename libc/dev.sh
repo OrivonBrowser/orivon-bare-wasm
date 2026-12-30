@@ -57,6 +57,7 @@ for kind in ${*:-eh fork}; do
   fi
   rsync -rc "$new/include/" "$OUT/$root/include/"
   cp "$new/lib/wasm32-wasi/libc.a" "$new/lib/wasm32-wasi/libwasi-emulated-mman.a" "$new/lib/wasm32-wasi/libwasi-emulated-process-clocks.a" "$new/lib/wasm32-wasi/"*.o "$OUT/$root/lib/wasm32-wasi/"
+  node "$ROOT/libc/private-names.mjs" "$OUT/$root/lib/wasm32-wasi/libc.a" > /dev/null || exit 1
   bash "$ROOT/libc/tests/archive.sh" "$OUT/$root" || exit 1
   bash "$ROOT/libc/orivon/predefines/cxx.sh" "$OUT/$root" || exit 1
   bash "$ROOT/libc/orivon/ffi/library.sh" "$OUT/$root" "$kind" || exit 1

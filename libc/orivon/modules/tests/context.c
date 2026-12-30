@@ -1,5 +1,6 @@
 // getcontext, setcontext, makecontext, swapcontext: coroutines on stacks the program gives, uc_link, arguments, signal
 // masks, a jump back, many switches, and threads.
+// covers: f:sigismember
 #include <pthread.h>
 #include <signal.h>
 #include <stdio.h>

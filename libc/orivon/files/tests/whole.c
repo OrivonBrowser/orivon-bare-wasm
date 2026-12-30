@@ -1,4 +1,5 @@
 // One read and one write of a regular file move all of it, however large.
+// covers: f:read f:readv f:write f:writev
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>

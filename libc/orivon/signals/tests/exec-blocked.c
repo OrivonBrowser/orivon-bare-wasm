@@ -1,5 +1,6 @@
 // build: fork
 // A blocked signal sent to a program while it execs stays pending for the new one: it neither ends it nor is lost.
+// covers: f:read
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>

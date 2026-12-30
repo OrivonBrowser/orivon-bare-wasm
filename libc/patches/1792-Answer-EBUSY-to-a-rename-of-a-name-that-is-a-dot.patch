@@ -1,0 +1,38 @@
+Subject: [PATCH] Answer EBUSY to a rename of a name that is a dot
+
+The dot became the folder's own name before the host saw it.
+
+---
+diff --git a/libc-bottom-half/sources/posix.c b/libc-bottom-half/sources/posix.c
+index e3d5bc7..5b9c198 100644
+--- a/libc-bottom-half/sources/posix.c
++++ b/libc-bottom-half/sources/posix.c
+@@ -2,6 +2,7 @@
+ //! terms of `__wasilibc_find_relpath` and `*at`-style functions.
+ 
+ #include <errno.h>
++#include <string.h>
+ #include <dirent.h>
+ #include <fcntl.h>
+ #include <stdlib.h>
+@@ -297,7 +298,20 @@ int link(const char *old, const char *new) {
+     return -1;
+ }
+ 
++// A name that ends in "." or "..", which becomes the folder's own on the way to the host.
++static int is_dotted(const char *path) {
++    size_t n = strlen(path);
++    while (n > 1 && path[n - 1] == '/') n--;
++    if (n == 0 || path[n - 1] != '.') return 0;
++    if (n > 1 && path[n - 2] == '.') n--;
++    return n == 1 || path[n - 2] == '/';
++}
++
+ int rename(const char *old, const char *new) {
++    if (is_dotted(old) || is_dotted(new)) {
++        errno = EBUSY;
++        return -1;
++    }
+     char *old_relative_path;
+     int old_dirfd = find_relpath_alt(old, &old_relative_path);
+ 

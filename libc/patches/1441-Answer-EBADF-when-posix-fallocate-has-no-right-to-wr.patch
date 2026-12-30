@@ -1,0 +1,16 @@
+Subject: [PATCH] Answer EBADF when posix_fallocate has no right to write
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/fcntl/posix_fallocate.c b/libc-bottom-half/cloudlibc/src/libc/fcntl/posix_fallocate.c
+index 4b41c4b..51064e4 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/fcntl/posix_fallocate.c
++++ b/libc-bottom-half/cloudlibc/src/libc/fcntl/posix_fallocate.c
+@@ -9,5 +9,7 @@
+ int posix_fallocate(int fd, off_t offset, off_t len) {
+   if (offset < 0 || len < 0)
+     return EINVAL;
+-  return __wasi_fd_allocate(fd, offset, len);
++  __wasi_errno_t error = __wasi_fd_allocate(fd, offset, len);
++  // A descriptor not open for writing is EBADF on Linux, where the host says it lacks the right.
++  return error == EACCES || error == ENOTCAPABLE ? EBADF : error;
+ }

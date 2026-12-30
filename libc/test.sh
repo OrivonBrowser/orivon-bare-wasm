@@ -19,6 +19,8 @@
 #   // args: <arguments>           what it is started with
 #   // env: <NAME=value>           in its environment, on Linux and on the host (one a line)
 #   // lib: <name>...              shared libraries beside it, <name>.so from the same source with -DLIB_<name> (build: pic)
+#                                  <name>:<other>,<other> is linked with those, named before it, and finds them beside it
+#   // linked: <name>...           the libraries of lib: the program itself is linked with; it finds them by its LD_LIBRARY_PATH (env:)
 #   // libflags: <linker flags>    for the libraries of lib:, on the host
 #   // build-env: <NAME=value>     in the environment of wasixcc (one a line)
 #   // host: <wasix-run options>   such as --tty, --serve <folder beside the test>
@@ -36,7 +38,8 @@
 # build/suites/<name>. It keeps no .expected: each program runs on Linux inside the same sandbox, and of those that end with status 0
 # there it counts which end with 0 on the host. A list line is "url <archive>", "root <folder inside>", or a glob of programs followed
 # by +<source linked in>, so=<source of a shared library beside it> and compiler flags; a later line adds to an earlier one for the
-# same program, "w=<flag>" is a flag for wasixcc alone (% as above), and "!<glob>" leaves programs out. A .cpp source is built as C++.
+# same program, "w=<flag>" is a flag for wasixcc alone (% as above), "a=<word>" is an argument the program is run with, "<program>#<tag>"
+# is a run of its own, and "!<glob>" leaves programs out. A .cpp source is built as C++.
 # "sum <sha256>" is what the archive must hash to; "compare yes" also asks that both print the same. The build (eh, fork, pic) follows from what the source calls, or is what a
 # "kind" line says. A suite with a library of its own says "prepare <script>", run once with the source and a folder to build in,
 # and "native <flags>" and "wasm <flags>" to link it, where @ is that folder.
@@ -47,6 +50,8 @@ set -u
 ROOT=$(cd "$(dirname "$0")/.." && pwd); : "${SHIM:?SHIM names a checkout of orivon-shim}"
 export ROOT SHIM RECORD=no LINUX=no OUT=$ROOT/build/orivon-tests
 SUITE= RUN=no
+# Where a program crashed is told to the console: into host.err, which is not compared.
+export ORIVON_WASIX_NOTES=${ORIVON_WASIX_NOTES-1}
 while [[ "${1:-}" == --* ]]; do case $1 in
   --record) RECORD=yes ;; --linux) LINUX=yes ;; --suite) SUITE=${2:?--suite names a list of libc/suites}; shift ;;
   --sandbox) RUN=bare; shift; break ;;
@@ -64,9 +69,10 @@ one () {
   local skip=; for need in $(say needs); do case " $LACKS " in *" $need "*) skip="$skip $need" ;; esac; done
   [ -n "$skip" ] && [ $RECORD = yes ] && { echo "FAIL $area/$name: cannot be recorded on this computer, which lacks:$skip"; return 1; }
   case "$(say linux)$skip" in no*|" "*) ;; *)
-    for lib in $(say lib); do $hcc -D_GNU_SOURCE -O1 -w -shared -fPIC -DLIB_$lib "$c" -o "$work/linux/$lib.so" > "$work/linux-build.log" 2>&1 || { echo "FAIL $area/$name: this computer's compiler refuses $lib.so"; return 1; }; done
+    # shellcheck disable=SC2046
+    for lib in $(say lib); do with=$(beside $lib) lib=${lib%%:*}; $hcc -D_GNU_SOURCE -O1 -w -shared -fPIC -DLIB_$lib "$c" -o "$work/linux/$lib.so" -L"$work/linux" $with > "$work/linux-build.log" 2>&1 || { echo "FAIL $area/$name: this computer's compiler refuses $lib.so"; return 1; }; done
     # shellcheck disable=SC2086
-    $hcc -D_GNU_SOURCE -O1 -w "$c" -o "$work/linux-program" $flags $native $([ -z "$(say lib)" ] || echo -rdynamic) -lpthread -lrt -lutil -ldl -lresolv -lm > "$work/linux-build.log" 2>&1 || { echo "FAIL $area/$name: this computer's compiler refuses it"; head -5 "$work/linux-build.log"; return 1; }
+    $hcc -D_GNU_SOURCE -O1 -w "$c" -o "$work/linux-program" $flags $native $([ -z "$(say lib)" ] || echo -rdynamic) -L"$work/linux" $(for lib in $(say linked); do echo -l:$lib.so; done) -lpthread -lrt -lutil -ldl -lresolv -lm > "$work/linux-build.log" 2>&1 || { echo "FAIL $area/$name: this computer's compiler refuses it"; head -5 "$work/linux-build.log"; return 1; }
     [ "$(id -u)" != 0 ] || chown -R orv "$work"
     # Never outside the sandbox: a test that signals every process or a group would reach all of this user's.
     # shellcheck disable=SC2086
@@ -81,9 +87,9 @@ one () {
   case $kind in fork) set -- WASIXCC_WASM_EXCEPTIONS=no WASIXCC_PIC=no WASIXCC_RUN_WASM_OPT=yes ;; pic) set -- WASIXCC_WASM_EXCEPTIONS=yes WASIXCC_PIC=yes ;; forkpic) set -- WASIXCC_WASM_EXCEPTIONS=no WASIXCC_PIC=yes ;; *) set -- WASIXCC_WASM_EXCEPTIONS=yes WASIXCC_PIC=no ;; esac
   # shellcheck disable=SC2046
   set -- "$@" $(sed -n '1,20s,^// build-env: *,,p' "$c")
-  for lib in $(say lib); do env "$@" WASIXCC_SYSROOT_PREFIX="$ROOT/build/sysroots" $wcc -D_GNU_SOURCE -O1 -w -shared -DLIB_$lib "$c" -o "$work/host/$lib.so" $(say libflags) > "$work/build.log" 2>&1 || { echo "FAIL $area/$name: $lib.so does not build"; grep -m6 -E 'error|undefined' "$work/build.log" | cut -c1-220; return 1; }; done
+  for lib in $(say lib); do with=$(beside $lib) lib=${lib%%:*}; env "$@" WASIXCC_SYSROOT_PREFIX="$ROOT/build/sysroots" $wcc -D_GNU_SOURCE -O1 -w -shared -DLIB_$lib "$c" -o "$work/host/$lib.so" -L"$work/host" $with $(say libflags) > "$work/build.log" 2>&1 || { echo "FAIL $area/$name: $lib.so does not build"; grep -m6 -E 'error|undefined' "$work/build.log" | cut -c1-220; return 1; }; done
   [ -z "$(say lib)" ] || flags="$flags -Wl,-pie"
-  flags="$flags ${wasm//\%/$(compat $kind)}"
+  flags="$flags ${wasm//\%/$(compat $kind)} -L$work/host $(for lib in $(say linked); do echo -l:$lib.so; done)"
   # shellcheck disable=SC2086
   env "$@" WASIXCC_SYSROOT_PREFIX="$ROOT/build/sysroots" $wcc -D_GNU_SOURCE -O1 -w "$c" -o "$work/program.wasm" $flags > "$work/build.log" 2>&1 || { echo "FAIL $area/$name: does not build"; grep -m6 -E 'error|undefined' "$work/build.log" | cut -c1-220; return 1; }
   # shellcheck disable=SC2086
@@ -91,13 +97,15 @@ one () {
   if cmp -s "$work/host.out" "$exp"; then echo "PASS $area/$name"; return 0; fi
   echo "FAIL $area/$name: < Linux, > host"; diff "$exp" "$work/host.out" | head -14 | cut -c1-200; grep -v '^ *at ' "$work/host.err" | head -4 | cut -c1-240; return 1
 }
+# What a library of lib: is linked with, as flags of either compiler.
+beside () { case $1 in *:*) echo '-Wl,-rpath,$ORIGIN' $(for other in $(echo "${1#*:}" | tr , ' '); do echo -l:$other.so; done) ;; esac; }
 # Where a build of a kind finds the headers a developer asks for by flag.
 compat () { case $1 in forkpic) echo "$ROOT/build/sysroots/sysroot-forkpic/include/compat" ;; fork) echo "$ROOT/build/sysroots/sysroot/include/compat" ;; pic) echo "$ROOT/build/sysroots/sysroot-exnref-ehpic/include/compat" ;; *) echo "$ROOT/build/sysroots/sysroot-exnref-eh/include/compat" ;; esac; }
 # Whether this computer runs a kernel as Linux's distributions build it, whose answers are the ones to record and to hold a test to. A kernel
 # with no loadable modules (no /proc/modules) is a cut-down build for a virtual machine: it has no kexec and no modules, so calls that an
 # ordinary user is refused with EPERM answer ENOSYS there, and more like it.
 own_kernel () { [ -e /proc/modules ]; }
-export -f one compat own_kernel
+export -f one beside compat own_kernel
 # The Linux half runs with its own process numbers, process group and System V objects, as an ordinary user: what it signals or
 # leaves behind stays there. (kill(0, ...) would else reach whatever shares the runner's process group.)
 if [ "$(id -u)" = 0 ]; then
@@ -121,21 +129,24 @@ fi
 
 # The programs of a list, one a line: id, sources, shared library sources, flags, separated by ";".
 suite_programs () {
-  local list=$1 root=$2 glob rest word file extra libs flags wflags s l f w
+  local list=$1 root=$2 glob rest word file extra libs flags wflags args tag s l f w a
   declare -A at
   while read -r glob rest; do
     case $glob in ''|'#'*|url|sum|root|prepare|kind|native|wasm|compare) continue ;; '!'*) for file in $root/${glob#!}; do unset "at[${file#$root/}]"; done; continue ;; esac
+    # <program>#<tag> is a run of its own of the same source, for a program run with several sets of arguments.
+    tag=; case $glob in *'#'*) tag=#${glob#*#}; glob=${glob%%#*} ;; esac
     extra= libs= flags= wflags=
-    for word in $rest; do case $word in +*) extra="$extra ${word#+}" ;; so=*) libs="$libs ${word#so=}" ;; w=*) wflags="$wflags ${word#w=}" ;; *) flags="$flags $word" ;; esac; done
-    for file in $root/$glob; do [ -f "$file" ] && { word=${file#$root/}; at[$word]="${at[$word]:-$word;;;}"; IFS=';' read -r s l f w <<< "${at[$word]}"; at[$word]="$s$extra;$l$libs;$f$flags;$w$wflags"; }; done
+    args=
+    for word in $rest; do case $word in a=*) args="$args ${word#a=}" ;; +*) extra="$extra ${word#+}" ;; so=*) libs="$libs ${word#so=}" ;; w=*) wflags="$wflags ${word#w=}" ;; *) flags="$flags $word" ;; esac; done
+    for file in $root/$glob; do [ -f "$file" ] && { word=${file#$root/}$tag; at[$word]="${at[$word]:-${file#$root/};;;;}"; IFS=';' read -r s l f w a <<< "${at[$word]}"; at[$word]="$s$extra;$l$libs;$f$flags;$w$wflags;$a$args"; }; done
   done < "$list"
-  for file in "${!at[@]}"; do echo "${file%.c};${at[$file]}"; done | sort
+  for file in "${!at[@]}"; do tag=; case $file in *'#'*) tag=#${file#*#} ;; esac; word=${file%%#*}; echo "${word%.c}$tag;${at[$file]}"; done | sort
 }
 suite_one () {
   umask 022
-  local id sources libs flags wflags work lib so kind calls pie= limit=40 status native=cc wasm=wasixcc
+  local id sources libs flags wflags args work lib so kind calls pie= limit=40 status native=cc wasm=wasixcc
   [ -z "$SUITE_STOP" ] || [ "$(date +%s)" -lt "$SUITE_STOP" ] || return 0
-  IFS=';' read -r id sources libs flags wflags <<< "$1"
+  IFS=';' read -r id sources libs flags wflags args <<< "$1"
   case " $sources " in *.cpp[\ *]*) native=c++ wasm=wasix++ ;; esac
   work=$OUT/suite-$SUITE/${id//\//-}; rm -rf "$work"; mkdir -p "$work/linux" "$work/host"
   cd "$SUITE_ROOT" || return 1
@@ -145,7 +156,7 @@ suite_one () {
     $native -O1 -w $sources -o "$work/linux-program" $flags $SUITE_NATIVE -lpthread -lrt -lutil -ldl -lresolv -lm -lcrypt; } > "$work/linux-build.log" 2>&1 || { echo "LINUX $id does not build"; return 0; }
   [ "$(id -u)" != 0 ] || chown -R orv "$work"
   # shellcheck disable=SC2086
-  (cd "$work/linux" && HOME=$work/linux TMPDIR=$work/linux $SANDBOX bash -c 'ulimit -v 4000000; timeout -k 5 "$1" ../linux-program; echo "exit $?"' test "$limit" < /dev/null) > "$work/linux.out" 2> "$work/linux.err"
+  (cd "$work/linux" && HOME=$work/linux TMPDIR=$work/linux $SANDBOX bash -c 'ulimit -v 4000000; timeout -k 5 "$1" ../linux-program "${@:2}"; echo "exit $?"' test "$limit" $args < /dev/null) > "$work/linux.out" 2> "$work/linux.err"
   status=$(tail -1 "$work/linux.out"); [ "$status" = "exit 0" ] || { echo "LINUX $id $status"; return 0; }
   [ $LINUX = yes ] && { echo "PASS $id"; return 0; }
   # shellcheck disable=SC2086
@@ -162,7 +173,7 @@ suite_one () {
     env "$@" WASIXCC_SYSROOT_PREFIX="$ROOT/build/sysroots" $wasm -O1 -w $sources -o "$work/program.wasm" $flags $wflags $SUITE_WASM $pie; } > "$work/build.log" 2>&1 ||
     { echo "FAIL $id build ($kind): $(grep -m1 -E 'undefined symbol|error:' "$work/build.log" | sed 's/.*\(undefined symbol\|error:\)/\1/' | cut -c1-120)"; return 0; }
   mkdir -p "$work/host/tmp"
-  (cd "$work" && timeout -k 5 "$limit" node --experimental-wasm-exnref "$SHIM/scripts/wasix-run.mjs" --dir "$work/host" program.wasm < /dev/null; echo "exit $?") > "$work/host.out" 2> "$work/host.err"
+  (cd "$work" && timeout -k 5 "$limit" node --experimental-wasm-exnref "$SHIM/scripts/wasix-run.mjs" --dir "$work/host" program.wasm $args < /dev/null; echo "exit $?") > "$work/host.out" 2> "$work/host.err"
   status=$(tail -1 "$work/host.out")
   if [ "$status" = "exit 0" ] && { [ -z "$SUITE_COMPARE" ] || cmp -s "$work/linux.out" "$work/host.out"; }; then echo "PASS $id"; rm -f "$work/program.wasm"; return 0; fi
   echo "FAIL $id run $status: $(cat "$work/host.out" "$work/host.err" | grep -v -E '^ *at |^exit ' | grep -m1 . | cut -c1-140)"

@@ -1,3 +1,4 @@
+// covers: f:access f:ctime f:mktime
 #include <stdio.h>
 
 #include <stdlib.h>

@@ -1,0 +1,53 @@
+open missing: ENOENT
+maxmsg 0: EINVAL
+msgsize huge: EINVAL
+create: yes
+create excl again: EEXIST
+attr: flags 0 max 4 size 64 cur 0
+send too long: EMSGSIZE
+send bad prio: EINVAL
+send max prio: ok
+send low: ok
+send zero length: ok
+send low again: ok
+cur 4
+timedsend full: ETIMEDOUT
+timedsend bad nsec: EINVAL
+receive short buffer: EMSGSIZE
+receive: 4 32767 top
+receive: 0 5 
+receive: 4 1 low
+receive: 5 1 low2
+timedreceive empty: ETIMEDOUT
+timedreceive past: ETIMEDOUT
+timedreceive ready ignores bad time: EINVAL
+setattr nonblock: ok
+old attr: yes
+only flags changed: yes
+receive nonblock empty: ok
+send nonblock full: EAGAIN
+poll empty: writable only: yes
+poll with a message: yes
+send on read only: EBADF
+receive on write only: EBADF
+blocking receive woken: yes
+blocking send woken: yes
+notify: ok
+notify twice: EBUSY
+signal notification: yes
+notification only once: yes
+register again: ok
+no notification when not empty: yes
+unregister: ok
+unregistered gets none: yes
+notify by thread: ok
+thread notification: yes
+unlink: ok
+open after unlink: ENOENT
+open queue still works: yes
+unlink missing: ENOENT
+close: yes
+close twice: EBADF
+receive closed: EBADF
+default attr: max 10 size 8192
+exit 0

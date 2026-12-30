@@ -1,0 +1,16 @@
+Subject: [PATCH] Take an empty name to textdomain as the default domain
+
+---
+diff --git a/libc-top-half/musl/src/locale/textdomain.c b/libc-top-half/musl/src/locale/textdomain.c
+index d727539..5f02b45 100644
+--- a/libc-top-half/musl/src/locale/textdomain.c
++++ b/libc-top-half/musl/src/locale/textdomain.c
+@@ -26,6 +26,8 @@ char *textdomain(const char *domainname)
+ 		if (!current_domain) return 0;
+ 	}
+ 
++	/* As glibc: an empty name is the default domain again. */
++	if (!domlen) domainname = "messages", domlen = 8;
+ 	memcpy(current_domain, domainname, domlen+1);
+ 
+ 	return current_domain;

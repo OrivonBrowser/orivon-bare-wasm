@@ -1,0 +1,10 @@
+event loop: accepted 40 served 40 answered 40 closed 40
+round 0: 11 'through cat' end 0 child 0
+round 1: 11 'through cat' end 0 child 0
+round 2: 11 'through cat' end 0 child 0
+hand over: 2
+answer: 23
+'worker served 'request''
+then end: 0
+worker 0
+exit 0

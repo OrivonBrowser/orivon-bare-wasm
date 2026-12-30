@@ -1,0 +1,37 @@
+Subject: [PATCH] Keep the concurrency level a program sets
+
+---
+diff --git a/libc-top-half/musl/src/thread/pthread_getconcurrency.c b/libc-top-half/musl/src/thread/pthread_getconcurrency.c
+index 269429a..5e085c8 100644
+--- a/libc-top-half/musl/src/thread/pthread_getconcurrency.c
++++ b/libc-top-half/musl/src/thread/pthread_getconcurrency.c
+@@ -1,6 +1,9 @@
+ #include <pthread.h>
++#include <features.h>
++
++extern hidden int __orivon_concurrency;
+ 
+ int pthread_getconcurrency()
+ {
+-	return 0;
++	return __orivon_concurrency;
+ }
+diff --git a/libc-top-half/musl/src/thread/pthread_setconcurrency.c b/libc-top-half/musl/src/thread/pthread_setconcurrency.c
+index 091abf9..6140857 100644
+--- a/libc-top-half/musl/src/thread/pthread_setconcurrency.c
++++ b/libc-top-half/musl/src/thread/pthread_setconcurrency.c
+@@ -1,9 +1,13 @@
+ #include <pthread.h>
+ #include <errno.h>
++#include <features.h>
++
++/* The level is only a hint: it is kept to be read back, as under glibc. */
++hidden int __orivon_concurrency;
+ 
+ int pthread_setconcurrency(int val)
+ {
+ 	if (val < 0) return EINVAL;
+-	if (val > 0) return EAGAIN;
++	__orivon_concurrency = val;
+ 	return 0;
+ }

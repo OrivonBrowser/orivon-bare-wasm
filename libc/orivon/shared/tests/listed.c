@@ -1,5 +1,6 @@
 // build: eh
 // The System V objects a program made are lines of /proc/sysvipc, and its shared memory a line of /proc/self/maps.
+// covers: f:fgets f:sscanf
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>

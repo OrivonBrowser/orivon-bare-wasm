@@ -1,0 +1,8 @@
+[["ready-paste", {"paste": 102400}],
+ ["ready-utf8", {"send": ["\u00f0\u009f"]}], ["", {"sleep": 0.3}], ["", {"send": ["\u0099"]}], ["", {"sleep": 0.3}], ["", {"send": ["\u0082"]}],
+ ["ready-lines", {"lines": 1000}],
+ ["ready-resize", {"resize": [100, 40]}],
+ ["ready-intr", {"send": ["\u0003"]}],
+ ["ready-susp", {"send": ["\u001a"]}],
+ ["ready-erase", {"send": ["a\u00c3\u00a9\u007fb\r"]}],
+ ["ready-eof", {"send": ["\u0004"]}]]

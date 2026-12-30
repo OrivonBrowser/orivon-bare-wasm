@@ -1,0 +1,13 @@
+winter: 2023-11-14 22:13:20 UTC +0000 dst 0 off 0 timezone 0 UTC/- day 0
+summer: 2024-07-03 09:46:40 UTC +0000 dst 0 off 0 timezone 0 UTC/- day 0
+same 1 1
+ctime Tue Nov 14 22:13:20 2023
+now 1
+UTC0: 2023-11-14 22:13:20 UTC +0000 dst 0 off 0 timezone 0 UTC/- day 0
+rule winter: 2023-11-14 17:13:20 EST -0500 dst 0 off -18000 timezone 18000 EST/EDT day 1
+rule summer: 2024-07-03 05:46:40 EDT -0400 dst 1 off -14400 timezone 18000 EST/EDT day 1
+half: 2023-11-15 03:43:20 +0530 +0530 dst 0 off 19800 timezone -19800 +0530/- day 0
+jst: 2023-11-15 07:13:20 JST +0900 dst 0 off 32400 timezone -32400 JST/- day 0
+back 1
+empty: 2023-11-14 22:13:20 UTC +0000 dst 0 off 0 timezone 0 UTC/- day 0
+exit 0

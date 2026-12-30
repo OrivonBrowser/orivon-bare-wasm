@@ -1,4 +1,5 @@
 // Socket flags and shutdown()'s argument written as the numbers Linux gives them.
+// covers: f:accept4 f:fcntl f:read f:send f:shutdown f:socketpair f:syscall
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

@@ -1,0 +1,5 @@
+child saw 107
+parent sees the child's add: 1 8
+exec: cloexec epoll gone 1
+exec: kept epoll waits: 0
+exit 0

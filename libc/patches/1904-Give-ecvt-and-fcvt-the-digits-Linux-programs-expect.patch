@@ -1,0 +1,123 @@
+Subject: [PATCH] Give ecvt and fcvt the digits Linux programs expect
+
+At most 17 digits, rounded once and right; a fraction's leading zeros are counted and not written.
+
+---
+diff --git a/libc-top-half/musl/src/stdlib/ecvt.c b/libc-top-half/musl/src/stdlib/ecvt.c
+index 797b664..a7b8791 100644
+--- a/libc-top-half/musl/src/stdlib/ecvt.c
++++ b/libc-top-half/musl/src/stdlib/ecvt.c
+@@ -1,20 +1,40 @@
+ #define _GNU_SOURCE
+ #include <stdlib.h>
+ #include <stdio.h>
++#include <string.h>
++#include <math.h>
+ 
+-char *ecvt(double x, int n, int *dp, int *sign)
++/* The digits of x and its exponent as %e has them, with `places` behind the first digit; answers the exponent. */
++int __orivon_digits(double x, int places, char *digits)
+ {
+-	static char buf[16];
+-	char tmp[32];
+-	int i, j;
+-
+-	if (n-1U > 15) n = 15;
+-	sprintf(tmp, "%.*e", n-1, x);
+-	i = *sign = (tmp[0]=='-');
+-	for (j=0; tmp[i]!='e'; j+=(tmp[i++]!='.'))
+-		buf[j] = tmp[i];
+-	buf[j] = 0;
+-	*dp = atoi(tmp+i+1)+1;
++	char text[400];
++	snprintf(text, sizeof text, "%.*e", places, fabs(x));
++	char *e = strchr(text, 'e');
++	digits[0] = text[0];
++	size_t rest = e - text > 2 ? e - text - 2 : 0;
++	memcpy(digits + 1, text + 2, rest);
++	digits[1 + rest] = 0;
++	return atoi(e + 1);
++}
+ 
++/* As on Linux: at most 17 digits, none for a count below 1, and one more where rounding makes the number a power of ten. */
++char *ecvt(double x, int n, int *dp, int *sign)
++{
++	static char buf[32];
++	if (!isfinite(x)) {
++		*sign = 0;
++		*dp = n < 1;
++		return strcpy(buf, n < 1 ? "" : isnan(x) ? signbit(x) ? "-nan" : "nan" : signbit(x) ? "-inf" : "inf");
++	}
++	*sign = !!signbit(x);
++	/* 1e-20 is held as 9.9999999999999995e-21, and is no such number. */
++	int exponent = __orivon_digits(x, 14, buf);
++	if (n < 1) buf[0] = 0;
++	else {
++		int rounded = __orivon_digits(x, n < 17 ? n - 1 : 16, buf);
++		if (rounded > exponent) strcat(buf, "0");
++		exponent = rounded;
++	}
++	*dp = exponent + 1;
+ 	return buf;
+ }
+diff --git a/libc-top-half/musl/src/stdlib/fcvt.c b/libc-top-half/musl/src/stdlib/fcvt.c
+index f90928f..563cb16 100644
+--- a/libc-top-half/musl/src/stdlib/fcvt.c
++++ b/libc-top-half/musl/src/stdlib/fcvt.c
+@@ -2,24 +2,40 @@
+ #include <stdlib.h>
+ #include <stdio.h>
+ #include <string.h>
++#include <math.h>
+ 
++int __orivon_digits(double x, int places, char *digits);
++
++/* As on Linux: at most 17 places; a count below 0 rounds left of the point, but keeps the first digit; and the zeros a fraction
++ * begins with are not written but counted, below 0, in *dp. */
+ char *fcvt(double x, int n, int *dp, int *sign)
+ {
+-	char tmp[1500];
+-	int i, lz;
+-
+-	if (n > 1400U) n = 1400;
+-	sprintf(tmp, "%.*f", n, x);
+-	i = (tmp[0] == '-');
+-	if (tmp[i] == '0') lz = strspn(tmp+i+2, "0");
+-	else lz = -(int)strcspn(tmp+i, ".");
+-
+-	if (n<=lz) {
+-		*sign = i;
+-		*dp = 1;
+-		if (n>14U) n = 14;
+-		return "000000000000000"+14-n;
++	static char buf[400];
++	*sign = isfinite(x) && signbit(x);
++	if (!isfinite(x)) {
++		*dp = 0;
++		return strcpy(buf, isnan(x) ? signbit(x) ? "-nan" : "nan" : signbit(x) ? "-inf" : "inf");
+ 	}
+-
+-	return ecvt(x, n-lz, dp, sign);
++	x = fabs(x);
++	if (n < 0 && x >= 10) {
++		int most = __orivon_digits(x, 20, buf);
++		int length = __orivon_digits(x, -n < most ? most + n : 0, buf) + 1;
++		for (int i = strlen(buf); i < length; i++) buf[i] = '0';
++		buf[length] = 0;
++		*dp = length;
++		return buf;
++	}
++	int places = n < 0 ? 0 : n < 17 ? n : 17;
++	int whole = snprintf(buf, sizeof buf, "%.*f", places, x) - (places ? places + 1 : 0);
++	char *fraction = buf + whole + 1;
++	if (!places) *dp = whole;
++	else if (buf[0] == '0' && x != 0) {
++		int zeros = strspn(fraction, "0");
++		memmove(buf, fraction + zeros, places - zeros + 1);
++		*dp = -zeros;
++	} else {
++		memmove(fraction - 1, fraction, places + 1);
++		*dp = whole;
++	}
++	return buf;
+ }

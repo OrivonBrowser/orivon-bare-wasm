@@ -1,4 +1,5 @@
 // The line discipline: what keys typed at the master become for a reader of the other end, and what is echoed.
+// covers: f:poll f:read
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>

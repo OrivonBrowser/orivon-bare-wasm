@@ -1,0 +1,131 @@
+ip: ip 0
+icmp: icmp 1
+igmp: igmp 2
+tcp: tcp 6
+udp: udp 17
+ipv6: ipv6 41
+ipv6-icmp: ipv6-icmp 58
+gre: gre 47
+esp: esp 50
+ah: ah 51
+sctp: sctp 132
+nosuch: NULL -1
+: NULL -1
+number 0: ip 0
+number 1: icmp 1
+number 2: igmp 2
+number 6: tcp 6
+number 17: udp 17
+number 41: ipv6 41
+number 47: gre 47
+number 50: esp 50
+number 51: ah 51
+number 58: ipv6-icmp 58
+number 132: sctp 132
+number 250: NULL -1
+number -1: NULL -1
+number 100000: NULL -1
+other name TCP: 6 tcp TCP
+other name UDP: 17 udp UDP
+other name ICMP: 1 icmp ICMP
+other name IPv6: 41 ipv6 IPv6
+other name IPv6-ICMP: 58 ipv6-icmp IPv6-ICMP
+other name SCTP: 132 sctp SCTP
+other name UDPLite: 136 udplite UDPLite
+other name IP: 0 ip IP
+other name Tcp: -1 - -
+first protocol ip 0
+protocols end 1 many 1 tcp 1 udp 1 again null 1
+rewound 1
+after end 1
+ftp/tcp: ftp 21 tcp
+ftp/udp: NULL -1 -
+ssh/tcp: ssh 22 tcp
+ssh/udp: NULL -1 -
+telnet/tcp: telnet 23 tcp
+telnet/udp: NULL -1 -
+smtp/tcp: smtp 25 tcp
+smtp/udp: NULL -1 -
+domain/tcp: domain 53 tcp
+domain/udp: domain 53 udp
+http/tcp: http 80 tcp
+http/udp: NULL -1 -
+pop3/tcp: pop3 110 tcp
+pop3/udp: NULL -1 -
+imap2/tcp: imap2 143 tcp
+imap2/udp: NULL -1 -
+https/tcp: https 443 tcp
+https/udp: https 443 udp
+ntp/tcp: NULL -1 -
+ntp/udp: ntp 123 udp
+snmp/tcp: snmp 161 tcp
+snmp/udp: snmp 161 udp
+ldap/tcp: ldap 389 tcp
+ldap/udp: ldap 389 udp
+tftp/tcp: NULL -1 -
+tftp/udp: tftp 69 udp
+submission/tcp: submission 587 tcp
+submission/udp: NULL -1 -
+imaps/tcp: imaps 993 tcp
+imaps/udp: NULL -1 -
+nosuch/tcp: NULL -1 -
+nosuch/udp: NULL -1 -
+HTTP/tcp: NULL -1 -
+HTTP/udp: NULL -1 -
+80/tcp: NULL -1 -
+80/udp: NULL -1 -
+/tcp: NULL -1 -
+/udp: NULL -1 -
+domain/any: domain 53 tcp
+http/bad proto: NULL -1 -
+port 0/tcp: NULL -1 -
+port 0/udp: NULL -1 -
+port 1/tcp: tcpmux 1 tcp
+port 1/udp: NULL -1 -
+port 21/tcp: ftp 21 tcp
+port 21/udp: fsp 21 udp
+port 22/tcp: ssh 22 tcp
+port 22/udp: NULL -1 -
+port 25/tcp: smtp 25 tcp
+port 25/udp: NULL -1 -
+port 53/tcp: domain 53 tcp
+port 53/udp: domain 53 udp
+port 80/tcp: http 80 tcp
+port 80/udp: NULL -1 -
+port 110/tcp: pop3 110 tcp
+port 110/udp: NULL -1 -
+port 123/tcp: NULL -1 -
+port 123/udp: ntp 123 udp
+port 143/tcp: imap2 143 tcp
+port 143/udp: NULL -1 -
+port 443/tcp: https 443 tcp
+port 443/udp: https 443 udp
+port 512/tcp: exec 512 tcp
+port 512/udp: biff 512 udp
+port 513/tcp: login 513 tcp
+port 513/udp: who 513 udp
+port 514/tcp: shell 514 tcp
+port 514/udp: syslog 514 udp
+port 993/tcp: imaps 993 tcp
+port 993/udp: NULL -1 -
+port 65000/tcp: NULL -1 -
+port 65000/udp: NULL -1 -
+port 80/any: http 80 tcp
+byname_r 0: ERANGE -1
+byport_r 0: ERANGE NULL
+byname_r 128: 0 80
+byport_r 128: 0 http
+byname_r 512: 0 80
+byport_r 512: 0 http
+byname_r 2048: 0 80
+byport_r 2048: 0 http
+byname_r nosuch 1 1
+services end 1 many 1 http 1 again null 1
+rewound 1
+lookup keeps place 1
+after end 1
+net nosuch 1 1
+net bad type 1
+nets end 1
+16 threads bad 0
+exit 0

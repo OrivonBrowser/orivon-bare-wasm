@@ -1,4 +1,5 @@
 // What a language runtime asks of time: a zone name it put in struct tm itself, and a thread's processor clock.
+// covers: f:pthread_getcpuclockid f:pthread_self
 #define _GNU_SOURCE
 #include <pthread.h>
 #include <stdio.h>

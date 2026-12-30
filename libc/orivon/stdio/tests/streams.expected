@@ -1,0 +1,118 @@
+fopen s r: acc 0 app 0 cloexec 0 pos 0
+ size 10
+fopen s r+: acc 2 app 0 cloexec 0 pos 0
+ size 10
+fopen s w: acc 1 app 0 cloexec 0 pos 0
+ size 0
+fopen s w+: acc 2 app 0 cloexec 0 pos 0
+ size 0
+fopen s a: acc 1 app 1 cloexec 0 pos 10
+ size 10
+fopen s a+: acc 2 app 1 cloexec 0 pos 0
+ size 10
+fopen s rb: acc 0 app 0 cloexec 0 pos 0
+ size 10
+fopen s r+b: acc 2 app 0 cloexec 0 pos 0
+ size 10
+fopen s rb+: acc 2 app 0 cloexec 0 pos 0
+ size 10
+fopen s re: acc 0 app 0 cloexec 1 pos 0
+ size 10
+fopen s we: acc 1 app 0 cloexec 1 pos 0
+ size 0
+fopen s wx: null EEXIST
+ size 10
+fopen s w+x: null EEXIST
+ size 10
+fopen s ax: null EEXIST
+ size 10
+fopen s rm: acc 0 app 0 cloexec 0 pos 0
+ size 10
+fopen s rc: acc 0 app 0 cloexec 0 pos 0
+ size 10
+fopen s q: null EINVAL
+ size 10
+fopen s : null EINVAL
+ size 10
+fopen s +r: null EINVAL
+ size 10
+fopen s rz: acc 0 app 0 cloexec 0 pos 0
+ size 10
+fopen new r: null ENOENT
+fopen new r+: null ENOENT
+fopen new w: acc 1 app 0 cloexec 0 pos 0
+mode 644
+fopen new a: acc 1 app 1 cloexec 0 pos 0
+fopen new wx: acc 1 app 0 cloexec 0 pos 0
+fopen new wx: null EEXIST
+fopen  r: null ENOENT
+fopen  w: null ENOENT
+fopen dir r: acc 0 app 0 cloexec 0 pos 0
+fopen dir w: null EISDIR
+fopen dir r+: null EISDIR
+fopen s/x r: null ENOTDIR
+fopen no/such w: null ENOENT
+long 1 ENAMETOOLONG
+a+ 0 1 12 12 0 '0123456789AB'
+a pos after write: 12
+r+ 0 2 3 '0X23456789'
+fdopen w on ro 1 EINVAL
+fdopen r+ on ro 1 EINVAL
+fdopen q 1 EINVAL
+fdopen bad 1 EBADF
+fdopen -1 1 EBADF
+fdopen 1 1 3 3
+closed with it -1 EBADF
+w does not truncate 10
+a sets append 1 '0123456789!'
+fclose of closed fd -1 EBADF
+fclose unflushable -1 EBADF
+fflush input moves fd 1
+before 0 0 all 0 2 3
+unlocked 3
+full -1 ENOSPC 1
+cleared 0
+full big 1 ENOSPC 1
+full close -1 ENOSPC
+epipe -1 EPIPE 1
+0
+epipe printf -1 EPIPE
+eagain -1 EAGAIN 1 0
+then g
+pipe ftell -1 ESPIPE
+pipe fseek -1 ESPIPE
+pipe fgetpos -1 ESPIPE
+pipe rewind ESPIPE
+fresh 0 0
+whence -1 EINVAL
+negative -1 EINVAL 0
+before start -1 EINVAL
+end-3 7 7
+cur 5 5
+eof 1 1 after seek 0
+pos 0 0 4
+rewind 0
+past end 0 -1 20 10
+hole 21
+5G 0 1
+5G write 0 1 1
+5G read G
+5G pos 1
+nbf 0 1 1
+3
+lbf 0 1 0 4
+fbf 0 0 1 1 1
+closed 305
+bad mode 1
+size1 0 2
+setbuf 0 null 1
+setbuffer 4 1
+setbuffer null 1
+setlinebuf 2
+freopen 1 3 3
+freopen fail 1 ENOENT
+freopen null 1
+freopen null a 1 'new+'
+freopen stdout fd 1 1 'to filefrom-child
+'
+exit 0

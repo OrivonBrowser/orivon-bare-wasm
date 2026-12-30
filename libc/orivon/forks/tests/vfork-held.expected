@@ -1,0 +1,6 @@
+sent: 0 0 0
+the grandchild slept on: 0, and no handler had run: 0
+its own signal: 1, its status 3
+the child's handler ran after: 1
+the parent's: 1
+exit 0

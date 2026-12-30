@@ -1,5 +1,6 @@
 // flags: -fno-builtin
 // Rounding to nearest, the one mode there is here: what the rint family answers in it, and the calls that keep the environment.
+// covers: f:fegetenv f:fegetround f:feholdexcept f:fesetenv f:fesetround f:feupdateenv f:lrint f:nearbyint f:rint f:round
 #include <fenv.h>
 #include <math.h>
 #include <stdio.h>

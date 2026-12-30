@@ -1,0 +1,26 @@
+setname 0
+getname 0 'worker-1'
+setname of self 0
+setname 15 chars 0
+setname 16 chars ERANGE
+getname in 4 bytes ERANGE
+setrobust 0
+robust reads 1
+setprotocol inherit 0
+protocol reads 1
+setprotocol protect 0
+setprioceiling attr 0
+init 0
+lock 0 unlock 0
+mutex setprioceiling 28
+mutex getprioceiling 28
+still locks 0 0
+getcpuclockid 0
+gettime 0
+the clock does not go back 1
+getaffinity 0
+as many as sysconf 1
+setaffinity one 0
+kept 1 (1)
+empty set EINVAL
+exit 0

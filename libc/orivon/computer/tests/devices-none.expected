@@ -1,0 +1,14 @@
+/dev/bus/usb/001/001 -1 ENOENT
+/dev/usb/lp0 -1 ENOENT
+/dev/hidraw0 -1 ENOENT
+/dev/ttyUSB0 -1 ENOENT
+/dev/ttyACM0 -1 ENOENT
+/dev/ttyS0 -1 ENOENT
+/dev/serial/by-id/x -1 ENOENT
+/dev/bus/usb devices 0
+/sys/bus/usb/devices devices 0
+/dev/serial devices 0
+/sys/class/tty devices 0
+tcgetattr on a bad device -1
+bluetooth socket -1 1
+exit 0

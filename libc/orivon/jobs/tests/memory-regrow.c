@@ -1,4 +1,5 @@
 // A mapping a little larger than one just given back fits under an address space limit that holds only one of them.
+// covers: f:setrlimit
 #include <stdio.h>
 #include <sys/mman.h>
 #include <sys/resource.h>

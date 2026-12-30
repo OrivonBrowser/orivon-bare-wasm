@@ -1,0 +1,42 @@
+Subject: [PATCH] Define S_ISREG and its kin in sys/stat.h alone
+
+---
+diff --git a/libc-bottom-half/headers/public/__header_sys_stat.h b/libc-bottom-half/headers/public/__header_sys_stat.h
+index f965cf3..04c0095 100644
+--- a/libc-bottom-half/headers/public/__header_sys_stat.h
++++ b/libc-bottom-half/headers/public/__header_sys_stat.h
+@@ -9,6 +9,15 @@
+ 
+ #include <__mode_t.h>
+ 
++// Here and not beside the bits: <fcntl.h> has those and no stat(), and a program asks "#ifdef S_ISREG" whether it may call it.
++#define S_ISBLK(m) (((m)&S_IFMT) == S_IFBLK)
++#define S_ISCHR(m) (((m)&S_IFMT) == S_IFCHR)
++#define S_ISDIR(m) (((m)&S_IFMT) == S_IFDIR)
++#define S_ISFIFO(m) (((m)&S_IFMT) == S_IFIFO)
++#define S_ISLNK(m) (((m)&S_IFMT) == S_IFLNK)
++#define S_ISREG(m) (((m)&S_IFMT) == S_IFREG)
++#define S_ISSOCK(m) (((m)&S_IFMT) == S_IFSOCK)
++
+ #define UTIME_NOW (-1)
+ #define UTIME_OMIT (-2)
+ 
+diff --git a/libc-bottom-half/headers/public/__mode_t.h b/libc-bottom-half/headers/public/__mode_t.h
+index 5481407..4539b28 100644
+--- a/libc-bottom-half/headers/public/__mode_t.h
++++ b/libc-bottom-half/headers/public/__mode_t.h
+@@ -11,14 +11,6 @@
+ #define S_IFSOCK (0140000)
+ #define S_IFIFO (010000)
+ 
+-#define S_ISBLK(m) (((m)&S_IFMT) == S_IFBLK)
+-#define S_ISCHR(m) (((m)&S_IFMT) == S_IFCHR)
+-#define S_ISDIR(m) (((m)&S_IFMT) == S_IFDIR)
+-#define S_ISFIFO(m) (((m)&S_IFMT) == S_IFIFO)
+-#define S_ISLNK(m) (((m)&S_IFMT) == S_IFLNK)
+-#define S_ISREG(m) (((m)&S_IFMT) == S_IFREG)
+-#define S_ISSOCK(m) (((m)&S_IFMT) == S_IFSOCK)
+-
+ #define S_IXOTH (0x1)
+ #define S_IWOTH (0x2)
+ #define S_IROTH (0x4)

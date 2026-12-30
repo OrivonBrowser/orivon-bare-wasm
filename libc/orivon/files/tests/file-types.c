@@ -1,4 +1,5 @@
 // The type stat, fstat, statx and readdir answer for each kind of file, and for what mknod makes.
+// covers: f:fstat f:lstat f:mkfifo f:mknod f:stat f:statx
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <fcntl.h>

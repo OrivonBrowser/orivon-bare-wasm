@@ -1,0 +1,247 @@
+Subject: [PATCH] Say what differs from Linux on the page's console, never on stderr
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index a895c9c..ea31e49 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -35,6 +35,7 @@
+ #include <unistd.h>
+ 
+ #include <__macro_PAGESIZE.h>
++#include <orivon_note.h>
+ #include <orivon_pages.h>
+ 
+ #define PAGE ((size_t)PAGESIZE)
+@@ -382,10 +383,7 @@ static int writeback(const struct region *r, uintptr_t start, uintptr_t end) {
+     struct stat about;
+     if (fstat(r->fref->fd, &about) != 0 || about.st_dev != r->fref->device || about.st_ino != r->fref->file) {
+         // The program closed the descriptor, and the number may be another file's by now.
+-        static bool said;
+-        static const char line[] = "orivon: what was stored in a mapped file is not written: the program closed a descriptor it had not opened, the mapping's\n";
+-        if (!said) write(2, line, sizeof line - 1);
+-        said = true;
++        ORIVON_NOTE("orivon: what was stored in a mapped file is not written: the program closed a descriptor it had not opened, the mapping's");
+         errno = EIO;
+         return -1;
+     }
+@@ -632,10 +630,7 @@ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags
+         if (keep && regs[i].kind != R_HELD) { errno = EEXIST; return -1; }
+     if (viewed(start, end)) {
+         // Two mappings of one part of a file are one memory here, so what replaces one would replace the other.
+-        static bool said;
+-        static const char line[] = "orivon: mmap(MAP_FIXED) fails: that part of the file is mapped twice, at one address, and the other mapping is still in use\n";
+-        if (!said) write(2, line, sizeof line - 1);
+-        said = true;
++        ORIVON_NOTE("orivon: mmap(MAP_FIXED) fails: that part of the file is mapped twice, at one address, and the other mapping is still in use");
+         errno = ENOMEM;
+         return -1;
+     }
+@@ -676,16 +671,8 @@ static int acquire_at(uintptr_t start, size_t len, int kind, int prot, int flags
+ }
+ 
+ static void say_not_runnable(int prot) {
+-    static bool said;
+-    if ((prot & (PROT_WRITE | PROT_EXEC)) != (PROT_WRITE | PROT_EXEC) || said)
+-        return;
+-    said = true;
+-    /* Many programs ask and never run code there, and what they print is compared, piped or parsed: the line is for a
+-     * person at a terminal. */
+-    if (!isatty(2))
+-        return;
+-    static const char line[] = "orivon: memory asked for as executable cannot be run: WebAssembly runs no code made at run time\n";
+-    write(2, line, sizeof line - 1);
++    if ((prot & (PROT_WRITE | PROT_EXEC)) == (PROT_WRITE | PROT_EXEC))
++        ORIVON_NOTE("orivon: memory asked for as executable cannot be run: WebAssembly runs no code made at run time");
+ }
+ 
+ #define PROTS (PROT_READ | PROT_WRITE | PROT_EXEC | PROT_GROWSDOWN | PROT_GROWSUP)
+@@ -732,10 +719,7 @@ static bool elsewhere(struct id of, off_t offset, size_t len, uintptr_t at, bool
+ }
+ 
+ static int refuse_second(int error) {
+-    static bool said;
+-    static const char line[] = "orivon: a part of a file that is mapped to be written cannot be mapped at a second address as well: memory is at one address here\n";
+-    if (!said) write(2, line, sizeof line - 1);
+-    said = true;
++    ORIVON_NOTE("orivon: a part of a file that is mapped to be written cannot be mapped at a second address as well: memory is at one address here");
+     return error;
+ }
+ 
+@@ -1306,12 +1290,8 @@ static int set_errno(int failed) {
+ 
+ // Said once: a program that takes access away, as a guard page or a collector's write barrier does, counts on a fault.
+ static void say_not_protected(int prot) {
+-    static bool said;
+-    if ((prot & PROT_WRITE) || said)
+-        return;
+-    said = true;
+-    static const char line[] = "orivon: mprotect takes no access away here: a write or read of the memory does not fault\n";
+-    write(2, line, sizeof line - 1);
++    if (!(prot & PROT_WRITE))
++        ORIVON_NOTE("orivon: mprotect takes no access away here: a write or read of the memory does not fault");
+ }
+ 
+ // What is stored in a shared mapping of a file reaches the file where it may be written, from now on by `prot`. Answers 0 or an
+@@ -1477,12 +1457,8 @@ static int lock_range(const void *address, size_t length) {
+ 
+ // Said once: a program locks memory to keep a secret off the computer's swap, which nothing here can promise.
+ static int say_not_locked(int result) {
+-    static bool said;
+-    if (result == 0 && !said) {
+-        said = true;
+-        static const char line[] = "orivon: memory cannot be locked here: the computer may write it to its swap\n";
+-        write(2, line, sizeof line - 1);
+-    }
++    if (result == 0)
++        ORIVON_NOTE("orivon: memory cannot be locked here: the computer may write it to its swap");
+     return result;
+ }
+ 
+diff --git a/libc-top-half/musl/src/exit/abort.c b/libc-top-half/musl/src/exit/abort.c
+index 0452238..fb65c0f 100644
+--- a/libc-top-half/musl/src/exit/abort.c
++++ b/libc-top-half/musl/src/exit/abort.c
+@@ -11,7 +11,6 @@
+ #include "ksigaction.h"
+ 
+ #ifndef __wasilibc_unmodified_upstream
+-extern __thread unsigned long long __sig_own;
+ extern __thread int __sig_defaulting;
+ 
+ /* A handler of the program's runs even where SIGABRT is blocked, so one that calls abort runs
+@@ -19,7 +18,6 @@ extern __thread int __sig_defaulting;
+  * would end in abort again. */
+ static void unblock_abort(void)
+ {
+-	__sig_own |= 1ULL << (SIGABRT-1);
+ 	if (!__sig_defaulting) {
+ 		sigset_t abrt;
+ 		sigemptyset(&abrt);
+diff --git a/libc-top-half/musl/src/signal/kill.c b/libc-top-half/musl/src/signal/kill.c
+index 0885bd3..6d4cf73 100644
+--- a/libc-top-half/musl/src/signal/kill.c
++++ b/libc-top-half/musl/src/signal/kill.c
+@@ -6,7 +6,6 @@
+ #include <wasi/api.h>
+ #include <unistd.h>
+ 
+-extern __thread unsigned long long __sig_own;
+ #endif
+ 
+ int kill(pid_t pid, int sig)
+@@ -16,7 +15,6 @@ int kill(pid_t pid, int sig)
+ #else
+ 	// The host call takes a byte, so a number past the signals would reach it as another one.
+ 	if ((unsigned)sig >= _NSIG) { errno = EINVAL; return -1; }
+-	if (pid == getpid() && sig-1U < 64) __sig_own |= 1ULL << (sig-1);
+ 	int r = __wasi_proc_signal(pid, (__wasi_signal_t)sig);
+ 	if (r != 0) {
+ 		errno = r;
+diff --git a/libc-top-half/musl/src/signal/raise.c b/libc-top-half/musl/src/signal/raise.c
+index f768fd7..4a94bfe 100644
+--- a/libc-top-half/musl/src/signal/raise.c
++++ b/libc-top-half/musl/src/signal/raise.c
+@@ -8,10 +8,6 @@
+ #endif
+ #include "pthread_impl.h"
+ 
+-#ifndef __wasilibc_unmodified_upstream
+-extern __thread unsigned long long __sig_own;
+-#endif
+-
+ int raise(int sig)
+ {
+ 	sigset_t set;
+@@ -22,7 +18,6 @@ int raise(int sig)
+ 	int ret = syscall(SYS_tkill, __pthread_self()->tid, sig);
+ #else
+ 	if ((unsigned)sig >= _NSIG) { errno = EINVAL; return -1; }
+-	if (sig-1U < 64) __sig_own |= 1ULL << (sig-1);
+ 	int ret = __wasi_thread_signal(__pthread_self()->tid, (__wasi_signal_t)sig);
+ #endif
+ #ifdef __wasilibc_unmodified_upstream
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 0ce1843..15299be 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -28,10 +28,7 @@ volatile int __eintr_handler_lock[1];
+ /* How many times a handler of the program's has run on this thread: what sigsuspend waits on. */
+ long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
+ __thread volatile int __sig_caught;
+-/* Signals this thread raised on itself and has not yet taken, a bit each; and whether the one being
+- * delivered was one of them, and whether a default action is running. */
+-__thread unsigned long long __sig_own;
+-static __thread int __sig_quiet;
++/* Whether a default action is running. */
+ __thread int __sig_defaulting;
+ /* How many handlers without SA_RESTART have run on this thread. */
+ static __thread int __sig_interrupting;
+@@ -65,14 +62,12 @@ void __orivon_sigaction_atfork(int who)
+ 		__tell_lock[0] = 0;
+ 	}
+ }
+-extern __thread unsigned long long __sig_own;
+ 
+ /* A default action reached from here (the signal waited while it was blocked, or a handler raised it again) ends the
+  * program by that signal, so that whoever waits for it sees which: unblock it, tell the host, and raise it again. */
+ static void end_by(int sig) {
+     __pthread_self()->sigmask.__bits[(sig-1)/(8*sizeof(long))] &= ~(1UL << (sig-1) % (8*sizeof(long)));
+     __orivon_tell_signals();
+-    __sig_own |= 1ULL << (sig-1);
+     int sent = __wasi_thread_signal(__pthread_self()->tid, (__wasi_signal_t)sig);
+     (void)sent;
+ }
+@@ -80,12 +75,10 @@ static void end_by(int sig) {
+ 
+ _Noreturn
+ static void core_handler(int sig) {
+-#ifndef __wasilibc_unmodified_upstream
+-    /* Nothing is said of a signal the program raised itself, as by the C library of Linux. */
+-    if (!__sig_quiet)
+-#endif
++#ifdef __wasilibc_unmodified_upstream
+     fprintf(stderr, "Program recieved fatal signal: %s\n", strsignal(sig));
+-#ifndef __wasilibc_unmodified_upstream
++#else
++    /* Nothing is said, as by the C library of Linux. */
+     end_by(sig);
+ #endif
+     abort();
+@@ -93,11 +86,9 @@ static void core_handler(int sig) {
+ 
+ _Noreturn
+ static void terminate_handler(int sig) {
+-#ifndef __wasilibc_unmodified_upstream
+-    if (!__sig_quiet)
+-#endif
++#ifdef __wasilibc_unmodified_upstream
+     fprintf(stderr, "Program recieved termination signal: %s\n", strsignal(sig));
+-#ifndef __wasilibc_unmodified_upstream
++#else
+     end_by(sig);
+ #endif
+     abort();
+@@ -341,9 +332,6 @@ void __orivon_tell_signals(void)
+  * duration per POSIX: sa_mask, plus `sig` itself unless SA_NODEFER. `info` is
+  * what the host knows of who sent it, and may be empty. */
+ static void deliver_one(int sig, siginfo_t *info) {
+-	unsigned long long own = __sig_own & 1ULL << (sig-1);
+-	__sig_own &= ~own;
+-
+ 	LOCK(__eintr_handler_lock);
+ 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
+ 	if (ksa.handler != 0 && (ksa.flags & SA_RESETHAND)) {
+@@ -408,11 +396,9 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		sigset_t all;
+ 		sigfillset(&all);
+ 		__sigset_or(&self->sigmask, &all);
+-		int quiet = __sig_quiet, defaulting = __sig_defaulting;
+-		__sig_quiet = own != 0;
++		int defaulting = __sig_defaulting;
+ 		__sig_defaulting = 1;
+ 		default_handler(sig);
+-		__sig_quiet = quiet;
+ 		__sig_defaulting = defaulting;
+ 	}
+ 

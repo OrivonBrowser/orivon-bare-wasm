@@ -1,0 +1,158 @@
+Subject: [PATCH] Write and read UTF-16 and UTF-32 as glibc does
+
+Little-endian after one mark for each text; UCS-2 and UCS-4 have none, and iconv with no input begins a new text.
+
+---
+diff --git a/libc-top-half/musl/src/locale/iconv.c b/libc-top-half/musl/src/locale/iconv.c
+index 8df5355..a11b8a4 100644
+--- a/libc-top-half/musl/src/locale/iconv.c
++++ b/libc-top-half/musl/src/locale/iconv.c
+@@ -20,7 +20,6 @@
+ #define UTF_8       0310
+ #define UTF_16      0312
+ #define UTF_32      0313
+-#define UCS2        0314
+ #define EUC_JP      0320
+ #define SHIFT_JIS   0321
+ #define ISO2022_JP  0322
+@@ -41,15 +40,14 @@ static const unsigned char charmaps[] =
+ "utf8\0char\0\0\310"
+ "wchart\0\0\306"
+ "ucs2be\0\0\304"
+-"ucs2le\0\0\305"
++"ucs2le\0ucs2\0iso10646ucs2\0\0\305"
+ "utf16be\0\0\302"
+ "utf16le\0\0\301"
+-"ucs4be\0utf32be\0\0\300"
++"ucs4be\0utf32be\0ucs4\0iso10646ucs4\0\0\300"
+ "ucs4le\0utf32le\0\0\303"
+ "ascii\0usascii\0ansix341968\0iso646\0iso646us\0\0\307"
+-"utf16\0\0\312"
+-"ucs4\0utf32\0\0\313"
+-"ucs2\0\0\314"
++"utf16\0unicode\0\0\312"
++"utf32\0\0\313"
+ "eucjp\0\0\320"
+ "shiftjis\0sjis\0\0\321"
+ "iso2022jp\0\0\322"
+@@ -98,6 +96,7 @@ static int fuzzycmp(const unsigned char *a, const unsigned char *b)
+ 		while (*a && (*a|32U)-'a'>26 && *a-'0'>10U && !(a[0]=='/' && a[1]=='/')) a++;
+ 		if ((*a|32U) != *b) return 1;
+ 	}
++	while (*a && (*a|32U)-'a'>26 && *a-'0'>10U && !(a[0]=='/' && a[1]=='/')) a++;
+ 	/* glibc's //TRANSLIT and //IGNORE after a name ask how to convert, not what. */
+ 	return (a[0]=='/' && a[1]=='/' ? 0 : *a) != *b;
+ }
+@@ -123,6 +122,8 @@ static size_t find_charmap(const void *name)
+ struct stateful_cd {
+ 	iconv_t base_cd;
+ 	unsigned state;
++	/* Whether the text written says its byte order yet. */
++	unsigned marked;
+ };
+ 
+ /* The suffixes of the target's name, kept in the descriptor's two highest bits. */
+@@ -170,15 +171,15 @@ iconv_t iconv_open(const char *to, const char *from)
+ 	if (strcasestr(to, "//IGNORE")) cd = (iconv_t)((size_t)cd | SKIP_BAD);
+ 	if (strcasestr(to, "//TRANSLIT")) cd = (iconv_t)((size_t)cd | SPELL);
+ 
+-	switch (charmaps[f]) {
++	switch (charmaps[t]==UTF_16 || charmaps[t]==UTF_32 ? UTF_16 : charmaps[f]) {
+ 	case UTF_16:
+ 	case UTF_32:
+-	case UCS2:
+ 	case ISO2022_JP:
+ 		scd = malloc(sizeof *scd);
+ 		if (!scd) return (iconv_t)-1;
+ 		scd->base_cd = cd;
+ 		scd->state = 0;
++		scd->marked = 0;
+ 		cd = (iconv_t)scd;
+ 	}
+ 
+@@ -266,10 +267,28 @@ size_t iconv(iconv_t cd, char **restrict in, size_t *restrict inb, char **restri
+ 	unsigned char totype = tomap[-1];
+ 	locale_t *ploc = &CURRENT_LOCALE, loc = *ploc;
+ 
+-	if (!in || !*in || !*inb) return 0;
++	if (!in || !*in) {
++		/* The next text begins anew, with a mark of its own. */
++		if (scd) scd->state = scd->marked = 0;
++		return 0;
++	}
++	if (!*inb) return 0;
+ 
+ 	*ploc = UTF8_LOCALE;
+ 
++	/* As glibc: UTF-16 and UTF-32 with no order in their name are this computer's, little-endian, and begin with a mark that says so. */
++	if (totype == UTF_16 || totype == UTF_32) {
++		k = totype == UTF_16 ? 2 : 4;
++		totype = totype == UTF_16 ? UTF_16LE : UTF_32LE;
++		if (scd && !scd->marked) {
++			if (*outb < k) goto toobig;
++			memcpy(*out, "\xff\xfe\0", k);
++			*out += k;
++			*outb -= k;
++			scd->marked = 1;
++		}
++	}
++
+ again:
+ 	for (; *inb; *in+=l, *inb-=l) {
+ 		c = *(unsigned char *)*in;
+@@ -316,15 +335,12 @@ again:
+ 				c = ((c-0xd7c0)<<10) + (d-0xdc00);
+ 			}
+ 			break;
+-		case UCS2:
+ 		case UTF_16:
+ 			l = 0;
+ 			if (!scd->state) {
+ 				if (*inb < 2) goto starved;
+ 				c = get_16((void *)*in, 0);
+-				scd->state = type==UCS2
+-					? c==0xfffe ? UCS2LE : UCS2BE
+-					: c==0xfffe ? UTF_16LE : UTF_16BE;
++				scd->state = c==0xfeff ? UTF_16BE : UTF_16LE;
+ 				if (c == 0xfffe || c == 0xfeff)
+ 					l = 2;
+ 			}
+@@ -335,7 +351,7 @@ again:
+ 			if (!scd->state) {
+ 				if (*inb < 4) goto starved;
+ 				c = get_32((void *)*in, 0);
+-				scd->state = c==0xfffe0000 ? UTF_32LE : UTF_32BE;
++				scd->state = c==0xfeff ? UTF_32BE : UTF_32LE;
+ 				if (c == 0xfffe0000 || c == 0xfeff)
+ 					l = 4;
+ 			}
+@@ -670,11 +686,8 @@ again:
+ 			*(*out)++ = 'B';
+ 			*outb -= 8;
+ 			break;
+-		case UCS2:
+-			totype = UCS2BE;
+ 		case UCS2BE:
+ 		case UCS2LE:
+-		case UTF_16:
+ 		case UTF_16BE:
+ 		case UTF_16LE:
+ 			if (c < 0x10000 || totype-UCS2BE < 2U) {
+@@ -692,8 +705,6 @@ again:
+ 			*out += 4;
+ 			*outb -= 4;
+ 			break;
+-		case UTF_32:
+-			totype = UTF_32BE;
+ 		case UTF_32BE:
+ 		case UTF_32LE:
+ 			if (*outb < 4) goto toobig;
+@@ -715,7 +726,7 @@ ilseq:
+ 		/* One unit of what is no character is passed over, and the conversion goes on from the next. */
+ 		skipped++;
+ 		l = type == UTF_32 || type == UTF_32BE || type == UTF_32LE || type == WCHAR_T ? 4 :
+-			type == UTF_16 || type == UTF_16BE || type == UTF_16LE || type == UCS2 || type == UCS2BE || type == UCS2LE ? 2 : 1;
++			type == UTF_16 || type == UTF_16BE || type == UTF_16LE || type == UCS2BE || type == UCS2LE ? 2 : 1;
+ 		if (l > *inb) l = *inb;
+ 		memset(&st, 0, sizeof st);
+ 		*in += l;

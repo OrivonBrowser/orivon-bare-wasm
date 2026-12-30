@@ -1,0 +1,15 @@
+sendto: ENETUNREACH
+sendto: ENETUNREACH
+sendto: ENETUNREACH
+at once
+SO_ERROR 0, recv: EAGAIN
+sendmsg: ENETUNREACH
+connect: ENETUNREACH
+send: EDESTADDRREQ
+bind: 0
+to this computer: 3
+arrived: 3
+connect to this computer: 0
+send: 4
+arrived: 4
+connect of a stream: ENETUNREACH

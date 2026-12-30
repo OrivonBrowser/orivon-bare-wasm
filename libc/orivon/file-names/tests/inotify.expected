@@ -1,0 +1,67 @@
+init: yes
+init blocking: yes
+init no cloexec: yes
+init1: yes
+nonblock: yes
+cloexec: yes
+empty read: -1 EAGAIN
+init1 bad flags: -1 EINVAL
+add no file: -1 ENOENT
+add empty mask: -1 EINVAL
+add bad fd: -1 EBADF
+add not inotify: -1 EINVAL
+rm not inotify: -1 EINVAL
+add onlydir on file: -1 ENOTDIR
+add through file: -1 ENOTDIR
+add long name: -1 ENAMETOOLONG
+rm bad wd: -1 EINVAL
+rm bad fd: -1 EBADF
+watch: yes
+create: [dir/a CREATE] [dir/a OPEN]
+write: [dir/a MODIFY]
+two writes coalesce: [dir/a MODIFY]
+ftruncate: [dir/a MODIFY]
+close written: [dir/a CLOSE_WRITE]
+open read: [dir/a OPEN]
+read: [dir/a ACCESS]
+close read: [dir/a CLOSE_NOWRITE]
+chmod: [dir/a ATTRIB]
+utime: [dir/a ATTRIB]
+rename inside: [dir/a MOVED_FROM] [dir/b MOVED_TO cookie-pairs]
+link: [dir/c CREATE]
+unlink link: [dir/c DELETE]
+symlink: [dir/s CREATE]
+unlink symlink: [dir/s DELETE]
+mkdir: [dir/sub CREATE ISDIR]
+rmdir: [dir/sub DELETE ISDIR]
+moved out: [dir/b MOVED_FROM]
+moved in: [dir/in MOVED_TO cookie-alone]
+second watch: yes
+open, both: [dir/in OPEN] [file OPEN]
+write, both: [dir/in MODIFY] [file MODIFY]
+close, both: [dir/in CLOSE_WRITE] [file CLOSE_WRITE]
+same path same wd: 0
+mask replaced: [dir/in OPEN] [dir/in MODIFY] [file MODIFY] [dir/in CLOSE_WRITE]
+mask add: 0
+after add: [dir/in ATTRIB] [file ATTRIB]
+mask create on existing: -1 EEXIST
+add and create both: -1 EINVAL
+move self: [dir/in MOVED_FROM] [dir/in2 MOVED_TO cookie-pairs] [file MOVE_SELF]
+delete self: [file ATTRIB] [file DELETE_SELF] [file IGNORED] [dir/in2 DELETE]
+rm after ignored: -1 EINVAL
+rm: 0
+ignored: [dir IGNORED]
+rm twice: -1 EINVAL
+nothing after rm:
+oneshot: [dir/o1 CREATE] [dir IGNORED]
+dont follow:
+rm link watch: [dir IGNORED]
+watched folder removed: [dir DELETE_SELF] [dir IGNORED]
+fionread: 0
+fionread counts: yes
+read too small: -1 EINVAL
+still there: [dir/n1 CREATE]
+blocked read wakes: yes
+child reads: [dir/fromchild CREATE]
+parent after child:
+exit 0

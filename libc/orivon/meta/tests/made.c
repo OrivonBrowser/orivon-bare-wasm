@@ -1,5 +1,6 @@
 // build: eh
 // The mode of what mknod, mkfifo and O_TMPFILE make, and what stat says of a pipe and of a FIFO.
+// covers: f:chmod f:fstat f:linkat f:lseek f:mkfifo f:mknod f:pipe f:stat
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

@@ -2,6 +2,7 @@
 // limit: 120
 // A handler that forks, in a program with threads that maps a file: the signal arrives while the mapping reads the file,
 // and the handler's fork takes the lock of the mappings, so the handler runs once the mapping is made.
+// covers: f:ftruncate f:setitimer f:waitpid
 #include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>

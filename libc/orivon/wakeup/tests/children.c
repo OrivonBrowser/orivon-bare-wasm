@@ -1,6 +1,7 @@
 // build: fork
 // Several children end at once, and the SIGCHLD handler and waitpid collect every one of them. Then vfork in a program
 // with threads, with signals sent to the parent while the child borrows it.
+// covers: f:waitpid
 #include <errno.h>
 #include <pthread.h>
 #include "watch.h"

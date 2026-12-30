@@ -1,0 +1,23 @@
+made lib static
+circle square 0
+is_square 1 0
+same type 1 hash 1
+caught plug error 3
+as exception plug error
+lib caught 9
+main caught again 9
+main first lib cout one
+main after
+str 200
+ep 77
+made lib thread_local
+body
+gone lib thread_local
+joined
+made lib local static
+4 4
+thread caught 8
+end
+gone lib local static
+gone lib static
+exit 0

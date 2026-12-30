@@ -1,0 +1,5 @@
+plain: prompt 1 echoed 0 got 7 [hunter2] echo 1
+empty: prompt 1 echoed 0 got 0 [] echo 1
+erase: prompt 1 echoed 0 got 7 [hunter2] echo 1
+end of file: prompt 1 echoed 0 got 0 [] echo 1
+exit 0

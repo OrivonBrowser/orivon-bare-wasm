@@ -1,0 +1,12 @@
+byte 12 set to 1: 1
+byte 13 set to 1: 1
+byte 14 set to 1: 1
+byte 15 set to 1: 0
+::2 1
+/ -> /
+// -> /
+/// -> /
+//.. -> /
+//tmp/.. -> /
+//tmp -> /tmp
+exit 0

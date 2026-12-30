@@ -1,0 +1,35 @@
+--- answer: exit 0
+got 100000
+again 0
+after its end: IN OUT RDHUP
+sent 14
+sent 3000000
+another thread sent 300000
+through a dup 5
+a child sent 7
+shutdown 0
+both ended: IN OUT RDHUP HUP
+send then: EPIPE
+far end: a*14 b*3000000 t*300000 d*5 c*7 end
+--- gone: exit 0
+got 5
+first send: taken
+after the reset: IN OUT RDHUP HUP ERR
+second send: EPIPE
+far end of never: n*20 end
+its end after that: gone
+--- never: exit 0
+sent 20
+close at once
+--- first: exit 0
+sent 20
+shutdown 0
+got 500000
+far end: f*20 end
+--- refused: exit 1
+connect: ECONNREFUSED
+--- serve: exit 0
+3 children answered
+1000 bytes, 2000000 more, end
+2000 bytes, 2000000 more, end
+3000 bytes, 2000000 more, end

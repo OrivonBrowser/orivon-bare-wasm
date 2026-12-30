@@ -1,0 +1,121 @@
+open excl again: -1 EEXIST
+write: 11
+write 0: 0
+tell: 11
+seek set: 2
+read: 3
+got: llo
+seek end: 6
+seek cur: 5
+seek negative: -1 EINVAL
+seek whence: -1 EINVAL
+offset kept: 5
+seek far: 1000
+read past end: 0
+size unchanged: 11
+pread: 5
+got: world
+offset kept: 11
+pread negative: -1 EINVAL
+pread past: 0
+pwrite: 1
+pwrite gap: 1
+size: 21
+read all: 21
+got: hello World zeros 1
+pwrite negative: -1 EINVAL
+writev: 4
+readv: 4
+got: ab cd
+pwritev: 4
+preadv: 4
+got: ab cd
+readv negative count: -1 EINVAL
+fsync: 0
+fdatasync: 0
+fsync closed: -1 EBADF
+fdatasync closed: -1 EBADF
+fsync pipe: -1 EINVAL
+seek pipe: -1 ESPIPE
+pread pipe: -1 ESPIPE
+ftruncate pipe: -1 EINVAL
+fallocate pipe: 1
+fadvise pipe: ESPIPE
+ftruncate shrink: 0
+size: 4
+ftruncate grow: 0
+size: 10
+grown zeros: 1
+ftruncate negative: -1 EINVAL
+ftruncate closed: -1 EBADF
+write read-only: -1 EBADF
+read write-only: -1 EBADF
+ftruncate read-only: -1 EINVAL
+pwrite read-only: -1 EBADF
+fallocate read-only: 1
+fallocate: 0
+size: 105
+fallocate inside: 0
+size: 105
+fallocate len 0: EINVAL
+fallocate negative: EINVAL
+fallocate closed: EBADF
+data kept: abc
+fadvise 0: 0
+fadvise 1: 0
+fadvise 2: 0
+fadvise 3: 0
+fadvise 4: 0
+fadvise 5: 0
+fadvise bad advice: EINVAL
+fadvise closed: EBADF
+close: 0
+close again: -1 EBADF
+read closed: -1 EBADF
+write closed: -1 EBADF
+close -1: -1 EBADF
+append at end: 6
+then at start: 1
+write 1M: 1048576
+read 1M: 1048576
+same: 1
+mkdir: 0
+mkdir again: -1 EEXIST
+mkdir no parent: -1 ENOENT
+mkdir under file: -1 ENOTDIR
+mkdir empty: -1 ENOENT
+mkdir slash: 0
+rename: 0
+rename gone: -1 ENOENT
+rename same: 0
+rename file over folder: -1 EISDIR
+rename folder over file: -1 ENOTDIR
+rename folder over empty: 0
+rename folder over full: -1 ENOTEMPTY
+rename into itself: -1 EINVAL
+unlink: 0
+unlink again: -1 ENOENT
+unlink folder: -1 EISDIR
+rmdir file: -1 ENOTDIR
+rmdir empty: 0
+rmdir dot: -1 EINVAL
+open folder for writing: -1 EISDIR
+open folder trunc: -1 EISDIR
+open file as folder: -1 ENOTDIR
+open slash after file: -1 ENOTDIR
+open nothing: -1 ENOENT
+open nofile: -1 ENOENT
+long name: -1 ENAMETOOLONG
+name 255: 1
+unlink 255: 0
+openat: 1
+exists: 0
+read a folder: -1 EISDIR
+renameat: 0
+unlinkat: 0
+mkdirat: 0
+unlinkat dir: 0
+openat bad: -1 EBADF
+openat on file: -1 ENOTDIR
+600 opens: 600
+exit 0

@@ -1,4 +1,5 @@
 // What strftime writes for what it does not know, and strptime's %Z.
+// covers: f:strftime
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <string.h>

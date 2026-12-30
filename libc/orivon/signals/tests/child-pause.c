@@ -1,5 +1,6 @@
 // build: fork
 // A signal sent to a forked child that has done nothing but wait for it: pause makes no call of its own.
+// covers: f:fgets f:fork
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>

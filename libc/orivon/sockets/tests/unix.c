@@ -1,5 +1,6 @@
 // Unix sockets by path and by abstract name: stream, datagrams and SOCK_SEQPACKET, the errors programs check, and fork.
 // build: fork
+// covers: f:bind f:close f:connect
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>

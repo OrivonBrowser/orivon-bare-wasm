@@ -1,6 +1,7 @@
 // build: fork
 // A recursion that never ends is SIGSEGV, in the first thread and in another: it kills the program, a handler on an
 // alternate stack hears of it, and one may leave by siglongjmp and go on.
+// covers: f:siglongjmp
 #include <pthread.h>
 #include <setjmp.h>
 #include <signal.h>

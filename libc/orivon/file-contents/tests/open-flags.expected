@@ -1,0 +1,125 @@
+creat a new file = 0
+O_WRONLY: acc 1 cloexec 0
+write = 5
+read from write only = -1 EBADF
+close = 0
+close again = -1 EBADF
+close -1 = -1 EBADF
+O_RDONLY = 0
+O_RDONLY: acc 0 cloexec 0
+write to read only = -1 EBADF
+ftruncate read only = -1 EINVAL
+read = 5
+read at the end = 0
+O_RDWR = 0
+O_RDWR: acc 2 cloexec 0
+read 2 = 2
+write after read = 2
+a is heLLo
+O_CREAT on an existing one keeps it = 0
+size 5
+O_EXCL existing = -1 EEXIST
+O_EXCL new = 0
+O_EXCL on a link to a file = -1 EEXIST
+O_EXCL on a dangling link = -1 EEXIST
+its target was not made = -1 ENOENT
+O_CREAT through a dangling link = 0
+its target was made = 0
+O_NOFOLLOW on a link = -1 ELOOP
+O_NOFOLLOW on a file = 0
+O_NOFOLLOW through a linked folder = 0
+O_TRUNC = 0
+size 0
+O_RDONLY|O_TRUNC = 0
+size 0
+O_APPEND = 0
+O_APPEND: acc 1 append cloexec 0
+append after seek to 0 = 2
+offset after = 6
+second opener = 0
+a is 012345AB67CD
+F_SETFL clears append = 0
+a is __2345AB67CD
+F_SETFL sets append = 0
+a is __2345AB67CDzz
+O_NONBLOCK = 0
+O_NONBLOCK: acc 2 nonblock cloexec 0
+  read 2 write 1 now abZ
+O_NDELAY = 0
+O_NDELAY: acc 2 nonblock cloexec 0
+  read 2 write 1 now abZ
+O_SYNC = 0
+O_SYNC: acc 2 sync cloexec 0
+  read 2 write 1 now abZ
+O_DSYNC = 0
+O_DSYNC: acc 2 dsync cloexec 0
+  read 2 write 1 now abZ
+O_RSYNC = 0
+O_RSYNC: acc 2 sync cloexec 0
+  read 2 write 1 now abZ
+O_NOCTTY = 0
+O_NOCTTY: acc 2 cloexec 0
+  read 2 write 1 now abZ
+O_LARGEFILE = 0
+O_LARGEFILE: acc 2 cloexec 0
+  read 2 write 1 now abZ
+O_NOATIME = 0
+O_NOATIME: acc 2 cloexec 0
+  read 2 write 1 now abZ
+O_CLOEXEC = 0
+O_CLOEXEC: acc 2 cloexec 1
+  read 2 write 1 now abZ
+O_DIRECT = 0
+aligned write = 4096
+aligned read = 4096
+  got qq
+O_PATH = 0
+read on O_PATH = -1 EBADF
+write on O_PATH = -1 EBADF
+lseek on O_PATH = -1 EBADF
+fstat on O_PATH = 0
+  size = 4096
+dup of O_PATH = 0
+close O_PATH = 0
+O_PATH|O_NOFOLLOW on a link = 0
+  is a link 1
+readlinkat of it = 1
+O_PATH missing = -1 ENOENT
+O_PATH|O_CREAT ignores CREAT = -1 ENOENT
+  not made = -1 ENOENT
+folder O_RDONLY = 0
+read of a folder = -1 EISDIR
+folder O_WRONLY = -1 EISDIR
+folder O_RDWR = -1 EISDIR
+folder O_CREAT = -1 EISDIR
+folder O_TRUNC = -1 EISDIR
+O_DIRECTORY on a folder = 0
+O_DIRECTORY on a file = -1 ENOTDIR
+openat in a folder = 0
+  it is there = 0
+openat .. = 0
+openat AT_FDCWD = 0
+openat absolute ignores a bad fd = 0
+openat bad fd = -1 EBADF
+openat a file as folder = -1 ENOTDIR
+openat empty = -1 ENOENT
+rename the folder = 0
+openat after the folder was renamed = 0
+create after the rename = 0
+  in the renamed one = 0
+  no old one = -1 ENOENT
+a new folder under the old name is not it = 0
+remove the open folder = 0
+openat in a removed folder = -1 ENOENT
+create in a removed folder = -1 ENOENT
+creat over a file = 0
+creat: acc 1 cloexec 0
+size 0
+read after creat = -1 EBADF
+posix_close = 0
+posix_close again = -1 EBADF
+creat in a missing folder = -1 ENOENT
+lowest reused 1
+after exec, the cloexec one = -1 EBADF
+after exec, the other = 0
+exit 0

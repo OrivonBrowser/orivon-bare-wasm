@@ -1,5 +1,6 @@
 // A server that reads one byte of what a client sent and closes resets the connection, as Linux does: the client's read
 // fails with ECONNRESET rather than ending.
+// covers: f:connect f:recv f:send
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>

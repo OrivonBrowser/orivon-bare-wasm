@@ -20,6 +20,7 @@
 | O_PATH | full | A descriptor that names a file, for fstat, the *at calls and fchdir. |
 | O_TMPFILE | different | An unnamed file, named later through /proc/self/fd; in the site's files it has a hidden name until then. |
 | O_NOATIME, O_DIRECT, O_NDELAY, O_LARGEFILE, O_ASYNC | different | Accepted; no access times are skipped, no alignment is asked, and O_ASYNC sends no signal. |
+| `pipe2` with O_DIRECT | different | EINVAL: a pipe keeps no packets. |
 | F_DUPFD_QUERY | full | Says whether two descriptors are one open file. |
 | memfd_create and seals | full | A file in memory with seals, mapped, read and reopened through /proc/self/fd. |
 | SEEK_DATA, SEEK_HOLE | full | As on a Linux file system without holes: all data, one hole at the end. |

@@ -1,0 +1,2 @@
+pipe NULL: -1 EFAULT
+exit 0

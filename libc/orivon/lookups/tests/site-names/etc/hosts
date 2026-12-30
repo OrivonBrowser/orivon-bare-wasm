@@ -1,0 +1,8 @@
+# comment
+127.0.0.1 localhost lo4
+::1 localhost ip6-localhost
+10.1.2.3 alpha.example alpha a1 # trailing
+10.1.2.4	beta
+fd00::5 gamma
+bad-address delta
+10.1.2.5 alpha.example

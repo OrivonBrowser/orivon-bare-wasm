@@ -1,6 +1,7 @@
 // flags: -O2
 // Headers that programs written for glibc take names through: <libintl.h> gives setlocale() when optimised, and
 // <linux/joystick.h> is there, with no joystick to open.
+// covers: f:open f:setlocale
 #include <libintl.h>
 #include <linux/joystick.h>
 #include <errno.h>

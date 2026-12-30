@@ -1,0 +1,5411 @@
+l[0,0]=0 at=1 errno=0
+ul[0,0]=0 at=1 errno=0
+ll[0,0]=0 at=1 errno=0
+ull[0,0]=0 at=1 errno=0
+im[0,0]=0 at=1 errno=0
+um[0,0]=0 at=1 errno=0
+w[0,0]=0 at=1 errno=0 / 0 errno=0
+l[0,2]=0 at=1 errno=0
+ul[0,2]=0 at=1 errno=0
+ll[0,2]=0 at=1 errno=0
+ull[0,2]=0 at=1 errno=0
+im[0,2]=0 at=1 errno=0
+um[0,2]=0 at=1 errno=0
+w[0,2]=0 at=1 errno=0 / 0 errno=0
+l[0,3]=0 at=1 errno=0
+ul[0,3]=0 at=1 errno=0
+ll[0,3]=0 at=1 errno=0
+ull[0,3]=0 at=1 errno=0
+im[0,3]=0 at=1 errno=0
+um[0,3]=0 at=1 errno=0
+w[0,3]=0 at=1 errno=0 / 0 errno=0
+l[0,7]=0 at=1 errno=0
+ul[0,7]=0 at=1 errno=0
+ll[0,7]=0 at=1 errno=0
+ull[0,7]=0 at=1 errno=0
+im[0,7]=0 at=1 errno=0
+um[0,7]=0 at=1 errno=0
+w[0,7]=0 at=1 errno=0 / 0 errno=0
+l[0,8]=0 at=1 errno=0
+ul[0,8]=0 at=1 errno=0
+ll[0,8]=0 at=1 errno=0
+ull[0,8]=0 at=1 errno=0
+im[0,8]=0 at=1 errno=0
+um[0,8]=0 at=1 errno=0
+w[0,8]=0 at=1 errno=0 / 0 errno=0
+l[0,10]=0 at=1 errno=0
+ul[0,10]=0 at=1 errno=0
+ll[0,10]=0 at=1 errno=0
+ull[0,10]=0 at=1 errno=0
+im[0,10]=0 at=1 errno=0
+um[0,10]=0 at=1 errno=0
+w[0,10]=0 at=1 errno=0 / 0 errno=0
+l[0,11]=0 at=1 errno=0
+ul[0,11]=0 at=1 errno=0
+ll[0,11]=0 at=1 errno=0
+ull[0,11]=0 at=1 errno=0
+im[0,11]=0 at=1 errno=0
+um[0,11]=0 at=1 errno=0
+w[0,11]=0 at=1 errno=0 / 0 errno=0
+l[0,16]=0 at=1 errno=0
+ul[0,16]=0 at=1 errno=0
+ll[0,16]=0 at=1 errno=0
+ull[0,16]=0 at=1 errno=0
+im[0,16]=0 at=1 errno=0
+um[0,16]=0 at=1 errno=0
+w[0,16]=0 at=1 errno=0 / 0 errno=0
+l[0,17]=0 at=1 errno=0
+ul[0,17]=0 at=1 errno=0
+ll[0,17]=0 at=1 errno=0
+ull[0,17]=0 at=1 errno=0
+im[0,17]=0 at=1 errno=0
+um[0,17]=0 at=1 errno=0
+w[0,17]=0 at=1 errno=0 / 0 errno=0
+l[0,35]=0 at=1 errno=0
+ul[0,35]=0 at=1 errno=0
+ll[0,35]=0 at=1 errno=0
+ull[0,35]=0 at=1 errno=0
+im[0,35]=0 at=1 errno=0
+um[0,35]=0 at=1 errno=0
+w[0,35]=0 at=1 errno=0 / 0 errno=0
+l[0,36]=0 at=1 errno=0
+ul[0,36]=0 at=1 errno=0
+ll[0,36]=0 at=1 errno=0
+ull[0,36]=0 at=1 errno=0
+im[0,36]=0 at=1 errno=0
+um[0,36]=0 at=1 errno=0
+w[0,36]=0 at=1 errno=0 / 0 errno=0
+l[0,1]=0 at=-99 errno=EINVAL
+ul[0,1]=0 at=-99 errno=EINVAL
+ll[0,1]=0 at=-99 errno=EINVAL
+ull[0,1]=0 at=-99 errno=EINVAL
+im[0,1]=0 at=-99 errno=EINVAL
+um[0,1]=0 at=-99 errno=EINVAL
+w[0,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[0,37]=0 at=-99 errno=EINVAL
+ul[0,37]=0 at=-99 errno=EINVAL
+ll[0,37]=0 at=-99 errno=EINVAL
+ull[0,37]=0 at=-99 errno=EINVAL
+im[0,37]=0 at=-99 errno=EINVAL
+um[0,37]=0 at=-99 errno=EINVAL
+w[0,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[0,-1]=0 at=-99 errno=EINVAL
+ul[0,-1]=0 at=-99 errno=EINVAL
+ll[0,-1]=0 at=-99 errno=EINVAL
+ull[0,-1]=0 at=-99 errno=EINVAL
+im[0,-1]=0 at=-99 errno=EINVAL
+um[0,-1]=0 at=-99 errno=EINVAL
+w[0,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[0,1000]=0 at=-99 errno=EINVAL
+ul[0,1000]=0 at=-99 errno=EINVAL
+ll[0,1000]=0 at=-99 errno=EINVAL
+ull[0,1000]=0 at=-99 errno=EINVAL
+im[0,1000]=0 at=-99 errno=EINVAL
+um[0,1000]=0 at=-99 errno=EINVAL
+w[0,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[0] 0 0 0
+l[1,0]=0 at=2 errno=0
+ul[1,0]=0 at=2 errno=0
+ll[1,0]=0 at=2 errno=0
+ull[1,0]=0 at=2 errno=0
+im[1,0]=0 at=2 errno=0
+um[1,0]=0 at=2 errno=0
+w[1,0]=0 at=2 errno=0 / 0 errno=0
+l[1,2]=0 at=2 errno=0
+ul[1,2]=0 at=2 errno=0
+ll[1,2]=0 at=2 errno=0
+ull[1,2]=0 at=2 errno=0
+im[1,2]=0 at=2 errno=0
+um[1,2]=0 at=2 errno=0
+w[1,2]=0 at=2 errno=0 / 0 errno=0
+l[1,3]=0 at=2 errno=0
+ul[1,3]=0 at=2 errno=0
+ll[1,3]=0 at=2 errno=0
+ull[1,3]=0 at=2 errno=0
+im[1,3]=0 at=2 errno=0
+um[1,3]=0 at=2 errno=0
+w[1,3]=0 at=2 errno=0 / 0 errno=0
+l[1,7]=0 at=2 errno=0
+ul[1,7]=0 at=2 errno=0
+ll[1,7]=0 at=2 errno=0
+ull[1,7]=0 at=2 errno=0
+im[1,7]=0 at=2 errno=0
+um[1,7]=0 at=2 errno=0
+w[1,7]=0 at=2 errno=0 / 0 errno=0
+l[1,8]=0 at=2 errno=0
+ul[1,8]=0 at=2 errno=0
+ll[1,8]=0 at=2 errno=0
+ull[1,8]=0 at=2 errno=0
+im[1,8]=0 at=2 errno=0
+um[1,8]=0 at=2 errno=0
+w[1,8]=0 at=2 errno=0 / 0 errno=0
+l[1,10]=0 at=2 errno=0
+ul[1,10]=0 at=2 errno=0
+ll[1,10]=0 at=2 errno=0
+ull[1,10]=0 at=2 errno=0
+im[1,10]=0 at=2 errno=0
+um[1,10]=0 at=2 errno=0
+w[1,10]=0 at=2 errno=0 / 0 errno=0
+l[1,11]=0 at=2 errno=0
+ul[1,11]=0 at=2 errno=0
+ll[1,11]=0 at=2 errno=0
+ull[1,11]=0 at=2 errno=0
+im[1,11]=0 at=2 errno=0
+um[1,11]=0 at=2 errno=0
+w[1,11]=0 at=2 errno=0 / 0 errno=0
+l[1,16]=0 at=2 errno=0
+ul[1,16]=0 at=2 errno=0
+ll[1,16]=0 at=2 errno=0
+ull[1,16]=0 at=2 errno=0
+im[1,16]=0 at=2 errno=0
+um[1,16]=0 at=2 errno=0
+w[1,16]=0 at=2 errno=0 / 0 errno=0
+l[1,17]=0 at=2 errno=0
+ul[1,17]=0 at=2 errno=0
+ll[1,17]=0 at=2 errno=0
+ull[1,17]=0 at=2 errno=0
+im[1,17]=0 at=2 errno=0
+um[1,17]=0 at=2 errno=0
+w[1,17]=0 at=2 errno=0 / 0 errno=0
+l[1,35]=0 at=2 errno=0
+ul[1,35]=0 at=2 errno=0
+ll[1,35]=0 at=2 errno=0
+ull[1,35]=0 at=2 errno=0
+im[1,35]=0 at=2 errno=0
+um[1,35]=0 at=2 errno=0
+w[1,35]=0 at=2 errno=0 / 0 errno=0
+l[1,36]=0 at=2 errno=0
+ul[1,36]=0 at=2 errno=0
+ll[1,36]=0 at=2 errno=0
+ull[1,36]=0 at=2 errno=0
+im[1,36]=0 at=2 errno=0
+um[1,36]=0 at=2 errno=0
+w[1,36]=0 at=2 errno=0 / 0 errno=0
+l[1,1]=0 at=-99 errno=EINVAL
+ul[1,1]=0 at=-99 errno=EINVAL
+ll[1,1]=0 at=-99 errno=EINVAL
+ull[1,1]=0 at=-99 errno=EINVAL
+im[1,1]=0 at=-99 errno=EINVAL
+um[1,1]=0 at=-99 errno=EINVAL
+w[1,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[1,37]=0 at=-99 errno=EINVAL
+ul[1,37]=0 at=-99 errno=EINVAL
+ll[1,37]=0 at=-99 errno=EINVAL
+ull[1,37]=0 at=-99 errno=EINVAL
+im[1,37]=0 at=-99 errno=EINVAL
+um[1,37]=0 at=-99 errno=EINVAL
+w[1,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[1,-1]=0 at=-99 errno=EINVAL
+ul[1,-1]=0 at=-99 errno=EINVAL
+ll[1,-1]=0 at=-99 errno=EINVAL
+ull[1,-1]=0 at=-99 errno=EINVAL
+im[1,-1]=0 at=-99 errno=EINVAL
+um[1,-1]=0 at=-99 errno=EINVAL
+w[1,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[1,1000]=0 at=-99 errno=EINVAL
+ul[1,1000]=0 at=-99 errno=EINVAL
+ll[1,1000]=0 at=-99 errno=EINVAL
+ull[1,1000]=0 at=-99 errno=EINVAL
+im[1,1000]=0 at=-99 errno=EINVAL
+um[1,1000]=0 at=-99 errno=EINVAL
+w[1,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[1] 0 0 0
+l[2,0]=0 at=2 errno=0
+ul[2,0]=0 at=2 errno=0
+ll[2,0]=0 at=2 errno=0
+ull[2,0]=0 at=2 errno=0
+im[2,0]=0 at=2 errno=0
+um[2,0]=0 at=2 errno=0
+w[2,0]=0 at=2 errno=0 / 0 errno=0
+l[2,2]=0 at=2 errno=0
+ul[2,2]=0 at=2 errno=0
+ll[2,2]=0 at=2 errno=0
+ull[2,2]=0 at=2 errno=0
+im[2,2]=0 at=2 errno=0
+um[2,2]=0 at=2 errno=0
+w[2,2]=0 at=2 errno=0 / 0 errno=0
+l[2,3]=0 at=2 errno=0
+ul[2,3]=0 at=2 errno=0
+ll[2,3]=0 at=2 errno=0
+ull[2,3]=0 at=2 errno=0
+im[2,3]=0 at=2 errno=0
+um[2,3]=0 at=2 errno=0
+w[2,3]=0 at=2 errno=0 / 0 errno=0
+l[2,7]=0 at=2 errno=0
+ul[2,7]=0 at=2 errno=0
+ll[2,7]=0 at=2 errno=0
+ull[2,7]=0 at=2 errno=0
+im[2,7]=0 at=2 errno=0
+um[2,7]=0 at=2 errno=0
+w[2,7]=0 at=2 errno=0 / 0 errno=0
+l[2,8]=0 at=2 errno=0
+ul[2,8]=0 at=2 errno=0
+ll[2,8]=0 at=2 errno=0
+ull[2,8]=0 at=2 errno=0
+im[2,8]=0 at=2 errno=0
+um[2,8]=0 at=2 errno=0
+w[2,8]=0 at=2 errno=0 / 0 errno=0
+l[2,10]=0 at=2 errno=0
+ul[2,10]=0 at=2 errno=0
+ll[2,10]=0 at=2 errno=0
+ull[2,10]=0 at=2 errno=0
+im[2,10]=0 at=2 errno=0
+um[2,10]=0 at=2 errno=0
+w[2,10]=0 at=2 errno=0 / 0 errno=0
+l[2,11]=0 at=2 errno=0
+ul[2,11]=0 at=2 errno=0
+ll[2,11]=0 at=2 errno=0
+ull[2,11]=0 at=2 errno=0
+im[2,11]=0 at=2 errno=0
+um[2,11]=0 at=2 errno=0
+w[2,11]=0 at=2 errno=0 / 0 errno=0
+l[2,16]=0 at=2 errno=0
+ul[2,16]=0 at=2 errno=0
+ll[2,16]=0 at=2 errno=0
+ull[2,16]=0 at=2 errno=0
+im[2,16]=0 at=2 errno=0
+um[2,16]=0 at=2 errno=0
+w[2,16]=0 at=2 errno=0 / 0 errno=0
+l[2,17]=0 at=2 errno=0
+ul[2,17]=0 at=2 errno=0
+ll[2,17]=0 at=2 errno=0
+ull[2,17]=0 at=2 errno=0
+im[2,17]=0 at=2 errno=0
+um[2,17]=0 at=2 errno=0
+w[2,17]=0 at=2 errno=0 / 0 errno=0
+l[2,35]=0 at=2 errno=0
+ul[2,35]=0 at=2 errno=0
+ll[2,35]=0 at=2 errno=0
+ull[2,35]=0 at=2 errno=0
+im[2,35]=0 at=2 errno=0
+um[2,35]=0 at=2 errno=0
+w[2,35]=0 at=2 errno=0 / 0 errno=0
+l[2,36]=0 at=2 errno=0
+ul[2,36]=0 at=2 errno=0
+ll[2,36]=0 at=2 errno=0
+ull[2,36]=0 at=2 errno=0
+im[2,36]=0 at=2 errno=0
+um[2,36]=0 at=2 errno=0
+w[2,36]=0 at=2 errno=0 / 0 errno=0
+l[2,1]=0 at=-99 errno=EINVAL
+ul[2,1]=0 at=-99 errno=EINVAL
+ll[2,1]=0 at=-99 errno=EINVAL
+ull[2,1]=0 at=-99 errno=EINVAL
+im[2,1]=0 at=-99 errno=EINVAL
+um[2,1]=0 at=-99 errno=EINVAL
+w[2,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[2,37]=0 at=-99 errno=EINVAL
+ul[2,37]=0 at=-99 errno=EINVAL
+ll[2,37]=0 at=-99 errno=EINVAL
+ull[2,37]=0 at=-99 errno=EINVAL
+im[2,37]=0 at=-99 errno=EINVAL
+um[2,37]=0 at=-99 errno=EINVAL
+w[2,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[2,-1]=0 at=-99 errno=EINVAL
+ul[2,-1]=0 at=-99 errno=EINVAL
+ll[2,-1]=0 at=-99 errno=EINVAL
+ull[2,-1]=0 at=-99 errno=EINVAL
+im[2,-1]=0 at=-99 errno=EINVAL
+um[2,-1]=0 at=-99 errno=EINVAL
+w[2,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[2,1000]=0 at=-99 errno=EINVAL
+ul[2,1000]=0 at=-99 errno=EINVAL
+ll[2,1000]=0 at=-99 errno=EINVAL
+ull[2,1000]=0 at=-99 errno=EINVAL
+im[2,1000]=0 at=-99 errno=EINVAL
+um[2,1000]=0 at=-99 errno=EINVAL
+w[2,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[2] 0 0 0
+l[3,0]=1 at=1 errno=0
+ul[3,0]=1 at=1 errno=0
+ll[3,0]=1 at=1 errno=0
+ull[3,0]=1 at=1 errno=0
+im[3,0]=1 at=1 errno=0
+um[3,0]=1 at=1 errno=0
+w[3,0]=1 at=1 errno=0 / 1 errno=0
+l[3,2]=1 at=1 errno=0
+ul[3,2]=1 at=1 errno=0
+ll[3,2]=1 at=1 errno=0
+ull[3,2]=1 at=1 errno=0
+im[3,2]=1 at=1 errno=0
+um[3,2]=1 at=1 errno=0
+w[3,2]=1 at=1 errno=0 / 1 errno=0
+l[3,3]=1 at=1 errno=0
+ul[3,3]=1 at=1 errno=0
+ll[3,3]=1 at=1 errno=0
+ull[3,3]=1 at=1 errno=0
+im[3,3]=1 at=1 errno=0
+um[3,3]=1 at=1 errno=0
+w[3,3]=1 at=1 errno=0 / 1 errno=0
+l[3,7]=1 at=1 errno=0
+ul[3,7]=1 at=1 errno=0
+ll[3,7]=1 at=1 errno=0
+ull[3,7]=1 at=1 errno=0
+im[3,7]=1 at=1 errno=0
+um[3,7]=1 at=1 errno=0
+w[3,7]=1 at=1 errno=0 / 1 errno=0
+l[3,8]=1 at=1 errno=0
+ul[3,8]=1 at=1 errno=0
+ll[3,8]=1 at=1 errno=0
+ull[3,8]=1 at=1 errno=0
+im[3,8]=1 at=1 errno=0
+um[3,8]=1 at=1 errno=0
+w[3,8]=1 at=1 errno=0 / 1 errno=0
+l[3,10]=1 at=1 errno=0
+ul[3,10]=1 at=1 errno=0
+ll[3,10]=1 at=1 errno=0
+ull[3,10]=1 at=1 errno=0
+im[3,10]=1 at=1 errno=0
+um[3,10]=1 at=1 errno=0
+w[3,10]=1 at=1 errno=0 / 1 errno=0
+l[3,11]=1 at=1 errno=0
+ul[3,11]=1 at=1 errno=0
+ll[3,11]=1 at=1 errno=0
+ull[3,11]=1 at=1 errno=0
+im[3,11]=1 at=1 errno=0
+um[3,11]=1 at=1 errno=0
+w[3,11]=1 at=1 errno=0 / 1 errno=0
+l[3,16]=1 at=1 errno=0
+ul[3,16]=1 at=1 errno=0
+ll[3,16]=1 at=1 errno=0
+ull[3,16]=1 at=1 errno=0
+im[3,16]=1 at=1 errno=0
+um[3,16]=1 at=1 errno=0
+w[3,16]=1 at=1 errno=0 / 1 errno=0
+l[3,17]=1 at=1 errno=0
+ul[3,17]=1 at=1 errno=0
+ll[3,17]=1 at=1 errno=0
+ull[3,17]=1 at=1 errno=0
+im[3,17]=1 at=1 errno=0
+um[3,17]=1 at=1 errno=0
+w[3,17]=1 at=1 errno=0 / 1 errno=0
+l[3,35]=1 at=1 errno=0
+ul[3,35]=1 at=1 errno=0
+ll[3,35]=1 at=1 errno=0
+ull[3,35]=1 at=1 errno=0
+im[3,35]=1 at=1 errno=0
+um[3,35]=1 at=1 errno=0
+w[3,35]=1 at=1 errno=0 / 1 errno=0
+l[3,36]=1 at=1 errno=0
+ul[3,36]=1 at=1 errno=0
+ll[3,36]=1 at=1 errno=0
+ull[3,36]=1 at=1 errno=0
+im[3,36]=1 at=1 errno=0
+um[3,36]=1 at=1 errno=0
+w[3,36]=1 at=1 errno=0 / 1 errno=0
+l[3,1]=0 at=-99 errno=EINVAL
+ul[3,1]=0 at=-99 errno=EINVAL
+ll[3,1]=0 at=-99 errno=EINVAL
+ull[3,1]=0 at=-99 errno=EINVAL
+im[3,1]=0 at=-99 errno=EINVAL
+um[3,1]=0 at=-99 errno=EINVAL
+w[3,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[3,37]=0 at=-99 errno=EINVAL
+ul[3,37]=0 at=-99 errno=EINVAL
+ll[3,37]=0 at=-99 errno=EINVAL
+ull[3,37]=0 at=-99 errno=EINVAL
+im[3,37]=0 at=-99 errno=EINVAL
+um[3,37]=0 at=-99 errno=EINVAL
+w[3,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[3,-1]=0 at=-99 errno=EINVAL
+ul[3,-1]=0 at=-99 errno=EINVAL
+ll[3,-1]=0 at=-99 errno=EINVAL
+ull[3,-1]=0 at=-99 errno=EINVAL
+im[3,-1]=0 at=-99 errno=EINVAL
+um[3,-1]=0 at=-99 errno=EINVAL
+w[3,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[3,1000]=0 at=-99 errno=EINVAL
+ul[3,1000]=0 at=-99 errno=EINVAL
+ll[3,1000]=0 at=-99 errno=EINVAL
+ull[3,1000]=0 at=-99 errno=EINVAL
+im[3,1000]=0 at=-99 errno=EINVAL
+um[3,1000]=0 at=-99 errno=EINVAL
+w[3,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[3] 1 1 1
+l[4,0]=-1 at=2 errno=0
+ul[4,0]=4294967295 at=2 errno=0
+ll[4,0]=-1 at=2 errno=0
+ull[4,0]=18446744073709551615 at=2 errno=0
+im[4,0]=-1 at=2 errno=0
+um[4,0]=18446744073709551615 at=2 errno=0
+w[4,0]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,2]=-1 at=2 errno=0
+ul[4,2]=4294967295 at=2 errno=0
+ll[4,2]=-1 at=2 errno=0
+ull[4,2]=18446744073709551615 at=2 errno=0
+im[4,2]=-1 at=2 errno=0
+um[4,2]=18446744073709551615 at=2 errno=0
+w[4,2]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,3]=-1 at=2 errno=0
+ul[4,3]=4294967295 at=2 errno=0
+ll[4,3]=-1 at=2 errno=0
+ull[4,3]=18446744073709551615 at=2 errno=0
+im[4,3]=-1 at=2 errno=0
+um[4,3]=18446744073709551615 at=2 errno=0
+w[4,3]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,7]=-1 at=2 errno=0
+ul[4,7]=4294967295 at=2 errno=0
+ll[4,7]=-1 at=2 errno=0
+ull[4,7]=18446744073709551615 at=2 errno=0
+im[4,7]=-1 at=2 errno=0
+um[4,7]=18446744073709551615 at=2 errno=0
+w[4,7]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,8]=-1 at=2 errno=0
+ul[4,8]=4294967295 at=2 errno=0
+ll[4,8]=-1 at=2 errno=0
+ull[4,8]=18446744073709551615 at=2 errno=0
+im[4,8]=-1 at=2 errno=0
+um[4,8]=18446744073709551615 at=2 errno=0
+w[4,8]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,10]=-1 at=2 errno=0
+ul[4,10]=4294967295 at=2 errno=0
+ll[4,10]=-1 at=2 errno=0
+ull[4,10]=18446744073709551615 at=2 errno=0
+im[4,10]=-1 at=2 errno=0
+um[4,10]=18446744073709551615 at=2 errno=0
+w[4,10]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,11]=-1 at=2 errno=0
+ul[4,11]=4294967295 at=2 errno=0
+ll[4,11]=-1 at=2 errno=0
+ull[4,11]=18446744073709551615 at=2 errno=0
+im[4,11]=-1 at=2 errno=0
+um[4,11]=18446744073709551615 at=2 errno=0
+w[4,11]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,16]=-1 at=2 errno=0
+ul[4,16]=4294967295 at=2 errno=0
+ll[4,16]=-1 at=2 errno=0
+ull[4,16]=18446744073709551615 at=2 errno=0
+im[4,16]=-1 at=2 errno=0
+um[4,16]=18446744073709551615 at=2 errno=0
+w[4,16]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,17]=-1 at=2 errno=0
+ul[4,17]=4294967295 at=2 errno=0
+ll[4,17]=-1 at=2 errno=0
+ull[4,17]=18446744073709551615 at=2 errno=0
+im[4,17]=-1 at=2 errno=0
+um[4,17]=18446744073709551615 at=2 errno=0
+w[4,17]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,35]=-1 at=2 errno=0
+ul[4,35]=4294967295 at=2 errno=0
+ll[4,35]=-1 at=2 errno=0
+ull[4,35]=18446744073709551615 at=2 errno=0
+im[4,35]=-1 at=2 errno=0
+um[4,35]=18446744073709551615 at=2 errno=0
+w[4,35]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,36]=-1 at=2 errno=0
+ul[4,36]=4294967295 at=2 errno=0
+ll[4,36]=-1 at=2 errno=0
+ull[4,36]=18446744073709551615 at=2 errno=0
+im[4,36]=-1 at=2 errno=0
+um[4,36]=18446744073709551615 at=2 errno=0
+w[4,36]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[4,1]=0 at=-99 errno=EINVAL
+ul[4,1]=0 at=-99 errno=EINVAL
+ll[4,1]=0 at=-99 errno=EINVAL
+ull[4,1]=0 at=-99 errno=EINVAL
+im[4,1]=0 at=-99 errno=EINVAL
+um[4,1]=0 at=-99 errno=EINVAL
+w[4,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[4,37]=0 at=-99 errno=EINVAL
+ul[4,37]=0 at=-99 errno=EINVAL
+ll[4,37]=0 at=-99 errno=EINVAL
+ull[4,37]=0 at=-99 errno=EINVAL
+im[4,37]=0 at=-99 errno=EINVAL
+um[4,37]=0 at=-99 errno=EINVAL
+w[4,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[4,-1]=0 at=-99 errno=EINVAL
+ul[4,-1]=0 at=-99 errno=EINVAL
+ll[4,-1]=0 at=-99 errno=EINVAL
+ull[4,-1]=0 at=-99 errno=EINVAL
+im[4,-1]=0 at=-99 errno=EINVAL
+um[4,-1]=0 at=-99 errno=EINVAL
+w[4,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[4,1000]=0 at=-99 errno=EINVAL
+ul[4,1000]=0 at=-99 errno=EINVAL
+ll[4,1000]=0 at=-99 errno=EINVAL
+ull[4,1000]=0 at=-99 errno=EINVAL
+im[4,1000]=0 at=-99 errno=EINVAL
+um[4,1000]=0 at=-99 errno=EINVAL
+w[4,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[4] -1 -1 -1
+l[5,0]=42 at=10 errno=0
+ul[5,0]=42 at=10 errno=0
+ll[5,0]=42 at=10 errno=0
+ull[5,0]=42 at=10 errno=0
+im[5,0]=42 at=10 errno=0
+um[5,0]=42 at=10 errno=0
+w[5,0]=42 at=10 errno=0 / 42 errno=0
+l[5,2]=0 at=0 errno=0
+ul[5,2]=0 at=0 errno=0
+ll[5,2]=0 at=0 errno=0
+ull[5,2]=0 at=0 errno=0
+im[5,2]=0 at=0 errno=0
+um[5,2]=0 at=0 errno=0
+w[5,2]=0 at=0 errno=0 / 0 errno=0
+l[5,3]=0 at=0 errno=0
+ul[5,3]=0 at=0 errno=0
+ll[5,3]=0 at=0 errno=0
+ull[5,3]=0 at=0 errno=0
+im[5,3]=0 at=0 errno=0
+um[5,3]=0 at=0 errno=0
+w[5,3]=0 at=0 errno=0 / 0 errno=0
+l[5,7]=30 at=10 errno=0
+ul[5,7]=30 at=10 errno=0
+ll[5,7]=30 at=10 errno=0
+ull[5,7]=30 at=10 errno=0
+im[5,7]=30 at=10 errno=0
+um[5,7]=30 at=10 errno=0
+w[5,7]=30 at=10 errno=0 / 30 errno=0
+l[5,8]=34 at=10 errno=0
+ul[5,8]=34 at=10 errno=0
+ll[5,8]=34 at=10 errno=0
+ull[5,8]=34 at=10 errno=0
+im[5,8]=34 at=10 errno=0
+um[5,8]=34 at=10 errno=0
+w[5,8]=34 at=10 errno=0 / 34 errno=0
+l[5,10]=42 at=10 errno=0
+ul[5,10]=42 at=10 errno=0
+ll[5,10]=42 at=10 errno=0
+ull[5,10]=42 at=10 errno=0
+im[5,10]=42 at=10 errno=0
+um[5,10]=42 at=10 errno=0
+w[5,10]=42 at=10 errno=0 / 42 errno=0
+l[5,11]=46 at=10 errno=0
+ul[5,11]=46 at=10 errno=0
+ll[5,11]=46 at=10 errno=0
+ull[5,11]=46 at=10 errno=0
+im[5,11]=46 at=10 errno=0
+um[5,11]=46 at=10 errno=0
+w[5,11]=46 at=10 errno=0 / 46 errno=0
+l[5,16]=66 at=10 errno=0
+ul[5,16]=66 at=10 errno=0
+ll[5,16]=66 at=10 errno=0
+ull[5,16]=66 at=10 errno=0
+im[5,16]=66 at=10 errno=0
+um[5,16]=66 at=10 errno=0
+w[5,16]=66 at=10 errno=0 / 66 errno=0
+l[5,17]=70 at=10 errno=0
+ul[5,17]=70 at=10 errno=0
+ll[5,17]=70 at=10 errno=0
+ull[5,17]=70 at=10 errno=0
+im[5,17]=70 at=10 errno=0
+um[5,17]=70 at=10 errno=0
+w[5,17]=70 at=10 errno=0 / 70 errno=0
+l[5,35]=142 at=10 errno=0
+ul[5,35]=142 at=10 errno=0
+ll[5,35]=142 at=10 errno=0
+ull[5,35]=142 at=10 errno=0
+im[5,35]=142 at=10 errno=0
+um[5,35]=142 at=10 errno=0
+w[5,35]=142 at=10 errno=0 / 142 errno=0
+l[5,36]=146 at=10 errno=0
+ul[5,36]=146 at=10 errno=0
+ll[5,36]=146 at=10 errno=0
+ull[5,36]=146 at=10 errno=0
+im[5,36]=146 at=10 errno=0
+um[5,36]=146 at=10 errno=0
+w[5,36]=146 at=10 errno=0 / 146 errno=0
+l[5,1]=0 at=-99 errno=EINVAL
+ul[5,1]=0 at=-99 errno=EINVAL
+ll[5,1]=0 at=-99 errno=EINVAL
+ull[5,1]=0 at=-99 errno=EINVAL
+im[5,1]=0 at=-99 errno=EINVAL
+um[5,1]=0 at=-99 errno=EINVAL
+w[5,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[5,37]=0 at=-99 errno=EINVAL
+ul[5,37]=0 at=-99 errno=EINVAL
+ll[5,37]=0 at=-99 errno=EINVAL
+ull[5,37]=0 at=-99 errno=EINVAL
+im[5,37]=0 at=-99 errno=EINVAL
+um[5,37]=0 at=-99 errno=EINVAL
+w[5,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[5,-1]=0 at=-99 errno=EINVAL
+ul[5,-1]=0 at=-99 errno=EINVAL
+ll[5,-1]=0 at=-99 errno=EINVAL
+ull[5,-1]=0 at=-99 errno=EINVAL
+im[5,-1]=0 at=-99 errno=EINVAL
+um[5,-1]=0 at=-99 errno=EINVAL
+w[5,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[5,1000]=0 at=-99 errno=EINVAL
+ul[5,1000]=0 at=-99 errno=EINVAL
+ll[5,1000]=0 at=-99 errno=EINVAL
+ull[5,1000]=0 at=-99 errno=EINVAL
+im[5,1000]=0 at=-99 errno=EINVAL
+um[5,1000]=0 at=-99 errno=EINVAL
+w[5,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[5] 0 0 42
+l[6,0]=42 at=2 errno=0
+ul[6,0]=42 at=2 errno=0
+ll[6,0]=42 at=2 errno=0
+ull[6,0]=42 at=2 errno=0
+im[6,0]=42 at=2 errno=0
+um[6,0]=42 at=2 errno=0
+w[6,0]=42 at=2 errno=0 / 42 errno=0
+l[6,2]=0 at=0 errno=0
+ul[6,2]=0 at=0 errno=0
+ll[6,2]=0 at=0 errno=0
+ull[6,2]=0 at=0 errno=0
+im[6,2]=0 at=0 errno=0
+um[6,2]=0 at=0 errno=0
+w[6,2]=0 at=0 errno=0 / 0 errno=0
+l[6,3]=0 at=0 errno=0
+ul[6,3]=0 at=0 errno=0
+ll[6,3]=0 at=0 errno=0
+ull[6,3]=0 at=0 errno=0
+im[6,3]=0 at=0 errno=0
+um[6,3]=0 at=0 errno=0
+w[6,3]=0 at=0 errno=0 / 0 errno=0
+l[6,7]=30 at=2 errno=0
+ul[6,7]=30 at=2 errno=0
+ll[6,7]=30 at=2 errno=0
+ull[6,7]=30 at=2 errno=0
+im[6,7]=30 at=2 errno=0
+um[6,7]=30 at=2 errno=0
+w[6,7]=30 at=2 errno=0 / 30 errno=0
+l[6,8]=34 at=2 errno=0
+ul[6,8]=34 at=2 errno=0
+ll[6,8]=34 at=2 errno=0
+ull[6,8]=34 at=2 errno=0
+im[6,8]=34 at=2 errno=0
+um[6,8]=34 at=2 errno=0
+w[6,8]=34 at=2 errno=0 / 34 errno=0
+l[6,10]=42 at=2 errno=0
+ul[6,10]=42 at=2 errno=0
+ll[6,10]=42 at=2 errno=0
+ull[6,10]=42 at=2 errno=0
+im[6,10]=42 at=2 errno=0
+um[6,10]=42 at=2 errno=0
+w[6,10]=42 at=2 errno=0 / 42 errno=0
+l[6,11]=516 at=3 errno=0
+ul[6,11]=516 at=3 errno=0
+ll[6,11]=516 at=3 errno=0
+ull[6,11]=516 at=3 errno=0
+im[6,11]=516 at=3 errno=0
+um[6,11]=516 at=3 errno=0
+w[6,11]=516 at=3 errno=0 / 516 errno=0
+l[6,16]=273084 at=5 errno=0
+ul[6,16]=273084 at=5 errno=0
+ll[6,16]=273084 at=5 errno=0
+ull[6,16]=273084 at=5 errno=0
+im[6,16]=273084 at=5 errno=0
+um[6,16]=273084 at=5 errno=0
+w[6,16]=273084 at=5 errno=0 / 273084 errno=0
+l[6,17]=346999 at=5 errno=0
+ul[6,17]=346999 at=5 errno=0
+ll[6,17]=346999 at=5 errno=0
+ull[6,17]=346999 at=5 errno=0
+im[6,17]=346999 at=5 errno=0
+um[6,17]=346999 at=5 errno=0
+w[6,17]=346999 at=5 errno=0 / 346999 errno=0
+l[6,35]=6100897 at=5 errno=0
+ul[6,35]=6100897 at=5 errno=0
+ll[6,35]=6100897 at=5 errno=0
+ull[6,35]=6100897 at=5 errno=0
+im[6,35]=6100897 at=5 errno=0
+um[6,35]=6100897 at=5 errno=0
+w[6,35]=6100897 at=5 errno=0 / 6100897 errno=0
+l[6,36]=6825144 at=5 errno=0
+ul[6,36]=6825144 at=5 errno=0
+ll[6,36]=6825144 at=5 errno=0
+ull[6,36]=6825144 at=5 errno=0
+im[6,36]=6825144 at=5 errno=0
+um[6,36]=6825144 at=5 errno=0
+w[6,36]=6825144 at=5 errno=0 / 6825144 errno=0
+l[6,1]=0 at=-99 errno=EINVAL
+ul[6,1]=0 at=-99 errno=EINVAL
+ll[6,1]=0 at=-99 errno=EINVAL
+ull[6,1]=0 at=-99 errno=EINVAL
+im[6,1]=0 at=-99 errno=EINVAL
+um[6,1]=0 at=-99 errno=EINVAL
+w[6,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[6,37]=0 at=-99 errno=EINVAL
+ul[6,37]=0 at=-99 errno=EINVAL
+ll[6,37]=0 at=-99 errno=EINVAL
+ull[6,37]=0 at=-99 errno=EINVAL
+im[6,37]=0 at=-99 errno=EINVAL
+um[6,37]=0 at=-99 errno=EINVAL
+w[6,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[6,-1]=0 at=-99 errno=EINVAL
+ul[6,-1]=0 at=-99 errno=EINVAL
+ll[6,-1]=0 at=-99 errno=EINVAL
+ull[6,-1]=0 at=-99 errno=EINVAL
+im[6,-1]=0 at=-99 errno=EINVAL
+um[6,-1]=0 at=-99 errno=EINVAL
+w[6,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[6,1000]=0 at=-99 errno=EINVAL
+ul[6,1000]=0 at=-99 errno=EINVAL
+ll[6,1000]=0 at=-99 errno=EINVAL
+ull[6,1000]=0 at=-99 errno=EINVAL
+im[6,1000]=0 at=-99 errno=EINVAL
+um[6,1000]=0 at=-99 errno=EINVAL
+w[6,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[6] 42 42 42
+l[7,0]=0 at=0 errno=0
+ul[7,0]=0 at=0 errno=0
+ll[7,0]=0 at=0 errno=0
+ull[7,0]=0 at=0 errno=0
+im[7,0]=0 at=0 errno=0
+um[7,0]=0 at=0 errno=0
+w[7,0]=0 at=0 errno=0 / 0 errno=0
+l[7,2]=0 at=0 errno=0
+ul[7,2]=0 at=0 errno=0
+ll[7,2]=0 at=0 errno=0
+ull[7,2]=0 at=0 errno=0
+im[7,2]=0 at=0 errno=0
+um[7,2]=0 at=0 errno=0
+w[7,2]=0 at=0 errno=0 / 0 errno=0
+l[7,3]=0 at=0 errno=0
+ul[7,3]=0 at=0 errno=0
+ll[7,3]=0 at=0 errno=0
+ull[7,3]=0 at=0 errno=0
+im[7,3]=0 at=0 errno=0
+um[7,3]=0 at=0 errno=0
+w[7,3]=0 at=0 errno=0 / 0 errno=0
+l[7,7]=0 at=0 errno=0
+ul[7,7]=0 at=0 errno=0
+ll[7,7]=0 at=0 errno=0
+ull[7,7]=0 at=0 errno=0
+im[7,7]=0 at=0 errno=0
+um[7,7]=0 at=0 errno=0
+w[7,7]=0 at=0 errno=0 / 0 errno=0
+l[7,8]=0 at=0 errno=0
+ul[7,8]=0 at=0 errno=0
+ll[7,8]=0 at=0 errno=0
+ull[7,8]=0 at=0 errno=0
+im[7,8]=0 at=0 errno=0
+um[7,8]=0 at=0 errno=0
+w[7,8]=0 at=0 errno=0 / 0 errno=0
+l[7,10]=0 at=0 errno=0
+ul[7,10]=0 at=0 errno=0
+ll[7,10]=0 at=0 errno=0
+ull[7,10]=0 at=0 errno=0
+im[7,10]=0 at=0 errno=0
+um[7,10]=0 at=0 errno=0
+w[7,10]=0 at=0 errno=0 / 0 errno=0
+l[7,11]=10 at=1 errno=0
+ul[7,11]=10 at=1 errno=0
+ll[7,11]=10 at=1 errno=0
+ull[7,11]=10 at=1 errno=0
+im[7,11]=10 at=1 errno=0
+um[7,11]=10 at=1 errno=0
+w[7,11]=10 at=1 errno=0 / 10 errno=0
+l[7,16]=2748 at=3 errno=0
+ul[7,16]=2748 at=3 errno=0
+ll[7,16]=2748 at=3 errno=0
+ull[7,16]=2748 at=3 errno=0
+im[7,16]=2748 at=3 errno=0
+um[7,16]=2748 at=3 errno=0
+w[7,16]=2748 at=3 errno=0 / 2748 errno=0
+l[7,17]=3089 at=3 errno=0
+ul[7,17]=3089 at=3 errno=0
+ll[7,17]=3089 at=3 errno=0
+ull[7,17]=3089 at=3 errno=0
+im[7,17]=3089 at=3 errno=0
+um[7,17]=3089 at=3 errno=0
+w[7,17]=3089 at=3 errno=0 / 3089 errno=0
+l[7,35]=12647 at=3 errno=0
+ul[7,35]=12647 at=3 errno=0
+ll[7,35]=12647 at=3 errno=0
+ull[7,35]=12647 at=3 errno=0
+im[7,35]=12647 at=3 errno=0
+um[7,35]=12647 at=3 errno=0
+w[7,35]=12647 at=3 errno=0 / 12647 errno=0
+l[7,36]=13368 at=3 errno=0
+ul[7,36]=13368 at=3 errno=0
+ll[7,36]=13368 at=3 errno=0
+ull[7,36]=13368 at=3 errno=0
+im[7,36]=13368 at=3 errno=0
+um[7,36]=13368 at=3 errno=0
+w[7,36]=13368 at=3 errno=0 / 13368 errno=0
+l[7,1]=0 at=-99 errno=EINVAL
+ul[7,1]=0 at=-99 errno=EINVAL
+ll[7,1]=0 at=-99 errno=EINVAL
+ull[7,1]=0 at=-99 errno=EINVAL
+im[7,1]=0 at=-99 errno=EINVAL
+um[7,1]=0 at=-99 errno=EINVAL
+w[7,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[7,37]=0 at=-99 errno=EINVAL
+ul[7,37]=0 at=-99 errno=EINVAL
+ll[7,37]=0 at=-99 errno=EINVAL
+ull[7,37]=0 at=-99 errno=EINVAL
+im[7,37]=0 at=-99 errno=EINVAL
+um[7,37]=0 at=-99 errno=EINVAL
+w[7,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[7,-1]=0 at=-99 errno=EINVAL
+ul[7,-1]=0 at=-99 errno=EINVAL
+ll[7,-1]=0 at=-99 errno=EINVAL
+ull[7,-1]=0 at=-99 errno=EINVAL
+im[7,-1]=0 at=-99 errno=EINVAL
+um[7,-1]=0 at=-99 errno=EINVAL
+w[7,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[7,1000]=0 at=-99 errno=EINVAL
+ul[7,1000]=0 at=-99 errno=EINVAL
+ll[7,1000]=0 at=-99 errno=EINVAL
+ull[7,1000]=0 at=-99 errno=EINVAL
+im[7,1000]=0 at=-99 errno=EINVAL
+um[7,1000]=0 at=-99 errno=EINVAL
+w[7,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[7] 0 0 0
+l[8,0]=0 at=0 errno=0
+ul[8,0]=0 at=0 errno=0
+ll[8,0]=0 at=0 errno=0
+ull[8,0]=0 at=0 errno=0
+im[8,0]=0 at=0 errno=0
+um[8,0]=0 at=0 errno=0
+w[8,0]=0 at=0 errno=0 / 0 errno=0
+l[8,2]=0 at=0 errno=0
+ul[8,2]=0 at=0 errno=0
+ll[8,2]=0 at=0 errno=0
+ull[8,2]=0 at=0 errno=0
+im[8,2]=0 at=0 errno=0
+um[8,2]=0 at=0 errno=0
+w[8,2]=0 at=0 errno=0 / 0 errno=0
+l[8,3]=0 at=0 errno=0
+ul[8,3]=0 at=0 errno=0
+ll[8,3]=0 at=0 errno=0
+ull[8,3]=0 at=0 errno=0
+im[8,3]=0 at=0 errno=0
+um[8,3]=0 at=0 errno=0
+w[8,3]=0 at=0 errno=0 / 0 errno=0
+l[8,7]=0 at=0 errno=0
+ul[8,7]=0 at=0 errno=0
+ll[8,7]=0 at=0 errno=0
+ull[8,7]=0 at=0 errno=0
+im[8,7]=0 at=0 errno=0
+um[8,7]=0 at=0 errno=0
+w[8,7]=0 at=0 errno=0 / 0 errno=0
+l[8,8]=0 at=0 errno=0
+ul[8,8]=0 at=0 errno=0
+ll[8,8]=0 at=0 errno=0
+ull[8,8]=0 at=0 errno=0
+im[8,8]=0 at=0 errno=0
+um[8,8]=0 at=0 errno=0
+w[8,8]=0 at=0 errno=0 / 0 errno=0
+l[8,10]=0 at=0 errno=0
+ul[8,10]=0 at=0 errno=0
+ll[8,10]=0 at=0 errno=0
+ull[8,10]=0 at=0 errno=0
+im[8,10]=0 at=0 errno=0
+um[8,10]=0 at=0 errno=0
+w[8,10]=0 at=0 errno=0 / 0 errno=0
+l[8,11]=0 at=0 errno=0
+ul[8,11]=0 at=0 errno=0
+ll[8,11]=0 at=0 errno=0
+ull[8,11]=0 at=0 errno=0
+im[8,11]=0 at=0 errno=0
+um[8,11]=0 at=0 errno=0
+w[8,11]=0 at=0 errno=0 / 0 errno=0
+l[8,16]=0 at=0 errno=0
+ul[8,16]=0 at=0 errno=0
+ll[8,16]=0 at=0 errno=0
+ull[8,16]=0 at=0 errno=0
+im[8,16]=0 at=0 errno=0
+um[8,16]=0 at=0 errno=0
+w[8,16]=0 at=0 errno=0 / 0 errno=0
+l[8,17]=0 at=0 errno=0
+ul[8,17]=0 at=0 errno=0
+ll[8,17]=0 at=0 errno=0
+ull[8,17]=0 at=0 errno=0
+im[8,17]=0 at=0 errno=0
+um[8,17]=0 at=0 errno=0
+w[8,17]=0 at=0 errno=0 / 0 errno=0
+l[8,35]=0 at=0 errno=0
+ul[8,35]=0 at=0 errno=0
+ll[8,35]=0 at=0 errno=0
+ull[8,35]=0 at=0 errno=0
+im[8,35]=0 at=0 errno=0
+um[8,35]=0 at=0 errno=0
+w[8,35]=0 at=0 errno=0 / 0 errno=0
+l[8,36]=0 at=0 errno=0
+ul[8,36]=0 at=0 errno=0
+ll[8,36]=0 at=0 errno=0
+ull[8,36]=0 at=0 errno=0
+im[8,36]=0 at=0 errno=0
+um[8,36]=0 at=0 errno=0
+w[8,36]=0 at=0 errno=0 / 0 errno=0
+l[8,1]=0 at=-99 errno=EINVAL
+ul[8,1]=0 at=-99 errno=EINVAL
+ll[8,1]=0 at=-99 errno=EINVAL
+ull[8,1]=0 at=-99 errno=EINVAL
+im[8,1]=0 at=-99 errno=EINVAL
+um[8,1]=0 at=-99 errno=EINVAL
+w[8,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[8,37]=0 at=-99 errno=EINVAL
+ul[8,37]=0 at=-99 errno=EINVAL
+ll[8,37]=0 at=-99 errno=EINVAL
+ull[8,37]=0 at=-99 errno=EINVAL
+im[8,37]=0 at=-99 errno=EINVAL
+um[8,37]=0 at=-99 errno=EINVAL
+w[8,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[8,-1]=0 at=-99 errno=EINVAL
+ul[8,-1]=0 at=-99 errno=EINVAL
+ll[8,-1]=0 at=-99 errno=EINVAL
+ull[8,-1]=0 at=-99 errno=EINVAL
+im[8,-1]=0 at=-99 errno=EINVAL
+um[8,-1]=0 at=-99 errno=EINVAL
+w[8,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[8,1000]=0 at=-99 errno=EINVAL
+ul[8,1000]=0 at=-99 errno=EINVAL
+ll[8,1000]=0 at=-99 errno=EINVAL
+ull[8,1000]=0 at=-99 errno=EINVAL
+im[8,1000]=0 at=-99 errno=EINVAL
+um[8,1000]=0 at=-99 errno=EINVAL
+w[8,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[8] 0 0 0
+l[9,0]=0 at=0 errno=0
+ul[9,0]=0 at=0 errno=0
+ll[9,0]=0 at=0 errno=0
+ull[9,0]=0 at=0 errno=0
+im[9,0]=0 at=0 errno=0
+um[9,0]=0 at=0 errno=0
+w[9,0]=0 at=0 errno=0 / 0 errno=0
+l[9,2]=0 at=0 errno=0
+ul[9,2]=0 at=0 errno=0
+ll[9,2]=0 at=0 errno=0
+ull[9,2]=0 at=0 errno=0
+im[9,2]=0 at=0 errno=0
+um[9,2]=0 at=0 errno=0
+w[9,2]=0 at=0 errno=0 / 0 errno=0
+l[9,3]=0 at=0 errno=0
+ul[9,3]=0 at=0 errno=0
+ll[9,3]=0 at=0 errno=0
+ull[9,3]=0 at=0 errno=0
+im[9,3]=0 at=0 errno=0
+um[9,3]=0 at=0 errno=0
+w[9,3]=0 at=0 errno=0 / 0 errno=0
+l[9,7]=0 at=0 errno=0
+ul[9,7]=0 at=0 errno=0
+ll[9,7]=0 at=0 errno=0
+ull[9,7]=0 at=0 errno=0
+im[9,7]=0 at=0 errno=0
+um[9,7]=0 at=0 errno=0
+w[9,7]=0 at=0 errno=0 / 0 errno=0
+l[9,8]=0 at=0 errno=0
+ul[9,8]=0 at=0 errno=0
+ll[9,8]=0 at=0 errno=0
+ull[9,8]=0 at=0 errno=0
+im[9,8]=0 at=0 errno=0
+um[9,8]=0 at=0 errno=0
+w[9,8]=0 at=0 errno=0 / 0 errno=0
+l[9,10]=0 at=0 errno=0
+ul[9,10]=0 at=0 errno=0
+ll[9,10]=0 at=0 errno=0
+ull[9,10]=0 at=0 errno=0
+im[9,10]=0 at=0 errno=0
+um[9,10]=0 at=0 errno=0
+w[9,10]=0 at=0 errno=0 / 0 errno=0
+l[9,11]=0 at=0 errno=0
+ul[9,11]=0 at=0 errno=0
+ll[9,11]=0 at=0 errno=0
+ull[9,11]=0 at=0 errno=0
+im[9,11]=0 at=0 errno=0
+um[9,11]=0 at=0 errno=0
+w[9,11]=0 at=0 errno=0 / 0 errno=0
+l[9,16]=0 at=0 errno=0
+ul[9,16]=0 at=0 errno=0
+ll[9,16]=0 at=0 errno=0
+ull[9,16]=0 at=0 errno=0
+im[9,16]=0 at=0 errno=0
+um[9,16]=0 at=0 errno=0
+w[9,16]=0 at=0 errno=0 / 0 errno=0
+l[9,17]=0 at=0 errno=0
+ul[9,17]=0 at=0 errno=0
+ll[9,17]=0 at=0 errno=0
+ull[9,17]=0 at=0 errno=0
+im[9,17]=0 at=0 errno=0
+um[9,17]=0 at=0 errno=0
+w[9,17]=0 at=0 errno=0 / 0 errno=0
+l[9,35]=0 at=0 errno=0
+ul[9,35]=0 at=0 errno=0
+ll[9,35]=0 at=0 errno=0
+ull[9,35]=0 at=0 errno=0
+im[9,35]=0 at=0 errno=0
+um[9,35]=0 at=0 errno=0
+w[9,35]=0 at=0 errno=0 / 0 errno=0
+l[9,36]=0 at=0 errno=0
+ul[9,36]=0 at=0 errno=0
+ll[9,36]=0 at=0 errno=0
+ull[9,36]=0 at=0 errno=0
+im[9,36]=0 at=0 errno=0
+um[9,36]=0 at=0 errno=0
+w[9,36]=0 at=0 errno=0 / 0 errno=0
+l[9,1]=0 at=-99 errno=EINVAL
+ul[9,1]=0 at=-99 errno=EINVAL
+ll[9,1]=0 at=-99 errno=EINVAL
+ull[9,1]=0 at=-99 errno=EINVAL
+im[9,1]=0 at=-99 errno=EINVAL
+um[9,1]=0 at=-99 errno=EINVAL
+w[9,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[9,37]=0 at=-99 errno=EINVAL
+ul[9,37]=0 at=-99 errno=EINVAL
+ll[9,37]=0 at=-99 errno=EINVAL
+ull[9,37]=0 at=-99 errno=EINVAL
+im[9,37]=0 at=-99 errno=EINVAL
+um[9,37]=0 at=-99 errno=EINVAL
+w[9,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[9,-1]=0 at=-99 errno=EINVAL
+ul[9,-1]=0 at=-99 errno=EINVAL
+ll[9,-1]=0 at=-99 errno=EINVAL
+ull[9,-1]=0 at=-99 errno=EINVAL
+im[9,-1]=0 at=-99 errno=EINVAL
+um[9,-1]=0 at=-99 errno=EINVAL
+w[9,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[9,1000]=0 at=-99 errno=EINVAL
+ul[9,1000]=0 at=-99 errno=EINVAL
+ll[9,1000]=0 at=-99 errno=EINVAL
+ull[9,1000]=0 at=-99 errno=EINVAL
+im[9,1000]=0 at=-99 errno=EINVAL
+um[9,1000]=0 at=-99 errno=EINVAL
+w[9,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[9] 0 0 0
+l[10,0]=0 at=0 errno=0
+ul[10,0]=0 at=0 errno=0
+ll[10,0]=0 at=0 errno=0
+ull[10,0]=0 at=0 errno=0
+im[10,0]=0 at=0 errno=0
+um[10,0]=0 at=0 errno=0
+w[10,0]=0 at=0 errno=0 / 0 errno=0
+l[10,2]=0 at=0 errno=0
+ul[10,2]=0 at=0 errno=0
+ll[10,2]=0 at=0 errno=0
+ull[10,2]=0 at=0 errno=0
+im[10,2]=0 at=0 errno=0
+um[10,2]=0 at=0 errno=0
+w[10,2]=0 at=0 errno=0 / 0 errno=0
+l[10,3]=0 at=0 errno=0
+ul[10,3]=0 at=0 errno=0
+ll[10,3]=0 at=0 errno=0
+ull[10,3]=0 at=0 errno=0
+im[10,3]=0 at=0 errno=0
+um[10,3]=0 at=0 errno=0
+w[10,3]=0 at=0 errno=0 / 0 errno=0
+l[10,7]=0 at=0 errno=0
+ul[10,7]=0 at=0 errno=0
+ll[10,7]=0 at=0 errno=0
+ull[10,7]=0 at=0 errno=0
+im[10,7]=0 at=0 errno=0
+um[10,7]=0 at=0 errno=0
+w[10,7]=0 at=0 errno=0 / 0 errno=0
+l[10,8]=0 at=0 errno=0
+ul[10,8]=0 at=0 errno=0
+ll[10,8]=0 at=0 errno=0
+ull[10,8]=0 at=0 errno=0
+im[10,8]=0 at=0 errno=0
+um[10,8]=0 at=0 errno=0
+w[10,8]=0 at=0 errno=0 / 0 errno=0
+l[10,10]=0 at=0 errno=0
+ul[10,10]=0 at=0 errno=0
+ll[10,10]=0 at=0 errno=0
+ull[10,10]=0 at=0 errno=0
+im[10,10]=0 at=0 errno=0
+um[10,10]=0 at=0 errno=0
+w[10,10]=0 at=0 errno=0 / 0 errno=0
+l[10,11]=0 at=0 errno=0
+ul[10,11]=0 at=0 errno=0
+ll[10,11]=0 at=0 errno=0
+ull[10,11]=0 at=0 errno=0
+im[10,11]=0 at=0 errno=0
+um[10,11]=0 at=0 errno=0
+w[10,11]=0 at=0 errno=0 / 0 errno=0
+l[10,16]=0 at=0 errno=0
+ul[10,16]=0 at=0 errno=0
+ll[10,16]=0 at=0 errno=0
+ull[10,16]=0 at=0 errno=0
+im[10,16]=0 at=0 errno=0
+um[10,16]=0 at=0 errno=0
+w[10,16]=0 at=0 errno=0 / 0 errno=0
+l[10,17]=0 at=0 errno=0
+ul[10,17]=0 at=0 errno=0
+ll[10,17]=0 at=0 errno=0
+ull[10,17]=0 at=0 errno=0
+im[10,17]=0 at=0 errno=0
+um[10,17]=0 at=0 errno=0
+w[10,17]=0 at=0 errno=0 / 0 errno=0
+l[10,35]=0 at=0 errno=0
+ul[10,35]=0 at=0 errno=0
+ll[10,35]=0 at=0 errno=0
+ull[10,35]=0 at=0 errno=0
+im[10,35]=0 at=0 errno=0
+um[10,35]=0 at=0 errno=0
+w[10,35]=0 at=0 errno=0 / 0 errno=0
+l[10,36]=0 at=0 errno=0
+ul[10,36]=0 at=0 errno=0
+ll[10,36]=0 at=0 errno=0
+ull[10,36]=0 at=0 errno=0
+im[10,36]=0 at=0 errno=0
+um[10,36]=0 at=0 errno=0
+w[10,36]=0 at=0 errno=0 / 0 errno=0
+l[10,1]=0 at=-99 errno=EINVAL
+ul[10,1]=0 at=-99 errno=EINVAL
+ll[10,1]=0 at=-99 errno=EINVAL
+ull[10,1]=0 at=-99 errno=EINVAL
+im[10,1]=0 at=-99 errno=EINVAL
+um[10,1]=0 at=-99 errno=EINVAL
+w[10,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[10,37]=0 at=-99 errno=EINVAL
+ul[10,37]=0 at=-99 errno=EINVAL
+ll[10,37]=0 at=-99 errno=EINVAL
+ull[10,37]=0 at=-99 errno=EINVAL
+im[10,37]=0 at=-99 errno=EINVAL
+um[10,37]=0 at=-99 errno=EINVAL
+w[10,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[10,-1]=0 at=-99 errno=EINVAL
+ul[10,-1]=0 at=-99 errno=EINVAL
+ll[10,-1]=0 at=-99 errno=EINVAL
+ull[10,-1]=0 at=-99 errno=EINVAL
+im[10,-1]=0 at=-99 errno=EINVAL
+um[10,-1]=0 at=-99 errno=EINVAL
+w[10,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[10,1000]=0 at=-99 errno=EINVAL
+ul[10,1000]=0 at=-99 errno=EINVAL
+ll[10,1000]=0 at=-99 errno=EINVAL
+ull[10,1000]=0 at=-99 errno=EINVAL
+im[10,1000]=0 at=-99 errno=EINVAL
+um[10,1000]=0 at=-99 errno=EINVAL
+w[10,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[10] 0 0 0
+l[11,0]=0 at=0 errno=0
+ul[11,0]=0 at=0 errno=0
+ll[11,0]=0 at=0 errno=0
+ull[11,0]=0 at=0 errno=0
+im[11,0]=0 at=0 errno=0
+um[11,0]=0 at=0 errno=0
+w[11,0]=0 at=0 errno=0 / 0 errno=0
+l[11,2]=0 at=0 errno=0
+ul[11,2]=0 at=0 errno=0
+ll[11,2]=0 at=0 errno=0
+ull[11,2]=0 at=0 errno=0
+im[11,2]=0 at=0 errno=0
+um[11,2]=0 at=0 errno=0
+w[11,2]=0 at=0 errno=0 / 0 errno=0
+l[11,3]=0 at=0 errno=0
+ul[11,3]=0 at=0 errno=0
+ll[11,3]=0 at=0 errno=0
+ull[11,3]=0 at=0 errno=0
+im[11,3]=0 at=0 errno=0
+um[11,3]=0 at=0 errno=0
+w[11,3]=0 at=0 errno=0 / 0 errno=0
+l[11,7]=0 at=0 errno=0
+ul[11,7]=0 at=0 errno=0
+ll[11,7]=0 at=0 errno=0
+ull[11,7]=0 at=0 errno=0
+im[11,7]=0 at=0 errno=0
+um[11,7]=0 at=0 errno=0
+w[11,7]=0 at=0 errno=0 / 0 errno=0
+l[11,8]=0 at=0 errno=0
+ul[11,8]=0 at=0 errno=0
+ll[11,8]=0 at=0 errno=0
+ull[11,8]=0 at=0 errno=0
+im[11,8]=0 at=0 errno=0
+um[11,8]=0 at=0 errno=0
+w[11,8]=0 at=0 errno=0 / 0 errno=0
+l[11,10]=0 at=0 errno=0
+ul[11,10]=0 at=0 errno=0
+ll[11,10]=0 at=0 errno=0
+ull[11,10]=0 at=0 errno=0
+im[11,10]=0 at=0 errno=0
+um[11,10]=0 at=0 errno=0
+w[11,10]=0 at=0 errno=0 / 0 errno=0
+l[11,11]=0 at=0 errno=0
+ul[11,11]=0 at=0 errno=0
+ll[11,11]=0 at=0 errno=0
+ull[11,11]=0 at=0 errno=0
+im[11,11]=0 at=0 errno=0
+um[11,11]=0 at=0 errno=0
+w[11,11]=0 at=0 errno=0 / 0 errno=0
+l[11,16]=0 at=0 errno=0
+ul[11,16]=0 at=0 errno=0
+ll[11,16]=0 at=0 errno=0
+ull[11,16]=0 at=0 errno=0
+im[11,16]=0 at=0 errno=0
+um[11,16]=0 at=0 errno=0
+w[11,16]=0 at=0 errno=0 / 0 errno=0
+l[11,17]=0 at=0 errno=0
+ul[11,17]=0 at=0 errno=0
+ll[11,17]=0 at=0 errno=0
+ull[11,17]=0 at=0 errno=0
+im[11,17]=0 at=0 errno=0
+um[11,17]=0 at=0 errno=0
+w[11,17]=0 at=0 errno=0 / 0 errno=0
+l[11,35]=0 at=0 errno=0
+ul[11,35]=0 at=0 errno=0
+ll[11,35]=0 at=0 errno=0
+ull[11,35]=0 at=0 errno=0
+im[11,35]=0 at=0 errno=0
+um[11,35]=0 at=0 errno=0
+w[11,35]=0 at=0 errno=0 / 0 errno=0
+l[11,36]=0 at=0 errno=0
+ul[11,36]=0 at=0 errno=0
+ll[11,36]=0 at=0 errno=0
+ull[11,36]=0 at=0 errno=0
+im[11,36]=0 at=0 errno=0
+um[11,36]=0 at=0 errno=0
+w[11,36]=0 at=0 errno=0 / 0 errno=0
+l[11,1]=0 at=-99 errno=EINVAL
+ul[11,1]=0 at=-99 errno=EINVAL
+ll[11,1]=0 at=-99 errno=EINVAL
+ull[11,1]=0 at=-99 errno=EINVAL
+im[11,1]=0 at=-99 errno=EINVAL
+um[11,1]=0 at=-99 errno=EINVAL
+w[11,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[11,37]=0 at=-99 errno=EINVAL
+ul[11,37]=0 at=-99 errno=EINVAL
+ll[11,37]=0 at=-99 errno=EINVAL
+ull[11,37]=0 at=-99 errno=EINVAL
+im[11,37]=0 at=-99 errno=EINVAL
+um[11,37]=0 at=-99 errno=EINVAL
+w[11,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[11,-1]=0 at=-99 errno=EINVAL
+ul[11,-1]=0 at=-99 errno=EINVAL
+ll[11,-1]=0 at=-99 errno=EINVAL
+ull[11,-1]=0 at=-99 errno=EINVAL
+im[11,-1]=0 at=-99 errno=EINVAL
+um[11,-1]=0 at=-99 errno=EINVAL
+w[11,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[11,1000]=0 at=-99 errno=EINVAL
+ul[11,1000]=0 at=-99 errno=EINVAL
+ll[11,1000]=0 at=-99 errno=EINVAL
+ull[11,1000]=0 at=-99 errno=EINVAL
+im[11,1000]=0 at=-99 errno=EINVAL
+um[11,1000]=0 at=-99 errno=EINVAL
+w[11,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[11] 0 0 0
+l[12,0]=0 at=0 errno=0
+ul[12,0]=0 at=0 errno=0
+ll[12,0]=0 at=0 errno=0
+ull[12,0]=0 at=0 errno=0
+im[12,0]=0 at=0 errno=0
+um[12,0]=0 at=0 errno=0
+w[12,0]=0 at=0 errno=0 / 0 errno=0
+l[12,2]=0 at=0 errno=0
+ul[12,2]=0 at=0 errno=0
+ll[12,2]=0 at=0 errno=0
+ull[12,2]=0 at=0 errno=0
+im[12,2]=0 at=0 errno=0
+um[12,2]=0 at=0 errno=0
+w[12,2]=0 at=0 errno=0 / 0 errno=0
+l[12,3]=0 at=0 errno=0
+ul[12,3]=0 at=0 errno=0
+ll[12,3]=0 at=0 errno=0
+ull[12,3]=0 at=0 errno=0
+im[12,3]=0 at=0 errno=0
+um[12,3]=0 at=0 errno=0
+w[12,3]=0 at=0 errno=0 / 0 errno=0
+l[12,7]=0 at=0 errno=0
+ul[12,7]=0 at=0 errno=0
+ll[12,7]=0 at=0 errno=0
+ull[12,7]=0 at=0 errno=0
+im[12,7]=0 at=0 errno=0
+um[12,7]=0 at=0 errno=0
+w[12,7]=0 at=0 errno=0 / 0 errno=0
+l[12,8]=0 at=0 errno=0
+ul[12,8]=0 at=0 errno=0
+ll[12,8]=0 at=0 errno=0
+ull[12,8]=0 at=0 errno=0
+im[12,8]=0 at=0 errno=0
+um[12,8]=0 at=0 errno=0
+w[12,8]=0 at=0 errno=0 / 0 errno=0
+l[12,10]=0 at=0 errno=0
+ul[12,10]=0 at=0 errno=0
+ll[12,10]=0 at=0 errno=0
+ull[12,10]=0 at=0 errno=0
+im[12,10]=0 at=0 errno=0
+um[12,10]=0 at=0 errno=0
+w[12,10]=0 at=0 errno=0 / 0 errno=0
+l[12,11]=0 at=0 errno=0
+ul[12,11]=0 at=0 errno=0
+ll[12,11]=0 at=0 errno=0
+ull[12,11]=0 at=0 errno=0
+im[12,11]=0 at=0 errno=0
+um[12,11]=0 at=0 errno=0
+w[12,11]=0 at=0 errno=0 / 0 errno=0
+l[12,16]=0 at=0 errno=0
+ul[12,16]=0 at=0 errno=0
+ll[12,16]=0 at=0 errno=0
+ull[12,16]=0 at=0 errno=0
+im[12,16]=0 at=0 errno=0
+um[12,16]=0 at=0 errno=0
+w[12,16]=0 at=0 errno=0 / 0 errno=0
+l[12,17]=0 at=0 errno=0
+ul[12,17]=0 at=0 errno=0
+ll[12,17]=0 at=0 errno=0
+ull[12,17]=0 at=0 errno=0
+im[12,17]=0 at=0 errno=0
+um[12,17]=0 at=0 errno=0
+w[12,17]=0 at=0 errno=0 / 0 errno=0
+l[12,35]=0 at=0 errno=0
+ul[12,35]=0 at=0 errno=0
+ll[12,35]=0 at=0 errno=0
+ull[12,35]=0 at=0 errno=0
+im[12,35]=0 at=0 errno=0
+um[12,35]=0 at=0 errno=0
+w[12,35]=0 at=0 errno=0 / 0 errno=0
+l[12,36]=0 at=0 errno=0
+ul[12,36]=0 at=0 errno=0
+ll[12,36]=0 at=0 errno=0
+ull[12,36]=0 at=0 errno=0
+im[12,36]=0 at=0 errno=0
+um[12,36]=0 at=0 errno=0
+w[12,36]=0 at=0 errno=0 / 0 errno=0
+l[12,1]=0 at=-99 errno=EINVAL
+ul[12,1]=0 at=-99 errno=EINVAL
+ll[12,1]=0 at=-99 errno=EINVAL
+ull[12,1]=0 at=-99 errno=EINVAL
+im[12,1]=0 at=-99 errno=EINVAL
+um[12,1]=0 at=-99 errno=EINVAL
+w[12,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[12,37]=0 at=-99 errno=EINVAL
+ul[12,37]=0 at=-99 errno=EINVAL
+ll[12,37]=0 at=-99 errno=EINVAL
+ull[12,37]=0 at=-99 errno=EINVAL
+im[12,37]=0 at=-99 errno=EINVAL
+um[12,37]=0 at=-99 errno=EINVAL
+w[12,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[12,-1]=0 at=-99 errno=EINVAL
+ul[12,-1]=0 at=-99 errno=EINVAL
+ll[12,-1]=0 at=-99 errno=EINVAL
+ull[12,-1]=0 at=-99 errno=EINVAL
+im[12,-1]=0 at=-99 errno=EINVAL
+um[12,-1]=0 at=-99 errno=EINVAL
+w[12,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[12,1000]=0 at=-99 errno=EINVAL
+ul[12,1000]=0 at=-99 errno=EINVAL
+ll[12,1000]=0 at=-99 errno=EINVAL
+ull[12,1000]=0 at=-99 errno=EINVAL
+im[12,1000]=0 at=-99 errno=EINVAL
+um[12,1000]=0 at=-99 errno=EINVAL
+w[12,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[12] 0 0 0
+l[13,0]=0 at=0 errno=0
+ul[13,0]=0 at=0 errno=0
+ll[13,0]=0 at=0 errno=0
+ull[13,0]=0 at=0 errno=0
+im[13,0]=0 at=0 errno=0
+um[13,0]=0 at=0 errno=0
+w[13,0]=0 at=0 errno=0 / 0 errno=0
+l[13,2]=0 at=0 errno=0
+ul[13,2]=0 at=0 errno=0
+ll[13,2]=0 at=0 errno=0
+ull[13,2]=0 at=0 errno=0
+im[13,2]=0 at=0 errno=0
+um[13,2]=0 at=0 errno=0
+w[13,2]=0 at=0 errno=0 / 0 errno=0
+l[13,3]=0 at=0 errno=0
+ul[13,3]=0 at=0 errno=0
+ll[13,3]=0 at=0 errno=0
+ull[13,3]=0 at=0 errno=0
+im[13,3]=0 at=0 errno=0
+um[13,3]=0 at=0 errno=0
+w[13,3]=0 at=0 errno=0 / 0 errno=0
+l[13,7]=0 at=0 errno=0
+ul[13,7]=0 at=0 errno=0
+ll[13,7]=0 at=0 errno=0
+ull[13,7]=0 at=0 errno=0
+im[13,7]=0 at=0 errno=0
+um[13,7]=0 at=0 errno=0
+w[13,7]=0 at=0 errno=0 / 0 errno=0
+l[13,8]=0 at=0 errno=0
+ul[13,8]=0 at=0 errno=0
+ll[13,8]=0 at=0 errno=0
+ull[13,8]=0 at=0 errno=0
+im[13,8]=0 at=0 errno=0
+um[13,8]=0 at=0 errno=0
+w[13,8]=0 at=0 errno=0 / 0 errno=0
+l[13,10]=0 at=0 errno=0
+ul[13,10]=0 at=0 errno=0
+ll[13,10]=0 at=0 errno=0
+ull[13,10]=0 at=0 errno=0
+im[13,10]=0 at=0 errno=0
+um[13,10]=0 at=0 errno=0
+w[13,10]=0 at=0 errno=0 / 0 errno=0
+l[13,11]=0 at=0 errno=0
+ul[13,11]=0 at=0 errno=0
+ll[13,11]=0 at=0 errno=0
+ull[13,11]=0 at=0 errno=0
+im[13,11]=0 at=0 errno=0
+um[13,11]=0 at=0 errno=0
+w[13,11]=0 at=0 errno=0 / 0 errno=0
+l[13,16]=0 at=0 errno=0
+ul[13,16]=0 at=0 errno=0
+ll[13,16]=0 at=0 errno=0
+ull[13,16]=0 at=0 errno=0
+im[13,16]=0 at=0 errno=0
+um[13,16]=0 at=0 errno=0
+w[13,16]=0 at=0 errno=0 / 0 errno=0
+l[13,17]=0 at=0 errno=0
+ul[13,17]=0 at=0 errno=0
+ll[13,17]=0 at=0 errno=0
+ull[13,17]=0 at=0 errno=0
+im[13,17]=0 at=0 errno=0
+um[13,17]=0 at=0 errno=0
+w[13,17]=0 at=0 errno=0 / 0 errno=0
+l[13,35]=0 at=0 errno=0
+ul[13,35]=0 at=0 errno=0
+ll[13,35]=0 at=0 errno=0
+ull[13,35]=0 at=0 errno=0
+im[13,35]=0 at=0 errno=0
+um[13,35]=0 at=0 errno=0
+w[13,35]=0 at=0 errno=0 / 0 errno=0
+l[13,36]=0 at=0 errno=0
+ul[13,36]=0 at=0 errno=0
+ll[13,36]=0 at=0 errno=0
+ull[13,36]=0 at=0 errno=0
+im[13,36]=0 at=0 errno=0
+um[13,36]=0 at=0 errno=0
+w[13,36]=0 at=0 errno=0 / 0 errno=0
+l[13,1]=0 at=-99 errno=EINVAL
+ul[13,1]=0 at=-99 errno=EINVAL
+ll[13,1]=0 at=-99 errno=EINVAL
+ull[13,1]=0 at=-99 errno=EINVAL
+im[13,1]=0 at=-99 errno=EINVAL
+um[13,1]=0 at=-99 errno=EINVAL
+w[13,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[13,37]=0 at=-99 errno=EINVAL
+ul[13,37]=0 at=-99 errno=EINVAL
+ll[13,37]=0 at=-99 errno=EINVAL
+ull[13,37]=0 at=-99 errno=EINVAL
+im[13,37]=0 at=-99 errno=EINVAL
+um[13,37]=0 at=-99 errno=EINVAL
+w[13,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[13,-1]=0 at=-99 errno=EINVAL
+ul[13,-1]=0 at=-99 errno=EINVAL
+ll[13,-1]=0 at=-99 errno=EINVAL
+ull[13,-1]=0 at=-99 errno=EINVAL
+im[13,-1]=0 at=-99 errno=EINVAL
+um[13,-1]=0 at=-99 errno=EINVAL
+w[13,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[13,1000]=0 at=-99 errno=EINVAL
+ul[13,1000]=0 at=-99 errno=EINVAL
+ll[13,1000]=0 at=-99 errno=EINVAL
+ull[13,1000]=0 at=-99 errno=EINVAL
+im[13,1000]=0 at=-99 errno=EINVAL
+um[13,1000]=0 at=-99 errno=EINVAL
+w[13,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[13] 0 0 0
+l[14,0]=0 at=0 errno=0
+ul[14,0]=0 at=0 errno=0
+ll[14,0]=0 at=0 errno=0
+ull[14,0]=0 at=0 errno=0
+im[14,0]=0 at=0 errno=0
+um[14,0]=0 at=0 errno=0
+w[14,0]=0 at=0 errno=0 / 0 errno=0
+l[14,2]=0 at=0 errno=0
+ul[14,2]=0 at=0 errno=0
+ll[14,2]=0 at=0 errno=0
+ull[14,2]=0 at=0 errno=0
+im[14,2]=0 at=0 errno=0
+um[14,2]=0 at=0 errno=0
+w[14,2]=0 at=0 errno=0 / 0 errno=0
+l[14,3]=0 at=0 errno=0
+ul[14,3]=0 at=0 errno=0
+ll[14,3]=0 at=0 errno=0
+ull[14,3]=0 at=0 errno=0
+im[14,3]=0 at=0 errno=0
+um[14,3]=0 at=0 errno=0
+w[14,3]=0 at=0 errno=0 / 0 errno=0
+l[14,7]=0 at=0 errno=0
+ul[14,7]=0 at=0 errno=0
+ll[14,7]=0 at=0 errno=0
+ull[14,7]=0 at=0 errno=0
+im[14,7]=0 at=0 errno=0
+um[14,7]=0 at=0 errno=0
+w[14,7]=0 at=0 errno=0 / 0 errno=0
+l[14,8]=0 at=0 errno=0
+ul[14,8]=0 at=0 errno=0
+ll[14,8]=0 at=0 errno=0
+ull[14,8]=0 at=0 errno=0
+im[14,8]=0 at=0 errno=0
+um[14,8]=0 at=0 errno=0
+w[14,8]=0 at=0 errno=0 / 0 errno=0
+l[14,10]=0 at=0 errno=0
+ul[14,10]=0 at=0 errno=0
+ll[14,10]=0 at=0 errno=0
+ull[14,10]=0 at=0 errno=0
+im[14,10]=0 at=0 errno=0
+um[14,10]=0 at=0 errno=0
+w[14,10]=0 at=0 errno=0 / 0 errno=0
+l[14,11]=0 at=0 errno=0
+ul[14,11]=0 at=0 errno=0
+ll[14,11]=0 at=0 errno=0
+ull[14,11]=0 at=0 errno=0
+im[14,11]=0 at=0 errno=0
+um[14,11]=0 at=0 errno=0
+w[14,11]=0 at=0 errno=0 / 0 errno=0
+l[14,16]=0 at=0 errno=0
+ul[14,16]=0 at=0 errno=0
+ll[14,16]=0 at=0 errno=0
+ull[14,16]=0 at=0 errno=0
+im[14,16]=0 at=0 errno=0
+um[14,16]=0 at=0 errno=0
+w[14,16]=0 at=0 errno=0 / 0 errno=0
+l[14,17]=0 at=0 errno=0
+ul[14,17]=0 at=0 errno=0
+ll[14,17]=0 at=0 errno=0
+ull[14,17]=0 at=0 errno=0
+im[14,17]=0 at=0 errno=0
+um[14,17]=0 at=0 errno=0
+w[14,17]=0 at=0 errno=0 / 0 errno=0
+l[14,35]=0 at=0 errno=0
+ul[14,35]=0 at=0 errno=0
+ll[14,35]=0 at=0 errno=0
+ull[14,35]=0 at=0 errno=0
+im[14,35]=0 at=0 errno=0
+um[14,35]=0 at=0 errno=0
+w[14,35]=0 at=0 errno=0 / 0 errno=0
+l[14,36]=0 at=0 errno=0
+ul[14,36]=0 at=0 errno=0
+ll[14,36]=0 at=0 errno=0
+ull[14,36]=0 at=0 errno=0
+im[14,36]=0 at=0 errno=0
+um[14,36]=0 at=0 errno=0
+w[14,36]=0 at=0 errno=0 / 0 errno=0
+l[14,1]=0 at=-99 errno=EINVAL
+ul[14,1]=0 at=-99 errno=EINVAL
+ll[14,1]=0 at=-99 errno=EINVAL
+ull[14,1]=0 at=-99 errno=EINVAL
+im[14,1]=0 at=-99 errno=EINVAL
+um[14,1]=0 at=-99 errno=EINVAL
+w[14,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[14,37]=0 at=-99 errno=EINVAL
+ul[14,37]=0 at=-99 errno=EINVAL
+ll[14,37]=0 at=-99 errno=EINVAL
+ull[14,37]=0 at=-99 errno=EINVAL
+im[14,37]=0 at=-99 errno=EINVAL
+um[14,37]=0 at=-99 errno=EINVAL
+w[14,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[14,-1]=0 at=-99 errno=EINVAL
+ul[14,-1]=0 at=-99 errno=EINVAL
+ll[14,-1]=0 at=-99 errno=EINVAL
+ull[14,-1]=0 at=-99 errno=EINVAL
+im[14,-1]=0 at=-99 errno=EINVAL
+um[14,-1]=0 at=-99 errno=EINVAL
+w[14,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[14,1000]=0 at=-99 errno=EINVAL
+ul[14,1000]=0 at=-99 errno=EINVAL
+ll[14,1000]=0 at=-99 errno=EINVAL
+ull[14,1000]=0 at=-99 errno=EINVAL
+im[14,1000]=0 at=-99 errno=EINVAL
+um[14,1000]=0 at=-99 errno=EINVAL
+w[14,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[14] 0 0 0
+l[15,0]=0 at=1 errno=0
+ul[15,0]=0 at=1 errno=0
+ll[15,0]=0 at=1 errno=0
+ull[15,0]=0 at=1 errno=0
+im[15,0]=0 at=1 errno=0
+um[15,0]=0 at=1 errno=0
+w[15,0]=0 at=1 errno=0 / 0 errno=0
+l[15,2]=0 at=1 errno=0
+ul[15,2]=0 at=1 errno=0
+ll[15,2]=0 at=1 errno=0
+ull[15,2]=0 at=1 errno=0
+im[15,2]=0 at=1 errno=0
+um[15,2]=0 at=1 errno=0
+w[15,2]=0 at=1 errno=0 / 0 errno=0
+l[15,3]=0 at=1 errno=0
+ul[15,3]=0 at=1 errno=0
+ll[15,3]=0 at=1 errno=0
+ull[15,3]=0 at=1 errno=0
+im[15,3]=0 at=1 errno=0
+um[15,3]=0 at=1 errno=0
+w[15,3]=0 at=1 errno=0 / 0 errno=0
+l[15,7]=0 at=1 errno=0
+ul[15,7]=0 at=1 errno=0
+ll[15,7]=0 at=1 errno=0
+ull[15,7]=0 at=1 errno=0
+im[15,7]=0 at=1 errno=0
+um[15,7]=0 at=1 errno=0
+w[15,7]=0 at=1 errno=0 / 0 errno=0
+l[15,8]=0 at=1 errno=0
+ul[15,8]=0 at=1 errno=0
+ll[15,8]=0 at=1 errno=0
+ull[15,8]=0 at=1 errno=0
+im[15,8]=0 at=1 errno=0
+um[15,8]=0 at=1 errno=0
+w[15,8]=0 at=1 errno=0 / 0 errno=0
+l[15,10]=0 at=1 errno=0
+ul[15,10]=0 at=1 errno=0
+ll[15,10]=0 at=1 errno=0
+ull[15,10]=0 at=1 errno=0
+im[15,10]=0 at=1 errno=0
+um[15,10]=0 at=1 errno=0
+w[15,10]=0 at=1 errno=0 / 0 errno=0
+l[15,11]=0 at=1 errno=0
+ul[15,11]=0 at=1 errno=0
+ll[15,11]=0 at=1 errno=0
+ull[15,11]=0 at=1 errno=0
+im[15,11]=0 at=1 errno=0
+um[15,11]=0 at=1 errno=0
+w[15,11]=0 at=1 errno=0 / 0 errno=0
+l[15,16]=0 at=1 errno=0
+ul[15,16]=0 at=1 errno=0
+ll[15,16]=0 at=1 errno=0
+ull[15,16]=0 at=1 errno=0
+im[15,16]=0 at=1 errno=0
+um[15,16]=0 at=1 errno=0
+w[15,16]=0 at=1 errno=0 / 0 errno=0
+l[15,17]=0 at=1 errno=0
+ul[15,17]=0 at=1 errno=0
+ll[15,17]=0 at=1 errno=0
+ull[15,17]=0 at=1 errno=0
+im[15,17]=0 at=1 errno=0
+um[15,17]=0 at=1 errno=0
+w[15,17]=0 at=1 errno=0 / 0 errno=0
+l[15,35]=33 at=2 errno=0
+ul[15,35]=33 at=2 errno=0
+ll[15,35]=33 at=2 errno=0
+ull[15,35]=33 at=2 errno=0
+im[15,35]=33 at=2 errno=0
+um[15,35]=33 at=2 errno=0
+w[15,35]=33 at=2 errno=0 / 33 errno=0
+l[15,36]=33 at=2 errno=0
+ul[15,36]=33 at=2 errno=0
+ll[15,36]=33 at=2 errno=0
+ull[15,36]=33 at=2 errno=0
+im[15,36]=33 at=2 errno=0
+um[15,36]=33 at=2 errno=0
+w[15,36]=33 at=2 errno=0 / 33 errno=0
+l[15,1]=0 at=-99 errno=EINVAL
+ul[15,1]=0 at=-99 errno=EINVAL
+ll[15,1]=0 at=-99 errno=EINVAL
+ull[15,1]=0 at=-99 errno=EINVAL
+im[15,1]=0 at=-99 errno=EINVAL
+um[15,1]=0 at=-99 errno=EINVAL
+w[15,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[15,37]=0 at=-99 errno=EINVAL
+ul[15,37]=0 at=-99 errno=EINVAL
+ll[15,37]=0 at=-99 errno=EINVAL
+ull[15,37]=0 at=-99 errno=EINVAL
+im[15,37]=0 at=-99 errno=EINVAL
+um[15,37]=0 at=-99 errno=EINVAL
+w[15,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[15,-1]=0 at=-99 errno=EINVAL
+ul[15,-1]=0 at=-99 errno=EINVAL
+ll[15,-1]=0 at=-99 errno=EINVAL
+ull[15,-1]=0 at=-99 errno=EINVAL
+im[15,-1]=0 at=-99 errno=EINVAL
+um[15,-1]=0 at=-99 errno=EINVAL
+w[15,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[15,1000]=0 at=-99 errno=EINVAL
+ul[15,1000]=0 at=-99 errno=EINVAL
+ll[15,1000]=0 at=-99 errno=EINVAL
+ull[15,1000]=0 at=-99 errno=EINVAL
+im[15,1000]=0 at=-99 errno=EINVAL
+um[15,1000]=0 at=-99 errno=EINVAL
+w[15,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[15] 0 0 0
+l[16,0]=31 at=4 errno=0
+ul[16,0]=31 at=4 errno=0
+ll[16,0]=31 at=4 errno=0
+ull[16,0]=31 at=4 errno=0
+im[16,0]=31 at=4 errno=0
+um[16,0]=31 at=4 errno=0
+w[16,0]=31 at=4 errno=0 / 31 errno=0
+l[16,2]=0 at=1 errno=0
+ul[16,2]=0 at=1 errno=0
+ll[16,2]=0 at=1 errno=0
+ull[16,2]=0 at=1 errno=0
+im[16,2]=0 at=1 errno=0
+um[16,2]=0 at=1 errno=0
+w[16,2]=0 at=1 errno=0 / 0 errno=0
+l[16,3]=0 at=1 errno=0
+ul[16,3]=0 at=1 errno=0
+ll[16,3]=0 at=1 errno=0
+ull[16,3]=0 at=1 errno=0
+im[16,3]=0 at=1 errno=0
+um[16,3]=0 at=1 errno=0
+w[16,3]=0 at=1 errno=0 / 0 errno=0
+l[16,7]=0 at=1 errno=0
+ul[16,7]=0 at=1 errno=0
+ll[16,7]=0 at=1 errno=0
+ull[16,7]=0 at=1 errno=0
+im[16,7]=0 at=1 errno=0
+um[16,7]=0 at=1 errno=0
+w[16,7]=0 at=1 errno=0 / 0 errno=0
+l[16,8]=0 at=1 errno=0
+ul[16,8]=0 at=1 errno=0
+ll[16,8]=0 at=1 errno=0
+ull[16,8]=0 at=1 errno=0
+im[16,8]=0 at=1 errno=0
+um[16,8]=0 at=1 errno=0
+w[16,8]=0 at=1 errno=0 / 0 errno=0
+l[16,10]=0 at=1 errno=0
+ul[16,10]=0 at=1 errno=0
+ll[16,10]=0 at=1 errno=0
+ull[16,10]=0 at=1 errno=0
+im[16,10]=0 at=1 errno=0
+um[16,10]=0 at=1 errno=0
+w[16,10]=0 at=1 errno=0 / 0 errno=0
+l[16,11]=0 at=1 errno=0
+ul[16,11]=0 at=1 errno=0
+ll[16,11]=0 at=1 errno=0
+ull[16,11]=0 at=1 errno=0
+im[16,11]=0 at=1 errno=0
+um[16,11]=0 at=1 errno=0
+w[16,11]=0 at=1 errno=0 / 0 errno=0
+l[16,16]=31 at=4 errno=0
+ul[16,16]=31 at=4 errno=0
+ll[16,16]=31 at=4 errno=0
+ull[16,16]=31 at=4 errno=0
+im[16,16]=31 at=4 errno=0
+um[16,16]=31 at=4 errno=0
+w[16,16]=31 at=4 errno=0 / 31 errno=0
+l[16,17]=0 at=1 errno=0
+ul[16,17]=0 at=1 errno=0
+ll[16,17]=0 at=1 errno=0
+ull[16,17]=0 at=1 errno=0
+im[16,17]=0 at=1 errno=0
+um[16,17]=0 at=1 errno=0
+w[16,17]=0 at=1 errno=0 / 0 errno=0
+l[16,35]=40475 at=4 errno=0
+ul[16,35]=40475 at=4 errno=0
+ll[16,35]=40475 at=4 errno=0
+ull[16,35]=40475 at=4 errno=0
+im[16,35]=40475 at=4 errno=0
+um[16,35]=40475 at=4 errno=0
+w[16,35]=40475 at=4 errno=0 / 40475 errno=0
+l[16,36]=42819 at=4 errno=0
+ul[16,36]=42819 at=4 errno=0
+ll[16,36]=42819 at=4 errno=0
+ull[16,36]=42819 at=4 errno=0
+im[16,36]=42819 at=4 errno=0
+um[16,36]=42819 at=4 errno=0
+w[16,36]=42819 at=4 errno=0 / 42819 errno=0
+l[16,1]=0 at=-99 errno=EINVAL
+ul[16,1]=0 at=-99 errno=EINVAL
+ll[16,1]=0 at=-99 errno=EINVAL
+ull[16,1]=0 at=-99 errno=EINVAL
+im[16,1]=0 at=-99 errno=EINVAL
+um[16,1]=0 at=-99 errno=EINVAL
+w[16,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[16,37]=0 at=-99 errno=EINVAL
+ul[16,37]=0 at=-99 errno=EINVAL
+ll[16,37]=0 at=-99 errno=EINVAL
+ull[16,37]=0 at=-99 errno=EINVAL
+im[16,37]=0 at=-99 errno=EINVAL
+um[16,37]=0 at=-99 errno=EINVAL
+w[16,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[16,-1]=0 at=-99 errno=EINVAL
+ul[16,-1]=0 at=-99 errno=EINVAL
+ll[16,-1]=0 at=-99 errno=EINVAL
+ull[16,-1]=0 at=-99 errno=EINVAL
+im[16,-1]=0 at=-99 errno=EINVAL
+um[16,-1]=0 at=-99 errno=EINVAL
+w[16,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[16,1000]=0 at=-99 errno=EINVAL
+ul[16,1000]=0 at=-99 errno=EINVAL
+ll[16,1000]=0 at=-99 errno=EINVAL
+ull[16,1000]=0 at=-99 errno=EINVAL
+im[16,1000]=0 at=-99 errno=EINVAL
+um[16,1000]=0 at=-99 errno=EINVAL
+w[16,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[16] 0 0 0
+l[17,0]=31 at=4 errno=0
+ul[17,0]=31 at=4 errno=0
+ll[17,0]=31 at=4 errno=0
+ull[17,0]=31 at=4 errno=0
+im[17,0]=31 at=4 errno=0
+um[17,0]=31 at=4 errno=0
+w[17,0]=31 at=4 errno=0 / 31 errno=0
+l[17,2]=0 at=1 errno=0
+ul[17,2]=0 at=1 errno=0
+ll[17,2]=0 at=1 errno=0
+ull[17,2]=0 at=1 errno=0
+im[17,2]=0 at=1 errno=0
+um[17,2]=0 at=1 errno=0
+w[17,2]=0 at=1 errno=0 / 0 errno=0
+l[17,3]=0 at=1 errno=0
+ul[17,3]=0 at=1 errno=0
+ll[17,3]=0 at=1 errno=0
+ull[17,3]=0 at=1 errno=0
+im[17,3]=0 at=1 errno=0
+um[17,3]=0 at=1 errno=0
+w[17,3]=0 at=1 errno=0 / 0 errno=0
+l[17,7]=0 at=1 errno=0
+ul[17,7]=0 at=1 errno=0
+ll[17,7]=0 at=1 errno=0
+ull[17,7]=0 at=1 errno=0
+im[17,7]=0 at=1 errno=0
+um[17,7]=0 at=1 errno=0
+w[17,7]=0 at=1 errno=0 / 0 errno=0
+l[17,8]=0 at=1 errno=0
+ul[17,8]=0 at=1 errno=0
+ll[17,8]=0 at=1 errno=0
+ull[17,8]=0 at=1 errno=0
+im[17,8]=0 at=1 errno=0
+um[17,8]=0 at=1 errno=0
+w[17,8]=0 at=1 errno=0 / 0 errno=0
+l[17,10]=0 at=1 errno=0
+ul[17,10]=0 at=1 errno=0
+ll[17,10]=0 at=1 errno=0
+ull[17,10]=0 at=1 errno=0
+im[17,10]=0 at=1 errno=0
+um[17,10]=0 at=1 errno=0
+w[17,10]=0 at=1 errno=0 / 0 errno=0
+l[17,11]=0 at=1 errno=0
+ul[17,11]=0 at=1 errno=0
+ll[17,11]=0 at=1 errno=0
+ull[17,11]=0 at=1 errno=0
+im[17,11]=0 at=1 errno=0
+um[17,11]=0 at=1 errno=0
+w[17,11]=0 at=1 errno=0 / 0 errno=0
+l[17,16]=31 at=4 errno=0
+ul[17,16]=31 at=4 errno=0
+ll[17,16]=31 at=4 errno=0
+ull[17,16]=31 at=4 errno=0
+im[17,16]=31 at=4 errno=0
+um[17,16]=31 at=4 errno=0
+w[17,16]=31 at=4 errno=0 / 31 errno=0
+l[17,17]=0 at=1 errno=0
+ul[17,17]=0 at=1 errno=0
+ll[17,17]=0 at=1 errno=0
+ull[17,17]=0 at=1 errno=0
+im[17,17]=0 at=1 errno=0
+um[17,17]=0 at=1 errno=0
+w[17,17]=0 at=1 errno=0 / 0 errno=0
+l[17,35]=40475 at=4 errno=0
+ul[17,35]=40475 at=4 errno=0
+ll[17,35]=40475 at=4 errno=0
+ull[17,35]=40475 at=4 errno=0
+im[17,35]=40475 at=4 errno=0
+um[17,35]=40475 at=4 errno=0
+w[17,35]=40475 at=4 errno=0 / 40475 errno=0
+l[17,36]=42819 at=4 errno=0
+ul[17,36]=42819 at=4 errno=0
+ll[17,36]=42819 at=4 errno=0
+ull[17,36]=42819 at=4 errno=0
+im[17,36]=42819 at=4 errno=0
+um[17,36]=42819 at=4 errno=0
+w[17,36]=42819 at=4 errno=0 / 42819 errno=0
+l[17,1]=0 at=-99 errno=EINVAL
+ul[17,1]=0 at=-99 errno=EINVAL
+ll[17,1]=0 at=-99 errno=EINVAL
+ull[17,1]=0 at=-99 errno=EINVAL
+im[17,1]=0 at=-99 errno=EINVAL
+um[17,1]=0 at=-99 errno=EINVAL
+w[17,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[17,37]=0 at=-99 errno=EINVAL
+ul[17,37]=0 at=-99 errno=EINVAL
+ll[17,37]=0 at=-99 errno=EINVAL
+ull[17,37]=0 at=-99 errno=EINVAL
+im[17,37]=0 at=-99 errno=EINVAL
+um[17,37]=0 at=-99 errno=EINVAL
+w[17,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[17,-1]=0 at=-99 errno=EINVAL
+ul[17,-1]=0 at=-99 errno=EINVAL
+ll[17,-1]=0 at=-99 errno=EINVAL
+ull[17,-1]=0 at=-99 errno=EINVAL
+im[17,-1]=0 at=-99 errno=EINVAL
+um[17,-1]=0 at=-99 errno=EINVAL
+w[17,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[17,1000]=0 at=-99 errno=EINVAL
+ul[17,1000]=0 at=-99 errno=EINVAL
+ll[17,1000]=0 at=-99 errno=EINVAL
+ull[17,1000]=0 at=-99 errno=EINVAL
+im[17,1000]=0 at=-99 errno=EINVAL
+um[17,1000]=0 at=-99 errno=EINVAL
+w[17,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[17] 0 0 0
+l[18,0]=-16 at=5 errno=0
+ul[18,0]=4294967280 at=5 errno=0
+ll[18,0]=-16 at=5 errno=0
+ull[18,0]=18446744073709551600 at=5 errno=0
+im[18,0]=-16 at=5 errno=0
+um[18,0]=18446744073709551600 at=5 errno=0
+w[18,0]=-16 at=5 errno=0 / 18446744073709551600 errno=0
+l[18,2]=0 at=2 errno=0
+ul[18,2]=0 at=2 errno=0
+ll[18,2]=0 at=2 errno=0
+ull[18,2]=0 at=2 errno=0
+im[18,2]=0 at=2 errno=0
+um[18,2]=0 at=2 errno=0
+w[18,2]=0 at=2 errno=0 / 0 errno=0
+l[18,3]=0 at=2 errno=0
+ul[18,3]=0 at=2 errno=0
+ll[18,3]=0 at=2 errno=0
+ull[18,3]=0 at=2 errno=0
+im[18,3]=0 at=2 errno=0
+um[18,3]=0 at=2 errno=0
+w[18,3]=0 at=2 errno=0 / 0 errno=0
+l[18,7]=0 at=2 errno=0
+ul[18,7]=0 at=2 errno=0
+ll[18,7]=0 at=2 errno=0
+ull[18,7]=0 at=2 errno=0
+im[18,7]=0 at=2 errno=0
+um[18,7]=0 at=2 errno=0
+w[18,7]=0 at=2 errno=0 / 0 errno=0
+l[18,8]=0 at=2 errno=0
+ul[18,8]=0 at=2 errno=0
+ll[18,8]=0 at=2 errno=0
+ull[18,8]=0 at=2 errno=0
+im[18,8]=0 at=2 errno=0
+um[18,8]=0 at=2 errno=0
+w[18,8]=0 at=2 errno=0 / 0 errno=0
+l[18,10]=0 at=2 errno=0
+ul[18,10]=0 at=2 errno=0
+ll[18,10]=0 at=2 errno=0
+ull[18,10]=0 at=2 errno=0
+im[18,10]=0 at=2 errno=0
+um[18,10]=0 at=2 errno=0
+w[18,10]=0 at=2 errno=0 / 0 errno=0
+l[18,11]=0 at=2 errno=0
+ul[18,11]=0 at=2 errno=0
+ll[18,11]=0 at=2 errno=0
+ull[18,11]=0 at=2 errno=0
+im[18,11]=0 at=2 errno=0
+um[18,11]=0 at=2 errno=0
+w[18,11]=0 at=2 errno=0 / 0 errno=0
+l[18,16]=-16 at=5 errno=0
+ul[18,16]=4294967280 at=5 errno=0
+ll[18,16]=-16 at=5 errno=0
+ull[18,16]=18446744073709551600 at=5 errno=0
+im[18,16]=-16 at=5 errno=0
+um[18,16]=18446744073709551600 at=5 errno=0
+w[18,16]=-16 at=5 errno=0 / 18446744073709551600 errno=0
+l[18,17]=0 at=2 errno=0
+ul[18,17]=0 at=2 errno=0
+ll[18,17]=0 at=2 errno=0
+ull[18,17]=0 at=2 errno=0
+im[18,17]=0 at=2 errno=0
+um[18,17]=0 at=2 errno=0
+w[18,17]=0 at=2 errno=0 / 0 errno=0
+l[18,35]=-40460 at=5 errno=0
+ul[18,35]=4294926836 at=5 errno=0
+ll[18,35]=-40460 at=5 errno=0
+ull[18,35]=18446744073709511156 at=5 errno=0
+im[18,35]=-40460 at=5 errno=0
+um[18,35]=18446744073709511156 at=5 errno=0
+w[18,35]=-40460 at=5 errno=0 / 18446744073709511156 errno=0
+l[18,36]=-42804 at=5 errno=0
+ul[18,36]=4294924492 at=5 errno=0
+ll[18,36]=-42804 at=5 errno=0
+ull[18,36]=18446744073709508812 at=5 errno=0
+im[18,36]=-42804 at=5 errno=0
+um[18,36]=18446744073709508812 at=5 errno=0
+w[18,36]=-42804 at=5 errno=0 / 18446744073709508812 errno=0
+l[18,1]=0 at=-99 errno=EINVAL
+ul[18,1]=0 at=-99 errno=EINVAL
+ll[18,1]=0 at=-99 errno=EINVAL
+ull[18,1]=0 at=-99 errno=EINVAL
+im[18,1]=0 at=-99 errno=EINVAL
+um[18,1]=0 at=-99 errno=EINVAL
+w[18,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[18,37]=0 at=-99 errno=EINVAL
+ul[18,37]=0 at=-99 errno=EINVAL
+ll[18,37]=0 at=-99 errno=EINVAL
+ull[18,37]=0 at=-99 errno=EINVAL
+im[18,37]=0 at=-99 errno=EINVAL
+um[18,37]=0 at=-99 errno=EINVAL
+w[18,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[18,-1]=0 at=-99 errno=EINVAL
+ul[18,-1]=0 at=-99 errno=EINVAL
+ll[18,-1]=0 at=-99 errno=EINVAL
+ull[18,-1]=0 at=-99 errno=EINVAL
+im[18,-1]=0 at=-99 errno=EINVAL
+um[18,-1]=0 at=-99 errno=EINVAL
+w[18,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[18,1000]=0 at=-99 errno=EINVAL
+ul[18,1000]=0 at=-99 errno=EINVAL
+ll[18,1000]=0 at=-99 errno=EINVAL
+ull[18,1000]=0 at=-99 errno=EINVAL
+im[18,1000]=0 at=-99 errno=EINVAL
+um[18,1000]=0 at=-99 errno=EINVAL
+w[18,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[18] 0 0 0
+l[19,0]=0 at=1 errno=0
+ul[19,0]=0 at=1 errno=0
+ll[19,0]=0 at=1 errno=0
+ull[19,0]=0 at=1 errno=0
+im[19,0]=0 at=1 errno=0
+um[19,0]=0 at=1 errno=0
+w[19,0]=0 at=1 errno=0 / 0 errno=0
+l[19,2]=0 at=1 errno=0
+ul[19,2]=0 at=1 errno=0
+ll[19,2]=0 at=1 errno=0
+ull[19,2]=0 at=1 errno=0
+im[19,2]=0 at=1 errno=0
+um[19,2]=0 at=1 errno=0
+w[19,2]=0 at=1 errno=0 / 0 errno=0
+l[19,3]=0 at=1 errno=0
+ul[19,3]=0 at=1 errno=0
+ll[19,3]=0 at=1 errno=0
+ull[19,3]=0 at=1 errno=0
+im[19,3]=0 at=1 errno=0
+um[19,3]=0 at=1 errno=0
+w[19,3]=0 at=1 errno=0 / 0 errno=0
+l[19,7]=0 at=1 errno=0
+ul[19,7]=0 at=1 errno=0
+ll[19,7]=0 at=1 errno=0
+ull[19,7]=0 at=1 errno=0
+im[19,7]=0 at=1 errno=0
+um[19,7]=0 at=1 errno=0
+w[19,7]=0 at=1 errno=0 / 0 errno=0
+l[19,8]=0 at=1 errno=0
+ul[19,8]=0 at=1 errno=0
+ll[19,8]=0 at=1 errno=0
+ull[19,8]=0 at=1 errno=0
+im[19,8]=0 at=1 errno=0
+um[19,8]=0 at=1 errno=0
+w[19,8]=0 at=1 errno=0 / 0 errno=0
+l[19,10]=0 at=1 errno=0
+ul[19,10]=0 at=1 errno=0
+ll[19,10]=0 at=1 errno=0
+ull[19,10]=0 at=1 errno=0
+im[19,10]=0 at=1 errno=0
+um[19,10]=0 at=1 errno=0
+w[19,10]=0 at=1 errno=0 / 0 errno=0
+l[19,11]=0 at=1 errno=0
+ul[19,11]=0 at=1 errno=0
+ll[19,11]=0 at=1 errno=0
+ull[19,11]=0 at=1 errno=0
+im[19,11]=0 at=1 errno=0
+um[19,11]=0 at=1 errno=0
+w[19,11]=0 at=1 errno=0 / 0 errno=0
+l[19,16]=0 at=1 errno=0
+ul[19,16]=0 at=1 errno=0
+ll[19,16]=0 at=1 errno=0
+ull[19,16]=0 at=1 errno=0
+im[19,16]=0 at=1 errno=0
+um[19,16]=0 at=1 errno=0
+w[19,16]=0 at=1 errno=0 / 0 errno=0
+l[19,17]=0 at=1 errno=0
+ul[19,17]=0 at=1 errno=0
+ll[19,17]=0 at=1 errno=0
+ull[19,17]=0 at=1 errno=0
+im[19,17]=0 at=1 errno=0
+um[19,17]=0 at=1 errno=0
+w[19,17]=0 at=1 errno=0 / 0 errno=0
+l[19,35]=1171 at=3 errno=0
+ul[19,35]=1171 at=3 errno=0
+ll[19,35]=1171 at=3 errno=0
+ull[19,35]=1171 at=3 errno=0
+im[19,35]=1171 at=3 errno=0
+um[19,35]=1171 at=3 errno=0
+w[19,35]=1171 at=3 errno=0 / 1171 errno=0
+l[19,36]=1204 at=3 errno=0
+ul[19,36]=1204 at=3 errno=0
+ll[19,36]=1204 at=3 errno=0
+ull[19,36]=1204 at=3 errno=0
+im[19,36]=1204 at=3 errno=0
+um[19,36]=1204 at=3 errno=0
+w[19,36]=1204 at=3 errno=0 / 1204 errno=0
+l[19,1]=0 at=-99 errno=EINVAL
+ul[19,1]=0 at=-99 errno=EINVAL
+ll[19,1]=0 at=-99 errno=EINVAL
+ull[19,1]=0 at=-99 errno=EINVAL
+im[19,1]=0 at=-99 errno=EINVAL
+um[19,1]=0 at=-99 errno=EINVAL
+w[19,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[19,37]=0 at=-99 errno=EINVAL
+ul[19,37]=0 at=-99 errno=EINVAL
+ll[19,37]=0 at=-99 errno=EINVAL
+ull[19,37]=0 at=-99 errno=EINVAL
+im[19,37]=0 at=-99 errno=EINVAL
+um[19,37]=0 at=-99 errno=EINVAL
+w[19,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[19,-1]=0 at=-99 errno=EINVAL
+ul[19,-1]=0 at=-99 errno=EINVAL
+ll[19,-1]=0 at=-99 errno=EINVAL
+ull[19,-1]=0 at=-99 errno=EINVAL
+im[19,-1]=0 at=-99 errno=EINVAL
+um[19,-1]=0 at=-99 errno=EINVAL
+w[19,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[19,1000]=0 at=-99 errno=EINVAL
+ul[19,1000]=0 at=-99 errno=EINVAL
+ll[19,1000]=0 at=-99 errno=EINVAL
+ull[19,1000]=0 at=-99 errno=EINVAL
+im[19,1000]=0 at=-99 errno=EINVAL
+um[19,1000]=0 at=-99 errno=EINVAL
+w[19,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[19] 0 0 0
+l[20,0]=8 at=3 errno=0
+ul[20,0]=8 at=3 errno=0
+ll[20,0]=8 at=3 errno=0
+ull[20,0]=8 at=3 errno=0
+im[20,0]=8 at=3 errno=0
+um[20,0]=8 at=3 errno=0
+w[20,0]=8 at=3 errno=0 / 8 errno=0
+l[20,2]=2 at=3 errno=0
+ul[20,2]=2 at=3 errno=0
+ll[20,2]=2 at=3 errno=0
+ull[20,2]=2 at=3 errno=0
+im[20,2]=2 at=3 errno=0
+um[20,2]=2 at=3 errno=0
+w[20,2]=2 at=3 errno=0 / 2 errno=0
+l[20,3]=3 at=3 errno=0
+ul[20,3]=3 at=3 errno=0
+ll[20,3]=3 at=3 errno=0
+ull[20,3]=3 at=3 errno=0
+im[20,3]=3 at=3 errno=0
+um[20,3]=3 at=3 errno=0
+w[20,3]=3 at=3 errno=0 / 3 errno=0
+l[20,7]=7 at=3 errno=0
+ul[20,7]=7 at=3 errno=0
+ll[20,7]=7 at=3 errno=0
+ull[20,7]=7 at=3 errno=0
+im[20,7]=7 at=3 errno=0
+um[20,7]=7 at=3 errno=0
+w[20,7]=7 at=3 errno=0 / 7 errno=0
+l[20,8]=8 at=3 errno=0
+ul[20,8]=8 at=3 errno=0
+ll[20,8]=8 at=3 errno=0
+ull[20,8]=8 at=3 errno=0
+im[20,8]=8 at=3 errno=0
+um[20,8]=8 at=3 errno=0
+w[20,8]=8 at=3 errno=0 / 8 errno=0
+l[20,10]=10 at=3 errno=0
+ul[20,10]=10 at=3 errno=0
+ll[20,10]=10 at=3 errno=0
+ull[20,10]=10 at=3 errno=0
+im[20,10]=10 at=3 errno=0
+um[20,10]=10 at=3 errno=0
+w[20,10]=10 at=3 errno=0 / 10 errno=0
+l[20,11]=11 at=3 errno=0
+ul[20,11]=11 at=3 errno=0
+ll[20,11]=11 at=3 errno=0
+ull[20,11]=11 at=3 errno=0
+im[20,11]=11 at=3 errno=0
+um[20,11]=11 at=3 errno=0
+w[20,11]=11 at=3 errno=0 / 11 errno=0
+l[20,16]=16 at=3 errno=0
+ul[20,16]=16 at=3 errno=0
+ll[20,16]=16 at=3 errno=0
+ull[20,16]=16 at=3 errno=0
+im[20,16]=16 at=3 errno=0
+um[20,16]=16 at=3 errno=0
+w[20,16]=16 at=3 errno=0 / 16 errno=0
+l[20,17]=17 at=3 errno=0
+ul[20,17]=17 at=3 errno=0
+ll[20,17]=17 at=3 errno=0
+ull[20,17]=17 at=3 errno=0
+im[20,17]=17 at=3 errno=0
+um[20,17]=17 at=3 errno=0
+w[20,17]=17 at=3 errno=0 / 17 errno=0
+l[20,35]=35 at=3 errno=0
+ul[20,35]=35 at=3 errno=0
+ll[20,35]=35 at=3 errno=0
+ull[20,35]=35 at=3 errno=0
+im[20,35]=35 at=3 errno=0
+um[20,35]=35 at=3 errno=0
+w[20,35]=35 at=3 errno=0 / 35 errno=0
+l[20,36]=36 at=3 errno=0
+ul[20,36]=36 at=3 errno=0
+ll[20,36]=36 at=3 errno=0
+ull[20,36]=36 at=3 errno=0
+im[20,36]=36 at=3 errno=0
+um[20,36]=36 at=3 errno=0
+w[20,36]=36 at=3 errno=0 / 36 errno=0
+l[20,1]=0 at=-99 errno=EINVAL
+ul[20,1]=0 at=-99 errno=EINVAL
+ll[20,1]=0 at=-99 errno=EINVAL
+ull[20,1]=0 at=-99 errno=EINVAL
+im[20,1]=0 at=-99 errno=EINVAL
+um[20,1]=0 at=-99 errno=EINVAL
+w[20,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[20,37]=0 at=-99 errno=EINVAL
+ul[20,37]=0 at=-99 errno=EINVAL
+ll[20,37]=0 at=-99 errno=EINVAL
+ull[20,37]=0 at=-99 errno=EINVAL
+im[20,37]=0 at=-99 errno=EINVAL
+um[20,37]=0 at=-99 errno=EINVAL
+w[20,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[20,-1]=0 at=-99 errno=EINVAL
+ul[20,-1]=0 at=-99 errno=EINVAL
+ll[20,-1]=0 at=-99 errno=EINVAL
+ull[20,-1]=0 at=-99 errno=EINVAL
+im[20,-1]=0 at=-99 errno=EINVAL
+um[20,-1]=0 at=-99 errno=EINVAL
+w[20,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[20,1000]=0 at=-99 errno=EINVAL
+ul[20,1000]=0 at=-99 errno=EINVAL
+ll[20,1000]=0 at=-99 errno=EINVAL
+ull[20,1000]=0 at=-99 errno=EINVAL
+im[20,1000]=0 at=-99 errno=EINVAL
+um[20,1000]=0 at=-99 errno=EINVAL
+w[20,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[20] 10 10 10
+l[21,0]=-8 at=4 errno=0
+ul[21,0]=4294967288 at=4 errno=0
+ll[21,0]=-8 at=4 errno=0
+ull[21,0]=18446744073709551608 at=4 errno=0
+im[21,0]=-8 at=4 errno=0
+um[21,0]=18446744073709551608 at=4 errno=0
+w[21,0]=-8 at=4 errno=0 / 18446744073709551608 errno=0
+l[21,2]=-2 at=4 errno=0
+ul[21,2]=4294967294 at=4 errno=0
+ll[21,2]=-2 at=4 errno=0
+ull[21,2]=18446744073709551614 at=4 errno=0
+im[21,2]=-2 at=4 errno=0
+um[21,2]=18446744073709551614 at=4 errno=0
+w[21,2]=-2 at=4 errno=0 / 18446744073709551614 errno=0
+l[21,3]=-3 at=4 errno=0
+ul[21,3]=4294967293 at=4 errno=0
+ll[21,3]=-3 at=4 errno=0
+ull[21,3]=18446744073709551613 at=4 errno=0
+im[21,3]=-3 at=4 errno=0
+um[21,3]=18446744073709551613 at=4 errno=0
+w[21,3]=-3 at=4 errno=0 / 18446744073709551613 errno=0
+l[21,7]=-7 at=4 errno=0
+ul[21,7]=4294967289 at=4 errno=0
+ll[21,7]=-7 at=4 errno=0
+ull[21,7]=18446744073709551609 at=4 errno=0
+im[21,7]=-7 at=4 errno=0
+um[21,7]=18446744073709551609 at=4 errno=0
+w[21,7]=-7 at=4 errno=0 / 18446744073709551609 errno=0
+l[21,8]=-8 at=4 errno=0
+ul[21,8]=4294967288 at=4 errno=0
+ll[21,8]=-8 at=4 errno=0
+ull[21,8]=18446744073709551608 at=4 errno=0
+im[21,8]=-8 at=4 errno=0
+um[21,8]=18446744073709551608 at=4 errno=0
+w[21,8]=-8 at=4 errno=0 / 18446744073709551608 errno=0
+l[21,10]=-10 at=4 errno=0
+ul[21,10]=4294967286 at=4 errno=0
+ll[21,10]=-10 at=4 errno=0
+ull[21,10]=18446744073709551606 at=4 errno=0
+im[21,10]=-10 at=4 errno=0
+um[21,10]=18446744073709551606 at=4 errno=0
+w[21,10]=-10 at=4 errno=0 / 18446744073709551606 errno=0
+l[21,11]=-11 at=4 errno=0
+ul[21,11]=4294967285 at=4 errno=0
+ll[21,11]=-11 at=4 errno=0
+ull[21,11]=18446744073709551605 at=4 errno=0
+im[21,11]=-11 at=4 errno=0
+um[21,11]=18446744073709551605 at=4 errno=0
+w[21,11]=-11 at=4 errno=0 / 18446744073709551605 errno=0
+l[21,16]=-16 at=4 errno=0
+ul[21,16]=4294967280 at=4 errno=0
+ll[21,16]=-16 at=4 errno=0
+ull[21,16]=18446744073709551600 at=4 errno=0
+im[21,16]=-16 at=4 errno=0
+um[21,16]=18446744073709551600 at=4 errno=0
+w[21,16]=-16 at=4 errno=0 / 18446744073709551600 errno=0
+l[21,17]=-17 at=4 errno=0
+ul[21,17]=4294967279 at=4 errno=0
+ll[21,17]=-17 at=4 errno=0
+ull[21,17]=18446744073709551599 at=4 errno=0
+im[21,17]=-17 at=4 errno=0
+um[21,17]=18446744073709551599 at=4 errno=0
+w[21,17]=-17 at=4 errno=0 / 18446744073709551599 errno=0
+l[21,35]=-35 at=4 errno=0
+ul[21,35]=4294967261 at=4 errno=0
+ll[21,35]=-35 at=4 errno=0
+ull[21,35]=18446744073709551581 at=4 errno=0
+im[21,35]=-35 at=4 errno=0
+um[21,35]=18446744073709551581 at=4 errno=0
+w[21,35]=-35 at=4 errno=0 / 18446744073709551581 errno=0
+l[21,36]=-36 at=4 errno=0
+ul[21,36]=4294967260 at=4 errno=0
+ll[21,36]=-36 at=4 errno=0
+ull[21,36]=18446744073709551580 at=4 errno=0
+im[21,36]=-36 at=4 errno=0
+um[21,36]=18446744073709551580 at=4 errno=0
+w[21,36]=-36 at=4 errno=0 / 18446744073709551580 errno=0
+l[21,1]=0 at=-99 errno=EINVAL
+ul[21,1]=0 at=-99 errno=EINVAL
+ll[21,1]=0 at=-99 errno=EINVAL
+ull[21,1]=0 at=-99 errno=EINVAL
+im[21,1]=0 at=-99 errno=EINVAL
+um[21,1]=0 at=-99 errno=EINVAL
+w[21,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[21,37]=0 at=-99 errno=EINVAL
+ul[21,37]=0 at=-99 errno=EINVAL
+ll[21,37]=0 at=-99 errno=EINVAL
+ull[21,37]=0 at=-99 errno=EINVAL
+im[21,37]=0 at=-99 errno=EINVAL
+um[21,37]=0 at=-99 errno=EINVAL
+w[21,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[21,-1]=0 at=-99 errno=EINVAL
+ul[21,-1]=0 at=-99 errno=EINVAL
+ll[21,-1]=0 at=-99 errno=EINVAL
+ull[21,-1]=0 at=-99 errno=EINVAL
+im[21,-1]=0 at=-99 errno=EINVAL
+um[21,-1]=0 at=-99 errno=EINVAL
+w[21,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[21,1000]=0 at=-99 errno=EINVAL
+ul[21,1000]=0 at=-99 errno=EINVAL
+ll[21,1000]=0 at=-99 errno=EINVAL
+ull[21,1000]=0 at=-99 errno=EINVAL
+im[21,1000]=0 at=-99 errno=EINVAL
+um[21,1000]=0 at=-99 errno=EINVAL
+w[21,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[21] -10 -10 -10
+l[22,0]=0 at=1 errno=0
+ul[22,0]=0 at=1 errno=0
+ll[22,0]=0 at=1 errno=0
+ull[22,0]=0 at=1 errno=0
+im[22,0]=0 at=1 errno=0
+um[22,0]=0 at=1 errno=0
+w[22,0]=0 at=1 errno=0 / 0 errno=0
+l[22,2]=0 at=1 errno=0
+ul[22,2]=0 at=1 errno=0
+ll[22,2]=0 at=1 errno=0
+ull[22,2]=0 at=1 errno=0
+im[22,2]=0 at=1 errno=0
+um[22,2]=0 at=1 errno=0
+w[22,2]=0 at=1 errno=0 / 0 errno=0
+l[22,3]=0 at=1 errno=0
+ul[22,3]=0 at=1 errno=0
+ll[22,3]=0 at=1 errno=0
+ull[22,3]=0 at=1 errno=0
+im[22,3]=0 at=1 errno=0
+um[22,3]=0 at=1 errno=0
+w[22,3]=0 at=1 errno=0 / 0 errno=0
+l[22,7]=0 at=1 errno=0
+ul[22,7]=0 at=1 errno=0
+ll[22,7]=0 at=1 errno=0
+ull[22,7]=0 at=1 errno=0
+im[22,7]=0 at=1 errno=0
+um[22,7]=0 at=1 errno=0
+w[22,7]=0 at=1 errno=0 / 0 errno=0
+l[22,8]=0 at=1 errno=0
+ul[22,8]=0 at=1 errno=0
+ll[22,8]=0 at=1 errno=0
+ull[22,8]=0 at=1 errno=0
+im[22,8]=0 at=1 errno=0
+um[22,8]=0 at=1 errno=0
+w[22,8]=0 at=1 errno=0 / 0 errno=0
+l[22,10]=8 at=2 errno=0
+ul[22,10]=8 at=2 errno=0
+ll[22,10]=8 at=2 errno=0
+ull[22,10]=8 at=2 errno=0
+im[22,10]=8 at=2 errno=0
+um[22,10]=8 at=2 errno=0
+w[22,10]=8 at=2 errno=0 / 8 errno=0
+l[22,11]=8 at=2 errno=0
+ul[22,11]=8 at=2 errno=0
+ll[22,11]=8 at=2 errno=0
+ull[22,11]=8 at=2 errno=0
+im[22,11]=8 at=2 errno=0
+um[22,11]=8 at=2 errno=0
+w[22,11]=8 at=2 errno=0 / 8 errno=0
+l[22,16]=8 at=2 errno=0
+ul[22,16]=8 at=2 errno=0
+ll[22,16]=8 at=2 errno=0
+ull[22,16]=8 at=2 errno=0
+im[22,16]=8 at=2 errno=0
+um[22,16]=8 at=2 errno=0
+w[22,16]=8 at=2 errno=0 / 8 errno=0
+l[22,17]=8 at=2 errno=0
+ul[22,17]=8 at=2 errno=0
+ll[22,17]=8 at=2 errno=0
+ull[22,17]=8 at=2 errno=0
+im[22,17]=8 at=2 errno=0
+um[22,17]=8 at=2 errno=0
+w[22,17]=8 at=2 errno=0 / 8 errno=0
+l[22,35]=8 at=2 errno=0
+ul[22,35]=8 at=2 errno=0
+ll[22,35]=8 at=2 errno=0
+ull[22,35]=8 at=2 errno=0
+im[22,35]=8 at=2 errno=0
+um[22,35]=8 at=2 errno=0
+w[22,35]=8 at=2 errno=0 / 8 errno=0
+l[22,36]=8 at=2 errno=0
+ul[22,36]=8 at=2 errno=0
+ll[22,36]=8 at=2 errno=0
+ull[22,36]=8 at=2 errno=0
+im[22,36]=8 at=2 errno=0
+um[22,36]=8 at=2 errno=0
+w[22,36]=8 at=2 errno=0 / 8 errno=0
+l[22,1]=0 at=-99 errno=EINVAL
+ul[22,1]=0 at=-99 errno=EINVAL
+ll[22,1]=0 at=-99 errno=EINVAL
+ull[22,1]=0 at=-99 errno=EINVAL
+im[22,1]=0 at=-99 errno=EINVAL
+um[22,1]=0 at=-99 errno=EINVAL
+w[22,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[22,37]=0 at=-99 errno=EINVAL
+ul[22,37]=0 at=-99 errno=EINVAL
+ll[22,37]=0 at=-99 errno=EINVAL
+ull[22,37]=0 at=-99 errno=EINVAL
+im[22,37]=0 at=-99 errno=EINVAL
+um[22,37]=0 at=-99 errno=EINVAL
+w[22,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[22,-1]=0 at=-99 errno=EINVAL
+ul[22,-1]=0 at=-99 errno=EINVAL
+ll[22,-1]=0 at=-99 errno=EINVAL
+ull[22,-1]=0 at=-99 errno=EINVAL
+im[22,-1]=0 at=-99 errno=EINVAL
+um[22,-1]=0 at=-99 errno=EINVAL
+w[22,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[22,1000]=0 at=-99 errno=EINVAL
+ul[22,1000]=0 at=-99 errno=EINVAL
+ll[22,1000]=0 at=-99 errno=EINVAL
+ull[22,1000]=0 at=-99 errno=EINVAL
+im[22,1000]=0 at=-99 errno=EINVAL
+um[22,1000]=0 at=-99 errno=EINVAL
+w[22,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[22] 8 8 8
+l[23,0]=65 at=5 errno=0
+ul[23,0]=65 at=5 errno=0
+ll[23,0]=65 at=5 errno=0
+ull[23,0]=65 at=5 errno=0
+im[23,0]=65 at=5 errno=0
+um[23,0]=65 at=5 errno=0
+w[23,0]=65 at=5 errno=0 / 65 errno=0
+l[23,2]=5 at=5 errno=0
+ul[23,2]=5 at=5 errno=0
+ll[23,2]=5 at=5 errno=0
+ull[23,2]=5 at=5 errno=0
+im[23,2]=5 at=5 errno=0
+um[23,2]=5 at=5 errno=0
+w[23,2]=5 at=5 errno=0 / 5 errno=0
+l[23,3]=10 at=5 errno=0
+ul[23,3]=10 at=5 errno=0
+ll[23,3]=10 at=5 errno=0
+ull[23,3]=10 at=5 errno=0
+im[23,3]=10 at=5 errno=0
+um[23,3]=10 at=5 errno=0
+w[23,3]=10 at=5 errno=0 / 10 errno=0
+l[23,7]=50 at=5 errno=0
+ul[23,7]=50 at=5 errno=0
+ll[23,7]=50 at=5 errno=0
+ull[23,7]=50 at=5 errno=0
+im[23,7]=50 at=5 errno=0
+um[23,7]=50 at=5 errno=0
+w[23,7]=50 at=5 errno=0 / 50 errno=0
+l[23,8]=65 at=5 errno=0
+ul[23,8]=65 at=5 errno=0
+ll[23,8]=65 at=5 errno=0
+ull[23,8]=65 at=5 errno=0
+im[23,8]=65 at=5 errno=0
+um[23,8]=65 at=5 errno=0
+w[23,8]=65 at=5 errno=0 / 65 errno=0
+l[23,10]=101 at=5 errno=0
+ul[23,10]=101 at=5 errno=0
+ll[23,10]=101 at=5 errno=0
+ull[23,10]=101 at=5 errno=0
+im[23,10]=101 at=5 errno=0
+um[23,10]=101 at=5 errno=0
+w[23,10]=101 at=5 errno=0 / 101 errno=0
+l[23,11]=122 at=5 errno=0
+ul[23,11]=122 at=5 errno=0
+ll[23,11]=122 at=5 errno=0
+ull[23,11]=122 at=5 errno=0
+im[23,11]=122 at=5 errno=0
+um[23,11]=122 at=5 errno=0
+w[23,11]=122 at=5 errno=0 / 122 errno=0
+l[23,16]=257 at=5 errno=0
+ul[23,16]=257 at=5 errno=0
+ll[23,16]=257 at=5 errno=0
+ull[23,16]=257 at=5 errno=0
+im[23,16]=257 at=5 errno=0
+um[23,16]=257 at=5 errno=0
+w[23,16]=257 at=5 errno=0 / 257 errno=0
+l[23,17]=290 at=5 errno=0
+ul[23,17]=290 at=5 errno=0
+ll[23,17]=290 at=5 errno=0
+ull[23,17]=290 at=5 errno=0
+im[23,17]=290 at=5 errno=0
+um[23,17]=290 at=5 errno=0
+w[23,17]=290 at=5 errno=0 / 290 errno=0
+l[23,35]=1226 at=5 errno=0
+ul[23,35]=1226 at=5 errno=0
+ll[23,35]=1226 at=5 errno=0
+ull[23,35]=1226 at=5 errno=0
+im[23,35]=1226 at=5 errno=0
+um[23,35]=1226 at=5 errno=0
+w[23,35]=1226 at=5 errno=0 / 1226 errno=0
+l[23,36]=1297 at=5 errno=0
+ul[23,36]=1297 at=5 errno=0
+ll[23,36]=1297 at=5 errno=0
+ull[23,36]=1297 at=5 errno=0
+im[23,36]=1297 at=5 errno=0
+um[23,36]=1297 at=5 errno=0
+w[23,36]=1297 at=5 errno=0 / 1297 errno=0
+l[23,1]=0 at=-99 errno=EINVAL
+ul[23,1]=0 at=-99 errno=EINVAL
+ll[23,1]=0 at=-99 errno=EINVAL
+ull[23,1]=0 at=-99 errno=EINVAL
+im[23,1]=0 at=-99 errno=EINVAL
+um[23,1]=0 at=-99 errno=EINVAL
+w[23,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[23,37]=0 at=-99 errno=EINVAL
+ul[23,37]=0 at=-99 errno=EINVAL
+ll[23,37]=0 at=-99 errno=EINVAL
+ull[23,37]=0 at=-99 errno=EINVAL
+im[23,37]=0 at=-99 errno=EINVAL
+um[23,37]=0 at=-99 errno=EINVAL
+w[23,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[23,-1]=0 at=-99 errno=EINVAL
+ul[23,-1]=0 at=-99 errno=EINVAL
+ll[23,-1]=0 at=-99 errno=EINVAL
+ull[23,-1]=0 at=-99 errno=EINVAL
+im[23,-1]=0 at=-99 errno=EINVAL
+um[23,-1]=0 at=-99 errno=EINVAL
+w[23,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[23,1000]=0 at=-99 errno=EINVAL
+ul[23,1000]=0 at=-99 errno=EINVAL
+ll[23,1000]=0 at=-99 errno=EINVAL
+ull[23,1000]=0 at=-99 errno=EINVAL
+im[23,1000]=0 at=-99 errno=EINVAL
+um[23,1000]=0 at=-99 errno=EINVAL
+w[23,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[23] 101 101 101
+l[24,0]=0 at=1 errno=0
+ul[24,0]=0 at=1 errno=0
+ll[24,0]=0 at=1 errno=0
+ull[24,0]=0 at=1 errno=0
+im[24,0]=0 at=1 errno=0
+um[24,0]=0 at=1 errno=0
+w[24,0]=0 at=1 errno=0 / 0 errno=0
+l[24,2]=0 at=1 errno=0
+ul[24,2]=0 at=1 errno=0
+ll[24,2]=0 at=1 errno=0
+ull[24,2]=0 at=1 errno=0
+im[24,2]=0 at=1 errno=0
+um[24,2]=0 at=1 errno=0
+w[24,2]=0 at=1 errno=0 / 0 errno=0
+l[24,3]=0 at=1 errno=0
+ul[24,3]=0 at=1 errno=0
+ll[24,3]=0 at=1 errno=0
+ull[24,3]=0 at=1 errno=0
+im[24,3]=0 at=1 errno=0
+um[24,3]=0 at=1 errno=0
+w[24,3]=0 at=1 errno=0 / 0 errno=0
+l[24,7]=0 at=1 errno=0
+ul[24,7]=0 at=1 errno=0
+ll[24,7]=0 at=1 errno=0
+ull[24,7]=0 at=1 errno=0
+im[24,7]=0 at=1 errno=0
+um[24,7]=0 at=1 errno=0
+w[24,7]=0 at=1 errno=0 / 0 errno=0
+l[24,8]=0 at=1 errno=0
+ul[24,8]=0 at=1 errno=0
+ll[24,8]=0 at=1 errno=0
+ull[24,8]=0 at=1 errno=0
+im[24,8]=0 at=1 errno=0
+um[24,8]=0 at=1 errno=0
+w[24,8]=0 at=1 errno=0 / 0 errno=0
+l[24,10]=0 at=1 errno=0
+ul[24,10]=0 at=1 errno=0
+ll[24,10]=0 at=1 errno=0
+ull[24,10]=0 at=1 errno=0
+im[24,10]=0 at=1 errno=0
+um[24,10]=0 at=1 errno=0
+w[24,10]=0 at=1 errno=0 / 0 errno=0
+l[24,11]=0 at=1 errno=0
+ul[24,11]=0 at=1 errno=0
+ll[24,11]=0 at=1 errno=0
+ull[24,11]=0 at=1 errno=0
+im[24,11]=0 at=1 errno=0
+um[24,11]=0 at=1 errno=0
+w[24,11]=0 at=1 errno=0 / 0 errno=0
+l[24,16]=11 at=2 errno=0
+ul[24,16]=11 at=2 errno=0
+ll[24,16]=11 at=2 errno=0
+ull[24,16]=11 at=2 errno=0
+im[24,16]=11 at=2 errno=0
+um[24,16]=11 at=2 errno=0
+w[24,16]=11 at=2 errno=0 / 11 errno=0
+l[24,17]=11 at=2 errno=0
+ul[24,17]=11 at=2 errno=0
+ll[24,17]=11 at=2 errno=0
+ull[24,17]=11 at=2 errno=0
+im[24,17]=11 at=2 errno=0
+um[24,17]=11 at=2 errno=0
+w[24,17]=11 at=2 errno=0 / 11 errno=0
+l[24,35]=11 at=2 errno=0
+ul[24,35]=11 at=2 errno=0
+ll[24,35]=11 at=2 errno=0
+ull[24,35]=11 at=2 errno=0
+im[24,35]=11 at=2 errno=0
+um[24,35]=11 at=2 errno=0
+w[24,35]=11 at=2 errno=0 / 11 errno=0
+l[24,36]=11 at=2 errno=0
+ul[24,36]=11 at=2 errno=0
+ll[24,36]=11 at=2 errno=0
+ull[24,36]=11 at=2 errno=0
+im[24,36]=11 at=2 errno=0
+um[24,36]=11 at=2 errno=0
+w[24,36]=11 at=2 errno=0 / 11 errno=0
+l[24,1]=0 at=-99 errno=EINVAL
+ul[24,1]=0 at=-99 errno=EINVAL
+ll[24,1]=0 at=-99 errno=EINVAL
+ull[24,1]=0 at=-99 errno=EINVAL
+im[24,1]=0 at=-99 errno=EINVAL
+um[24,1]=0 at=-99 errno=EINVAL
+w[24,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[24,37]=0 at=-99 errno=EINVAL
+ul[24,37]=0 at=-99 errno=EINVAL
+ll[24,37]=0 at=-99 errno=EINVAL
+ull[24,37]=0 at=-99 errno=EINVAL
+im[24,37]=0 at=-99 errno=EINVAL
+um[24,37]=0 at=-99 errno=EINVAL
+w[24,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[24,-1]=0 at=-99 errno=EINVAL
+ul[24,-1]=0 at=-99 errno=EINVAL
+ll[24,-1]=0 at=-99 errno=EINVAL
+ull[24,-1]=0 at=-99 errno=EINVAL
+im[24,-1]=0 at=-99 errno=EINVAL
+um[24,-1]=0 at=-99 errno=EINVAL
+w[24,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[24,1000]=0 at=-99 errno=EINVAL
+ul[24,1000]=0 at=-99 errno=EINVAL
+ll[24,1000]=0 at=-99 errno=EINVAL
+ull[24,1000]=0 at=-99 errno=EINVAL
+im[24,1000]=0 at=-99 errno=EINVAL
+um[24,1000]=0 at=-99 errno=EINVAL
+w[24,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[24] 0 0 0
+l[25,0]=1010 at=4 errno=0
+ul[25,0]=1010 at=4 errno=0
+ll[25,0]=1010 at=4 errno=0
+ull[25,0]=1010 at=4 errno=0
+im[25,0]=1010 at=4 errno=0
+um[25,0]=1010 at=4 errno=0
+w[25,0]=1010 at=4 errno=0 / 1010 errno=0
+l[25,2]=10 at=4 errno=0
+ul[25,2]=10 at=4 errno=0
+ll[25,2]=10 at=4 errno=0
+ull[25,2]=10 at=4 errno=0
+im[25,2]=10 at=4 errno=0
+um[25,2]=10 at=4 errno=0
+w[25,2]=10 at=4 errno=0 / 10 errno=0
+l[25,3]=30 at=4 errno=0
+ul[25,3]=30 at=4 errno=0
+ll[25,3]=30 at=4 errno=0
+ull[25,3]=30 at=4 errno=0
+im[25,3]=30 at=4 errno=0
+um[25,3]=30 at=4 errno=0
+w[25,3]=30 at=4 errno=0 / 30 errno=0
+l[25,7]=350 at=4 errno=0
+ul[25,7]=350 at=4 errno=0
+ll[25,7]=350 at=4 errno=0
+ull[25,7]=350 at=4 errno=0
+im[25,7]=350 at=4 errno=0
+um[25,7]=350 at=4 errno=0
+w[25,7]=350 at=4 errno=0 / 350 errno=0
+l[25,8]=520 at=4 errno=0
+ul[25,8]=520 at=4 errno=0
+ll[25,8]=520 at=4 errno=0
+ull[25,8]=520 at=4 errno=0
+im[25,8]=520 at=4 errno=0
+um[25,8]=520 at=4 errno=0
+w[25,8]=520 at=4 errno=0 / 520 errno=0
+l[25,10]=1010 at=4 errno=0
+ul[25,10]=1010 at=4 errno=0
+ll[25,10]=1010 at=4 errno=0
+ull[25,10]=1010 at=4 errno=0
+im[25,10]=1010 at=4 errno=0
+um[25,10]=1010 at=4 errno=0
+w[25,10]=1010 at=4 errno=0 / 1010 errno=0
+l[25,11]=1342 at=4 errno=0
+ul[25,11]=1342 at=4 errno=0
+ll[25,11]=1342 at=4 errno=0
+ull[25,11]=1342 at=4 errno=0
+im[25,11]=1342 at=4 errno=0
+um[25,11]=1342 at=4 errno=0
+w[25,11]=1342 at=4 errno=0 / 1342 errno=0
+l[25,16]=4112 at=4 errno=0
+ul[25,16]=4112 at=4 errno=0
+ll[25,16]=4112 at=4 errno=0
+ull[25,16]=4112 at=4 errno=0
+im[25,16]=4112 at=4 errno=0
+um[25,16]=4112 at=4 errno=0
+w[25,16]=4112 at=4 errno=0 / 4112 errno=0
+l[25,17]=4930 at=4 errno=0
+ul[25,17]=4930 at=4 errno=0
+ll[25,17]=4930 at=4 errno=0
+ull[25,17]=4930 at=4 errno=0
+im[25,17]=4930 at=4 errno=0
+um[25,17]=4930 at=4 errno=0
+w[25,17]=4930 at=4 errno=0 / 4930 errno=0
+l[25,35]=42910 at=4 errno=0
+ul[25,35]=42910 at=4 errno=0
+ll[25,35]=42910 at=4 errno=0
+ull[25,35]=42910 at=4 errno=0
+im[25,35]=42910 at=4 errno=0
+um[25,35]=42910 at=4 errno=0
+w[25,35]=42910 at=4 errno=0 / 42910 errno=0
+l[25,36]=46692 at=4 errno=0
+ul[25,36]=46692 at=4 errno=0
+ll[25,36]=46692 at=4 errno=0
+ull[25,36]=46692 at=4 errno=0
+im[25,36]=46692 at=4 errno=0
+um[25,36]=46692 at=4 errno=0
+w[25,36]=46692 at=4 errno=0 / 46692 errno=0
+l[25,1]=0 at=-99 errno=EINVAL
+ul[25,1]=0 at=-99 errno=EINVAL
+ll[25,1]=0 at=-99 errno=EINVAL
+ull[25,1]=0 at=-99 errno=EINVAL
+im[25,1]=0 at=-99 errno=EINVAL
+um[25,1]=0 at=-99 errno=EINVAL
+w[25,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[25,37]=0 at=-99 errno=EINVAL
+ul[25,37]=0 at=-99 errno=EINVAL
+ll[25,37]=0 at=-99 errno=EINVAL
+ull[25,37]=0 at=-99 errno=EINVAL
+im[25,37]=0 at=-99 errno=EINVAL
+um[25,37]=0 at=-99 errno=EINVAL
+w[25,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[25,-1]=0 at=-99 errno=EINVAL
+ul[25,-1]=0 at=-99 errno=EINVAL
+ll[25,-1]=0 at=-99 errno=EINVAL
+ull[25,-1]=0 at=-99 errno=EINVAL
+im[25,-1]=0 at=-99 errno=EINVAL
+um[25,-1]=0 at=-99 errno=EINVAL
+w[25,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[25,1000]=0 at=-99 errno=EINVAL
+ul[25,1000]=0 at=-99 errno=EINVAL
+ll[25,1000]=0 at=-99 errno=EINVAL
+ull[25,1000]=0 at=-99 errno=EINVAL
+im[25,1000]=0 at=-99 errno=EINVAL
+um[25,1000]=0 at=-99 errno=EINVAL
+w[25,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[25] 1010 1010 1010
+l[26,0]=0 at=0 errno=0
+ul[26,0]=0 at=0 errno=0
+ll[26,0]=0 at=0 errno=0
+ull[26,0]=0 at=0 errno=0
+im[26,0]=0 at=0 errno=0
+um[26,0]=0 at=0 errno=0
+w[26,0]=0 at=0 errno=0 / 0 errno=0
+l[26,2]=0 at=0 errno=0
+ul[26,2]=0 at=0 errno=0
+ll[26,2]=0 at=0 errno=0
+ull[26,2]=0 at=0 errno=0
+im[26,2]=0 at=0 errno=0
+um[26,2]=0 at=0 errno=0
+w[26,2]=0 at=0 errno=0 / 0 errno=0
+l[26,3]=0 at=0 errno=0
+ul[26,3]=0 at=0 errno=0
+ll[26,3]=0 at=0 errno=0
+ull[26,3]=0 at=0 errno=0
+im[26,3]=0 at=0 errno=0
+um[26,3]=0 at=0 errno=0
+w[26,3]=0 at=0 errno=0 / 0 errno=0
+l[26,7]=0 at=0 errno=0
+ul[26,7]=0 at=0 errno=0
+ll[26,7]=0 at=0 errno=0
+ull[26,7]=0 at=0 errno=0
+im[26,7]=0 at=0 errno=0
+um[26,7]=0 at=0 errno=0
+w[26,7]=0 at=0 errno=0 / 0 errno=0
+l[26,8]=0 at=0 errno=0
+ul[26,8]=0 at=0 errno=0
+ll[26,8]=0 at=0 errno=0
+ull[26,8]=0 at=0 errno=0
+im[26,8]=0 at=0 errno=0
+um[26,8]=0 at=0 errno=0
+w[26,8]=0 at=0 errno=0 / 0 errno=0
+l[26,10]=0 at=0 errno=0
+ul[26,10]=0 at=0 errno=0
+ll[26,10]=0 at=0 errno=0
+ull[26,10]=0 at=0 errno=0
+im[26,10]=0 at=0 errno=0
+um[26,10]=0 at=0 errno=0
+w[26,10]=0 at=0 errno=0 / 0 errno=0
+l[26,11]=0 at=0 errno=0
+ul[26,11]=0 at=0 errno=0
+ll[26,11]=0 at=0 errno=0
+ull[26,11]=0 at=0 errno=0
+im[26,11]=0 at=0 errno=0
+um[26,11]=0 at=0 errno=0
+w[26,11]=0 at=0 errno=0 / 0 errno=0
+l[26,16]=0 at=0 errno=0
+ul[26,16]=0 at=0 errno=0
+ll[26,16]=0 at=0 errno=0
+ull[26,16]=0 at=0 errno=0
+im[26,16]=0 at=0 errno=0
+um[26,16]=0 at=0 errno=0
+w[26,16]=0 at=0 errno=0 / 0 errno=0
+l[26,17]=0 at=0 errno=0
+ul[26,17]=0 at=0 errno=0
+ll[26,17]=0 at=0 errno=0
+ull[26,17]=0 at=0 errno=0
+im[26,17]=0 at=0 errno=0
+um[26,17]=0 at=0 errno=0
+w[26,17]=0 at=0 errno=0 / 0 errno=0
+l[26,35]=0 at=0 errno=0
+ul[26,35]=0 at=0 errno=0
+ll[26,35]=0 at=0 errno=0
+ull[26,35]=0 at=0 errno=0
+im[26,35]=0 at=0 errno=0
+um[26,35]=0 at=0 errno=0
+w[26,35]=0 at=0 errno=0 / 0 errno=0
+l[26,36]=1295 at=2 errno=0
+ul[26,36]=1295 at=2 errno=0
+ll[26,36]=1295 at=2 errno=0
+ull[26,36]=1295 at=2 errno=0
+im[26,36]=1295 at=2 errno=0
+um[26,36]=1295 at=2 errno=0
+w[26,36]=1295 at=2 errno=0 / 1295 errno=0
+l[26,1]=0 at=-99 errno=EINVAL
+ul[26,1]=0 at=-99 errno=EINVAL
+ll[26,1]=0 at=-99 errno=EINVAL
+ull[26,1]=0 at=-99 errno=EINVAL
+im[26,1]=0 at=-99 errno=EINVAL
+um[26,1]=0 at=-99 errno=EINVAL
+w[26,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[26,37]=0 at=-99 errno=EINVAL
+ul[26,37]=0 at=-99 errno=EINVAL
+ll[26,37]=0 at=-99 errno=EINVAL
+ull[26,37]=0 at=-99 errno=EINVAL
+im[26,37]=0 at=-99 errno=EINVAL
+um[26,37]=0 at=-99 errno=EINVAL
+w[26,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[26,-1]=0 at=-99 errno=EINVAL
+ul[26,-1]=0 at=-99 errno=EINVAL
+ll[26,-1]=0 at=-99 errno=EINVAL
+ull[26,-1]=0 at=-99 errno=EINVAL
+im[26,-1]=0 at=-99 errno=EINVAL
+um[26,-1]=0 at=-99 errno=EINVAL
+w[26,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[26,1000]=0 at=-99 errno=EINVAL
+ul[26,1000]=0 at=-99 errno=EINVAL
+ll[26,1000]=0 at=-99 errno=EINVAL
+ull[26,1000]=0 at=-99 errno=EINVAL
+im[26,1000]=0 at=-99 errno=EINVAL
+um[26,1000]=0 at=-99 errno=EINVAL
+w[26,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[26] 0 0 0
+l[27,0]=0 at=0 errno=0
+ul[27,0]=0 at=0 errno=0
+ll[27,0]=0 at=0 errno=0
+ull[27,0]=0 at=0 errno=0
+im[27,0]=0 at=0 errno=0
+um[27,0]=0 at=0 errno=0
+w[27,0]=0 at=0 errno=0 / 0 errno=0
+l[27,2]=0 at=0 errno=0
+ul[27,2]=0 at=0 errno=0
+ll[27,2]=0 at=0 errno=0
+ull[27,2]=0 at=0 errno=0
+im[27,2]=0 at=0 errno=0
+um[27,2]=0 at=0 errno=0
+w[27,2]=0 at=0 errno=0 / 0 errno=0
+l[27,3]=0 at=0 errno=0
+ul[27,3]=0 at=0 errno=0
+ll[27,3]=0 at=0 errno=0
+ull[27,3]=0 at=0 errno=0
+im[27,3]=0 at=0 errno=0
+um[27,3]=0 at=0 errno=0
+w[27,3]=0 at=0 errno=0 / 0 errno=0
+l[27,7]=0 at=0 errno=0
+ul[27,7]=0 at=0 errno=0
+ll[27,7]=0 at=0 errno=0
+ull[27,7]=0 at=0 errno=0
+im[27,7]=0 at=0 errno=0
+um[27,7]=0 at=0 errno=0
+w[27,7]=0 at=0 errno=0 / 0 errno=0
+l[27,8]=0 at=0 errno=0
+ul[27,8]=0 at=0 errno=0
+ll[27,8]=0 at=0 errno=0
+ull[27,8]=0 at=0 errno=0
+im[27,8]=0 at=0 errno=0
+um[27,8]=0 at=0 errno=0
+w[27,8]=0 at=0 errno=0 / 0 errno=0
+l[27,10]=0 at=0 errno=0
+ul[27,10]=0 at=0 errno=0
+ll[27,10]=0 at=0 errno=0
+ull[27,10]=0 at=0 errno=0
+im[27,10]=0 at=0 errno=0
+um[27,10]=0 at=0 errno=0
+w[27,10]=0 at=0 errno=0 / 0 errno=0
+l[27,11]=0 at=0 errno=0
+ul[27,11]=0 at=0 errno=0
+ll[27,11]=0 at=0 errno=0
+ull[27,11]=0 at=0 errno=0
+im[27,11]=0 at=0 errno=0
+um[27,11]=0 at=0 errno=0
+w[27,11]=0 at=0 errno=0 / 0 errno=0
+l[27,16]=0 at=0 errno=0
+ul[27,16]=0 at=0 errno=0
+ll[27,16]=0 at=0 errno=0
+ull[27,16]=0 at=0 errno=0
+im[27,16]=0 at=0 errno=0
+um[27,16]=0 at=0 errno=0
+w[27,16]=0 at=0 errno=0 / 0 errno=0
+l[27,17]=0 at=0 errno=0
+ul[27,17]=0 at=0 errno=0
+ll[27,17]=0 at=0 errno=0
+ull[27,17]=0 at=0 errno=0
+im[27,17]=0 at=0 errno=0
+um[27,17]=0 at=0 errno=0
+w[27,17]=0 at=0 errno=0 / 0 errno=0
+l[27,35]=0 at=0 errno=0
+ul[27,35]=0 at=0 errno=0
+ll[27,35]=0 at=0 errno=0
+ull[27,35]=0 at=0 errno=0
+im[27,35]=0 at=0 errno=0
+um[27,35]=0 at=0 errno=0
+w[27,35]=0 at=0 errno=0 / 0 errno=0
+l[27,36]=46629 at=3 errno=0
+ul[27,36]=46629 at=3 errno=0
+ll[27,36]=46629 at=3 errno=0
+ull[27,36]=46629 at=3 errno=0
+im[27,36]=46629 at=3 errno=0
+um[27,36]=46629 at=3 errno=0
+w[27,36]=46629 at=3 errno=0 / 46629 errno=0
+l[27,1]=0 at=-99 errno=EINVAL
+ul[27,1]=0 at=-99 errno=EINVAL
+ll[27,1]=0 at=-99 errno=EINVAL
+ull[27,1]=0 at=-99 errno=EINVAL
+im[27,1]=0 at=-99 errno=EINVAL
+um[27,1]=0 at=-99 errno=EINVAL
+w[27,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[27,37]=0 at=-99 errno=EINVAL
+ul[27,37]=0 at=-99 errno=EINVAL
+ll[27,37]=0 at=-99 errno=EINVAL
+ull[27,37]=0 at=-99 errno=EINVAL
+im[27,37]=0 at=-99 errno=EINVAL
+um[27,37]=0 at=-99 errno=EINVAL
+w[27,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[27,-1]=0 at=-99 errno=EINVAL
+ul[27,-1]=0 at=-99 errno=EINVAL
+ll[27,-1]=0 at=-99 errno=EINVAL
+ull[27,-1]=0 at=-99 errno=EINVAL
+im[27,-1]=0 at=-99 errno=EINVAL
+um[27,-1]=0 at=-99 errno=EINVAL
+w[27,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[27,1000]=0 at=-99 errno=EINVAL
+ul[27,1000]=0 at=-99 errno=EINVAL
+ll[27,1000]=0 at=-99 errno=EINVAL
+ull[27,1000]=0 at=-99 errno=EINVAL
+im[27,1000]=0 at=-99 errno=EINVAL
+um[27,1000]=0 at=-99 errno=EINVAL
+w[27,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[27] 0 0 0
+l[28,0]=2147483647 at=10 errno=0
+ul[28,0]=2147483647 at=10 errno=0
+ll[28,0]=2147483647 at=10 errno=0
+ull[28,0]=2147483647 at=10 errno=0
+im[28,0]=2147483647 at=10 errno=0
+um[28,0]=2147483647 at=10 errno=0
+w[28,0]=2147483647 at=10 errno=0 / 2147483647 errno=0
+l[28,2]=0 at=0 errno=0
+ul[28,2]=0 at=0 errno=0
+ll[28,2]=0 at=0 errno=0
+ull[28,2]=0 at=0 errno=0
+im[28,2]=0 at=0 errno=0
+um[28,2]=0 at=0 errno=0
+w[28,2]=0 at=0 errno=0 / 0 errno=0
+l[28,3]=7 at=2 errno=0
+ul[28,3]=7 at=2 errno=0
+ll[28,3]=7 at=2 errno=0
+ull[28,3]=7 at=2 errno=0
+im[28,3]=7 at=2 errno=0
+um[28,3]=7 at=2 errno=0
+w[28,3]=7 at=2 errno=0 / 7 errno=0
+l[28,7]=109 at=3 errno=0
+ul[28,7]=109 at=3 errno=0
+ll[28,7]=109 at=3 errno=0
+ull[28,7]=109 at=3 errno=0
+im[28,7]=109 at=3 errno=0
+um[28,7]=109 at=3 errno=0
+w[28,7]=109 at=3 errno=0 / 109 errno=0
+l[28,8]=9020 at=5 errno=0
+ul[28,8]=9020 at=5 errno=0
+ll[28,8]=9020 at=5 errno=0
+ull[28,8]=9020 at=5 errno=0
+im[28,8]=9020 at=5 errno=0
+um[28,8]=9020 at=5 errno=0
+w[28,8]=9020 at=5 errno=0 / 9020 errno=0
+l[28,10]=2147483647 at=10 errno=0
+ul[28,10]=2147483647 at=10 errno=0
+ll[28,10]=2147483647 at=10 errno=0
+ull[28,10]=2147483647 at=10 errno=0
+im[28,10]=2147483647 at=10 errno=0
+um[28,10]=2147483647 at=10 errno=0
+w[28,10]=2147483647 at=10 errno=0 / 2147483647 errno=0
+l[28,11]=2147483647 at=10 errno=ERANGE
+ul[28,11]=4294967295 at=10 errno=ERANGE
+ll[28,11]=5021369976 at=10 errno=0
+ull[28,11]=5021369976 at=10 errno=0
+im[28,11]=5021369976 at=10 errno=0
+um[28,11]=5021369976 at=10 errno=0
+w[28,11]=5021369976 at=10 errno=0 / 5021369976 errno=0
+l[28,16]=2147483647 at=10 errno=ERANGE
+ul[28,16]=4294967295 at=10 errno=ERANGE
+ll[28,16]=142929835591 at=10 errno=0
+ull[28,16]=142929835591 at=10 errno=0
+im[28,16]=142929835591 at=10 errno=0
+um[28,16]=142929835591 at=10 errno=0
+w[28,16]=142929835591 at=10 errno=0 / 142929835591 errno=0
+l[28,17]=2147483647 at=10 errno=ERANGE
+ul[28,17]=4294967295 at=10 errno=ERANGE
+ll[28,17]=245968192254 at=10 errno=0
+ull[28,17]=245968192254 at=10 errno=0
+im[28,17]=245968192254 at=10 errno=0
+um[28,17]=245968192254 at=10 errno=0
+w[28,17]=245968192254 at=10 errno=0 / 245968192254 errno=0
+l[28,35]=2147483647 at=10 errno=ERANGE
+ul[28,35]=4294967295 at=10 errno=ERANGE
+ll[28,35]=160153600009872 at=10 errno=0
+ull[28,35]=160153600009872 at=10 errno=0
+im[28,35]=160153600009872 at=10 errno=0
+um[28,35]=160153600009872 at=10 errno=0
+w[28,35]=160153600009872 at=10 errno=0 / 160153600009872 errno=0
+l[28,36]=2147483647 at=10 errno=ERANGE
+ul[28,36]=4294967295 at=10 errno=ERANGE
+ll[28,36]=206269972826551 at=10 errno=0
+ull[28,36]=206269972826551 at=10 errno=0
+im[28,36]=206269972826551 at=10 errno=0
+um[28,36]=206269972826551 at=10 errno=0
+w[28,36]=206269972826551 at=10 errno=0 / 206269972826551 errno=0
+l[28,1]=0 at=-99 errno=EINVAL
+ul[28,1]=0 at=-99 errno=EINVAL
+ll[28,1]=0 at=-99 errno=EINVAL
+ull[28,1]=0 at=-99 errno=EINVAL
+im[28,1]=0 at=-99 errno=EINVAL
+um[28,1]=0 at=-99 errno=EINVAL
+w[28,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[28,37]=0 at=-99 errno=EINVAL
+ul[28,37]=0 at=-99 errno=EINVAL
+ll[28,37]=0 at=-99 errno=EINVAL
+ull[28,37]=0 at=-99 errno=EINVAL
+im[28,37]=0 at=-99 errno=EINVAL
+um[28,37]=0 at=-99 errno=EINVAL
+w[28,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[28,-1]=0 at=-99 errno=EINVAL
+ul[28,-1]=0 at=-99 errno=EINVAL
+ll[28,-1]=0 at=-99 errno=EINVAL
+ull[28,-1]=0 at=-99 errno=EINVAL
+im[28,-1]=0 at=-99 errno=EINVAL
+um[28,-1]=0 at=-99 errno=EINVAL
+w[28,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[28,1000]=0 at=-99 errno=EINVAL
+ul[28,1000]=0 at=-99 errno=EINVAL
+ll[28,1000]=0 at=-99 errno=EINVAL
+ull[28,1000]=0 at=-99 errno=EINVAL
+im[28,1000]=0 at=-99 errno=EINVAL
+um[28,1000]=0 at=-99 errno=EINVAL
+w[28,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[28] 0 0 2147483647
+l[29,0]=2147483647 at=10 errno=ERANGE
+ul[29,0]=2147483648 at=10 errno=0
+ll[29,0]=2147483648 at=10 errno=0
+ull[29,0]=2147483648 at=10 errno=0
+im[29,0]=2147483648 at=10 errno=0
+um[29,0]=2147483648 at=10 errno=0
+w[29,0]=2147483648 at=10 errno=0 / 2147483648 errno=0
+l[29,2]=0 at=0 errno=0
+ul[29,2]=0 at=0 errno=0
+ll[29,2]=0 at=0 errno=0
+ull[29,2]=0 at=0 errno=0
+im[29,2]=0 at=0 errno=0
+um[29,2]=0 at=0 errno=0
+w[29,2]=0 at=0 errno=0 / 0 errno=0
+l[29,3]=7 at=2 errno=0
+ul[29,3]=7 at=2 errno=0
+ll[29,3]=7 at=2 errno=0
+ull[29,3]=7 at=2 errno=0
+im[29,3]=7 at=2 errno=0
+um[29,3]=7 at=2 errno=0
+w[29,3]=7 at=2 errno=0 / 7 errno=0
+l[29,7]=109 at=3 errno=0
+ul[29,7]=109 at=3 errno=0
+ll[29,7]=109 at=3 errno=0
+ull[29,7]=109 at=3 errno=0
+im[29,7]=109 at=3 errno=0
+um[29,7]=109 at=3 errno=0
+w[29,7]=109 at=3 errno=0 / 109 errno=0
+l[29,8]=9020 at=5 errno=0
+ul[29,8]=9020 at=5 errno=0
+ll[29,8]=9020 at=5 errno=0
+ull[29,8]=9020 at=5 errno=0
+im[29,8]=9020 at=5 errno=0
+um[29,8]=9020 at=5 errno=0
+w[29,8]=9020 at=5 errno=0 / 9020 errno=0
+l[29,10]=2147483647 at=10 errno=ERANGE
+ul[29,10]=2147483648 at=10 errno=0
+ll[29,10]=2147483648 at=10 errno=0
+ull[29,10]=2147483648 at=10 errno=0
+im[29,10]=2147483648 at=10 errno=0
+um[29,10]=2147483648 at=10 errno=0
+w[29,10]=2147483648 at=10 errno=0 / 2147483648 errno=0
+l[29,11]=2147483647 at=10 errno=ERANGE
+ul[29,11]=4294967295 at=10 errno=ERANGE
+ll[29,11]=5021369977 at=10 errno=0
+ull[29,11]=5021369977 at=10 errno=0
+im[29,11]=5021369977 at=10 errno=0
+um[29,11]=5021369977 at=10 errno=0
+w[29,11]=5021369977 at=10 errno=0 / 5021369977 errno=0
+l[29,16]=2147483647 at=10 errno=ERANGE
+ul[29,16]=4294967295 at=10 errno=ERANGE
+ll[29,16]=142929835592 at=10 errno=0
+ull[29,16]=142929835592 at=10 errno=0
+im[29,16]=142929835592 at=10 errno=0
+um[29,16]=142929835592 at=10 errno=0
+w[29,16]=142929835592 at=10 errno=0 / 142929835592 errno=0
+l[29,17]=2147483647 at=10 errno=ERANGE
+ul[29,17]=4294967295 at=10 errno=ERANGE
+ll[29,17]=245968192255 at=10 errno=0
+ull[29,17]=245968192255 at=10 errno=0
+im[29,17]=245968192255 at=10 errno=0
+um[29,17]=245968192255 at=10 errno=0
+w[29,17]=245968192255 at=10 errno=0 / 245968192255 errno=0
+l[29,35]=2147483647 at=10 errno=ERANGE
+ul[29,35]=4294967295 at=10 errno=ERANGE
+ll[29,35]=160153600009873 at=10 errno=0
+ull[29,35]=160153600009873 at=10 errno=0
+im[29,35]=160153600009873 at=10 errno=0
+um[29,35]=160153600009873 at=10 errno=0
+w[29,35]=160153600009873 at=10 errno=0 / 160153600009873 errno=0
+l[29,36]=2147483647 at=10 errno=ERANGE
+ul[29,36]=4294967295 at=10 errno=ERANGE
+ll[29,36]=206269972826552 at=10 errno=0
+ull[29,36]=206269972826552 at=10 errno=0
+im[29,36]=206269972826552 at=10 errno=0
+um[29,36]=206269972826552 at=10 errno=0
+w[29,36]=206269972826552 at=10 errno=0 / 206269972826552 errno=0
+l[29,1]=0 at=-99 errno=EINVAL
+ul[29,1]=0 at=-99 errno=EINVAL
+ll[29,1]=0 at=-99 errno=EINVAL
+ull[29,1]=0 at=-99 errno=EINVAL
+im[29,1]=0 at=-99 errno=EINVAL
+um[29,1]=0 at=-99 errno=EINVAL
+w[29,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[29,37]=0 at=-99 errno=EINVAL
+ul[29,37]=0 at=-99 errno=EINVAL
+ll[29,37]=0 at=-99 errno=EINVAL
+ull[29,37]=0 at=-99 errno=EINVAL
+im[29,37]=0 at=-99 errno=EINVAL
+um[29,37]=0 at=-99 errno=EINVAL
+w[29,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[29,-1]=0 at=-99 errno=EINVAL
+ul[29,-1]=0 at=-99 errno=EINVAL
+ll[29,-1]=0 at=-99 errno=EINVAL
+ull[29,-1]=0 at=-99 errno=EINVAL
+im[29,-1]=0 at=-99 errno=EINVAL
+um[29,-1]=0 at=-99 errno=EINVAL
+w[29,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[29,1000]=0 at=-99 errno=EINVAL
+ul[29,1000]=0 at=-99 errno=EINVAL
+ll[29,1000]=0 at=-99 errno=EINVAL
+ull[29,1000]=0 at=-99 errno=EINVAL
+im[29,1000]=0 at=-99 errno=EINVAL
+um[29,1000]=0 at=-99 errno=EINVAL
+w[29,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[29] 0 0 2147483648
+l[30,0]=-2147483648 at=11 errno=0
+ul[30,0]=2147483648 at=11 errno=0
+ll[30,0]=-2147483648 at=11 errno=0
+ull[30,0]=18446744071562067968 at=11 errno=0
+im[30,0]=-2147483648 at=11 errno=0
+um[30,0]=18446744071562067968 at=11 errno=0
+w[30,0]=-2147483648 at=11 errno=0 / 18446744071562067968 errno=0
+l[30,2]=0 at=0 errno=0
+ul[30,2]=0 at=0 errno=0
+ll[30,2]=0 at=0 errno=0
+ull[30,2]=0 at=0 errno=0
+im[30,2]=0 at=0 errno=0
+um[30,2]=0 at=0 errno=0
+w[30,2]=0 at=0 errno=0 / 0 errno=0
+l[30,3]=-7 at=3 errno=0
+ul[30,3]=4294967289 at=3 errno=0
+ll[30,3]=-7 at=3 errno=0
+ull[30,3]=18446744073709551609 at=3 errno=0
+im[30,3]=-7 at=3 errno=0
+um[30,3]=18446744073709551609 at=3 errno=0
+w[30,3]=-7 at=3 errno=0 / 18446744073709551609 errno=0
+l[30,7]=-109 at=4 errno=0
+ul[30,7]=4294967187 at=4 errno=0
+ll[30,7]=-109 at=4 errno=0
+ull[30,7]=18446744073709551507 at=4 errno=0
+im[30,7]=-109 at=4 errno=0
+um[30,7]=18446744073709551507 at=4 errno=0
+w[30,7]=-109 at=4 errno=0 / 18446744073709551507 errno=0
+l[30,8]=-9020 at=6 errno=0
+ul[30,8]=4294958276 at=6 errno=0
+ll[30,8]=-9020 at=6 errno=0
+ull[30,8]=18446744073709542596 at=6 errno=0
+im[30,8]=-9020 at=6 errno=0
+um[30,8]=18446744073709542596 at=6 errno=0
+w[30,8]=-9020 at=6 errno=0 / 18446744073709542596 errno=0
+l[30,10]=-2147483648 at=11 errno=0
+ul[30,10]=2147483648 at=11 errno=0
+ll[30,10]=-2147483648 at=11 errno=0
+ull[30,10]=18446744071562067968 at=11 errno=0
+im[30,10]=-2147483648 at=11 errno=0
+um[30,10]=18446744071562067968 at=11 errno=0
+w[30,10]=-2147483648 at=11 errno=0 / 18446744071562067968 errno=0
+l[30,11]=-2147483648 at=11 errno=ERANGE
+ul[30,11]=4294967295 at=11 errno=ERANGE
+ll[30,11]=-5021369977 at=11 errno=0
+ull[30,11]=18446744068688181639 at=11 errno=0
+im[30,11]=-5021369977 at=11 errno=0
+um[30,11]=18446744068688181639 at=11 errno=0
+w[30,11]=-5021369977 at=11 errno=0 / 18446744068688181639 errno=0
+l[30,16]=-2147483648 at=11 errno=ERANGE
+ul[30,16]=4294967295 at=11 errno=ERANGE
+ll[30,16]=-142929835592 at=11 errno=0
+ull[30,16]=18446743930779716024 at=11 errno=0
+im[30,16]=-142929835592 at=11 errno=0
+um[30,16]=18446743930779716024 at=11 errno=0
+w[30,16]=-142929835592 at=11 errno=0 / 18446743930779716024 errno=0
+l[30,17]=-2147483648 at=11 errno=ERANGE
+ul[30,17]=4294967295 at=11 errno=ERANGE
+ll[30,17]=-245968192255 at=11 errno=0
+ull[30,17]=18446743827741359361 at=11 errno=0
+im[30,17]=-245968192255 at=11 errno=0
+um[30,17]=18446743827741359361 at=11 errno=0
+w[30,17]=-245968192255 at=11 errno=0 / 18446743827741359361 errno=0
+l[30,35]=-2147483648 at=11 errno=ERANGE
+ul[30,35]=4294967295 at=11 errno=ERANGE
+ll[30,35]=-160153600009873 at=11 errno=0
+ull[30,35]=18446583920109541743 at=11 errno=0
+im[30,35]=-160153600009873 at=11 errno=0
+um[30,35]=18446583920109541743 at=11 errno=0
+w[30,35]=-160153600009873 at=11 errno=0 / 18446583920109541743 errno=0
+l[30,36]=-2147483648 at=11 errno=ERANGE
+ul[30,36]=4294967295 at=11 errno=ERANGE
+ll[30,36]=-206269972826552 at=11 errno=0
+ull[30,36]=18446537803736725064 at=11 errno=0
+im[30,36]=-206269972826552 at=11 errno=0
+um[30,36]=18446537803736725064 at=11 errno=0
+w[30,36]=-206269972826552 at=11 errno=0 / 18446537803736725064 errno=0
+l[30,1]=0 at=-99 errno=EINVAL
+ul[30,1]=0 at=-99 errno=EINVAL
+ll[30,1]=0 at=-99 errno=EINVAL
+ull[30,1]=0 at=-99 errno=EINVAL
+im[30,1]=0 at=-99 errno=EINVAL
+um[30,1]=0 at=-99 errno=EINVAL
+w[30,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[30,37]=0 at=-99 errno=EINVAL
+ul[30,37]=0 at=-99 errno=EINVAL
+ll[30,37]=0 at=-99 errno=EINVAL
+ull[30,37]=0 at=-99 errno=EINVAL
+im[30,37]=0 at=-99 errno=EINVAL
+um[30,37]=0 at=-99 errno=EINVAL
+w[30,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[30,-1]=0 at=-99 errno=EINVAL
+ul[30,-1]=0 at=-99 errno=EINVAL
+ll[30,-1]=0 at=-99 errno=EINVAL
+ull[30,-1]=0 at=-99 errno=EINVAL
+im[30,-1]=0 at=-99 errno=EINVAL
+um[30,-1]=0 at=-99 errno=EINVAL
+w[30,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[30,1000]=0 at=-99 errno=EINVAL
+ul[30,1000]=0 at=-99 errno=EINVAL
+ll[30,1000]=0 at=-99 errno=EINVAL
+ull[30,1000]=0 at=-99 errno=EINVAL
+im[30,1000]=0 at=-99 errno=EINVAL
+um[30,1000]=0 at=-99 errno=EINVAL
+w[30,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[30] 0 0 -2147483648
+l[31,0]=-2147483648 at=11 errno=ERANGE
+ul[31,0]=2147483647 at=11 errno=0
+ll[31,0]=-2147483649 at=11 errno=0
+ull[31,0]=18446744071562067967 at=11 errno=0
+im[31,0]=-2147483649 at=11 errno=0
+um[31,0]=18446744071562067967 at=11 errno=0
+w[31,0]=-2147483649 at=11 errno=0 / 18446744071562067967 errno=0
+l[31,2]=0 at=0 errno=0
+ul[31,2]=0 at=0 errno=0
+ll[31,2]=0 at=0 errno=0
+ull[31,2]=0 at=0 errno=0
+im[31,2]=0 at=0 errno=0
+um[31,2]=0 at=0 errno=0
+w[31,2]=0 at=0 errno=0 / 0 errno=0
+l[31,3]=-7 at=3 errno=0
+ul[31,3]=4294967289 at=3 errno=0
+ll[31,3]=-7 at=3 errno=0
+ull[31,3]=18446744073709551609 at=3 errno=0
+im[31,3]=-7 at=3 errno=0
+um[31,3]=18446744073709551609 at=3 errno=0
+w[31,3]=-7 at=3 errno=0 / 18446744073709551609 errno=0
+l[31,7]=-109 at=4 errno=0
+ul[31,7]=4294967187 at=4 errno=0
+ll[31,7]=-109 at=4 errno=0
+ull[31,7]=18446744073709551507 at=4 errno=0
+im[31,7]=-109 at=4 errno=0
+um[31,7]=18446744073709551507 at=4 errno=0
+w[31,7]=-109 at=4 errno=0 / 18446744073709551507 errno=0
+l[31,8]=-9020 at=6 errno=0
+ul[31,8]=4294958276 at=6 errno=0
+ll[31,8]=-9020 at=6 errno=0
+ull[31,8]=18446744073709542596 at=6 errno=0
+im[31,8]=-9020 at=6 errno=0
+um[31,8]=18446744073709542596 at=6 errno=0
+w[31,8]=-9020 at=6 errno=0 / 18446744073709542596 errno=0
+l[31,10]=-2147483648 at=11 errno=ERANGE
+ul[31,10]=2147483647 at=11 errno=0
+ll[31,10]=-2147483649 at=11 errno=0
+ull[31,10]=18446744071562067967 at=11 errno=0
+im[31,10]=-2147483649 at=11 errno=0
+um[31,10]=18446744071562067967 at=11 errno=0
+w[31,10]=-2147483649 at=11 errno=0 / 18446744071562067967 errno=0
+l[31,11]=-2147483648 at=11 errno=ERANGE
+ul[31,11]=4294967295 at=11 errno=ERANGE
+ll[31,11]=-5021369978 at=11 errno=0
+ull[31,11]=18446744068688181638 at=11 errno=0
+im[31,11]=-5021369978 at=11 errno=0
+um[31,11]=18446744068688181638 at=11 errno=0
+w[31,11]=-5021369978 at=11 errno=0 / 18446744068688181638 errno=0
+l[31,16]=-2147483648 at=11 errno=ERANGE
+ul[31,16]=4294967295 at=11 errno=ERANGE
+ll[31,16]=-142929835593 at=11 errno=0
+ull[31,16]=18446743930779716023 at=11 errno=0
+im[31,16]=-142929835593 at=11 errno=0
+um[31,16]=18446743930779716023 at=11 errno=0
+w[31,16]=-142929835593 at=11 errno=0 / 18446743930779716023 errno=0
+l[31,17]=-2147483648 at=11 errno=ERANGE
+ul[31,17]=4294967295 at=11 errno=ERANGE
+ll[31,17]=-245968192256 at=11 errno=0
+ull[31,17]=18446743827741359360 at=11 errno=0
+im[31,17]=-245968192256 at=11 errno=0
+um[31,17]=18446743827741359360 at=11 errno=0
+w[31,17]=-245968192256 at=11 errno=0 / 18446743827741359360 errno=0
+l[31,35]=-2147483648 at=11 errno=ERANGE
+ul[31,35]=4294967295 at=11 errno=ERANGE
+ll[31,35]=-160153600009874 at=11 errno=0
+ull[31,35]=18446583920109541742 at=11 errno=0
+im[31,35]=-160153600009874 at=11 errno=0
+um[31,35]=18446583920109541742 at=11 errno=0
+w[31,35]=-160153600009874 at=11 errno=0 / 18446583920109541742 errno=0
+l[31,36]=-2147483648 at=11 errno=ERANGE
+ul[31,36]=4294967295 at=11 errno=ERANGE
+ll[31,36]=-206269972826553 at=11 errno=0
+ull[31,36]=18446537803736725063 at=11 errno=0
+im[31,36]=-206269972826553 at=11 errno=0
+um[31,36]=18446537803736725063 at=11 errno=0
+w[31,36]=-206269972826553 at=11 errno=0 / 18446537803736725063 errno=0
+l[31,1]=0 at=-99 errno=EINVAL
+ul[31,1]=0 at=-99 errno=EINVAL
+ll[31,1]=0 at=-99 errno=EINVAL
+ull[31,1]=0 at=-99 errno=EINVAL
+im[31,1]=0 at=-99 errno=EINVAL
+um[31,1]=0 at=-99 errno=EINVAL
+w[31,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[31,37]=0 at=-99 errno=EINVAL
+ul[31,37]=0 at=-99 errno=EINVAL
+ll[31,37]=0 at=-99 errno=EINVAL
+ull[31,37]=0 at=-99 errno=EINVAL
+im[31,37]=0 at=-99 errno=EINVAL
+um[31,37]=0 at=-99 errno=EINVAL
+w[31,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[31,-1]=0 at=-99 errno=EINVAL
+ul[31,-1]=0 at=-99 errno=EINVAL
+ll[31,-1]=0 at=-99 errno=EINVAL
+ull[31,-1]=0 at=-99 errno=EINVAL
+im[31,-1]=0 at=-99 errno=EINVAL
+um[31,-1]=0 at=-99 errno=EINVAL
+w[31,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[31,1000]=0 at=-99 errno=EINVAL
+ul[31,1000]=0 at=-99 errno=EINVAL
+ll[31,1000]=0 at=-99 errno=EINVAL
+ull[31,1000]=0 at=-99 errno=EINVAL
+im[31,1000]=0 at=-99 errno=EINVAL
+um[31,1000]=0 at=-99 errno=EINVAL
+w[31,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[31] 0 0 -2147483649
+l[32,0]=2147483647 at=10 errno=ERANGE
+ul[32,0]=4294967295 at=10 errno=0
+ll[32,0]=4294967295 at=10 errno=0
+ull[32,0]=4294967295 at=10 errno=0
+im[32,0]=4294967295 at=10 errno=0
+um[32,0]=4294967295 at=10 errno=0
+w[32,0]=4294967295 at=10 errno=0 / 4294967295 errno=0
+l[32,2]=0 at=0 errno=0
+ul[32,2]=0 at=0 errno=0
+ll[32,2]=0 at=0 errno=0
+ull[32,2]=0 at=0 errno=0
+im[32,2]=0 at=0 errno=0
+um[32,2]=0 at=0 errno=0
+w[32,2]=0 at=0 errno=0 / 0 errno=0
+l[32,3]=0 at=0 errno=0
+ul[32,3]=0 at=0 errno=0
+ll[32,3]=0 at=0 errno=0
+ull[32,3]=0 at=0 errno=0
+im[32,3]=0 at=0 errno=0
+um[32,3]=0 at=0 errno=0
+w[32,3]=0 at=0 errno=0 / 0 errno=0
+l[32,7]=30 at=2 errno=0
+ul[32,7]=30 at=2 errno=0
+ll[32,7]=30 at=2 errno=0
+ull[32,7]=30 at=2 errno=0
+im[32,7]=30 at=2 errno=0
+um[32,7]=30 at=2 errno=0
+w[32,7]=30 at=2 errno=0 / 30 errno=0
+l[32,8]=34 at=2 errno=0
+ul[32,8]=34 at=2 errno=0
+ll[32,8]=34 at=2 errno=0
+ull[32,8]=34 at=2 errno=0
+im[32,8]=34 at=2 errno=0
+um[32,8]=34 at=2 errno=0
+w[32,8]=34 at=2 errno=0 / 34 errno=0
+l[32,10]=2147483647 at=10 errno=ERANGE
+ul[32,10]=4294967295 at=10 errno=0
+ll[32,10]=4294967295 at=10 errno=0
+ull[32,10]=4294967295 at=10 errno=0
+im[32,10]=4294967295 at=10 errno=0
+um[32,10]=4294967295 at=10 errno=0
+w[32,10]=4294967295 at=10 errno=0 / 4294967295 errno=0
+l[32,11]=2147483647 at=10 errno=ERANGE
+ul[32,11]=4294967295 at=10 errno=ERANGE
+ll[32,11]=10044526277 at=10 errno=0
+ull[32,11]=10044526277 at=10 errno=0
+im[32,11]=10044526277 at=10 errno=0
+um[32,11]=10044526277 at=10 errno=0
+w[32,11]=10044526277 at=10 errno=0 / 10044526277 errno=0
+l[32,16]=2147483647 at=10 errno=ERANGE
+ul[32,16]=4294967295 at=10 errno=ERANGE
+ll[32,16]=285960729237 at=10 errno=0
+ull[32,16]=285960729237 at=10 errno=0
+im[32,16]=285960729237 at=10 errno=0
+um[32,16]=285960729237 at=10 errno=0
+w[32,16]=285960729237 at=10 errno=0 / 285960729237 errno=0
+l[32,17]=2147483647 at=10 errno=ERANGE
+ul[32,17]=4294967295 at=10 errno=ERANGE
+ll[32,17]=492105934169 at=10 errno=0
+ull[32,17]=492105934169 at=10 errno=0
+im[32,17]=492105934169 at=10 errno=0
+um[32,17]=492105934169 at=10 errno=0
+w[32,17]=492105934169 at=10 errno=0 / 492105934169 errno=0
+l[32,35]=2147483647 at=10 errno=ERANGE
+ul[32,35]=4294967295 at=10 errno=ERANGE
+ll[32,35]=320353194206645 at=10 errno=0
+ull[32,35]=320353194206645 at=10 errno=0
+im[32,35]=320353194206645 at=10 errno=0
+um[32,35]=320353194206645 at=10 errno=0
+w[32,35]=320353194206645 at=10 errno=0 / 320353194206645 errno=0
+l[32,36]=2147483647 at=10 errno=ERANGE
+ul[32,36]=4294967295 at=10 errno=ERANGE
+ll[32,36]=412596585697577 at=10 errno=0
+ull[32,36]=412596585697577 at=10 errno=0
+im[32,36]=412596585697577 at=10 errno=0
+um[32,36]=412596585697577 at=10 errno=0
+w[32,36]=412596585697577 at=10 errno=0 / 412596585697577 errno=0
+l[32,1]=0 at=-99 errno=EINVAL
+ul[32,1]=0 at=-99 errno=EINVAL
+ll[32,1]=0 at=-99 errno=EINVAL
+ull[32,1]=0 at=-99 errno=EINVAL
+im[32,1]=0 at=-99 errno=EINVAL
+um[32,1]=0 at=-99 errno=EINVAL
+w[32,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[32,37]=0 at=-99 errno=EINVAL
+ul[32,37]=0 at=-99 errno=EINVAL
+ll[32,37]=0 at=-99 errno=EINVAL
+ull[32,37]=0 at=-99 errno=EINVAL
+im[32,37]=0 at=-99 errno=EINVAL
+um[32,37]=0 at=-99 errno=EINVAL
+w[32,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[32,-1]=0 at=-99 errno=EINVAL
+ul[32,-1]=0 at=-99 errno=EINVAL
+ll[32,-1]=0 at=-99 errno=EINVAL
+ull[32,-1]=0 at=-99 errno=EINVAL
+im[32,-1]=0 at=-99 errno=EINVAL
+um[32,-1]=0 at=-99 errno=EINVAL
+w[32,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[32,1000]=0 at=-99 errno=EINVAL
+ul[32,1000]=0 at=-99 errno=EINVAL
+ll[32,1000]=0 at=-99 errno=EINVAL
+ull[32,1000]=0 at=-99 errno=EINVAL
+im[32,1000]=0 at=-99 errno=EINVAL
+um[32,1000]=0 at=-99 errno=EINVAL
+w[32,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[32] 0 0 4294967295
+l[33,0]=2147483647 at=10 errno=ERANGE
+ul[33,0]=4294967295 at=10 errno=ERANGE
+ll[33,0]=4294967296 at=10 errno=0
+ull[33,0]=4294967296 at=10 errno=0
+im[33,0]=4294967296 at=10 errno=0
+um[33,0]=4294967296 at=10 errno=0
+w[33,0]=4294967296 at=10 errno=0 / 4294967296 errno=0
+l[33,2]=0 at=0 errno=0
+ul[33,2]=0 at=0 errno=0
+ll[33,2]=0 at=0 errno=0
+ull[33,2]=0 at=0 errno=0
+im[33,2]=0 at=0 errno=0
+um[33,2]=0 at=0 errno=0
+w[33,2]=0 at=0 errno=0 / 0 errno=0
+l[33,3]=0 at=0 errno=0
+ul[33,3]=0 at=0 errno=0
+ll[33,3]=0 at=0 errno=0
+ull[33,3]=0 at=0 errno=0
+im[33,3]=0 at=0 errno=0
+um[33,3]=0 at=0 errno=0
+w[33,3]=0 at=0 errno=0 / 0 errno=0
+l[33,7]=30 at=2 errno=0
+ul[33,7]=30 at=2 errno=0
+ll[33,7]=30 at=2 errno=0
+ull[33,7]=30 at=2 errno=0
+im[33,7]=30 at=2 errno=0
+um[33,7]=30 at=2 errno=0
+w[33,7]=30 at=2 errno=0 / 30 errno=0
+l[33,8]=34 at=2 errno=0
+ul[33,8]=34 at=2 errno=0
+ll[33,8]=34 at=2 errno=0
+ull[33,8]=34 at=2 errno=0
+im[33,8]=34 at=2 errno=0
+um[33,8]=34 at=2 errno=0
+w[33,8]=34 at=2 errno=0 / 34 errno=0
+l[33,10]=2147483647 at=10 errno=ERANGE
+ul[33,10]=4294967295 at=10 errno=ERANGE
+ll[33,10]=4294967296 at=10 errno=0
+ull[33,10]=4294967296 at=10 errno=0
+im[33,10]=4294967296 at=10 errno=0
+um[33,10]=4294967296 at=10 errno=0
+w[33,10]=4294967296 at=10 errno=0 / 4294967296 errno=0
+l[33,11]=2147483647 at=10 errno=ERANGE
+ul[33,11]=4294967295 at=10 errno=ERANGE
+ll[33,11]=10044526278 at=10 errno=0
+ull[33,11]=10044526278 at=10 errno=0
+im[33,11]=10044526278 at=10 errno=0
+um[33,11]=10044526278 at=10 errno=0
+w[33,11]=10044526278 at=10 errno=0 / 10044526278 errno=0
+l[33,16]=2147483647 at=10 errno=ERANGE
+ul[33,16]=4294967295 at=10 errno=ERANGE
+ll[33,16]=285960729238 at=10 errno=0
+ull[33,16]=285960729238 at=10 errno=0
+im[33,16]=285960729238 at=10 errno=0
+um[33,16]=285960729238 at=10 errno=0
+w[33,16]=285960729238 at=10 errno=0 / 285960729238 errno=0
+l[33,17]=2147483647 at=10 errno=ERANGE
+ul[33,17]=4294967295 at=10 errno=ERANGE
+ll[33,17]=492105934170 at=10 errno=0
+ull[33,17]=492105934170 at=10 errno=0
+im[33,17]=492105934170 at=10 errno=0
+um[33,17]=492105934170 at=10 errno=0
+w[33,17]=492105934170 at=10 errno=0 / 492105934170 errno=0
+l[33,35]=2147483647 at=10 errno=ERANGE
+ul[33,35]=4294967295 at=10 errno=ERANGE
+ll[33,35]=320353194206646 at=10 errno=0
+ull[33,35]=320353194206646 at=10 errno=0
+im[33,35]=320353194206646 at=10 errno=0
+um[33,35]=320353194206646 at=10 errno=0
+w[33,35]=320353194206646 at=10 errno=0 / 320353194206646 errno=0
+l[33,36]=2147483647 at=10 errno=ERANGE
+ul[33,36]=4294967295 at=10 errno=ERANGE
+ll[33,36]=412596585697578 at=10 errno=0
+ull[33,36]=412596585697578 at=10 errno=0
+im[33,36]=412596585697578 at=10 errno=0
+um[33,36]=412596585697578 at=10 errno=0
+w[33,36]=412596585697578 at=10 errno=0 / 412596585697578 errno=0
+l[33,1]=0 at=-99 errno=EINVAL
+ul[33,1]=0 at=-99 errno=EINVAL
+ll[33,1]=0 at=-99 errno=EINVAL
+ull[33,1]=0 at=-99 errno=EINVAL
+im[33,1]=0 at=-99 errno=EINVAL
+um[33,1]=0 at=-99 errno=EINVAL
+w[33,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[33,37]=0 at=-99 errno=EINVAL
+ul[33,37]=0 at=-99 errno=EINVAL
+ll[33,37]=0 at=-99 errno=EINVAL
+ull[33,37]=0 at=-99 errno=EINVAL
+im[33,37]=0 at=-99 errno=EINVAL
+um[33,37]=0 at=-99 errno=EINVAL
+w[33,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[33,-1]=0 at=-99 errno=EINVAL
+ul[33,-1]=0 at=-99 errno=EINVAL
+ll[33,-1]=0 at=-99 errno=EINVAL
+ull[33,-1]=0 at=-99 errno=EINVAL
+im[33,-1]=0 at=-99 errno=EINVAL
+um[33,-1]=0 at=-99 errno=EINVAL
+w[33,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[33,1000]=0 at=-99 errno=EINVAL
+ul[33,1000]=0 at=-99 errno=EINVAL
+ll[33,1000]=0 at=-99 errno=EINVAL
+ull[33,1000]=0 at=-99 errno=EINVAL
+im[33,1000]=0 at=-99 errno=EINVAL
+um[33,1000]=0 at=-99 errno=EINVAL
+w[33,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[33] 0 0 4294967296
+l[34,0]=-2147483648 at=11 errno=ERANGE
+ul[34,0]=1 at=11 errno=0
+ll[34,0]=-4294967295 at=11 errno=0
+ull[34,0]=18446744069414584321 at=11 errno=0
+im[34,0]=-4294967295 at=11 errno=0
+um[34,0]=18446744069414584321 at=11 errno=0
+w[34,0]=-4294967295 at=11 errno=0 / 18446744069414584321 errno=0
+l[34,2]=0 at=0 errno=0
+ul[34,2]=0 at=0 errno=0
+ll[34,2]=0 at=0 errno=0
+ull[34,2]=0 at=0 errno=0
+im[34,2]=0 at=0 errno=0
+um[34,2]=0 at=0 errno=0
+w[34,2]=0 at=0 errno=0 / 0 errno=0
+l[34,3]=0 at=0 errno=0
+ul[34,3]=0 at=0 errno=0
+ll[34,3]=0 at=0 errno=0
+ull[34,3]=0 at=0 errno=0
+im[34,3]=0 at=0 errno=0
+um[34,3]=0 at=0 errno=0
+w[34,3]=0 at=0 errno=0 / 0 errno=0
+l[34,7]=-30 at=3 errno=0
+ul[34,7]=4294967266 at=3 errno=0
+ll[34,7]=-30 at=3 errno=0
+ull[34,7]=18446744073709551586 at=3 errno=0
+im[34,7]=-30 at=3 errno=0
+um[34,7]=18446744073709551586 at=3 errno=0
+w[34,7]=-30 at=3 errno=0 / 18446744073709551586 errno=0
+l[34,8]=-34 at=3 errno=0
+ul[34,8]=4294967262 at=3 errno=0
+ll[34,8]=-34 at=3 errno=0
+ull[34,8]=18446744073709551582 at=3 errno=0
+im[34,8]=-34 at=3 errno=0
+um[34,8]=18446744073709551582 at=3 errno=0
+w[34,8]=-34 at=3 errno=0 / 18446744073709551582 errno=0
+l[34,10]=-2147483648 at=11 errno=ERANGE
+ul[34,10]=1 at=11 errno=0
+ll[34,10]=-4294967295 at=11 errno=0
+ull[34,10]=18446744069414584321 at=11 errno=0
+im[34,10]=-4294967295 at=11 errno=0
+um[34,10]=18446744069414584321 at=11 errno=0
+w[34,10]=-4294967295 at=11 errno=0 / 18446744069414584321 errno=0
+l[34,11]=-2147483648 at=11 errno=ERANGE
+ul[34,11]=4294967295 at=11 errno=ERANGE
+ll[34,11]=-10044526277 at=11 errno=0
+ull[34,11]=18446744063665025339 at=11 errno=0
+im[34,11]=-10044526277 at=11 errno=0
+um[34,11]=18446744063665025339 at=11 errno=0
+w[34,11]=-10044526277 at=11 errno=0 / 18446744063665025339 errno=0
+l[34,16]=-2147483648 at=11 errno=ERANGE
+ul[34,16]=4294967295 at=11 errno=ERANGE
+ll[34,16]=-285960729237 at=11 errno=0
+ull[34,16]=18446743787748822379 at=11 errno=0
+im[34,16]=-285960729237 at=11 errno=0
+um[34,16]=18446743787748822379 at=11 errno=0
+w[34,16]=-285960729237 at=11 errno=0 / 18446743787748822379 errno=0
+l[34,17]=-2147483648 at=11 errno=ERANGE
+ul[34,17]=4294967295 at=11 errno=ERANGE
+ll[34,17]=-492105934169 at=11 errno=0
+ull[34,17]=18446743581603617447 at=11 errno=0
+im[34,17]=-492105934169 at=11 errno=0
+um[34,17]=18446743581603617447 at=11 errno=0
+w[34,17]=-492105934169 at=11 errno=0 / 18446743581603617447 errno=0
+l[34,35]=-2147483648 at=11 errno=ERANGE
+ul[34,35]=4294967295 at=11 errno=ERANGE
+ll[34,35]=-320353194206645 at=11 errno=0
+ull[34,35]=18446423720515344971 at=11 errno=0
+im[34,35]=-320353194206645 at=11 errno=0
+um[34,35]=18446423720515344971 at=11 errno=0
+w[34,35]=-320353194206645 at=11 errno=0 / 18446423720515344971 errno=0
+l[34,36]=-2147483648 at=11 errno=ERANGE
+ul[34,36]=4294967295 at=11 errno=ERANGE
+ll[34,36]=-412596585697577 at=11 errno=0
+ull[34,36]=18446331477123854039 at=11 errno=0
+im[34,36]=-412596585697577 at=11 errno=0
+um[34,36]=18446331477123854039 at=11 errno=0
+w[34,36]=-412596585697577 at=11 errno=0 / 18446331477123854039 errno=0
+l[34,1]=0 at=-99 errno=EINVAL
+ul[34,1]=0 at=-99 errno=EINVAL
+ll[34,1]=0 at=-99 errno=EINVAL
+ull[34,1]=0 at=-99 errno=EINVAL
+im[34,1]=0 at=-99 errno=EINVAL
+um[34,1]=0 at=-99 errno=EINVAL
+w[34,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[34,37]=0 at=-99 errno=EINVAL
+ul[34,37]=0 at=-99 errno=EINVAL
+ll[34,37]=0 at=-99 errno=EINVAL
+ull[34,37]=0 at=-99 errno=EINVAL
+im[34,37]=0 at=-99 errno=EINVAL
+um[34,37]=0 at=-99 errno=EINVAL
+w[34,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[34,-1]=0 at=-99 errno=EINVAL
+ul[34,-1]=0 at=-99 errno=EINVAL
+ll[34,-1]=0 at=-99 errno=EINVAL
+ull[34,-1]=0 at=-99 errno=EINVAL
+im[34,-1]=0 at=-99 errno=EINVAL
+um[34,-1]=0 at=-99 errno=EINVAL
+w[34,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[34,1000]=0 at=-99 errno=EINVAL
+ul[34,1000]=0 at=-99 errno=EINVAL
+ll[34,1000]=0 at=-99 errno=EINVAL
+ull[34,1000]=0 at=-99 errno=EINVAL
+im[34,1000]=0 at=-99 errno=EINVAL
+um[34,1000]=0 at=-99 errno=EINVAL
+w[34,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[34] 0 0 -4294967295
+l[35,0]=-2147483648 at=11 errno=ERANGE
+ul[35,0]=4294967295 at=11 errno=ERANGE
+ll[35,0]=-4294967296 at=11 errno=0
+ull[35,0]=18446744069414584320 at=11 errno=0
+im[35,0]=-4294967296 at=11 errno=0
+um[35,0]=18446744069414584320 at=11 errno=0
+w[35,0]=-4294967296 at=11 errno=0 / 18446744069414584320 errno=0
+l[35,2]=0 at=0 errno=0
+ul[35,2]=0 at=0 errno=0
+ll[35,2]=0 at=0 errno=0
+ull[35,2]=0 at=0 errno=0
+im[35,2]=0 at=0 errno=0
+um[35,2]=0 at=0 errno=0
+w[35,2]=0 at=0 errno=0 / 0 errno=0
+l[35,3]=0 at=0 errno=0
+ul[35,3]=0 at=0 errno=0
+ll[35,3]=0 at=0 errno=0
+ull[35,3]=0 at=0 errno=0
+im[35,3]=0 at=0 errno=0
+um[35,3]=0 at=0 errno=0
+w[35,3]=0 at=0 errno=0 / 0 errno=0
+l[35,7]=-30 at=3 errno=0
+ul[35,7]=4294967266 at=3 errno=0
+ll[35,7]=-30 at=3 errno=0
+ull[35,7]=18446744073709551586 at=3 errno=0
+im[35,7]=-30 at=3 errno=0
+um[35,7]=18446744073709551586 at=3 errno=0
+w[35,7]=-30 at=3 errno=0 / 18446744073709551586 errno=0
+l[35,8]=-34 at=3 errno=0
+ul[35,8]=4294967262 at=3 errno=0
+ll[35,8]=-34 at=3 errno=0
+ull[35,8]=18446744073709551582 at=3 errno=0
+im[35,8]=-34 at=3 errno=0
+um[35,8]=18446744073709551582 at=3 errno=0
+w[35,8]=-34 at=3 errno=0 / 18446744073709551582 errno=0
+l[35,10]=-2147483648 at=11 errno=ERANGE
+ul[35,10]=4294967295 at=11 errno=ERANGE
+ll[35,10]=-4294967296 at=11 errno=0
+ull[35,10]=18446744069414584320 at=11 errno=0
+im[35,10]=-4294967296 at=11 errno=0
+um[35,10]=18446744069414584320 at=11 errno=0
+w[35,10]=-4294967296 at=11 errno=0 / 18446744069414584320 errno=0
+l[35,11]=-2147483648 at=11 errno=ERANGE
+ul[35,11]=4294967295 at=11 errno=ERANGE
+ll[35,11]=-10044526278 at=11 errno=0
+ull[35,11]=18446744063665025338 at=11 errno=0
+im[35,11]=-10044526278 at=11 errno=0
+um[35,11]=18446744063665025338 at=11 errno=0
+w[35,11]=-10044526278 at=11 errno=0 / 18446744063665025338 errno=0
+l[35,16]=-2147483648 at=11 errno=ERANGE
+ul[35,16]=4294967295 at=11 errno=ERANGE
+ll[35,16]=-285960729238 at=11 errno=0
+ull[35,16]=18446743787748822378 at=11 errno=0
+im[35,16]=-285960729238 at=11 errno=0
+um[35,16]=18446743787748822378 at=11 errno=0
+w[35,16]=-285960729238 at=11 errno=0 / 18446743787748822378 errno=0
+l[35,17]=-2147483648 at=11 errno=ERANGE
+ul[35,17]=4294967295 at=11 errno=ERANGE
+ll[35,17]=-492105934170 at=11 errno=0
+ull[35,17]=18446743581603617446 at=11 errno=0
+im[35,17]=-492105934170 at=11 errno=0
+um[35,17]=18446743581603617446 at=11 errno=0
+w[35,17]=-492105934170 at=11 errno=0 / 18446743581603617446 errno=0
+l[35,35]=-2147483648 at=11 errno=ERANGE
+ul[35,35]=4294967295 at=11 errno=ERANGE
+ll[35,35]=-320353194206646 at=11 errno=0
+ull[35,35]=18446423720515344970 at=11 errno=0
+im[35,35]=-320353194206646 at=11 errno=0
+um[35,35]=18446423720515344970 at=11 errno=0
+w[35,35]=-320353194206646 at=11 errno=0 / 18446423720515344970 errno=0
+l[35,36]=-2147483648 at=11 errno=ERANGE
+ul[35,36]=4294967295 at=11 errno=ERANGE
+ll[35,36]=-412596585697578 at=11 errno=0
+ull[35,36]=18446331477123854038 at=11 errno=0
+im[35,36]=-412596585697578 at=11 errno=0
+um[35,36]=18446331477123854038 at=11 errno=0
+w[35,36]=-412596585697578 at=11 errno=0 / 18446331477123854038 errno=0
+l[35,1]=0 at=-99 errno=EINVAL
+ul[35,1]=0 at=-99 errno=EINVAL
+ll[35,1]=0 at=-99 errno=EINVAL
+ull[35,1]=0 at=-99 errno=EINVAL
+im[35,1]=0 at=-99 errno=EINVAL
+um[35,1]=0 at=-99 errno=EINVAL
+w[35,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[35,37]=0 at=-99 errno=EINVAL
+ul[35,37]=0 at=-99 errno=EINVAL
+ll[35,37]=0 at=-99 errno=EINVAL
+ull[35,37]=0 at=-99 errno=EINVAL
+im[35,37]=0 at=-99 errno=EINVAL
+um[35,37]=0 at=-99 errno=EINVAL
+w[35,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[35,-1]=0 at=-99 errno=EINVAL
+ul[35,-1]=0 at=-99 errno=EINVAL
+ll[35,-1]=0 at=-99 errno=EINVAL
+ull[35,-1]=0 at=-99 errno=EINVAL
+im[35,-1]=0 at=-99 errno=EINVAL
+um[35,-1]=0 at=-99 errno=EINVAL
+w[35,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[35,1000]=0 at=-99 errno=EINVAL
+ul[35,1000]=0 at=-99 errno=EINVAL
+ll[35,1000]=0 at=-99 errno=EINVAL
+ull[35,1000]=0 at=-99 errno=EINVAL
+im[35,1000]=0 at=-99 errno=EINVAL
+um[35,1000]=0 at=-99 errno=EINVAL
+w[35,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[35] 0 0 -4294967296
+l[36,0]=2147483647 at=19 errno=ERANGE
+ul[36,0]=4294967295 at=19 errno=ERANGE
+ll[36,0]=9223372036854775807 at=19 errno=0
+ull[36,0]=9223372036854775807 at=19 errno=0
+im[36,0]=9223372036854775807 at=19 errno=0
+um[36,0]=9223372036854775807 at=19 errno=0
+w[36,0]=9223372036854775807 at=19 errno=0 / 9223372036854775807 errno=0
+l[36,2]=0 at=0 errno=0
+ul[36,2]=0 at=0 errno=0
+ll[36,2]=0 at=0 errno=0
+ull[36,2]=0 at=0 errno=0
+im[36,2]=0 at=0 errno=0
+um[36,2]=0 at=0 errno=0
+w[36,2]=0 at=0 errno=0 / 0 errno=0
+l[36,3]=0 at=0 errno=0
+ul[36,3]=0 at=0 errno=0
+ll[36,3]=0 at=0 errno=0
+ull[36,3]=0 at=0 errno=0
+im[36,3]=0 at=0 errno=0
+um[36,3]=0 at=0 errno=0
+w[36,3]=0 at=0 errno=0 / 0 errno=0
+l[36,7]=0 at=0 errno=0
+ul[36,7]=0 at=0 errno=0
+ll[36,7]=0 at=0 errno=0
+ull[36,7]=0 at=0 errno=0
+im[36,7]=0 at=0 errno=0
+um[36,7]=0 at=0 errno=0
+w[36,7]=0 at=0 errno=0 / 0 errno=0
+l[36,8]=0 at=0 errno=0
+ul[36,8]=0 at=0 errno=0
+ll[36,8]=0 at=0 errno=0
+ull[36,8]=0 at=0 errno=0
+im[36,8]=0 at=0 errno=0
+um[36,8]=0 at=0 errno=0
+w[36,8]=0 at=0 errno=0 / 0 errno=0
+l[36,10]=2147483647 at=19 errno=ERANGE
+ul[36,10]=4294967295 at=19 errno=ERANGE
+ll[36,10]=9223372036854775807 at=19 errno=0
+ull[36,10]=9223372036854775807 at=19 errno=0
+im[36,10]=9223372036854775807 at=19 errno=0
+um[36,10]=9223372036854775807 at=19 errno=0
+w[36,10]=9223372036854775807 at=19 errno=0 / 9223372036854775807 errno=0
+l[36,11]=2147483647 at=19 errno=ERANGE
+ul[36,11]=4294967295 at=19 errno=ERANGE
+ll[36,11]=9223372036854775807 at=19 errno=ERANGE
+ull[36,11]=18446744073709551615 at=19 errno=ERANGE
+im[36,11]=9223372036854775807 at=19 errno=ERANGE
+um[36,11]=18446744073709551615 at=19 errno=ERANGE
+w[36,11]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[36,16]=2147483647 at=19 errno=ERANGE
+ul[36,16]=4294967295 at=19 errno=ERANGE
+ll[36,16]=9223372036854775807 at=19 errno=ERANGE
+ull[36,16]=18446744073709551615 at=19 errno=ERANGE
+im[36,16]=9223372036854775807 at=19 errno=ERANGE
+um[36,16]=18446744073709551615 at=19 errno=ERANGE
+w[36,16]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[36,17]=2147483647 at=19 errno=ERANGE
+ul[36,17]=4294967295 at=19 errno=ERANGE
+ll[36,17]=9223372036854775807 at=19 errno=ERANGE
+ull[36,17]=18446744073709551615 at=19 errno=ERANGE
+im[36,17]=9223372036854775807 at=19 errno=ERANGE
+um[36,17]=18446744073709551615 at=19 errno=ERANGE
+w[36,17]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[36,35]=2147483647 at=19 errno=ERANGE
+ul[36,35]=4294967295 at=19 errno=ERANGE
+ll[36,35]=9223372036854775807 at=19 errno=ERANGE
+ull[36,35]=18446744073709551615 at=19 errno=ERANGE
+im[36,35]=9223372036854775807 at=19 errno=ERANGE
+um[36,35]=18446744073709551615 at=19 errno=ERANGE
+w[36,35]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[36,36]=2147483647 at=19 errno=ERANGE
+ul[36,36]=4294967295 at=19 errno=ERANGE
+ll[36,36]=9223372036854775807 at=19 errno=ERANGE
+ull[36,36]=18446744073709551615 at=19 errno=ERANGE
+im[36,36]=9223372036854775807 at=19 errno=ERANGE
+um[36,36]=18446744073709551615 at=19 errno=ERANGE
+w[36,36]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[36,1]=0 at=-99 errno=EINVAL
+ul[36,1]=0 at=-99 errno=EINVAL
+ll[36,1]=0 at=-99 errno=EINVAL
+ull[36,1]=0 at=-99 errno=EINVAL
+im[36,1]=0 at=-99 errno=EINVAL
+um[36,1]=0 at=-99 errno=EINVAL
+w[36,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[36,37]=0 at=-99 errno=EINVAL
+ul[36,37]=0 at=-99 errno=EINVAL
+ll[36,37]=0 at=-99 errno=EINVAL
+ull[36,37]=0 at=-99 errno=EINVAL
+im[36,37]=0 at=-99 errno=EINVAL
+um[36,37]=0 at=-99 errno=EINVAL
+w[36,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[36,-1]=0 at=-99 errno=EINVAL
+ul[36,-1]=0 at=-99 errno=EINVAL
+ll[36,-1]=0 at=-99 errno=EINVAL
+ull[36,-1]=0 at=-99 errno=EINVAL
+im[36,-1]=0 at=-99 errno=EINVAL
+um[36,-1]=0 at=-99 errno=EINVAL
+w[36,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[36,1000]=0 at=-99 errno=EINVAL
+ul[36,1000]=0 at=-99 errno=EINVAL
+ll[36,1000]=0 at=-99 errno=EINVAL
+ull[36,1000]=0 at=-99 errno=EINVAL
+im[36,1000]=0 at=-99 errno=EINVAL
+um[36,1000]=0 at=-99 errno=EINVAL
+w[36,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[36] 0 0 0
+l[37,0]=2147483647 at=19 errno=ERANGE
+ul[37,0]=4294967295 at=19 errno=ERANGE
+ll[37,0]=9223372036854775807 at=19 errno=ERANGE
+ull[37,0]=9223372036854775808 at=19 errno=0
+im[37,0]=9223372036854775807 at=19 errno=ERANGE
+um[37,0]=9223372036854775808 at=19 errno=0
+w[37,0]=9223372036854775807 at=19 errno=ERANGE / 9223372036854775808 errno=0
+l[37,2]=0 at=0 errno=0
+ul[37,2]=0 at=0 errno=0
+ll[37,2]=0 at=0 errno=0
+ull[37,2]=0 at=0 errno=0
+im[37,2]=0 at=0 errno=0
+um[37,2]=0 at=0 errno=0
+w[37,2]=0 at=0 errno=0 / 0 errno=0
+l[37,3]=0 at=0 errno=0
+ul[37,3]=0 at=0 errno=0
+ll[37,3]=0 at=0 errno=0
+ull[37,3]=0 at=0 errno=0
+im[37,3]=0 at=0 errno=0
+um[37,3]=0 at=0 errno=0
+w[37,3]=0 at=0 errno=0 / 0 errno=0
+l[37,7]=0 at=0 errno=0
+ul[37,7]=0 at=0 errno=0
+ll[37,7]=0 at=0 errno=0
+ull[37,7]=0 at=0 errno=0
+im[37,7]=0 at=0 errno=0
+um[37,7]=0 at=0 errno=0
+w[37,7]=0 at=0 errno=0 / 0 errno=0
+l[37,8]=0 at=0 errno=0
+ul[37,8]=0 at=0 errno=0
+ll[37,8]=0 at=0 errno=0
+ull[37,8]=0 at=0 errno=0
+im[37,8]=0 at=0 errno=0
+um[37,8]=0 at=0 errno=0
+w[37,8]=0 at=0 errno=0 / 0 errno=0
+l[37,10]=2147483647 at=19 errno=ERANGE
+ul[37,10]=4294967295 at=19 errno=ERANGE
+ll[37,10]=9223372036854775807 at=19 errno=ERANGE
+ull[37,10]=9223372036854775808 at=19 errno=0
+im[37,10]=9223372036854775807 at=19 errno=ERANGE
+um[37,10]=9223372036854775808 at=19 errno=0
+w[37,10]=9223372036854775807 at=19 errno=ERANGE / 9223372036854775808 errno=0
+l[37,11]=2147483647 at=19 errno=ERANGE
+ul[37,11]=4294967295 at=19 errno=ERANGE
+ll[37,11]=9223372036854775807 at=19 errno=ERANGE
+ull[37,11]=18446744073709551615 at=19 errno=ERANGE
+im[37,11]=9223372036854775807 at=19 errno=ERANGE
+um[37,11]=18446744073709551615 at=19 errno=ERANGE
+w[37,11]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[37,16]=2147483647 at=19 errno=ERANGE
+ul[37,16]=4294967295 at=19 errno=ERANGE
+ll[37,16]=9223372036854775807 at=19 errno=ERANGE
+ull[37,16]=18446744073709551615 at=19 errno=ERANGE
+im[37,16]=9223372036854775807 at=19 errno=ERANGE
+um[37,16]=18446744073709551615 at=19 errno=ERANGE
+w[37,16]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[37,17]=2147483647 at=19 errno=ERANGE
+ul[37,17]=4294967295 at=19 errno=ERANGE
+ll[37,17]=9223372036854775807 at=19 errno=ERANGE
+ull[37,17]=18446744073709551615 at=19 errno=ERANGE
+im[37,17]=9223372036854775807 at=19 errno=ERANGE
+um[37,17]=18446744073709551615 at=19 errno=ERANGE
+w[37,17]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[37,35]=2147483647 at=19 errno=ERANGE
+ul[37,35]=4294967295 at=19 errno=ERANGE
+ll[37,35]=9223372036854775807 at=19 errno=ERANGE
+ull[37,35]=18446744073709551615 at=19 errno=ERANGE
+im[37,35]=9223372036854775807 at=19 errno=ERANGE
+um[37,35]=18446744073709551615 at=19 errno=ERANGE
+w[37,35]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[37,36]=2147483647 at=19 errno=ERANGE
+ul[37,36]=4294967295 at=19 errno=ERANGE
+ll[37,36]=9223372036854775807 at=19 errno=ERANGE
+ull[37,36]=18446744073709551615 at=19 errno=ERANGE
+im[37,36]=9223372036854775807 at=19 errno=ERANGE
+um[37,36]=18446744073709551615 at=19 errno=ERANGE
+w[37,36]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[37,1]=0 at=-99 errno=EINVAL
+ul[37,1]=0 at=-99 errno=EINVAL
+ll[37,1]=0 at=-99 errno=EINVAL
+ull[37,1]=0 at=-99 errno=EINVAL
+im[37,1]=0 at=-99 errno=EINVAL
+um[37,1]=0 at=-99 errno=EINVAL
+w[37,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[37,37]=0 at=-99 errno=EINVAL
+ul[37,37]=0 at=-99 errno=EINVAL
+ll[37,37]=0 at=-99 errno=EINVAL
+ull[37,37]=0 at=-99 errno=EINVAL
+im[37,37]=0 at=-99 errno=EINVAL
+um[37,37]=0 at=-99 errno=EINVAL
+w[37,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[37,-1]=0 at=-99 errno=EINVAL
+ul[37,-1]=0 at=-99 errno=EINVAL
+ll[37,-1]=0 at=-99 errno=EINVAL
+ull[37,-1]=0 at=-99 errno=EINVAL
+im[37,-1]=0 at=-99 errno=EINVAL
+um[37,-1]=0 at=-99 errno=EINVAL
+w[37,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[37,1000]=0 at=-99 errno=EINVAL
+ul[37,1000]=0 at=-99 errno=EINVAL
+ll[37,1000]=0 at=-99 errno=EINVAL
+ull[37,1000]=0 at=-99 errno=EINVAL
+im[37,1000]=0 at=-99 errno=EINVAL
+um[37,1000]=0 at=-99 errno=EINVAL
+w[37,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[37] 0 0 0
+l[38,0]=-2147483648 at=20 errno=ERANGE
+ul[38,0]=4294967295 at=20 errno=ERANGE
+ll[38,0]=-9223372036854775808 at=20 errno=0
+ull[38,0]=9223372036854775808 at=20 errno=0
+im[38,0]=-9223372036854775808 at=20 errno=0
+um[38,0]=9223372036854775808 at=20 errno=0
+w[38,0]=-9223372036854775808 at=20 errno=0 / 9223372036854775808 errno=0
+l[38,2]=0 at=0 errno=0
+ul[38,2]=0 at=0 errno=0
+ll[38,2]=0 at=0 errno=0
+ull[38,2]=0 at=0 errno=0
+im[38,2]=0 at=0 errno=0
+um[38,2]=0 at=0 errno=0
+w[38,2]=0 at=0 errno=0 / 0 errno=0
+l[38,3]=0 at=0 errno=0
+ul[38,3]=0 at=0 errno=0
+ll[38,3]=0 at=0 errno=0
+ull[38,3]=0 at=0 errno=0
+im[38,3]=0 at=0 errno=0
+um[38,3]=0 at=0 errno=0
+w[38,3]=0 at=0 errno=0 / 0 errno=0
+l[38,7]=0 at=0 errno=0
+ul[38,7]=0 at=0 errno=0
+ll[38,7]=0 at=0 errno=0
+ull[38,7]=0 at=0 errno=0
+im[38,7]=0 at=0 errno=0
+um[38,7]=0 at=0 errno=0
+w[38,7]=0 at=0 errno=0 / 0 errno=0
+l[38,8]=0 at=0 errno=0
+ul[38,8]=0 at=0 errno=0
+ll[38,8]=0 at=0 errno=0
+ull[38,8]=0 at=0 errno=0
+im[38,8]=0 at=0 errno=0
+um[38,8]=0 at=0 errno=0
+w[38,8]=0 at=0 errno=0 / 0 errno=0
+l[38,10]=-2147483648 at=20 errno=ERANGE
+ul[38,10]=4294967295 at=20 errno=ERANGE
+ll[38,10]=-9223372036854775808 at=20 errno=0
+ull[38,10]=9223372036854775808 at=20 errno=0
+im[38,10]=-9223372036854775808 at=20 errno=0
+um[38,10]=9223372036854775808 at=20 errno=0
+w[38,10]=-9223372036854775808 at=20 errno=0 / 9223372036854775808 errno=0
+l[38,11]=-2147483648 at=20 errno=ERANGE
+ul[38,11]=4294967295 at=20 errno=ERANGE
+ll[38,11]=-9223372036854775808 at=20 errno=ERANGE
+ull[38,11]=18446744073709551615 at=20 errno=ERANGE
+im[38,11]=-9223372036854775808 at=20 errno=ERANGE
+um[38,11]=18446744073709551615 at=20 errno=ERANGE
+w[38,11]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[38,16]=-2147483648 at=20 errno=ERANGE
+ul[38,16]=4294967295 at=20 errno=ERANGE
+ll[38,16]=-9223372036854775808 at=20 errno=ERANGE
+ull[38,16]=18446744073709551615 at=20 errno=ERANGE
+im[38,16]=-9223372036854775808 at=20 errno=ERANGE
+um[38,16]=18446744073709551615 at=20 errno=ERANGE
+w[38,16]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[38,17]=-2147483648 at=20 errno=ERANGE
+ul[38,17]=4294967295 at=20 errno=ERANGE
+ll[38,17]=-9223372036854775808 at=20 errno=ERANGE
+ull[38,17]=18446744073709551615 at=20 errno=ERANGE
+im[38,17]=-9223372036854775808 at=20 errno=ERANGE
+um[38,17]=18446744073709551615 at=20 errno=ERANGE
+w[38,17]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[38,35]=-2147483648 at=20 errno=ERANGE
+ul[38,35]=4294967295 at=20 errno=ERANGE
+ll[38,35]=-9223372036854775808 at=20 errno=ERANGE
+ull[38,35]=18446744073709551615 at=20 errno=ERANGE
+im[38,35]=-9223372036854775808 at=20 errno=ERANGE
+um[38,35]=18446744073709551615 at=20 errno=ERANGE
+w[38,35]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[38,36]=-2147483648 at=20 errno=ERANGE
+ul[38,36]=4294967295 at=20 errno=ERANGE
+ll[38,36]=-9223372036854775808 at=20 errno=ERANGE
+ull[38,36]=18446744073709551615 at=20 errno=ERANGE
+im[38,36]=-9223372036854775808 at=20 errno=ERANGE
+um[38,36]=18446744073709551615 at=20 errno=ERANGE
+w[38,36]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[38,1]=0 at=-99 errno=EINVAL
+ul[38,1]=0 at=-99 errno=EINVAL
+ll[38,1]=0 at=-99 errno=EINVAL
+ull[38,1]=0 at=-99 errno=EINVAL
+im[38,1]=0 at=-99 errno=EINVAL
+um[38,1]=0 at=-99 errno=EINVAL
+w[38,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[38,37]=0 at=-99 errno=EINVAL
+ul[38,37]=0 at=-99 errno=EINVAL
+ll[38,37]=0 at=-99 errno=EINVAL
+ull[38,37]=0 at=-99 errno=EINVAL
+im[38,37]=0 at=-99 errno=EINVAL
+um[38,37]=0 at=-99 errno=EINVAL
+w[38,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[38,-1]=0 at=-99 errno=EINVAL
+ul[38,-1]=0 at=-99 errno=EINVAL
+ll[38,-1]=0 at=-99 errno=EINVAL
+ull[38,-1]=0 at=-99 errno=EINVAL
+im[38,-1]=0 at=-99 errno=EINVAL
+um[38,-1]=0 at=-99 errno=EINVAL
+w[38,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[38,1000]=0 at=-99 errno=EINVAL
+ul[38,1000]=0 at=-99 errno=EINVAL
+ll[38,1000]=0 at=-99 errno=EINVAL
+ull[38,1000]=0 at=-99 errno=EINVAL
+im[38,1000]=0 at=-99 errno=EINVAL
+um[38,1000]=0 at=-99 errno=EINVAL
+w[38,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[38] 0 0 0
+l[39,0]=-2147483648 at=20 errno=ERANGE
+ul[39,0]=4294967295 at=20 errno=ERANGE
+ll[39,0]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,0]=9223372036854775807 at=20 errno=0
+im[39,0]=-9223372036854775808 at=20 errno=ERANGE
+um[39,0]=9223372036854775807 at=20 errno=0
+w[39,0]=-9223372036854775808 at=20 errno=ERANGE / 9223372036854775807 errno=0
+l[39,2]=0 at=0 errno=0
+ul[39,2]=0 at=0 errno=0
+ll[39,2]=0 at=0 errno=0
+ull[39,2]=0 at=0 errno=0
+im[39,2]=0 at=0 errno=0
+um[39,2]=0 at=0 errno=0
+w[39,2]=0 at=0 errno=0 / 0 errno=0
+l[39,3]=0 at=0 errno=0
+ul[39,3]=0 at=0 errno=0
+ll[39,3]=0 at=0 errno=0
+ull[39,3]=0 at=0 errno=0
+im[39,3]=0 at=0 errno=0
+um[39,3]=0 at=0 errno=0
+w[39,3]=0 at=0 errno=0 / 0 errno=0
+l[39,7]=0 at=0 errno=0
+ul[39,7]=0 at=0 errno=0
+ll[39,7]=0 at=0 errno=0
+ull[39,7]=0 at=0 errno=0
+im[39,7]=0 at=0 errno=0
+um[39,7]=0 at=0 errno=0
+w[39,7]=0 at=0 errno=0 / 0 errno=0
+l[39,8]=0 at=0 errno=0
+ul[39,8]=0 at=0 errno=0
+ll[39,8]=0 at=0 errno=0
+ull[39,8]=0 at=0 errno=0
+im[39,8]=0 at=0 errno=0
+um[39,8]=0 at=0 errno=0
+w[39,8]=0 at=0 errno=0 / 0 errno=0
+l[39,10]=-2147483648 at=20 errno=ERANGE
+ul[39,10]=4294967295 at=20 errno=ERANGE
+ll[39,10]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,10]=9223372036854775807 at=20 errno=0
+im[39,10]=-9223372036854775808 at=20 errno=ERANGE
+um[39,10]=9223372036854775807 at=20 errno=0
+w[39,10]=-9223372036854775808 at=20 errno=ERANGE / 9223372036854775807 errno=0
+l[39,11]=-2147483648 at=20 errno=ERANGE
+ul[39,11]=4294967295 at=20 errno=ERANGE
+ll[39,11]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,11]=18446744073709551615 at=20 errno=ERANGE
+im[39,11]=-9223372036854775808 at=20 errno=ERANGE
+um[39,11]=18446744073709551615 at=20 errno=ERANGE
+w[39,11]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[39,16]=-2147483648 at=20 errno=ERANGE
+ul[39,16]=4294967295 at=20 errno=ERANGE
+ll[39,16]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,16]=18446744073709551615 at=20 errno=ERANGE
+im[39,16]=-9223372036854775808 at=20 errno=ERANGE
+um[39,16]=18446744073709551615 at=20 errno=ERANGE
+w[39,16]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[39,17]=-2147483648 at=20 errno=ERANGE
+ul[39,17]=4294967295 at=20 errno=ERANGE
+ll[39,17]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,17]=18446744073709551615 at=20 errno=ERANGE
+im[39,17]=-9223372036854775808 at=20 errno=ERANGE
+um[39,17]=18446744073709551615 at=20 errno=ERANGE
+w[39,17]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[39,35]=-2147483648 at=20 errno=ERANGE
+ul[39,35]=4294967295 at=20 errno=ERANGE
+ll[39,35]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,35]=18446744073709551615 at=20 errno=ERANGE
+im[39,35]=-9223372036854775808 at=20 errno=ERANGE
+um[39,35]=18446744073709551615 at=20 errno=ERANGE
+w[39,35]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[39,36]=-2147483648 at=20 errno=ERANGE
+ul[39,36]=4294967295 at=20 errno=ERANGE
+ll[39,36]=-9223372036854775808 at=20 errno=ERANGE
+ull[39,36]=18446744073709551615 at=20 errno=ERANGE
+im[39,36]=-9223372036854775808 at=20 errno=ERANGE
+um[39,36]=18446744073709551615 at=20 errno=ERANGE
+w[39,36]=-9223372036854775808 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[39,1]=0 at=-99 errno=EINVAL
+ul[39,1]=0 at=-99 errno=EINVAL
+ll[39,1]=0 at=-99 errno=EINVAL
+ull[39,1]=0 at=-99 errno=EINVAL
+im[39,1]=0 at=-99 errno=EINVAL
+um[39,1]=0 at=-99 errno=EINVAL
+w[39,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[39,37]=0 at=-99 errno=EINVAL
+ul[39,37]=0 at=-99 errno=EINVAL
+ll[39,37]=0 at=-99 errno=EINVAL
+ull[39,37]=0 at=-99 errno=EINVAL
+im[39,37]=0 at=-99 errno=EINVAL
+um[39,37]=0 at=-99 errno=EINVAL
+w[39,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[39,-1]=0 at=-99 errno=EINVAL
+ul[39,-1]=0 at=-99 errno=EINVAL
+ll[39,-1]=0 at=-99 errno=EINVAL
+ull[39,-1]=0 at=-99 errno=EINVAL
+im[39,-1]=0 at=-99 errno=EINVAL
+um[39,-1]=0 at=-99 errno=EINVAL
+w[39,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[39,1000]=0 at=-99 errno=EINVAL
+ul[39,1000]=0 at=-99 errno=EINVAL
+ll[39,1000]=0 at=-99 errno=EINVAL
+ull[39,1000]=0 at=-99 errno=EINVAL
+im[39,1000]=0 at=-99 errno=EINVAL
+um[39,1000]=0 at=-99 errno=EINVAL
+w[39,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[39] 0 0 0
+l[40,0]=2147483647 at=20 errno=ERANGE
+ul[40,0]=4294967295 at=20 errno=ERANGE
+ll[40,0]=9223372036854775807 at=20 errno=ERANGE
+ull[40,0]=18446744073709551615 at=20 errno=0
+im[40,0]=9223372036854775807 at=20 errno=ERANGE
+um[40,0]=18446744073709551615 at=20 errno=0
+w[40,0]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=0
+l[40,2]=1 at=1 errno=0
+ul[40,2]=1 at=1 errno=0
+ll[40,2]=1 at=1 errno=0
+ull[40,2]=1 at=1 errno=0
+im[40,2]=1 at=1 errno=0
+um[40,2]=1 at=1 errno=0
+w[40,2]=1 at=1 errno=0 / 1 errno=0
+l[40,3]=1 at=1 errno=0
+ul[40,3]=1 at=1 errno=0
+ll[40,3]=1 at=1 errno=0
+ull[40,3]=1 at=1 errno=0
+im[40,3]=1 at=1 errno=0
+um[40,3]=1 at=1 errno=0
+w[40,3]=1 at=1 errno=0 / 1 errno=0
+l[40,7]=1 at=1 errno=0
+ul[40,7]=1 at=1 errno=0
+ll[40,7]=1 at=1 errno=0
+ull[40,7]=1 at=1 errno=0
+im[40,7]=1 at=1 errno=0
+um[40,7]=1 at=1 errno=0
+w[40,7]=1 at=1 errno=0 / 1 errno=0
+l[40,8]=1 at=1 errno=0
+ul[40,8]=1 at=1 errno=0
+ll[40,8]=1 at=1 errno=0
+ull[40,8]=1 at=1 errno=0
+im[40,8]=1 at=1 errno=0
+um[40,8]=1 at=1 errno=0
+w[40,8]=1 at=1 errno=0 / 1 errno=0
+l[40,10]=2147483647 at=20 errno=ERANGE
+ul[40,10]=4294967295 at=20 errno=ERANGE
+ll[40,10]=9223372036854775807 at=20 errno=ERANGE
+ull[40,10]=18446744073709551615 at=20 errno=0
+im[40,10]=9223372036854775807 at=20 errno=ERANGE
+um[40,10]=18446744073709551615 at=20 errno=0
+w[40,10]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=0
+l[40,11]=2147483647 at=20 errno=ERANGE
+ul[40,11]=4294967295 at=20 errno=ERANGE
+ll[40,11]=9223372036854775807 at=20 errno=ERANGE
+ull[40,11]=18446744073709551615 at=20 errno=ERANGE
+im[40,11]=9223372036854775807 at=20 errno=ERANGE
+um[40,11]=18446744073709551615 at=20 errno=ERANGE
+w[40,11]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[40,16]=2147483647 at=20 errno=ERANGE
+ul[40,16]=4294967295 at=20 errno=ERANGE
+ll[40,16]=9223372036854775807 at=20 errno=ERANGE
+ull[40,16]=18446744073709551615 at=20 errno=ERANGE
+im[40,16]=9223372036854775807 at=20 errno=ERANGE
+um[40,16]=18446744073709551615 at=20 errno=ERANGE
+w[40,16]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[40,17]=2147483647 at=20 errno=ERANGE
+ul[40,17]=4294967295 at=20 errno=ERANGE
+ll[40,17]=9223372036854775807 at=20 errno=ERANGE
+ull[40,17]=18446744073709551615 at=20 errno=ERANGE
+im[40,17]=9223372036854775807 at=20 errno=ERANGE
+um[40,17]=18446744073709551615 at=20 errno=ERANGE
+w[40,17]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[40,35]=2147483647 at=20 errno=ERANGE
+ul[40,35]=4294967295 at=20 errno=ERANGE
+ll[40,35]=9223372036854775807 at=20 errno=ERANGE
+ull[40,35]=18446744073709551615 at=20 errno=ERANGE
+im[40,35]=9223372036854775807 at=20 errno=ERANGE
+um[40,35]=18446744073709551615 at=20 errno=ERANGE
+w[40,35]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[40,36]=2147483647 at=20 errno=ERANGE
+ul[40,36]=4294967295 at=20 errno=ERANGE
+ll[40,36]=9223372036854775807 at=20 errno=ERANGE
+ull[40,36]=18446744073709551615 at=20 errno=ERANGE
+im[40,36]=9223372036854775807 at=20 errno=ERANGE
+um[40,36]=18446744073709551615 at=20 errno=ERANGE
+w[40,36]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[40,1]=0 at=-99 errno=EINVAL
+ul[40,1]=0 at=-99 errno=EINVAL
+ll[40,1]=0 at=-99 errno=EINVAL
+ull[40,1]=0 at=-99 errno=EINVAL
+im[40,1]=0 at=-99 errno=EINVAL
+um[40,1]=0 at=-99 errno=EINVAL
+w[40,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[40,37]=0 at=-99 errno=EINVAL
+ul[40,37]=0 at=-99 errno=EINVAL
+ll[40,37]=0 at=-99 errno=EINVAL
+ull[40,37]=0 at=-99 errno=EINVAL
+im[40,37]=0 at=-99 errno=EINVAL
+um[40,37]=0 at=-99 errno=EINVAL
+w[40,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[40,-1]=0 at=-99 errno=EINVAL
+ul[40,-1]=0 at=-99 errno=EINVAL
+ll[40,-1]=0 at=-99 errno=EINVAL
+ull[40,-1]=0 at=-99 errno=EINVAL
+im[40,-1]=0 at=-99 errno=EINVAL
+um[40,-1]=0 at=-99 errno=EINVAL
+w[40,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[40,1000]=0 at=-99 errno=EINVAL
+ul[40,1000]=0 at=-99 errno=EINVAL
+ll[40,1000]=0 at=-99 errno=EINVAL
+ull[40,1000]=0 at=-99 errno=EINVAL
+im[40,1000]=0 at=-99 errno=EINVAL
+um[40,1000]=0 at=-99 errno=EINVAL
+w[40,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[40] 0 0 0
+l[41,0]=2147483647 at=20 errno=ERANGE
+ul[41,0]=4294967295 at=20 errno=ERANGE
+ll[41,0]=9223372036854775807 at=20 errno=ERANGE
+ull[41,0]=18446744073709551615 at=20 errno=ERANGE
+im[41,0]=9223372036854775807 at=20 errno=ERANGE
+um[41,0]=18446744073709551615 at=20 errno=ERANGE
+w[41,0]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,2]=1 at=1 errno=0
+ul[41,2]=1 at=1 errno=0
+ll[41,2]=1 at=1 errno=0
+ull[41,2]=1 at=1 errno=0
+im[41,2]=1 at=1 errno=0
+um[41,2]=1 at=1 errno=0
+w[41,2]=1 at=1 errno=0 / 1 errno=0
+l[41,3]=1 at=1 errno=0
+ul[41,3]=1 at=1 errno=0
+ll[41,3]=1 at=1 errno=0
+ull[41,3]=1 at=1 errno=0
+im[41,3]=1 at=1 errno=0
+um[41,3]=1 at=1 errno=0
+w[41,3]=1 at=1 errno=0 / 1 errno=0
+l[41,7]=1 at=1 errno=0
+ul[41,7]=1 at=1 errno=0
+ll[41,7]=1 at=1 errno=0
+ull[41,7]=1 at=1 errno=0
+im[41,7]=1 at=1 errno=0
+um[41,7]=1 at=1 errno=0
+w[41,7]=1 at=1 errno=0 / 1 errno=0
+l[41,8]=1 at=1 errno=0
+ul[41,8]=1 at=1 errno=0
+ll[41,8]=1 at=1 errno=0
+ull[41,8]=1 at=1 errno=0
+im[41,8]=1 at=1 errno=0
+um[41,8]=1 at=1 errno=0
+w[41,8]=1 at=1 errno=0 / 1 errno=0
+l[41,10]=2147483647 at=20 errno=ERANGE
+ul[41,10]=4294967295 at=20 errno=ERANGE
+ll[41,10]=9223372036854775807 at=20 errno=ERANGE
+ull[41,10]=18446744073709551615 at=20 errno=ERANGE
+im[41,10]=9223372036854775807 at=20 errno=ERANGE
+um[41,10]=18446744073709551615 at=20 errno=ERANGE
+w[41,10]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,11]=2147483647 at=20 errno=ERANGE
+ul[41,11]=4294967295 at=20 errno=ERANGE
+ll[41,11]=9223372036854775807 at=20 errno=ERANGE
+ull[41,11]=18446744073709551615 at=20 errno=ERANGE
+im[41,11]=9223372036854775807 at=20 errno=ERANGE
+um[41,11]=18446744073709551615 at=20 errno=ERANGE
+w[41,11]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,16]=2147483647 at=20 errno=ERANGE
+ul[41,16]=4294967295 at=20 errno=ERANGE
+ll[41,16]=9223372036854775807 at=20 errno=ERANGE
+ull[41,16]=18446744073709551615 at=20 errno=ERANGE
+im[41,16]=9223372036854775807 at=20 errno=ERANGE
+um[41,16]=18446744073709551615 at=20 errno=ERANGE
+w[41,16]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,17]=2147483647 at=20 errno=ERANGE
+ul[41,17]=4294967295 at=20 errno=ERANGE
+ll[41,17]=9223372036854775807 at=20 errno=ERANGE
+ull[41,17]=18446744073709551615 at=20 errno=ERANGE
+im[41,17]=9223372036854775807 at=20 errno=ERANGE
+um[41,17]=18446744073709551615 at=20 errno=ERANGE
+w[41,17]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,35]=2147483647 at=20 errno=ERANGE
+ul[41,35]=4294967295 at=20 errno=ERANGE
+ll[41,35]=9223372036854775807 at=20 errno=ERANGE
+ull[41,35]=18446744073709551615 at=20 errno=ERANGE
+im[41,35]=9223372036854775807 at=20 errno=ERANGE
+um[41,35]=18446744073709551615 at=20 errno=ERANGE
+w[41,35]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,36]=2147483647 at=20 errno=ERANGE
+ul[41,36]=4294967295 at=20 errno=ERANGE
+ll[41,36]=9223372036854775807 at=20 errno=ERANGE
+ull[41,36]=18446744073709551615 at=20 errno=ERANGE
+im[41,36]=9223372036854775807 at=20 errno=ERANGE
+um[41,36]=18446744073709551615 at=20 errno=ERANGE
+w[41,36]=9223372036854775807 at=20 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[41,1]=0 at=-99 errno=EINVAL
+ul[41,1]=0 at=-99 errno=EINVAL
+ll[41,1]=0 at=-99 errno=EINVAL
+ull[41,1]=0 at=-99 errno=EINVAL
+im[41,1]=0 at=-99 errno=EINVAL
+um[41,1]=0 at=-99 errno=EINVAL
+w[41,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[41,37]=0 at=-99 errno=EINVAL
+ul[41,37]=0 at=-99 errno=EINVAL
+ll[41,37]=0 at=-99 errno=EINVAL
+ull[41,37]=0 at=-99 errno=EINVAL
+im[41,37]=0 at=-99 errno=EINVAL
+um[41,37]=0 at=-99 errno=EINVAL
+w[41,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[41,-1]=0 at=-99 errno=EINVAL
+ul[41,-1]=0 at=-99 errno=EINVAL
+ll[41,-1]=0 at=-99 errno=EINVAL
+ull[41,-1]=0 at=-99 errno=EINVAL
+im[41,-1]=0 at=-99 errno=EINVAL
+um[41,-1]=0 at=-99 errno=EINVAL
+w[41,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[41,1000]=0 at=-99 errno=EINVAL
+ul[41,1000]=0 at=-99 errno=EINVAL
+ll[41,1000]=0 at=-99 errno=EINVAL
+ull[41,1000]=0 at=-99 errno=EINVAL
+im[41,1000]=0 at=-99 errno=EINVAL
+um[41,1000]=0 at=-99 errno=EINVAL
+w[41,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[41] 0 0 0
+l[42,0]=-2147483648 at=21 errno=ERANGE
+ul[42,0]=4294967295 at=21 errno=ERANGE
+ll[42,0]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,0]=1 at=21 errno=0
+im[42,0]=-9223372036854775808 at=21 errno=ERANGE
+um[42,0]=1 at=21 errno=0
+w[42,0]=-9223372036854775808 at=21 errno=ERANGE / 1 errno=0
+l[42,2]=-1 at=2 errno=0
+ul[42,2]=4294967295 at=2 errno=0
+ll[42,2]=-1 at=2 errno=0
+ull[42,2]=18446744073709551615 at=2 errno=0
+im[42,2]=-1 at=2 errno=0
+um[42,2]=18446744073709551615 at=2 errno=0
+w[42,2]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[42,3]=-1 at=2 errno=0
+ul[42,3]=4294967295 at=2 errno=0
+ll[42,3]=-1 at=2 errno=0
+ull[42,3]=18446744073709551615 at=2 errno=0
+im[42,3]=-1 at=2 errno=0
+um[42,3]=18446744073709551615 at=2 errno=0
+w[42,3]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[42,7]=-1 at=2 errno=0
+ul[42,7]=4294967295 at=2 errno=0
+ll[42,7]=-1 at=2 errno=0
+ull[42,7]=18446744073709551615 at=2 errno=0
+im[42,7]=-1 at=2 errno=0
+um[42,7]=18446744073709551615 at=2 errno=0
+w[42,7]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[42,8]=-1 at=2 errno=0
+ul[42,8]=4294967295 at=2 errno=0
+ll[42,8]=-1 at=2 errno=0
+ull[42,8]=18446744073709551615 at=2 errno=0
+im[42,8]=-1 at=2 errno=0
+um[42,8]=18446744073709551615 at=2 errno=0
+w[42,8]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[42,10]=-2147483648 at=21 errno=ERANGE
+ul[42,10]=4294967295 at=21 errno=ERANGE
+ll[42,10]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,10]=1 at=21 errno=0
+im[42,10]=-9223372036854775808 at=21 errno=ERANGE
+um[42,10]=1 at=21 errno=0
+w[42,10]=-9223372036854775808 at=21 errno=ERANGE / 1 errno=0
+l[42,11]=-2147483648 at=21 errno=ERANGE
+ul[42,11]=4294967295 at=21 errno=ERANGE
+ll[42,11]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,11]=18446744073709551615 at=21 errno=ERANGE
+im[42,11]=-9223372036854775808 at=21 errno=ERANGE
+um[42,11]=18446744073709551615 at=21 errno=ERANGE
+w[42,11]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[42,16]=-2147483648 at=21 errno=ERANGE
+ul[42,16]=4294967295 at=21 errno=ERANGE
+ll[42,16]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,16]=18446744073709551615 at=21 errno=ERANGE
+im[42,16]=-9223372036854775808 at=21 errno=ERANGE
+um[42,16]=18446744073709551615 at=21 errno=ERANGE
+w[42,16]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[42,17]=-2147483648 at=21 errno=ERANGE
+ul[42,17]=4294967295 at=21 errno=ERANGE
+ll[42,17]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,17]=18446744073709551615 at=21 errno=ERANGE
+im[42,17]=-9223372036854775808 at=21 errno=ERANGE
+um[42,17]=18446744073709551615 at=21 errno=ERANGE
+w[42,17]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[42,35]=-2147483648 at=21 errno=ERANGE
+ul[42,35]=4294967295 at=21 errno=ERANGE
+ll[42,35]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,35]=18446744073709551615 at=21 errno=ERANGE
+im[42,35]=-9223372036854775808 at=21 errno=ERANGE
+um[42,35]=18446744073709551615 at=21 errno=ERANGE
+w[42,35]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[42,36]=-2147483648 at=21 errno=ERANGE
+ul[42,36]=4294967295 at=21 errno=ERANGE
+ll[42,36]=-9223372036854775808 at=21 errno=ERANGE
+ull[42,36]=18446744073709551615 at=21 errno=ERANGE
+im[42,36]=-9223372036854775808 at=21 errno=ERANGE
+um[42,36]=18446744073709551615 at=21 errno=ERANGE
+w[42,36]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[42,1]=0 at=-99 errno=EINVAL
+ul[42,1]=0 at=-99 errno=EINVAL
+ll[42,1]=0 at=-99 errno=EINVAL
+ull[42,1]=0 at=-99 errno=EINVAL
+im[42,1]=0 at=-99 errno=EINVAL
+um[42,1]=0 at=-99 errno=EINVAL
+w[42,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[42,37]=0 at=-99 errno=EINVAL
+ul[42,37]=0 at=-99 errno=EINVAL
+ll[42,37]=0 at=-99 errno=EINVAL
+ull[42,37]=0 at=-99 errno=EINVAL
+im[42,37]=0 at=-99 errno=EINVAL
+um[42,37]=0 at=-99 errno=EINVAL
+w[42,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[42,-1]=0 at=-99 errno=EINVAL
+ul[42,-1]=0 at=-99 errno=EINVAL
+ll[42,-1]=0 at=-99 errno=EINVAL
+ull[42,-1]=0 at=-99 errno=EINVAL
+im[42,-1]=0 at=-99 errno=EINVAL
+um[42,-1]=0 at=-99 errno=EINVAL
+w[42,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[42,1000]=0 at=-99 errno=EINVAL
+ul[42,1000]=0 at=-99 errno=EINVAL
+ll[42,1000]=0 at=-99 errno=EINVAL
+ull[42,1000]=0 at=-99 errno=EINVAL
+im[42,1000]=0 at=-99 errno=EINVAL
+um[42,1000]=0 at=-99 errno=EINVAL
+w[42,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[42] 0 0 0
+l[43,0]=-2147483648 at=21 errno=ERANGE
+ul[43,0]=4294967295 at=21 errno=ERANGE
+ll[43,0]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,0]=18446744073709551615 at=21 errno=ERANGE
+im[43,0]=-9223372036854775808 at=21 errno=ERANGE
+um[43,0]=18446744073709551615 at=21 errno=ERANGE
+w[43,0]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,2]=-1 at=2 errno=0
+ul[43,2]=4294967295 at=2 errno=0
+ll[43,2]=-1 at=2 errno=0
+ull[43,2]=18446744073709551615 at=2 errno=0
+im[43,2]=-1 at=2 errno=0
+um[43,2]=18446744073709551615 at=2 errno=0
+w[43,2]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[43,3]=-1 at=2 errno=0
+ul[43,3]=4294967295 at=2 errno=0
+ll[43,3]=-1 at=2 errno=0
+ull[43,3]=18446744073709551615 at=2 errno=0
+im[43,3]=-1 at=2 errno=0
+um[43,3]=18446744073709551615 at=2 errno=0
+w[43,3]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[43,7]=-1 at=2 errno=0
+ul[43,7]=4294967295 at=2 errno=0
+ll[43,7]=-1 at=2 errno=0
+ull[43,7]=18446744073709551615 at=2 errno=0
+im[43,7]=-1 at=2 errno=0
+um[43,7]=18446744073709551615 at=2 errno=0
+w[43,7]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[43,8]=-1 at=2 errno=0
+ul[43,8]=4294967295 at=2 errno=0
+ll[43,8]=-1 at=2 errno=0
+ull[43,8]=18446744073709551615 at=2 errno=0
+im[43,8]=-1 at=2 errno=0
+um[43,8]=18446744073709551615 at=2 errno=0
+w[43,8]=-1 at=2 errno=0 / 18446744073709551615 errno=0
+l[43,10]=-2147483648 at=21 errno=ERANGE
+ul[43,10]=4294967295 at=21 errno=ERANGE
+ll[43,10]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,10]=18446744073709551615 at=21 errno=ERANGE
+im[43,10]=-9223372036854775808 at=21 errno=ERANGE
+um[43,10]=18446744073709551615 at=21 errno=ERANGE
+w[43,10]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,11]=-2147483648 at=21 errno=ERANGE
+ul[43,11]=4294967295 at=21 errno=ERANGE
+ll[43,11]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,11]=18446744073709551615 at=21 errno=ERANGE
+im[43,11]=-9223372036854775808 at=21 errno=ERANGE
+um[43,11]=18446744073709551615 at=21 errno=ERANGE
+w[43,11]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,16]=-2147483648 at=21 errno=ERANGE
+ul[43,16]=4294967295 at=21 errno=ERANGE
+ll[43,16]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,16]=18446744073709551615 at=21 errno=ERANGE
+im[43,16]=-9223372036854775808 at=21 errno=ERANGE
+um[43,16]=18446744073709551615 at=21 errno=ERANGE
+w[43,16]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,17]=-2147483648 at=21 errno=ERANGE
+ul[43,17]=4294967295 at=21 errno=ERANGE
+ll[43,17]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,17]=18446744073709551615 at=21 errno=ERANGE
+im[43,17]=-9223372036854775808 at=21 errno=ERANGE
+um[43,17]=18446744073709551615 at=21 errno=ERANGE
+w[43,17]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,35]=-2147483648 at=21 errno=ERANGE
+ul[43,35]=4294967295 at=21 errno=ERANGE
+ll[43,35]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,35]=18446744073709551615 at=21 errno=ERANGE
+im[43,35]=-9223372036854775808 at=21 errno=ERANGE
+um[43,35]=18446744073709551615 at=21 errno=ERANGE
+w[43,35]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,36]=-2147483648 at=21 errno=ERANGE
+ul[43,36]=4294967295 at=21 errno=ERANGE
+ll[43,36]=-9223372036854775808 at=21 errno=ERANGE
+ull[43,36]=18446744073709551615 at=21 errno=ERANGE
+im[43,36]=-9223372036854775808 at=21 errno=ERANGE
+um[43,36]=18446744073709551615 at=21 errno=ERANGE
+w[43,36]=-9223372036854775808 at=21 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[43,1]=0 at=-99 errno=EINVAL
+ul[43,1]=0 at=-99 errno=EINVAL
+ll[43,1]=0 at=-99 errno=EINVAL
+ull[43,1]=0 at=-99 errno=EINVAL
+im[43,1]=0 at=-99 errno=EINVAL
+um[43,1]=0 at=-99 errno=EINVAL
+w[43,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[43,37]=0 at=-99 errno=EINVAL
+ul[43,37]=0 at=-99 errno=EINVAL
+ll[43,37]=0 at=-99 errno=EINVAL
+ull[43,37]=0 at=-99 errno=EINVAL
+im[43,37]=0 at=-99 errno=EINVAL
+um[43,37]=0 at=-99 errno=EINVAL
+w[43,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[43,-1]=0 at=-99 errno=EINVAL
+ul[43,-1]=0 at=-99 errno=EINVAL
+ll[43,-1]=0 at=-99 errno=EINVAL
+ull[43,-1]=0 at=-99 errno=EINVAL
+im[43,-1]=0 at=-99 errno=EINVAL
+um[43,-1]=0 at=-99 errno=EINVAL
+w[43,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[43,1000]=0 at=-99 errno=EINVAL
+ul[43,1000]=0 at=-99 errno=EINVAL
+ll[43,1000]=0 at=-99 errno=EINVAL
+ull[43,1000]=0 at=-99 errno=EINVAL
+im[43,1000]=0 at=-99 errno=EINVAL
+um[43,1000]=0 at=-99 errno=EINVAL
+w[43,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[43] 0 0 0
+l[44,0]=2147483647 at=38 errno=ERANGE
+ul[44,0]=4294967295 at=38 errno=ERANGE
+ll[44,0]=9223372036854775807 at=38 errno=ERANGE
+ull[44,0]=18446744073709551615 at=38 errno=ERANGE
+im[44,0]=9223372036854775807 at=38 errno=ERANGE
+um[44,0]=18446744073709551615 at=38 errno=ERANGE
+w[44,0]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,2]=0 at=0 errno=0
+ul[44,2]=0 at=0 errno=0
+ll[44,2]=0 at=0 errno=0
+ull[44,2]=0 at=0 errno=0
+im[44,2]=0 at=0 errno=0
+um[44,2]=0 at=0 errno=0
+w[44,2]=0 at=0 errno=0 / 0 errno=0
+l[44,3]=0 at=0 errno=0
+ul[44,3]=0 at=0 errno=0
+ll[44,3]=0 at=0 errno=0
+ull[44,3]=0 at=0 errno=0
+im[44,3]=0 at=0 errno=0
+um[44,3]=0 at=0 errno=0
+w[44,3]=0 at=0 errno=0 / 0 errno=0
+l[44,7]=0 at=0 errno=0
+ul[44,7]=0 at=0 errno=0
+ll[44,7]=0 at=0 errno=0
+ull[44,7]=0 at=0 errno=0
+im[44,7]=0 at=0 errno=0
+um[44,7]=0 at=0 errno=0
+w[44,7]=0 at=0 errno=0 / 0 errno=0
+l[44,8]=0 at=0 errno=0
+ul[44,8]=0 at=0 errno=0
+ll[44,8]=0 at=0 errno=0
+ull[44,8]=0 at=0 errno=0
+im[44,8]=0 at=0 errno=0
+um[44,8]=0 at=0 errno=0
+w[44,8]=0 at=0 errno=0 / 0 errno=0
+l[44,10]=2147483647 at=38 errno=ERANGE
+ul[44,10]=4294967295 at=38 errno=ERANGE
+ll[44,10]=9223372036854775807 at=38 errno=ERANGE
+ull[44,10]=18446744073709551615 at=38 errno=ERANGE
+im[44,10]=9223372036854775807 at=38 errno=ERANGE
+um[44,10]=18446744073709551615 at=38 errno=ERANGE
+w[44,10]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,11]=2147483647 at=38 errno=ERANGE
+ul[44,11]=4294967295 at=38 errno=ERANGE
+ll[44,11]=9223372036854775807 at=38 errno=ERANGE
+ull[44,11]=18446744073709551615 at=38 errno=ERANGE
+im[44,11]=9223372036854775807 at=38 errno=ERANGE
+um[44,11]=18446744073709551615 at=38 errno=ERANGE
+w[44,11]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,16]=2147483647 at=38 errno=ERANGE
+ul[44,16]=4294967295 at=38 errno=ERANGE
+ll[44,16]=9223372036854775807 at=38 errno=ERANGE
+ull[44,16]=18446744073709551615 at=38 errno=ERANGE
+im[44,16]=9223372036854775807 at=38 errno=ERANGE
+um[44,16]=18446744073709551615 at=38 errno=ERANGE
+w[44,16]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,17]=2147483647 at=38 errno=ERANGE
+ul[44,17]=4294967295 at=38 errno=ERANGE
+ll[44,17]=9223372036854775807 at=38 errno=ERANGE
+ull[44,17]=18446744073709551615 at=38 errno=ERANGE
+im[44,17]=9223372036854775807 at=38 errno=ERANGE
+um[44,17]=18446744073709551615 at=38 errno=ERANGE
+w[44,17]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,35]=2147483647 at=38 errno=ERANGE
+ul[44,35]=4294967295 at=38 errno=ERANGE
+ll[44,35]=9223372036854775807 at=38 errno=ERANGE
+ull[44,35]=18446744073709551615 at=38 errno=ERANGE
+im[44,35]=9223372036854775807 at=38 errno=ERANGE
+um[44,35]=18446744073709551615 at=38 errno=ERANGE
+w[44,35]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,36]=2147483647 at=38 errno=ERANGE
+ul[44,36]=4294967295 at=38 errno=ERANGE
+ll[44,36]=9223372036854775807 at=38 errno=ERANGE
+ull[44,36]=18446744073709551615 at=38 errno=ERANGE
+im[44,36]=9223372036854775807 at=38 errno=ERANGE
+um[44,36]=18446744073709551615 at=38 errno=ERANGE
+w[44,36]=9223372036854775807 at=38 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[44,1]=0 at=-99 errno=EINVAL
+ul[44,1]=0 at=-99 errno=EINVAL
+ll[44,1]=0 at=-99 errno=EINVAL
+ull[44,1]=0 at=-99 errno=EINVAL
+im[44,1]=0 at=-99 errno=EINVAL
+um[44,1]=0 at=-99 errno=EINVAL
+w[44,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[44,37]=0 at=-99 errno=EINVAL
+ul[44,37]=0 at=-99 errno=EINVAL
+ll[44,37]=0 at=-99 errno=EINVAL
+ull[44,37]=0 at=-99 errno=EINVAL
+im[44,37]=0 at=-99 errno=EINVAL
+um[44,37]=0 at=-99 errno=EINVAL
+w[44,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[44,-1]=0 at=-99 errno=EINVAL
+ul[44,-1]=0 at=-99 errno=EINVAL
+ll[44,-1]=0 at=-99 errno=EINVAL
+ull[44,-1]=0 at=-99 errno=EINVAL
+im[44,-1]=0 at=-99 errno=EINVAL
+um[44,-1]=0 at=-99 errno=EINVAL
+w[44,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[44,1000]=0 at=-99 errno=EINVAL
+ul[44,1000]=0 at=-99 errno=EINVAL
+ll[44,1000]=0 at=-99 errno=EINVAL
+ull[44,1000]=0 at=-99 errno=EINVAL
+im[44,1000]=0 at=-99 errno=EINVAL
+um[44,1000]=0 at=-99 errno=EINVAL
+w[44,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[44] 0 0 0
+l[45,0]=-2147483648 at=39 errno=ERANGE
+ul[45,0]=4294967295 at=39 errno=ERANGE
+ll[45,0]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,0]=18446744073709551615 at=39 errno=ERANGE
+im[45,0]=-9223372036854775808 at=39 errno=ERANGE
+um[45,0]=18446744073709551615 at=39 errno=ERANGE
+w[45,0]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,2]=0 at=0 errno=0
+ul[45,2]=0 at=0 errno=0
+ll[45,2]=0 at=0 errno=0
+ull[45,2]=0 at=0 errno=0
+im[45,2]=0 at=0 errno=0
+um[45,2]=0 at=0 errno=0
+w[45,2]=0 at=0 errno=0 / 0 errno=0
+l[45,3]=0 at=0 errno=0
+ul[45,3]=0 at=0 errno=0
+ll[45,3]=0 at=0 errno=0
+ull[45,3]=0 at=0 errno=0
+im[45,3]=0 at=0 errno=0
+um[45,3]=0 at=0 errno=0
+w[45,3]=0 at=0 errno=0 / 0 errno=0
+l[45,7]=0 at=0 errno=0
+ul[45,7]=0 at=0 errno=0
+ll[45,7]=0 at=0 errno=0
+ull[45,7]=0 at=0 errno=0
+im[45,7]=0 at=0 errno=0
+um[45,7]=0 at=0 errno=0
+w[45,7]=0 at=0 errno=0 / 0 errno=0
+l[45,8]=0 at=0 errno=0
+ul[45,8]=0 at=0 errno=0
+ll[45,8]=0 at=0 errno=0
+ull[45,8]=0 at=0 errno=0
+im[45,8]=0 at=0 errno=0
+um[45,8]=0 at=0 errno=0
+w[45,8]=0 at=0 errno=0 / 0 errno=0
+l[45,10]=-2147483648 at=39 errno=ERANGE
+ul[45,10]=4294967295 at=39 errno=ERANGE
+ll[45,10]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,10]=18446744073709551615 at=39 errno=ERANGE
+im[45,10]=-9223372036854775808 at=39 errno=ERANGE
+um[45,10]=18446744073709551615 at=39 errno=ERANGE
+w[45,10]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,11]=-2147483648 at=39 errno=ERANGE
+ul[45,11]=4294967295 at=39 errno=ERANGE
+ll[45,11]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,11]=18446744073709551615 at=39 errno=ERANGE
+im[45,11]=-9223372036854775808 at=39 errno=ERANGE
+um[45,11]=18446744073709551615 at=39 errno=ERANGE
+w[45,11]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,16]=-2147483648 at=39 errno=ERANGE
+ul[45,16]=4294967295 at=39 errno=ERANGE
+ll[45,16]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,16]=18446744073709551615 at=39 errno=ERANGE
+im[45,16]=-9223372036854775808 at=39 errno=ERANGE
+um[45,16]=18446744073709551615 at=39 errno=ERANGE
+w[45,16]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,17]=-2147483648 at=39 errno=ERANGE
+ul[45,17]=4294967295 at=39 errno=ERANGE
+ll[45,17]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,17]=18446744073709551615 at=39 errno=ERANGE
+im[45,17]=-9223372036854775808 at=39 errno=ERANGE
+um[45,17]=18446744073709551615 at=39 errno=ERANGE
+w[45,17]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,35]=-2147483648 at=39 errno=ERANGE
+ul[45,35]=4294967295 at=39 errno=ERANGE
+ll[45,35]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,35]=18446744073709551615 at=39 errno=ERANGE
+im[45,35]=-9223372036854775808 at=39 errno=ERANGE
+um[45,35]=18446744073709551615 at=39 errno=ERANGE
+w[45,35]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,36]=-2147483648 at=39 errno=ERANGE
+ul[45,36]=4294967295 at=39 errno=ERANGE
+ll[45,36]=-9223372036854775808 at=39 errno=ERANGE
+ull[45,36]=18446744073709551615 at=39 errno=ERANGE
+im[45,36]=-9223372036854775808 at=39 errno=ERANGE
+um[45,36]=18446744073709551615 at=39 errno=ERANGE
+w[45,36]=-9223372036854775808 at=39 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[45,1]=0 at=-99 errno=EINVAL
+ul[45,1]=0 at=-99 errno=EINVAL
+ll[45,1]=0 at=-99 errno=EINVAL
+ull[45,1]=0 at=-99 errno=EINVAL
+im[45,1]=0 at=-99 errno=EINVAL
+um[45,1]=0 at=-99 errno=EINVAL
+w[45,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[45,37]=0 at=-99 errno=EINVAL
+ul[45,37]=0 at=-99 errno=EINVAL
+ll[45,37]=0 at=-99 errno=EINVAL
+ull[45,37]=0 at=-99 errno=EINVAL
+im[45,37]=0 at=-99 errno=EINVAL
+um[45,37]=0 at=-99 errno=EINVAL
+w[45,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[45,-1]=0 at=-99 errno=EINVAL
+ul[45,-1]=0 at=-99 errno=EINVAL
+ll[45,-1]=0 at=-99 errno=EINVAL
+ull[45,-1]=0 at=-99 errno=EINVAL
+im[45,-1]=0 at=-99 errno=EINVAL
+um[45,-1]=0 at=-99 errno=EINVAL
+w[45,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[45,1000]=0 at=-99 errno=EINVAL
+ul[45,1000]=0 at=-99 errno=EINVAL
+ll[45,1000]=0 at=-99 errno=EINVAL
+ull[45,1000]=0 at=-99 errno=EINVAL
+im[45,1000]=0 at=-99 errno=EINVAL
+um[45,1000]=0 at=-99 errno=EINVAL
+w[45,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[45] 0 0 0
+l[46,0]=10 at=39 errno=0
+ul[46,0]=10 at=39 errno=0
+ll[46,0]=10 at=39 errno=0
+ull[46,0]=10 at=39 errno=0
+im[46,0]=10 at=39 errno=0
+um[46,0]=10 at=39 errno=0
+w[46,0]=10 at=39 errno=0 / 10 errno=0
+l[46,2]=1 at=38 errno=0
+ul[46,2]=1 at=38 errno=0
+ll[46,2]=1 at=38 errno=0
+ull[46,2]=1 at=38 errno=0
+im[46,2]=1 at=38 errno=0
+um[46,2]=1 at=38 errno=0
+w[46,2]=1 at=38 errno=0 / 1 errno=0
+l[46,3]=5 at=39 errno=0
+ul[46,3]=5 at=39 errno=0
+ll[46,3]=5 at=39 errno=0
+ull[46,3]=5 at=39 errno=0
+im[46,3]=5 at=39 errno=0
+um[46,3]=5 at=39 errno=0
+w[46,3]=5 at=39 errno=0 / 5 errno=0
+l[46,7]=9 at=39 errno=0
+ul[46,7]=9 at=39 errno=0
+ll[46,7]=9 at=39 errno=0
+ull[46,7]=9 at=39 errno=0
+im[46,7]=9 at=39 errno=0
+um[46,7]=9 at=39 errno=0
+w[46,7]=9 at=39 errno=0 / 9 errno=0
+l[46,8]=10 at=39 errno=0
+ul[46,8]=10 at=39 errno=0
+ll[46,8]=10 at=39 errno=0
+ull[46,8]=10 at=39 errno=0
+im[46,8]=10 at=39 errno=0
+um[46,8]=10 at=39 errno=0
+w[46,8]=10 at=39 errno=0 / 10 errno=0
+l[46,10]=12 at=39 errno=0
+ul[46,10]=12 at=39 errno=0
+ll[46,10]=12 at=39 errno=0
+ull[46,10]=12 at=39 errno=0
+im[46,10]=12 at=39 errno=0
+um[46,10]=12 at=39 errno=0
+w[46,10]=12 at=39 errno=0 / 12 errno=0
+l[46,11]=13 at=39 errno=0
+ul[46,11]=13 at=39 errno=0
+ll[46,11]=13 at=39 errno=0
+ull[46,11]=13 at=39 errno=0
+im[46,11]=13 at=39 errno=0
+um[46,11]=13 at=39 errno=0
+w[46,11]=13 at=39 errno=0 / 13 errno=0
+l[46,16]=18 at=39 errno=0
+ul[46,16]=18 at=39 errno=0
+ll[46,16]=18 at=39 errno=0
+ull[46,16]=18 at=39 errno=0
+im[46,16]=18 at=39 errno=0
+um[46,16]=18 at=39 errno=0
+w[46,16]=18 at=39 errno=0 / 18 errno=0
+l[46,17]=19 at=39 errno=0
+ul[46,17]=19 at=39 errno=0
+ll[46,17]=19 at=39 errno=0
+ull[46,17]=19 at=39 errno=0
+im[46,17]=19 at=39 errno=0
+um[46,17]=19 at=39 errno=0
+w[46,17]=19 at=39 errno=0 / 19 errno=0
+l[46,35]=37 at=39 errno=0
+ul[46,35]=37 at=39 errno=0
+ll[46,35]=37 at=39 errno=0
+ull[46,35]=37 at=39 errno=0
+im[46,35]=37 at=39 errno=0
+um[46,35]=37 at=39 errno=0
+w[46,35]=37 at=39 errno=0 / 37 errno=0
+l[46,36]=38 at=39 errno=0
+ul[46,36]=38 at=39 errno=0
+ll[46,36]=38 at=39 errno=0
+ull[46,36]=38 at=39 errno=0
+im[46,36]=38 at=39 errno=0
+um[46,36]=38 at=39 errno=0
+w[46,36]=38 at=39 errno=0 / 38 errno=0
+l[46,1]=0 at=-99 errno=EINVAL
+ul[46,1]=0 at=-99 errno=EINVAL
+ll[46,1]=0 at=-99 errno=EINVAL
+ull[46,1]=0 at=-99 errno=EINVAL
+im[46,1]=0 at=-99 errno=EINVAL
+um[46,1]=0 at=-99 errno=EINVAL
+w[46,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[46,37]=0 at=-99 errno=EINVAL
+ul[46,37]=0 at=-99 errno=EINVAL
+ll[46,37]=0 at=-99 errno=EINVAL
+ull[46,37]=0 at=-99 errno=EINVAL
+im[46,37]=0 at=-99 errno=EINVAL
+um[46,37]=0 at=-99 errno=EINVAL
+w[46,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[46,-1]=0 at=-99 errno=EINVAL
+ul[46,-1]=0 at=-99 errno=EINVAL
+ll[46,-1]=0 at=-99 errno=EINVAL
+ull[46,-1]=0 at=-99 errno=EINVAL
+im[46,-1]=0 at=-99 errno=EINVAL
+um[46,-1]=0 at=-99 errno=EINVAL
+w[46,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[46,1000]=0 at=-99 errno=EINVAL
+ul[46,1000]=0 at=-99 errno=EINVAL
+ll[46,1000]=0 at=-99 errno=EINVAL
+ull[46,1000]=0 at=-99 errno=EINVAL
+im[46,1000]=0 at=-99 errno=EINVAL
+um[46,1000]=0 at=-99 errno=EINVAL
+w[46,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[46] 0 0 0
+l[47,0]=2147483647 at=18 errno=ERANGE
+ul[47,0]=4294967295 at=18 errno=ERANGE
+ll[47,0]=9223372036854775807 at=18 errno=0
+ull[47,0]=9223372036854775807 at=18 errno=0
+im[47,0]=9223372036854775807 at=18 errno=0
+um[47,0]=9223372036854775807 at=18 errno=0
+w[47,0]=9223372036854775807 at=18 errno=0 / 9223372036854775807 errno=0
+l[47,2]=0 at=1 errno=0
+ul[47,2]=0 at=1 errno=0
+ll[47,2]=0 at=1 errno=0
+ull[47,2]=0 at=1 errno=0
+im[47,2]=0 at=1 errno=0
+um[47,2]=0 at=1 errno=0
+w[47,2]=0 at=1 errno=0 / 0 errno=0
+l[47,3]=0 at=1 errno=0
+ul[47,3]=0 at=1 errno=0
+ll[47,3]=0 at=1 errno=0
+ull[47,3]=0 at=1 errno=0
+im[47,3]=0 at=1 errno=0
+um[47,3]=0 at=1 errno=0
+w[47,3]=0 at=1 errno=0 / 0 errno=0
+l[47,7]=0 at=1 errno=0
+ul[47,7]=0 at=1 errno=0
+ll[47,7]=0 at=1 errno=0
+ull[47,7]=0 at=1 errno=0
+im[47,7]=0 at=1 errno=0
+um[47,7]=0 at=1 errno=0
+w[47,7]=0 at=1 errno=0 / 0 errno=0
+l[47,8]=0 at=1 errno=0
+ul[47,8]=0 at=1 errno=0
+ll[47,8]=0 at=1 errno=0
+ull[47,8]=0 at=1 errno=0
+im[47,8]=0 at=1 errno=0
+um[47,8]=0 at=1 errno=0
+w[47,8]=0 at=1 errno=0 / 0 errno=0
+l[47,10]=0 at=1 errno=0
+ul[47,10]=0 at=1 errno=0
+ll[47,10]=0 at=1 errno=0
+ull[47,10]=0 at=1 errno=0
+im[47,10]=0 at=1 errno=0
+um[47,10]=0 at=1 errno=0
+w[47,10]=0 at=1 errno=0 / 0 errno=0
+l[47,11]=0 at=1 errno=0
+ul[47,11]=0 at=1 errno=0
+ll[47,11]=0 at=1 errno=0
+ull[47,11]=0 at=1 errno=0
+im[47,11]=0 at=1 errno=0
+um[47,11]=0 at=1 errno=0
+w[47,11]=0 at=1 errno=0 / 0 errno=0
+l[47,16]=2147483647 at=18 errno=ERANGE
+ul[47,16]=4294967295 at=18 errno=ERANGE
+ll[47,16]=9223372036854775807 at=18 errno=0
+ull[47,16]=9223372036854775807 at=18 errno=0
+im[47,16]=9223372036854775807 at=18 errno=0
+um[47,16]=9223372036854775807 at=18 errno=0
+w[47,16]=9223372036854775807 at=18 errno=0 / 9223372036854775807 errno=0
+l[47,17]=0 at=1 errno=0
+ul[47,17]=0 at=1 errno=0
+ll[47,17]=0 at=1 errno=0
+ull[47,17]=0 at=1 errno=0
+im[47,17]=0 at=1 errno=0
+um[47,17]=0 at=1 errno=0
+w[47,17]=0 at=1 errno=0 / 0 errno=0
+l[47,35]=2147483647 at=18 errno=ERANGE
+ul[47,35]=4294967295 at=18 errno=ERANGE
+ll[47,35]=9223372036854775807 at=18 errno=ERANGE
+ull[47,35]=18446744073709551615 at=18 errno=ERANGE
+im[47,35]=9223372036854775807 at=18 errno=ERANGE
+um[47,35]=18446744073709551615 at=18 errno=ERANGE
+w[47,35]=9223372036854775807 at=18 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[47,36]=2147483647 at=18 errno=ERANGE
+ul[47,36]=4294967295 at=18 errno=ERANGE
+ll[47,36]=9223372036854775807 at=18 errno=ERANGE
+ull[47,36]=18446744073709551615 at=18 errno=ERANGE
+im[47,36]=9223372036854775807 at=18 errno=ERANGE
+um[47,36]=18446744073709551615 at=18 errno=ERANGE
+w[47,36]=9223372036854775807 at=18 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[47,1]=0 at=-99 errno=EINVAL
+ul[47,1]=0 at=-99 errno=EINVAL
+ll[47,1]=0 at=-99 errno=EINVAL
+ull[47,1]=0 at=-99 errno=EINVAL
+im[47,1]=0 at=-99 errno=EINVAL
+um[47,1]=0 at=-99 errno=EINVAL
+w[47,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[47,37]=0 at=-99 errno=EINVAL
+ul[47,37]=0 at=-99 errno=EINVAL
+ll[47,37]=0 at=-99 errno=EINVAL
+ull[47,37]=0 at=-99 errno=EINVAL
+im[47,37]=0 at=-99 errno=EINVAL
+um[47,37]=0 at=-99 errno=EINVAL
+w[47,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[47,-1]=0 at=-99 errno=EINVAL
+ul[47,-1]=0 at=-99 errno=EINVAL
+ll[47,-1]=0 at=-99 errno=EINVAL
+ull[47,-1]=0 at=-99 errno=EINVAL
+im[47,-1]=0 at=-99 errno=EINVAL
+um[47,-1]=0 at=-99 errno=EINVAL
+w[47,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[47,1000]=0 at=-99 errno=EINVAL
+ul[47,1000]=0 at=-99 errno=EINVAL
+ll[47,1000]=0 at=-99 errno=EINVAL
+ull[47,1000]=0 at=-99 errno=EINVAL
+im[47,1000]=0 at=-99 errno=EINVAL
+um[47,1000]=0 at=-99 errno=EINVAL
+w[47,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[47] 0 0 0
+l[48,0]=2147483647 at=18 errno=ERANGE
+ul[48,0]=4294967295 at=18 errno=ERANGE
+ll[48,0]=9223372036854775807 at=18 errno=ERANGE
+ull[48,0]=18446744073709551615 at=18 errno=0
+im[48,0]=9223372036854775807 at=18 errno=ERANGE
+um[48,0]=18446744073709551615 at=18 errno=0
+w[48,0]=9223372036854775807 at=18 errno=ERANGE / 18446744073709551615 errno=0
+l[48,2]=0 at=1 errno=0
+ul[48,2]=0 at=1 errno=0
+ll[48,2]=0 at=1 errno=0
+ull[48,2]=0 at=1 errno=0
+im[48,2]=0 at=1 errno=0
+um[48,2]=0 at=1 errno=0
+w[48,2]=0 at=1 errno=0 / 0 errno=0
+l[48,3]=0 at=1 errno=0
+ul[48,3]=0 at=1 errno=0
+ll[48,3]=0 at=1 errno=0
+ull[48,3]=0 at=1 errno=0
+im[48,3]=0 at=1 errno=0
+um[48,3]=0 at=1 errno=0
+w[48,3]=0 at=1 errno=0 / 0 errno=0
+l[48,7]=0 at=1 errno=0
+ul[48,7]=0 at=1 errno=0
+ll[48,7]=0 at=1 errno=0
+ull[48,7]=0 at=1 errno=0
+im[48,7]=0 at=1 errno=0
+um[48,7]=0 at=1 errno=0
+w[48,7]=0 at=1 errno=0 / 0 errno=0
+l[48,8]=0 at=1 errno=0
+ul[48,8]=0 at=1 errno=0
+ll[48,8]=0 at=1 errno=0
+ull[48,8]=0 at=1 errno=0
+im[48,8]=0 at=1 errno=0
+um[48,8]=0 at=1 errno=0
+w[48,8]=0 at=1 errno=0 / 0 errno=0
+l[48,10]=0 at=1 errno=0
+ul[48,10]=0 at=1 errno=0
+ll[48,10]=0 at=1 errno=0
+ull[48,10]=0 at=1 errno=0
+im[48,10]=0 at=1 errno=0
+um[48,10]=0 at=1 errno=0
+w[48,10]=0 at=1 errno=0 / 0 errno=0
+l[48,11]=0 at=1 errno=0
+ul[48,11]=0 at=1 errno=0
+ll[48,11]=0 at=1 errno=0
+ull[48,11]=0 at=1 errno=0
+im[48,11]=0 at=1 errno=0
+um[48,11]=0 at=1 errno=0
+w[48,11]=0 at=1 errno=0 / 0 errno=0
+l[48,16]=2147483647 at=18 errno=ERANGE
+ul[48,16]=4294967295 at=18 errno=ERANGE
+ll[48,16]=9223372036854775807 at=18 errno=ERANGE
+ull[48,16]=18446744073709551615 at=18 errno=0
+im[48,16]=9223372036854775807 at=18 errno=ERANGE
+um[48,16]=18446744073709551615 at=18 errno=0
+w[48,16]=9223372036854775807 at=18 errno=ERANGE / 18446744073709551615 errno=0
+l[48,17]=0 at=1 errno=0
+ul[48,17]=0 at=1 errno=0
+ll[48,17]=0 at=1 errno=0
+ull[48,17]=0 at=1 errno=0
+im[48,17]=0 at=1 errno=0
+um[48,17]=0 at=1 errno=0
+w[48,17]=0 at=1 errno=0 / 0 errno=0
+l[48,35]=2147483647 at=18 errno=ERANGE
+ul[48,35]=4294967295 at=18 errno=ERANGE
+ll[48,35]=9223372036854775807 at=18 errno=ERANGE
+ull[48,35]=18446744073709551615 at=18 errno=ERANGE
+im[48,35]=9223372036854775807 at=18 errno=ERANGE
+um[48,35]=18446744073709551615 at=18 errno=ERANGE
+w[48,35]=9223372036854775807 at=18 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[48,36]=2147483647 at=18 errno=ERANGE
+ul[48,36]=4294967295 at=18 errno=ERANGE
+ll[48,36]=9223372036854775807 at=18 errno=ERANGE
+ull[48,36]=18446744073709551615 at=18 errno=ERANGE
+im[48,36]=9223372036854775807 at=18 errno=ERANGE
+um[48,36]=18446744073709551615 at=18 errno=ERANGE
+w[48,36]=9223372036854775807 at=18 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[48,1]=0 at=-99 errno=EINVAL
+ul[48,1]=0 at=-99 errno=EINVAL
+ll[48,1]=0 at=-99 errno=EINVAL
+ull[48,1]=0 at=-99 errno=EINVAL
+im[48,1]=0 at=-99 errno=EINVAL
+um[48,1]=0 at=-99 errno=EINVAL
+w[48,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[48,37]=0 at=-99 errno=EINVAL
+ul[48,37]=0 at=-99 errno=EINVAL
+ll[48,37]=0 at=-99 errno=EINVAL
+ull[48,37]=0 at=-99 errno=EINVAL
+im[48,37]=0 at=-99 errno=EINVAL
+um[48,37]=0 at=-99 errno=EINVAL
+w[48,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[48,-1]=0 at=-99 errno=EINVAL
+ul[48,-1]=0 at=-99 errno=EINVAL
+ll[48,-1]=0 at=-99 errno=EINVAL
+ull[48,-1]=0 at=-99 errno=EINVAL
+im[48,-1]=0 at=-99 errno=EINVAL
+um[48,-1]=0 at=-99 errno=EINVAL
+w[48,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[48,1000]=0 at=-99 errno=EINVAL
+ul[48,1000]=0 at=-99 errno=EINVAL
+ll[48,1000]=0 at=-99 errno=EINVAL
+ull[48,1000]=0 at=-99 errno=EINVAL
+im[48,1000]=0 at=-99 errno=EINVAL
+um[48,1000]=0 at=-99 errno=EINVAL
+w[48,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[48] 0 0 0
+l[49,0]=2147483647 at=19 errno=ERANGE
+ul[49,0]=4294967295 at=19 errno=ERANGE
+ll[49,0]=9223372036854775807 at=19 errno=ERANGE
+ull[49,0]=18446744073709551615 at=19 errno=ERANGE
+im[49,0]=9223372036854775807 at=19 errno=ERANGE
+um[49,0]=18446744073709551615 at=19 errno=ERANGE
+w[49,0]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[49,2]=0 at=1 errno=0
+ul[49,2]=0 at=1 errno=0
+ll[49,2]=0 at=1 errno=0
+ull[49,2]=0 at=1 errno=0
+im[49,2]=0 at=1 errno=0
+um[49,2]=0 at=1 errno=0
+w[49,2]=0 at=1 errno=0 / 0 errno=0
+l[49,3]=0 at=1 errno=0
+ul[49,3]=0 at=1 errno=0
+ll[49,3]=0 at=1 errno=0
+ull[49,3]=0 at=1 errno=0
+im[49,3]=0 at=1 errno=0
+um[49,3]=0 at=1 errno=0
+w[49,3]=0 at=1 errno=0 / 0 errno=0
+l[49,7]=0 at=1 errno=0
+ul[49,7]=0 at=1 errno=0
+ll[49,7]=0 at=1 errno=0
+ull[49,7]=0 at=1 errno=0
+im[49,7]=0 at=1 errno=0
+um[49,7]=0 at=1 errno=0
+w[49,7]=0 at=1 errno=0 / 0 errno=0
+l[49,8]=0 at=1 errno=0
+ul[49,8]=0 at=1 errno=0
+ll[49,8]=0 at=1 errno=0
+ull[49,8]=0 at=1 errno=0
+im[49,8]=0 at=1 errno=0
+um[49,8]=0 at=1 errno=0
+w[49,8]=0 at=1 errno=0 / 0 errno=0
+l[49,10]=0 at=1 errno=0
+ul[49,10]=0 at=1 errno=0
+ll[49,10]=0 at=1 errno=0
+ull[49,10]=0 at=1 errno=0
+im[49,10]=0 at=1 errno=0
+um[49,10]=0 at=1 errno=0
+w[49,10]=0 at=1 errno=0 / 0 errno=0
+l[49,11]=0 at=1 errno=0
+ul[49,11]=0 at=1 errno=0
+ll[49,11]=0 at=1 errno=0
+ull[49,11]=0 at=1 errno=0
+im[49,11]=0 at=1 errno=0
+um[49,11]=0 at=1 errno=0
+w[49,11]=0 at=1 errno=0 / 0 errno=0
+l[49,16]=2147483647 at=19 errno=ERANGE
+ul[49,16]=4294967295 at=19 errno=ERANGE
+ll[49,16]=9223372036854775807 at=19 errno=ERANGE
+ull[49,16]=18446744073709551615 at=19 errno=ERANGE
+im[49,16]=9223372036854775807 at=19 errno=ERANGE
+um[49,16]=18446744073709551615 at=19 errno=ERANGE
+w[49,16]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[49,17]=0 at=1 errno=0
+ul[49,17]=0 at=1 errno=0
+ll[49,17]=0 at=1 errno=0
+ull[49,17]=0 at=1 errno=0
+im[49,17]=0 at=1 errno=0
+um[49,17]=0 at=1 errno=0
+w[49,17]=0 at=1 errno=0 / 0 errno=0
+l[49,35]=2147483647 at=19 errno=ERANGE
+ul[49,35]=4294967295 at=19 errno=ERANGE
+ll[49,35]=9223372036854775807 at=19 errno=ERANGE
+ull[49,35]=18446744073709551615 at=19 errno=ERANGE
+im[49,35]=9223372036854775807 at=19 errno=ERANGE
+um[49,35]=18446744073709551615 at=19 errno=ERANGE
+w[49,35]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[49,36]=2147483647 at=19 errno=ERANGE
+ul[49,36]=4294967295 at=19 errno=ERANGE
+ll[49,36]=9223372036854775807 at=19 errno=ERANGE
+ull[49,36]=18446744073709551615 at=19 errno=ERANGE
+im[49,36]=9223372036854775807 at=19 errno=ERANGE
+um[49,36]=18446744073709551615 at=19 errno=ERANGE
+w[49,36]=9223372036854775807 at=19 errno=ERANGE / 18446744073709551615 errno=ERANGE
+l[49,1]=0 at=-99 errno=EINVAL
+ul[49,1]=0 at=-99 errno=EINVAL
+ll[49,1]=0 at=-99 errno=EINVAL
+ull[49,1]=0 at=-99 errno=EINVAL
+im[49,1]=0 at=-99 errno=EINVAL
+um[49,1]=0 at=-99 errno=EINVAL
+w[49,1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[49,37]=0 at=-99 errno=EINVAL
+ul[49,37]=0 at=-99 errno=EINVAL
+ll[49,37]=0 at=-99 errno=EINVAL
+ull[49,37]=0 at=-99 errno=EINVAL
+im[49,37]=0 at=-99 errno=EINVAL
+um[49,37]=0 at=-99 errno=EINVAL
+w[49,37]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[49,-1]=0 at=-99 errno=EINVAL
+ul[49,-1]=0 at=-99 errno=EINVAL
+ll[49,-1]=0 at=-99 errno=EINVAL
+ull[49,-1]=0 at=-99 errno=EINVAL
+im[49,-1]=0 at=-99 errno=EINVAL
+um[49,-1]=0 at=-99 errno=EINVAL
+w[49,-1]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+l[49,1000]=0 at=-99 errno=EINVAL
+ul[49,1000]=0 at=-99 errno=EINVAL
+ll[49,1000]=0 at=-99 errno=EINVAL
+ull[49,1000]=0 at=-99 errno=EINVAL
+im[49,1000]=0 at=-99 errno=EINVAL
+um[49,1000]=0 at=-99 errno=EINVAL
+w[49,1000]=0 at=-99 errno=EINVAL / 0 errno=EINVAL
+ato[49] 0 0 0
+base 2 digits=1 max=1 over=1
+base 3 digits=1 max=1 over=1
+base 4 digits=1 max=1 over=1
+base 5 digits=1 max=1 over=1
+base 6 digits=1 max=1 over=1
+base 7 digits=1 max=1 over=1
+base 8 digits=1 max=1 over=1
+base 9 digits=1 max=1 over=1
+base 10 digits=1 max=1 over=1
+base 11 digits=1 max=1 over=1
+base 12 digits=1 max=1 over=1
+base 13 digits=1 max=1 over=1
+base 14 digits=1 max=1 over=1
+base 15 digits=1 max=1 over=1
+base 16 digits=1 max=1 over=1
+base 17 digits=1 max=1 over=1
+base 18 digits=1 max=1 over=1
+base 19 digits=1 max=1 over=1
+base 20 digits=1 max=1 over=1
+base 21 digits=1 max=1 over=1
+base 22 digits=1 max=1 over=1
+base 23 digits=1 max=1 over=1
+base 24 digits=1 max=1 over=1
+base 25 digits=1 max=1 over=1
+base 26 digits=1 max=1 over=1
+base 27 digits=1 max=1 over=1
+base 28 digits=1 max=1 over=1
+base 29 digits=1 max=1 over=1
+base 30 digits=1 max=1 over=1
+base 31 digits=1 max=1 over=1
+base 32 digits=1 max=1 over=1
+base 33 digits=1 max=1 over=1
+base 34 digits=1 max=1 over=1
+base 35 digits=1 max=1 over=1
+base 36 digits=1 max=1 over=1
+null end 77 4294967295
+l64a(0)="" back=0
+l64a(1)="/" back=1
+l64a(63)="z" back=63
+l64a(64)="./" back=64
+l64a(4095)="zz" back=4095
+l64a(4096)="../" back=4096
+l64a(123456789)="JowK5" back=123456789
+l64a(2147483647)="zzzzz/" back=2147483647
+l64a(-1)="zzzzz1" back=-1
+l64a(-2147483648)=".....0" back=-2147483648
+l64a(100000)="UOM" back=100000
+l64a(65)="//" back=65
+a64l("")=0
+a64l(".")=0
+a64l("/")=1
+a64l("0")=2
+a64l("A")=12
+a64l("a")=38
+a64l("z")=63
+a64l("zzzzz1")=-1
+a64l("zzzzzz")=-1
+a64l("zzzzzzzzz")=-1
+a64l("ab!cd")=2534
+a64l(" a")=0
+a64l("......")=0
+div(100, 7) 14 2
+ldiv(-1000, 33) -30 -10
+abs 2147483647 0 7 2147483647 5 9223372036854775807 5 9223372036854775807 9
+ldiv 3 1
+div 3 1
+lldiv 3 1
+imaxdiv 3 1
+ldiv -3 -1
+div -3 -1
+lldiv -3 -1
+imaxdiv -3 -1
+ldiv -3 1
+div -3 1
+lldiv -3 1
+imaxdiv -3 1
+ldiv 3 -1
+div 3 -1
+lldiv 3 -1
+imaxdiv 3 -1
+ldiv 0 0
+div 0 0
+lldiv 0 0
+imaxdiv 0 0
+ldiv 0 5
+div 0 5
+lldiv 0 5
+imaxdiv 0 5
+ldiv 0 -5
+div 0 -5
+lldiv 0 -5
+imaxdiv 0 -5
+ldiv -2147483647 0
+div -2147483647 0
+lldiv -2147483647 0
+imaxdiv -2147483647 0
+ldiv -1073741824 0
+div -1073741824 0
+lldiv -1073741824 0
+imaxdiv -1073741824 0
+ldiv -1 -1
+div -1 -1
+lldiv -1 -1
+imaxdiv -1 -1
+lldiv 3074457345618258602 1
+imaxdiv 3074457345618258602 1
+lldiv -1317624576693539401 -1
+imaxdiv -1317624576693539401 -1
+lldiv 0 9223372036854775807
+imaxdiv 0 9223372036854775807
+exit 0

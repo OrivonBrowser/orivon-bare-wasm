@@ -1,0 +1,22 @@
+interrupted poll: -1 EINTR, ran 1
+interrupted select: -1 EINTR, ran 1
+interrupted ppoll: -1 EINTR, ran 1
+interrupted pselect: -1 EINTR, ran 1
+ignored signal: 0
+pending, ran 0
+ppoll with pending: -1 EINTR, ran 1
+blocked again 1
+pending, ran 0
+pselect with pending: -1 EINTR, ran 1
+blocked again 1
+ppoll ready and pending: ready or interrupted 1
+blocked again 1
+ran after unblock 1
+ppoll zero timeout pending: -1 EINTR
+ran 1
+ppoll with it kept blocked: 0
+ran 0
+pselect opens it: -1 EINTR
+ran 1
+rounds lost 0, ran 100
+exit 0

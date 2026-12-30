@@ -1,0 +1,19 @@
+no throw
+guard in thrower
+guard in middle
+guard in thrower
+guard in middle
+runtime from thrower
+guard in thrower
+guard in middle
+int 7
+guard in thrower
+guard in middle
+string str
+guard in thrower
+middle caught from thrower
+1
+guard in thrower
+guard in middle
+thread caught from thrower
+exit 0

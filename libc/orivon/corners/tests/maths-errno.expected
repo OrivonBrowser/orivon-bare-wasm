@@ -1,0 +1,354 @@
+-1
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) ERANGE
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) ERANGE
+atanhl(v) ERANGE
+0
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) ERANGE
+log10(v) ERANGE
+log1p(v) 0
+log2(v) ERANGE
+sqrt(v) 0
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) 0
+pow(2 * one, v) 0
+pow(v, -1 * one) ERANGE
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) 0
+atanhl(v) 0
+1
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) ERANGE
+atanhl(v) ERANGE
+709.7
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+709.8
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+710.4
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+710.5
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+1000
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+1023.5
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+1024
+exp(v) ERANGE
+exp2(v) ERANGE
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) ERANGE
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+1500
+exp(v) ERANGE
+exp2(v) ERANGE
+expm1(v) ERANGE
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) ERANGE
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+-708
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) EDOM
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+-745.2
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) EDOM
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+-1000
+exp(v) ERANGE
+exp2(v) 0
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) EDOM
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+-1075
+exp(v) ERANGE
+exp2(v) ERANGE
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) EDOM
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) ERANGE
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+-1076
+exp(v) ERANGE
+exp2(v) ERANGE
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) EDOM
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) ERANGE
+sinh(v) ERANGE
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) ERANGE
+pow(2 * one, v) ERANGE
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+inf
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) 0
+log10(v) 0
+log1p(v) 0
+log2(v) 0
+sqrt(v) 0
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) 0
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+-inf
+exp(v) 0
+exp2(v) 0
+expm1(v) 0
+log(v) EDOM
+log10(v) EDOM
+log1p(v) EDOM
+log2(v) EDOM
+sqrt(v) EDOM
+cosh(v) 0
+sinh(v) 0
+fmod(v, 0 * one) EDOM
+ldexp(v, 1024) 0
+pow(2 * one, v) 0
+pow(v, -1 * one) 0
+hypot(v, 3 * one) 0
+hypotf(v, 3 * one) 0
+atanh(v) EDOM
+atanhl(v) EDOM
+hypot(1.7e308 * one, 1.7e308 * one) ERANGE
+hypotf(3e38f * one, 3e38f * one) ERANGE
+coshf(100 * one) ERANGE
+coshf(180 * one) ERANGE
+sinhf(-180 * one) ERANGE
+expl(11356 * one) 0
+expl(11357 * one) ERANGE
+expl(20000 * one) ERANGE
+powl(2 * one, 16384 * one) ERANGE
+tgamma(171 * one) 0
+tgamma(172 * one) ERANGE
+exit 0

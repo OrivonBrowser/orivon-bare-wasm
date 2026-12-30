@@ -1,4 +1,5 @@
 // Mapping files: what the descriptor has to be open for, and many mappings of one file costing no descriptors.
+// covers: f:mmap f:open f:remap_file_pages
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

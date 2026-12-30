@@ -1,0 +1,10 @@
+unset: (null)
+UTF-8: UTF-8
+utf8: UTF-8
+'ISO-8859-1': (null) EINVAL
+'ASCII': (null) EINVAL
+'UTF-16': (null) EINVAL
+'latin1': (null) EINVAL
+'': (null) EINVAL
+null asks: UTF-8
+exit 0

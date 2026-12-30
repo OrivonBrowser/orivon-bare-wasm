@@ -1,0 +1,38 @@
+cc reno 0 ok
+cc read len 16 [reno]
+cc read short len 2 [re]
+cc read long len 16 [reno]
+cc unknown -1 ENOENT
+cc too long a name -1 ENOENT
+cc empty -1 EINVAL
+cc reno with nul 0 ok
+cc null -1 EFAULT
+cc kept len 16 [reno]
+ulp fresh len 0 []
+ulp unknown -1 ENOENT
+ulp empty -1 EINVAL
+key fresh len 0 []
+key 16 0 ok
+key 32 0 ok
+key 5 -1 EINVAL
+key 0 -1 EINVAL
+key 40 -1 EINVAL
+saved fresh len 0 []
+ccinfo fresh len 0 []
+timestamp 0 len 4 advances 1
+timestamp set -1 EPERM
+zerocopy short EINVAL
+syncnt 0 set -1 EINVAL
+syncnt 1 set 0 ok
+syncnt 127 set 0 ok
+syncnt 128 set -1 EINVAL
+syncnt -1 set -1 EINVAL
+syncnt kept 127
+listener cc 0 ok
+listener savesyn 0 ok
+listen 0 ok
+connect 0 ok
+accepted 1
+accepted cc len 16 [reno]
+accepted ccinfo len 0 []
+exit 0

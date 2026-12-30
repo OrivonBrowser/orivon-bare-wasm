@@ -1,0 +1,9 @@
+first 1
+its own 101
+a left one -1 EINVAL
+the first of a thread -1 EINVAL
+a taken one -1 EINVAL
+nothing ran 101
+its own again 201
+goes on 202
+exit 0

@@ -16,6 +16,7 @@ int __orivon_host_has(int bit);
 #define HOST(name) __attribute__((import_module("orivon_32v1"), import_name(name)))
 HOST("dl_modules") int __orivon_dl_modules(void *buffer, int length);
 HOST("dl_address") int __orivon_dl_address(const void *address, const void *limit, uint32_t out[2], char *name, int length);
+HOST("dl_close") int __orivon_dl_close(int handle, void (*finalize)(int));
 HOST("dl_next") int __orivon_dl_next(const void *caller, const char *name, int length, void **symbol);
 
 // Where a program linked statically keeps its data. One that loads libraries is told instead, and has no such names.
@@ -54,7 +55,7 @@ void __orivon_modules_atfork(int who) {
 }
 static struct module *first, *last;
 static struct symbol_name *names;
-static unsigned long long count;
+static unsigned long long count, gone;
 
 // The host's records, in memory the caller frees.
 static struct record *records(int *length) {
@@ -72,7 +73,7 @@ static struct record *records(int *length) {
 }
 
 #define EACH(record, list, length) \
-  for (struct record *record = list; (char *)record < (char *)(list) + (length); record = (struct record *)((char *)record + record->size))
+  for (const struct record *record = list; (char *)record < (char *)(list) + (length); record = (const struct record *)((char *)record + record->size))
 
 static const char *main_name(void) { return program_invocation_name ? program_invocation_name : ""; }
 
@@ -117,11 +118,29 @@ static void segments(struct module *module, const struct record *record) {
   module->headers = headers;
 }
 
+// Forgets the modules that are closed: what was handed out of them ends with them.
+static void forget(const struct record *list, int length) {
+  struct module *next, *before = 0;
+  for (struct module *module = first; module; module = next) {
+    int there = 0;
+    next = module->next;
+    EACH(record, list, length) if (record->handle == module->handle) { there = 1; break; }
+    if (there) { before = module; continue; }
+    if (before) before->next = next; else first = next;
+    if (module->map.l_prev) module->map.l_prev->l_next = module->map.l_next;
+    if (module->map.l_next) module->map.l_next->l_prev = module->map.l_prev;
+    if (last == module) last = before;
+    free(module->phdr); free(module->map.l_name); free(module);
+    gone++;
+  }
+}
+
 // Brings the kept modules level with what the host has; returns its records, which carry this thread's addresses.
 static struct record *refresh(int *length) {
   struct record *list = records(length);
   if (!list) return 0;
   pthread_mutex_lock(&lock);
+  forget(list, *length);
   EACH(record, list, *length) {
     struct module *module = known(record->handle);
     if (!module) module = add(record);
@@ -185,7 +204,7 @@ int dl_iterate_phdr(int (*callback)(struct dl_phdr_info *, size_t, void *), void
     if (!module) continue;
     struct dl_phdr_info info = {
       .dlpi_addr = module->map.l_addr, .dlpi_name = module->map.l_name, .dlpi_phdr = module->phdr, .dlpi_phnum = module->headers,
-      .dlpi_adds = count, .dlpi_tls_modid = record->tls ? record->handle : 0, .dlpi_tls_data = (void *)record->tls,
+      .dlpi_adds = count, .dlpi_subs = gone, .dlpi_tls_modid = record->tls ? record->handle : 0, .dlpi_tls_data = (void *)record->tls,
     };
     if ((result = ORIVON_CALL("ipip", callback, ((long long[]){ORIVON_WORD(&info), sizeof info, ORIVON_WORD(data)}), &info, sizeof info, data))) break;
   }
@@ -225,4 +244,40 @@ void *__orivon_dlsym_next(void *handle, const char *name) {
     return 0;
   }
   return symbol;
+}
+
+void __orivon_run_atexit(void *dso, _Bool (*inside)(const void *, const void *), const void *library);
+void __orivon_forget_keys(_Bool (*inside)(const void *, const void *), const void *library);
+
+// Whether the function at that slot of the table is one of the module's.
+static _Bool inside(const void *library, const void *function) {
+  const struct record *record = library;
+  uint32_t slot = (uint32_t)(uintptr_t)function;
+  if (slot - record->table_base < record->table_size) return 1;
+  for (uint32_t i = 0; i < record->runs; i++) if (slot - record->words[2 * i] < record->words[2 * i + 1]) return 1;
+  return 0;
+}
+
+// The host's word that a library is about to go, in the thread that closes it: its destructors run while it is all there.
+static void finalize(int handle) {
+  int length;
+  struct record *list = records(&length);
+  if (!list) return;
+  EACH(record, list, length) {
+    if (record->handle != (uint32_t)handle) continue;
+    __orivon_run_atexit((void *)record->memory_base, inside, record);
+    __orivon_forget_keys(inside, record);
+    break;
+  }
+  free(list);
+}
+
+// 0 done, -1 no open library, 1 a host that lets go of none.
+int __orivon_dlclose(void *handle) {
+  if (!__orivon_host_has(128)) return 1;
+  if (__orivon_dl_close((int)(uintptr_t)handle, finalize)) return -1;
+  // What was kept of modules that are gone: an address of theirs is another one's soon.
+  int length;
+  if (first) free(refresh(&length));
+  return 0;
 }

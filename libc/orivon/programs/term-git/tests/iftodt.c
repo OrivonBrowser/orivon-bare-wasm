@@ -1,4 +1,5 @@
 // What ls and gnulib ask: the directory entry type of a whole st_mode, and the listing of a folder through stat.
+// covers: f:lstat
 #include <dirent.h>
 #include <stdio.h>
 #include <sys/stat.h>

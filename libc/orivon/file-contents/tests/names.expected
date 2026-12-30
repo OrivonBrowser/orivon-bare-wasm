@@ -1,0 +1,117 @@
+name of 255 = 0
+stat 255 = 0
+rename 255 to 255 = 0
+and back = 0
+unlink 255 = 0
+name of 256 = -1 ENAMETOOLONG
+mkdir 256 = -1 ENAMETOOLONG
+stat 256 = -1 ENAMETOOLONG
+unlink 256 = -1 ENAMETOOLONG
+symlink name 256 = -1 ENAMETOOLONG
+rename to 256 = -1 ENAMETOOLONG
+link to 256 = -1 ENAMETOOLONG
+256 in the middle = -1 ENAMETOOLONG
+255 bytes of UTF-8 = 0
+unlink it = 0
+256 bytes of UTF-8 = -1 ENAMETOOLONG
+chdir odd = 0
+odd 0 kept 1
+odd 1 kept 1
+odd 2 kept 1
+odd 3 kept 1
+odd 4 kept 1
+odd 5 kept 1
+odd 6 kept 1
+odd 7 kept 1
+odd 8 kept 1
+odd 9 kept 1
+odd 10 kept 1
+odd 11 kept 1
+odd 12 kept 1
+odd 13 kept 1
+odd 14 kept 1
+odd 15 kept 1
+odd 16 kept 1
+odd 17 kept 1
+odd 18 kept 1
+odd 19 kept 1
+odd 20 kept 1
+odd 21 kept 1
+odd 22 kept 1
+odd 23 kept 1
+odd 24 kept 1
+odd 25 kept 1
+odd 26 kept 1
+odd 27 kept 1
+unlink the bad-byte one = 0
+it is gone = -1 ENOENT
+upper lower all
+nAME is not there = -1 ENOENT
+rename by case = 0
+old case gone = -1 ENOENT
+lower
+chdir back = 0
+file/ = -1 ENOTDIR
+open file/ = -1 ENOTDIR
+creat new/ = -1 EISDIR
+unlink file/ = -1 ENOTDIR
+unlink dir = -1 EISDIR
+unlink dir/ = -1 EISDIR
+rmdir file = -1 ENOTDIR
+rmdir file/ = -1 ENOTDIR
+stat dir/ = 0
+stat dir// = 0
+stat //d = 0
+mkdir new/ = 0
+rmdir m/ = 0
+rename file to new/ = -1 ENOTDIR
+rename file/ to new = -1 ENOTDIR
+rename dir/ to new/ = 0
+rename back = 0
+symlink new/ = -1 ENOENT
+link new/ = -1 ENOENT
+empty path stat = -1 ENOENT
+empty path mkdir = -1 ENOENT
+empty path unlink = -1 ENOENT
+stat /.. = 0
+  dir 1
+stat /../../.. = 0
+root above root is root 1
+stat missing/.. = -1 ENOENT
+stat file/.. = -1 ENOTDIR
+stat file/. = -1 ENOTDIR
+mkdir . = -1 EEXIST
+mkdir .. = -1 EEXIST
+mkdir / = -1 EEXIST
+rmdir / = -1 EBUSY
+rmdir . = -1 EINVAL
+rmdir d/.. = -1 ENOTEMPTY
+rmdir d/. = -1 EINVAL
+unlink . = -1 EISDIR
+rename d/..  = -1 EBUSY
+open . = 0
+stat self = -1 ELOOP
+lstat self = 0
+stat ring = -1 ELOOP
+stat through ring = -1 ELOOP
+open ring = -1 ELOOP
+realpath ring = -1 ELOOP
+unlink ring = 0
+longest chain followed 40
+stat one past = -1 ELOOP
+symlink 4095 = 0
+readlink it = 4095
+readlink short buffer = 10
+  tttttttttt
+readlink size 0 = -1 EINVAL
+readlink a file = -1 EINVAL
+readlink missing = -1 ENOENT
+symlink 4096 = -1 ENAMETOOLONG
+symlink empty target = -1 ENOENT
+path length 4095
+stat 4096 = -1 ENAMETOOLONG
+open 4096 = -1 ENAMETOOLONG
+mkdir 4096 = -1 ENAMETOOLONG
+unlink 4096 = -1 ENAMETOOLONG
+rename 4096 = -1 ENAMETOOLONG
+exit 0

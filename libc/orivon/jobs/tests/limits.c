@@ -1,5 +1,6 @@
 // build: fork
 // Limits that act (open files, file size, processor time), and what a process is told it used.
+// covers: f:times
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

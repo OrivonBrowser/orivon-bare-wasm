@@ -3,6 +3,7 @@
 // Thousands of files are removed one by one: a removal costs about what making the file did, or a program that drops
 // them sits for minutes with every process asleep. One is held against the other, so that a slow or busy computer slows
 // both alike; the limit only ends a program that hangs.
+// covers: f:close f:unlink
 #include <fcntl.h>
 #include <stdio.h>
 #include <sys/stat.h>

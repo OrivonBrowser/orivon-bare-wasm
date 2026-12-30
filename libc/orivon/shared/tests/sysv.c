@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:ftok f:getpid f:getuid f:read f:shmat f:shmctl f:shmdt f:shmget f:write
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

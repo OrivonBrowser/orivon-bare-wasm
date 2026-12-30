@@ -1,0 +1,23 @@
+pipe
+set owner = 0
+set O_ASYNC = 0
+  shows = 1
+input signals 1
+clear O_ASYNC = 0
+after clear 0
+full = -1 EAGAIN
+async writer = 0
+room signals 1
+socket
+set owner = 0
+set O_ASYNC = 0
+  shows = 1
+input signals 1
+clear O_ASYNC = 0
+after clear 0
+full = -1 EAGAIN
+async writer = 0
+owner is the child = 0
+child got 1
+parent got 0
+exit 0

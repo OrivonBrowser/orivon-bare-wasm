@@ -1,0 +1,15 @@
+300 to 511 threads then EAGAIN
+all running
+joined bad 0
+after 0
+300 to 511 threads then EAGAIN
+all running
+joined bad 0
+after 0
+300 to 511 threads then EAGAIN
+all running
+joined bad 0
+after 0
+20000 made and joined, bad 0
+detached 5000
+exit 0

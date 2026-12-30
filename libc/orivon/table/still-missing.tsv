@@ -117,19 +117,10 @@ xdr_array	3	Sun RPC, a separate library (libtirpc)
 strtof128	3	not built
 sgetspent	3	not built
 re_syntax_options	3	GNU regex interface, not built: POSIX regcomp is there
-gnu_dev_makedev	3	not built
-getservent_r	3	not built
-getpwent_r	3	not built
-getprotoent_r	3	not built
-getnetent_r	3	not built
-getnetbyaddr_r	3	not built
-gethostent_r	3	not built
-getgrent_r	3	not built
 fts64_set	3	not built
 fts64_open	3	not built
 fts64_close	3	not built
 authunix_create_default	3	Sun RPC, a separate library (libtirpc)
-argz_create_sep	3	not built
 __vswprintf_chk	3	a name glibc's own headers or compiler emit, not one a program writes
 __libc_scratch_buffer_grow	3	a name glibc's own headers or compiler emit, not one a program writes
 __libc_memalign	3	a name glibc's own headers or compiler emit, not one a program writes

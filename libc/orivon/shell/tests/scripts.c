@@ -1,5 +1,6 @@
 // build: fork
 // Running scripts: with and without a #! line, an argument on that line, a script run by a script, and env.
+// covers: f:chdir
 #include <errno.h>
 #include <spawn.h>
 #include <stdio.h>

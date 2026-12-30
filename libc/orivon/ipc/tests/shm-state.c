@@ -1,6 +1,7 @@
 // build: fork
 // What a process waiting for its children reads of them right after it woke them: awake until they have answered, and
 // the segment's attach count once they sleep again. Also getcwd's order of refusals.
+// covers: f:fgets f:fork f:getrandom
 #include <errno.h>
 #include <limits.h>
 #include <signal.h>

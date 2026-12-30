@@ -1,0 +1,61 @@
+RLIMIT_CPU: 0 0 sane 1
+RLIMIT_FSIZE: 0 0 sane 1
+RLIMIT_DATA: 0 0 sane 1
+RLIMIT_STACK: 0 0 sane 1
+RLIMIT_CORE: 0 0 sane 1
+RLIMIT_RSS: 0 0 sane 1
+RLIMIT_NPROC: 0 0 sane 1
+RLIMIT_NOFILE: 0 0 sane 1
+RLIMIT_MEMLOCK: 0 0 sane 1
+RLIMIT_AS: 0 0 sane 1
+RLIMIT_LOCKS: 0 0 sane 1
+RLIMIT_SIGPENDING: 0 0 sane 1
+RLIMIT_MSGQUEUE: 0 0 sane 1
+RLIMIT_NICE: 0 0 sane 1
+RLIMIT_RTPRIO: 0 0 sane 1
+RLIMIT_RTTIME: 0 0 sane 1
+getrlimit bad: -1 EINVAL
+setrlimit bad: -1 EINVAL
+getrlimit NULL: -1 EFAULT
+files: at least 64 1, getdtablesize agrees 1
+set NOFILE 10: 0
+now 10, dtablesize 10
+opened 7 then EMFILE
+pipe past it: -1 EMFILE
+dup past it: -1 EMFILE
+dup2 past it: -1 EBADF
+dup2 below it: 9
+F_DUPFD past it: -1 EINVAL
+child inherits 10
+child: exit 0
+cur back up: 0
+cur over max: -1 EINVAL
+raise hard: -1 EPERM
+lower hard: 0
+raise it again: -1 EPERM
+20 30
+set FSIZE 100: 0
+write 150: 100
+write more: -1 EFBIG
+ftruncate past: -1 EFBIG
+ftruncate to it: 0
+write past with the signal: signal 25
+part: exit 0
+prlimit self set and get: 0
+was cur 1
+prlimit own pid get: 0
+cur 0
+prlimit bad: -1 EINVAL
+prlimit nobody: -1 ESRCH
+prlimit child: 0
+prlimit child get: 0
+child has 15, own 20
+child's limit was set from outside 15
+limited child: exit 0
+ulimit get is big: 1
+ulimit set 4: 4
+ulimit get: 4
+rlimit says 2048
+ulimit bad: -1 EINVAL
+part: exit 0
+exit 0

@@ -1,0 +1,16 @@
+clock advances 1, per second 1000000
+process cpu advances 1 thread cpu 1
+clock agrees with the process clock 1
+tick 100, times wall advances 1 user+sys 1
+children none 1
+getres process: 0 -
+fine 1
+getres thread: 0 -
+getcpuclockid self: 0 -
+reads 1
+by pid: 0 -
+reads 1
+no such process: ESRCH
+worker's own clock counts its work 1
+waiting for it costs this thread little 1
+exit 0

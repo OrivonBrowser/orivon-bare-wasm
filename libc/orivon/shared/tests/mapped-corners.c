@@ -1,4 +1,5 @@
 // What a shared mapping of a file is held by, how far it reaches and what mprotect decides.
+// covers: f:mprotect f:munmap f:open
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

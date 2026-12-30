@@ -1,0 +1,351 @@
+Subject: [PATCH] Give posix_dent, remove tmpfile, walk past nftw limit, refuse PATH_MAX paths
+
+---
+diff --git a/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c b/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c
+index e6d1c2a..05d9069 100644
+--- a/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c
++++ b/libc-bottom-half/cloudlibc/src/libc/dirent/opendirat.c
+@@ -11,7 +11,7 @@
+ 
+ DIR *__wasilibc_nocwd_opendirat(int dir, const char *dirname) {
+   // Open directory.
+-  int fd = __wasilibc_nocwd_openat_nomode(dir, dirname, O_RDONLY | O_NONBLOCK | O_DIRECTORY);
++  int fd = __wasilibc_nocwd_openat_nomode(dir, dirname, O_RDONLY | O_NONBLOCK | O_DIRECTORY | O_CLOEXEC);
+   if (fd == -1)
+     return NULL;
+ 
+diff --git a/libc-bottom-half/sources/chdir.c b/libc-bottom-half/sources/chdir.c
+index 2c14944..b8a9b13 100644
+--- a/libc-bottom-half/sources/chdir.c
++++ b/libc-bottom-half/sources/chdir.c
+@@ -180,6 +180,11 @@ int __wasilibc_find_relpath_alloc(
+         errno = ENOENT;
+         return -1;
+     }
++    // Before a `./` is dropped or the folder's name is put in front.
++    if (strnlen(path, PATH_MAX) == PATH_MAX) {
++        errno = ENAMETOOLONG;
++        return -1;
++    }
+     const char *abspath = make_absolute(path);
+     if (abspath == NULL) {
+         errno = ENOMEM;
+@@ -201,8 +206,10 @@ static int copy_relpath(const char *abspath, const char **abs_prefix,
+     // into `relative_buf`.
+     const char *rel;
+     int fd = __wasilibc_find_abspath(abspath, abs_prefix, &rel);
+-    if (fd == -1)
++    if (fd == -1) {
++        errno = ENOENT;
+         return -1;
++    }
+ 
+     size_t rel_len = strlen(rel);
+     if (*relative_buf_len < rel_len + 1) {
+diff --git a/libc-bottom-half/sources/posix.c b/libc-bottom-half/sources/posix.c
+index 3f2088d..e3d5bc7 100644
+--- a/libc-bottom-half/sources/posix.c
++++ b/libc-bottom-half/sources/posix.c
+@@ -62,9 +62,8 @@ int __wasilibc_open_nomode(const char *path, int oflag) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -75,9 +74,8 @@ int access(const char *path, int amode) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -92,9 +90,8 @@ ssize_t readlink(
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -105,9 +102,8 @@ int stat(const char *restrict path, struct stat *restrict buf) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -118,9 +114,8 @@ int lstat(const char *restrict path, struct stat *restrict buf) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -131,9 +126,8 @@ int utime(const char *path, const struct utimbuf *times) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -151,9 +145,8 @@ int utimes(const char *path, const struct timeval times[2]) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -173,9 +166,8 @@ int unlink(const char *path) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -192,9 +184,8 @@ int rmdir(const char *path) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -205,9 +196,8 @@ int remove(const char *path) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -228,9 +218,8 @@ int mkdir(const char *path, mode_t mode) {
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -254,9 +243,8 @@ DIR *opendir(const char *dirname) {
+     char *relative_path;
+     int dirfd = find_relpath(dirname, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return NULL;
+     }
+ 
+@@ -272,9 +260,8 @@ int scandir(
+     char *relative_path;
+     int dirfd = find_relpath(dir, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -285,9 +272,8 @@ int symlink(const char *target, const char *linkpath) {
+     char *relative_path;
+     int dirfd = find_relpath(linkpath, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -307,8 +293,7 @@ int link(const char *old, const char *new) {
+                                            new_dirfd, new_relative_path, 0);
+     }
+ 
+-    // We couldn't find a preopen for it; fail as if we can't find the path.
+-    errno = ENOENT;
++    // The look for the preopen has said why in errno.
+     return -1;
+ }
+ 
+@@ -325,8 +310,7 @@ int rename(const char *old, const char *new) {
+                                              new_dirfd, new_relative_path);
+     }
+ 
+-    // We couldn't find a preopen for it; fail as if we can't find the path.
+-    errno = ENOENT;
++    // The look for the preopen has said why in errno.
+     return -1;
+ }
+ 
+@@ -337,9 +321,8 @@ __wasilibc_access(const char *path, int mode, int flags)
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -354,9 +337,8 @@ __wasilibc_utimens(const char *path, const struct timespec times[2], int flags)
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -371,9 +353,8 @@ __wasilibc_stat(const char *__restrict path, struct stat *__restrict st, int fla
+     char *relative_path;
+     int dirfd = find_relpath(path, &relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -389,9 +370,8 @@ __wasilibc_link(const char *oldpath, const char *newpath, int flags)
+     int old_dirfd = find_relpath_alt(oldpath, &old_relative_path);
+     int new_dirfd = find_relpath(newpath, &new_relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (old_dirfd == -1 || new_dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -407,9 +387,8 @@ __wasilibc_link_oldat(int olddirfd, const char *oldpath, const char *newpath, in
+     char *new_relative_path;
+     int new_dirfd = find_relpath(newpath, &new_relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (new_dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -425,9 +404,8 @@ __wasilibc_link_newat(const char *oldpath, int newdirfd, const char *newpath, in
+     char *old_relative_path;
+     int old_dirfd = find_relpath(oldpath, &old_relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (old_dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -443,9 +421,8 @@ __wasilibc_rename_oldat(int fromdirfd, const char *from, const char *to)
+     char *to_relative_path;
+     int to_dirfd = find_relpath(to, &to_relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (to_dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+@@ -459,9 +436,8 @@ __wasilibc_rename_newat(const char *from, int todirfd, const char *to)
+     char *from_relative_path;
+     int from_dirfd = find_relpath(from, &from_relative_path);
+ 
+-    // If we can't find a preopen for it, fail as if we can't find the path.
++    // The look for the preopen has said why in errno.
+     if (from_dirfd == -1) {
+-        errno = ENOENT;
+         return -1;
+     }
+ 
+diff --git a/libc-top-half/musl/include/dirent.h b/libc-top-half/musl/include/dirent.h
+index 8f2de57..2f365db 100644
+--- a/libc-top-half/musl/include/dirent.h
++++ b/libc-top-half/musl/include/dirent.h
+@@ -63,6 +63,9 @@ long           telldir(DIR *);
+ #endif
+ int getdents(int, struct dirent *, size_t);
+ ssize_t posix_getdents(int, void *, size_t, int);
++/* What posix_getdents fills is this library's struct dirent. */
++#define posix_dent dirent
++typedef unsigned short reclen_t;
+ #endif
+ 
+ #ifdef _GNU_SOURCE
+diff --git a/libc-top-half/musl/src/misc/nftw.c b/libc-top-half/musl/src/misc/nftw.c
+index 1b21d6c..88400b3 100644
+--- a/libc-top-half/musl/src/misc/nftw.c
++++ b/libc-top-half/musl/src/misc/nftw.c
+@@ -107,7 +107,8 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 				}
+ 				path[j]='/';
+ 				strcpy(path+j+1, de->d_name);
+-				if ((r=do_nftw(path, fn, fd_limit-1, flags, &new))) {
++				/* Deeper than the caller's limit is still walked, with a descriptor a level. */
++				if ((r=do_nftw(path, fn, fd_limit > 1 ? fd_limit-1 : 1, flags, &new))) {
+ 					closedir(d);
+ 					return r;
+ 				}
+diff --git a/libc-top-half/musl/src/stdio/tmpfile.c b/libc-top-half/musl/src/stdio/tmpfile.c
+index 2723953..9b95290 100644
+--- a/libc-top-half/musl/src/stdio/tmpfile.c
++++ b/libc-top-half/musl/src/stdio/tmpfile.c
+@@ -34,6 +34,8 @@ FILE *tmpfile(void)
+ 		// just create a new one
+ 		fd = __wasilibc_open_nomode(s, O_RDWR|O_CREAT|O_EXCL);
+ 		if(fd >= 0) {
++			/* The file has no name from here on, and goes when it is closed. */
++			unlink(s);
+ 			f = __fdopen(fd, "w+");
+ 			if (!f) close(fd);
+ 			return f;

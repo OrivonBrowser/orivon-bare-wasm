@@ -32,6 +32,8 @@ if(NOT "$ENV{ORIVON_PREFIX}" STREQUAL "")
   list(APPEND CMAKE_FIND_ROOT_PATH "$ENV{ORIVON_PREFIX}")
   list(APPEND CMAKE_PREFIX_PATH "$ENV{ORIVON_PREFIX}")
 endif()
+# A program has no run path (orivon-cc leaves one out), and CMake can change one, as it does at an install, only in an ELF file.
+set(CMAKE_SKIP_RPATH ON CACHE BOOL "")
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)

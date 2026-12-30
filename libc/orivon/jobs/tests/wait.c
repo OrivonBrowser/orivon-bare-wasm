@@ -1,5 +1,6 @@
 // build: fork
 // Waiting: exit and signal statuses, stop and continue, waitid with WNOWAIT, and a handler with and without SA_RESTART.
+// covers: f:getuid f:kill f:wait f:waitid f:waitpid
 #define _GNU_SOURCE
 #include "errname.h"
 #include <signal.h>

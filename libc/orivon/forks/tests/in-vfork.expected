@@ -1,0 +1,67 @@
+-- fork in a vfork child: a copy of its own
+the child has its own number and this parent: 1
+fork answers a number: 1
+what the grandchild said: 7
+the grandchild's write stayed in its copy: 2
+the child is who it was: 1
+the child's write is the parent's: 3
+the child's status: 5
+I am who I was: 1
+no child is left: 1
+-- the grandchild goes on when the child has gone
+the child's status: 0
+written by one whose parent is gone
+then the pipe ends: 0
+-- the child forks, and then becomes a program
+the grandchild's program: 4
+the child's program: 24
+an exec that fails leaves it the child: 1
+which still waits for its own: 3
+status: 6
+-- several, and from deep in a stack
+five grandchildren: 12345
+a fork 40 calls down returns to each of them: 80
+setjmp, fork: 50
+longjmp, fork: 9
+status: 0
+-- signals, folder and descriptors
+the grandchild has all of the child's: 127
+its handler counted in its own memory: 0
+its end is told to the child: 1
+what waits for it does not wait for the child: 0
+status: 0
+the parent's handler is the parent's: 1
+what the child caught the parent does not: 1
+nor this: 1
+what the child blocked the parent does not: 0
+the folder is the parent's: 1
+one byte came: 1
+and then the end: 0
+-- vfork in a vfork child
+the grandchild's place: 1
+its own child: 1
+it is itself after that: 1
+all three write one memory: 42
+the grandchild's status: 3
+the child is itself after that: 1
+and keeps its handler: 1
+a grandchild that execs: 12
+a fork, and a vfork in that: 15
+the child execs: 13
+the parent is itself: 1
+with its own actions: 1
+-- posix_spawn, system and popen in a vfork child
+posix_spawn: 0
+its status: 31
+system: 32
+popen: 1
+status: 0
+-- from a thread, beside another that allocates
+grandchildren that ran a thread: 10
+status: 2
+the other thread went on
+-- in a signal handler
+the grandchild: 21
+the child: 22
+end
+exit 0

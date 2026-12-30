@@ -1,0 +1,67 @@
+Subject: [PATCH] Right remquol and remainderl of long double, and fmaf between two floats
+
+---
+diff --git a/libc-top-half/musl/src/math/fma.c b/libc-top-half/musl/src/math/fma.c
+index 0c6f90c..3fab8c6 100644
+--- a/libc-top-half/musl/src/math/fma.c
++++ b/libc-top-half/musl/src/math/fma.c
+@@ -53,7 +53,8 @@ double fma(double x, double y, double z)
+ 		return x*y + z;
+ 	if (nz.e >= ZEROINFNAN) {
+ 		if (nz.e > ZEROINFNAN) /* z==0 */
+-			return x*y + z;
++			/* a product too small to hold keeps its sign: adding +0 would take it away */
++			return x != 0 && y != 0 ? x*y : x*y + z;
+ 		return z;
+ 	}
+ 
+diff --git a/libc-top-half/musl/src/math/fmaf.c b/libc-top-half/musl/src/math/fmaf.c
+index 111c0ae..e0b7cea 100644
+--- a/libc-top-half/musl/src/math/fmaf.c
++++ b/libc-top-half/musl/src/math/fmaf.c
+@@ -76,22 +76,17 @@ float fmaf(float x, float y, float z)
+ 	/*
+ 	 * If result is inexact, and exactly halfway between two float values,
+ 	 * we need to adjust the low-order bit in the direction of the error.
++	 * WebAssembly rounds only to nearest: the error of the sum is worked out instead (2Sum).
+ 	 */
+-#ifdef FE_TOWARDZERO
+-	fesetround(FE_TOWARDZERO);
+-#endif
+-#ifdef __wasilibc_unmodified_upstream // WASI doesn't need old GCC workarounds
+-	volatile double vxy = xy;  /* XXX work around gcc CSE bug */
+-#else
+-	double vxy = xy;
+-#endif
+-	double adjusted_result = vxy + z;
+-	fesetround(FE_TONEAREST);
+-	if (result == adjusted_result) {
+-		u.f = adjusted_result;
+-		u.i++;
+-		adjusted_result = u.f;
++	double part = result - xy;
++	double error = (xy - (result - part)) + (z - part);
++	u.f = result;
++	if (error != 0) {
++		if ((error > 0) == (result > 0))
++			u.i++;
++		else
++			u.i--;
+ 	}
+-	z = adjusted_result;
++	z = u.f;
+ 	return z;
+ }
+diff --git a/libc-top-half/musl/src/math/remquol.c b/libc-top-half/musl/src/math/remquol.c
+index 9b065c0..7b7b5a5 100644
+--- a/libc-top-half/musl/src/math/remquol.c
++++ b/libc-top-half/musl/src/math/remquol.c
+@@ -70,7 +70,7 @@ long double remquol(long double x, long double y, int *quo)
+ 		xhi = (ux.i2.hi & -1ULL>>16) | 1ULL<<48;
+ 		yhi = (uy.i2.hi & -1ULL>>16) | 1ULL<<48;
+ 		xlo = ux.i2.lo;
+-		ylo = ux.i2.lo;
++		ylo = uy.i2.lo;
+ 		for (; ex > ey; ex--) {
+ 			hi = xhi - yhi;
+ 			lo = xlo - ylo;

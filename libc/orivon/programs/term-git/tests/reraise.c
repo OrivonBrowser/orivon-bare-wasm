@@ -1,6 +1,7 @@
 // build: fork
 // What git and others do on a fatal signal: the handler puts the default back and raises the signal again, so that
 // whoever waits sees the signal.
+// covers: f:fork f:raise f:signal
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>

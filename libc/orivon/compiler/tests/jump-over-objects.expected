@@ -1,0 +1,15 @@
+ ~rows -> 3
+failed 4: 1000 3 a name long enough to lie on the heap, surely 40000000000 1 ~rows -> -1
+ ~plain 0 0 -> 0
+ ~plain 3 6 -> 48
+ ~inside -> 41
+jumped 98 0.25 7.5 -> -2
+ ~inside ~caught -> 46
+ ~insidejumped 98 0.25 -10.5 -> -2
+jumped 98 0.25 90 -> -2
+ ~the second of two, on the heap 0 ~the first of two, on the heap 0 -> 0
+ ~the first of two, on the heap 3 -> 32
+ ~turn ~turn ~turn ~turn turn 0 with a tail that is not short;(turn 111)turn 2 with a tail that is not short;(turn 333) -> 2
+abcdef after 3 ~inner ~outer -> 5
+3 6 bad data, living 4
+exit 0

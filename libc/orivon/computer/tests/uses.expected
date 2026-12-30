@@ -1,0 +1,14 @@
+cpu_info models 1 processors 1 rows 1 ticked 1
+uv memory total 1 free 1
+uv rss some 1 grew 1
+uv uptime 0 2 some 1
+uv loadavg 3
+btime plus uptime is now 1
+uv passwd 0 home 1
+ps self 1 comm 1 cmdline 1 state R parent 1
+os-release keys 1 bad lines 0
+uname Linux machine 1
+disk_usage total 1 free 1
+psutil mounts 1
+affinity 1
+exit 0

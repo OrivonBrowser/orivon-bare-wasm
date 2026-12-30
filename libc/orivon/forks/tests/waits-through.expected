@@ -1,0 +1,38 @@
+counting_semaphore is let go
+counting_semaphore has it
+~thread
+cancelled 1
+atomic is let go
+atomic has it
+~thread
+cancelled 1
+latch is let go
+latch has it
+~thread
+cancelled 1
+future is let go
+future has it
+~thread
+cancelled 1
+try_acquire_for is let go
+try_acquire_for has it
+~thread
+cancelled 1
+shared_mutex is let go
+shared_mutex has it
+~thread
+cancelled 1
+lock_shared is let go
+lock_shared has it
+~thread
+cancelled 1
+timed_mutex is let go
+timed_mutex has it
+~thread
+cancelled 1
+try_lock_for is let go
+try_lock_for has it
+~thread
+cancelled 1
+free again: 1 1
+exit 0

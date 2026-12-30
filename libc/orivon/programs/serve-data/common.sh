@@ -6,7 +6,7 @@
 # It stands on ../lang2/common.sh (the sandbox, the cross environment, a library a program needs). Needs scripts/env.sh sourced,
 # libc/dev.sh eh fork run and SHIM. PROG_OUT holds sources and builds (build/programs-serve-data); nothing there is committed.
 _self=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-PROG_OUT=${PROG_OUT:-$_self/../../../../build/programs-serve-data}
+PROG_OUT=${PROG_OUT:-$(cd "$_self/../../../.." && pwd)/build/programs-serve-data}
 . "$_self/../lang2/common.sh"
 DATA=$_self
 # The sandbox of test.sh --run starts with a plain PATH: the scripts name the node they were made with.

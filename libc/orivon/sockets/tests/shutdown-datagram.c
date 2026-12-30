@@ -1,4 +1,5 @@
 // A datagram socket shut for writing sends no more, and its peer hears nothing of it: a read there still waits.
+// covers: f:poll f:read f:shutdown
 #include <errno.h>
 #include <poll.h>
 #include <stdio.h>

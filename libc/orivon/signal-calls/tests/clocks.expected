@@ -1,0 +1,50 @@
+REALTIME: read 0 nsec in range 1 advances with a sleep 1
+REALTIME: after 2020 1
+REALTIME: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+MONOTONIC: read 0 nsec in range 1 advances with a sleep 1
+MONOTONIC: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+BOOTTIME: read 0 nsec in range 1 advances with a sleep 1
+BOOTTIME: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+MONOTONIC_COARSE: read 0 nsec in range 1 advances with a sleep 1
+MONOTONIC_COARSE: getres 0 seconds 0 fine 0 coarse 1
+getres null: 0 -
+MONOTONIC_RAW: read 0 nsec in range 1 advances with a sleep 1
+MONOTONIC_RAW: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+REALTIME_COARSE: read 0 nsec in range 1 advances with a sleep 1
+REALTIME_COARSE: after 2020 1
+REALTIME_COARSE: getres 0 seconds 0 fine 0 coarse 1
+getres null: 0 -
+TAI: read 0 nsec in range 1 advances with a sleep 1
+TAI: after 2020 1
+TAI: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+BOOTTIME_ALARM: read 0 nsec in range 1 advances with a sleep 1
+BOOTTIME_ALARM: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+REALTIME_ALARM: read 0 nsec in range 1 advances with a sleep 1
+REALTIME_ALARM: after 2020 1
+REALTIME_ALARM: getres 0 seconds 0 fine 1 coarse 0
+getres null: 0 -
+TAI minus realtime is whole or nothing: under 40 s 1
+BOOTTIME not behind MONOTONIC 1
+coarse near fine 1
+monotonic never goes back in a thread 1
+gettime bad clock: -1 EINVAL
+gettime clock 10: -1 EINVAL
+getres bad clock: -1 EINVAL
+time: both 1 near realtime 1
+time null 1
+gettimeofday: 0 -
+usec in range 1 near 1
+gettimeofday tz: 0 -
+tz zeroed 0 0
+ftime: 0 -
+ftime near 1 millis 1
+timespec_get: 1 -
+near 1 nsec 1
+timespec_get bad base: 0 -
+exit 0

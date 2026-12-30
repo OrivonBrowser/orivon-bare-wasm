@@ -1,0 +1,22 @@
+tail step 0: modified 1 moved 0 created 0 gone 0 ignored 0 read 'one/'
+tail step 1: modified 1 moved 1 created 1 gone 0 ignored 0 read 'late/'
+tail reopened: 'two/'
+tail step 2: modified 0 moved 0 created 0 gone 1 ignored 1 read ''
+writer: shared: 0
+writer: reserved: 0
+reader: shared: 0
+reader: reserved: -1 EAGAIN
+writer: pending: 0
+writer: exclusive while read: -1 EAGAIN
+reader: new shared while pending: -1 EAGAIN
+writer: exclusive: 0
+writer: release: 0
+reader: shared after commit: 0
+size stays: 0
+dst: type 40000 mode 750 mtime 2000.123456789
+dst/sub: type 40000 mode 755 mtime 2000.123456789
+dst/sub/tool: type 100000 mode 755 mtime 2000.123456789
+dst/link: type 120000 mode 777 mtime 2000.123456789
+attribute: 4
+value here
+exit 0

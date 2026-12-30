@@ -1,0 +1,33 @@
+Subject: [PATCH] Name the working folder as the program went to it in get_current_dir_name
+
+---
+diff --git a/libc-top-half/musl/src/misc/get_current_dir_name.c b/libc-top-half/musl/src/misc/get_current_dir_name.c
+index 782cddc..b654722 100644
+--- a/libc-top-half/musl/src/misc/get_current_dir_name.c
++++ b/libc-top-half/musl/src/misc/get_current_dir_name.c
+@@ -5,11 +5,24 @@
+ #include <unistd.h>
+ #include <sys/stat.h>
+ 
++static const char *below_root(const char *path)
++{
++	static const char root[] = "/orivon/app";
++	if (strncmp(path, root, sizeof root - 1)) return path;
++	path += sizeof root - 1;
++	return !*path ? "/" : *path == '/' ? path : path - (sizeof root - 1);
++}
++
+ char *get_current_dir_name(void) {
+ 	struct stat a, b;
+ 	char *res = getenv("PWD");
+ 	if (res && *res && !stat(res, &a) && !stat(".", &b)
+-	    && (a.st_dev == b.st_dev) && (a.st_ino == b.st_ino))
++	    && (a.st_dev == b.st_dev) && (a.st_ino == b.st_ino)) {
++		/* The site's folder is / and /orivon/app: of the two names it has the one the program went to. */
++		char *cwd = getcwd(0, 0);
++		if (cwd && !strcmp(below_root(res), below_root(cwd))) return cwd;
++		free(cwd);
+ 		return strdup(res);
++	}
+ 	return getcwd(0, 0);
+ }

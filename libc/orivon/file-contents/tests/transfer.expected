@@ -1,0 +1,77 @@
+copy_file_range file>file 4 '0123'
+sendfile file>file 4 '0123'
+splice file>file EINVAL
+copy_file_range file>pipe EINVAL
+sendfile file>pipe 4 '0123'
+splice file>pipe 4 '0123'
+copy_file_range file>sock EINVAL
+sendfile file>sock 4 '0123'
+splice file>sock EINVAL
+copy_file_range pipe>file EINVAL
+sendfile pipe>file EINVAL
+splice pipe>file 4 '0123'
+copy_file_range pipe>pipe EINVAL
+sendfile pipe>pipe EINVAL
+splice pipe>pipe 4 '0123'
+copy_file_range pipe>sock EINVAL
+sendfile pipe>sock EINVAL
+splice pipe>sock 4 '0123'
+copy_file_range sock>file EINVAL
+sendfile sock>file EINVAL
+splice sock>file EINVAL
+copy_file_range sock>pipe EINVAL
+sendfile sock>pipe 4 '0123'
+splice sock>pipe 4 '0123'
+copy_file_range sock>sock EINVAL
+sendfile sock>sock EINVAL
+splice sock>sock EINVAL
+cfr offsets = 4
+  in 6 out 7 offset 0 0
+  dst = 7
+  0 0 0 2345
+cfr at end = 0
+cfr past end = 0
+cfr huge = 10
+cfr 0 = 0
+cfr bad flag = -1 EINVAL
+cfr to read only = -1 EBADF
+cfr bad fd = -1 EBADF
+cfr to append = -1 EBADF
+cfr same file apart = 4
+cfr same file overlapping = -1 EINVAL
+cfr negative = -1 EOVERFLOW
+cfr from folder = -1 EISDIR
+sendfile offset = 3
+  off 8 fd 0
+sendfile no offset moves = 2
+  fd = 2
+sendfile more than left = 8
+sendfile at end = 0
+sendfile to append = -1 EINVAL
+sendfile to read only = -1 EBADF
+sendfile bad = -1 EBADF
+sendfile bad in = -1 EBADF
+sendfile negative = -1 EINVAL
+splice offset on a pipe = -1 ESPIPE
+splice to file at offset = 3
+  off 23
+splice from file at offset = 3
+  read it = 6
+  def789
+splice empty pipe nonblock = -1 EAGAIN
+splice same pipe = -1 EINVAL
+splice two files = -1 EINVAL
+splice bad flag = -1 EINVAL
+tee = 7
+  copy teedata
+  original teedata
+tee empty nonblock = -1 EAGAIN
+tee a file = -1 EINVAL
+tee same pipe = -1 EINVAL
+vmsplice = 8
+  vmsplice
+vmsplice from the read end = 4
+  back
+vmsplice a file = -1 EBADF
+vmsplice bad = -1 EBADF
+exit 0

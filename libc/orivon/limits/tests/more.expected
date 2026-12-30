@@ -1,0 +1,13 @@
+queued 1000 got 1000 out of order 0
+timers 1000
+fired once 1000
+deleted 1000
+timerfds 1000
+expirations 1000
+eventfds 2000 seen 2000 small 7
+maxevents 0 EINVAL
+after close 0
+watches 1500
+create events 1500
+maps 4000 bad 0
+exit 0

@@ -1,5 +1,6 @@
 // After chdir through a symbolic link the working folder is where the link leads: names are looked up there, and a
 // link that leads to its own folder can be followed any number of times.
+// covers: f:access f:chdir
 #include <limits.h>
 #include <stdio.h>
 #include <string.h>

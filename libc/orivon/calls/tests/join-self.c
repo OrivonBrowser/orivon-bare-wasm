@@ -1,5 +1,6 @@
 // A thread that joins itself is told EDEADLK, as glibc tells it, and is joined by another afterwards.
 // build: eh
+// covers: f:pthread_join f:pthread_self
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>

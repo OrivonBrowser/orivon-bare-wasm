@@ -1,0 +1,690 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 98fa2c5..06d20e5 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -153,9 +153,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "libc"
+-version = "0.2.189"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
++version = "0.2.192"
+ dependencies = [
+  "rustc-std-workspace-core",
+ ]
+diff --git a/Cargo.toml b/Cargo.toml
+index 788c990..1c5f97a 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -81,6 +81,7 @@ rustflags = [
+ ]
+ 
+ [patch.crates-io]
++libc = { path = "libc-patched" }
+ # See comments in `library/rustc-std-workspace-core/README.md` for what's going on here
+ rustc-std-workspace-core = { path = 'rustc-std-workspace-core' }
+ rustc-std-workspace-alloc = { path = 'rustc-std-workspace-alloc' }
+diff --git a/backtrace/src/backtrace/mod.rs b/backtrace/src/backtrace/mod.rs
+index 2a36214..6352b29 100644
+--- a/backtrace/src/backtrace/mod.rs
++++ b/backtrace/src/backtrace/mod.rs
+@@ -175,6 +175,7 @@ cfg_if::cfg_if! {
+             all(
+                 unix,
+                 not(target_os = "emscripten"),
++                not(target_arch = "wasm32"),
+                 not(all(target_os = "ios", target_arch = "arm")),
+             ),
+             all(
+diff --git a/compiler-builtins/compiler-builtins/src/float/cmp.rs b/compiler-builtins/compiler-builtins/src/float/cmp.rs
+index a5ce9a2..e8e097c 100644
+--- a/compiler-builtins/compiler-builtins/src/float/cmp.rs
++++ b/compiler-builtins/compiler-builtins/src/float/cmp.rs
+@@ -13,7 +13,7 @@ use crate::support::{Float, MinInt, cfg_select_nofmt};
+ // [1]: https://github.com/llvm/llvm-project/blob/0cf3c437c18ed27d9663d87804a9a15ff6874af2/compiler-rt/lib/builtins/fp_compare_impl.inc#L11-L27
+ // [2]: https://gcc.gnu.org/onlinedocs/gccint/Soft-float-library-routines.html#Comparison-functions-1
+ cfg_select_nofmt! {
+-    any(target_arch = "aarch64", target_arch = "arm64ec", target_family = "wasm") => {
++    any(target_arch = "aarch64", target_arch = "arm64ec", target_arch = "wasm32") => {
+         // Aarch64 uses `int` rather than a pointer-sized value.
+         // `getCmpLibcallReturnType` for WASM is always set to i32.
+         pub type CmpResult = i32;
+diff --git a/compiler-builtins/compiler-builtins/src/int/specialized_div_rem/mod.rs b/compiler-builtins/compiler-builtins/src/int/specialized_div_rem/mod.rs
+index e5324cd..1824d97 100644
+--- a/compiler-builtins/compiler-builtins/src/int/specialized_div_rem/mod.rs
++++ b/compiler-builtins/compiler-builtins/src/int/specialized_div_rem/mod.rs
+@@ -148,7 +148,7 @@ fn u64_by_u64_div_rem(duo: u64, div: u64) -> (u64, u64) {
+ // that has access to faster 64-bit operations.
+ #[cfg(all(
+     any(
+-        target_family = "wasm",
++        target_arch = "wasm32",
+         not(any(target_pointer_width = "16", target_pointer_width = "32")),
+     ),
+     not(all(feature = "arch", target_arch = "x86_64")),
+@@ -169,7 +169,7 @@ impl_trifecta!(
+ // multiplication needed for `trifecta` to be faster.
+ #[cfg(all(
+     not(any(
+-        target_family = "wasm",
++        target_arch = "wasm32",
+         not(any(target_pointer_width = "16", target_pointer_width = "32")),
+     )),
+     not(all(feature = "arch", target_arch = "x86_64")),
+diff --git a/compiler-builtins/compiler-builtins/src/lib.rs b/compiler-builtins/compiler-builtins/src/lib.rs
+index 5dfc673..e44ab1d 100644
+--- a/compiler-builtins/compiler-builtins/src/lib.rs
++++ b/compiler-builtins/compiler-builtins/src/lib.rs
+@@ -14,7 +14,7 @@
+ #![feature(rustc_attrs)]
+ #![cfg_attr(f16_enabled, feature(f16))]
+ #![cfg_attr(f128_enabled, feature(f128))]
+-#![cfg_attr(all(target_family = "wasm"), feature(wasm_numeric_instr))]
++#![cfg_attr(all(target_arch = "wasm32"), feature(wasm_numeric_instr))]
+ //
+ #![allow(unstable_name_collisions)] // FIXME(float_bits_const): remove when stable
+ #![allow(unused_features)]
+diff --git a/compiler-builtins/compiler-builtins/src/math/mod.rs b/compiler-builtins/compiler-builtins/src/math/mod.rs
+index 03a564c..b897760 100644
+--- a/compiler-builtins/compiler-builtins/src/math/mod.rs
++++ b/compiler-builtins/compiler-builtins/src/math/mod.rs
+@@ -138,7 +138,7 @@ pub mod full_availability {
+         not(target_os = "uefi"),
+     ),
+     unix,
+-    all(target_family = "wasm", not(target_os = "unknown"))
++    all(target_arch = "wasm32", not(target_os = "unknown"))
+ )))]
+ pub mod partial_availability {
+     #[cfg(not(windows))]
+diff --git a/compiler-builtins/libm/src/lib.rs b/compiler-builtins/libm/src/lib.rs
+index 9c32334..94c65b9 100644
+--- a/compiler-builtins/libm/src/lib.rs
++++ b/compiler-builtins/libm/src/lib.rs
+@@ -4,7 +4,7 @@
+ #![cfg_attr(intrinsics_enabled, allow(internal_features))]
+ #![cfg_attr(intrinsics_enabled, feature(core_intrinsics))]
+ #![cfg_attr(
+-    all(intrinsics_enabled, target_family = "wasm"),
++    all(intrinsics_enabled, target_arch = "wasm32"),
+     feature(wasm_numeric_instr)
+ )]
+ #![cfg_attr(f128_enabled, feature(f128))]
+diff --git a/core/src/ffi/primitives.rs b/core/src/ffi/primitives.rs
+index 11dad9a..9e9bb5b 100644
+--- a/core/src/ffi/primitives.rs
++++ b/core/src/ffi/primitives.rs
+@@ -137,11 +137,7 @@ mod c_char_definition {
+ 
+ mod c_long_definition {
+     crate::cfg_select! {
+-        any(
+-            all(target_pointer_width = "64", not(windows)),
+-            // wasm32 Linux ABI uses 64-bit long
+-            all(target_arch = "wasm32", target_os = "linux")
+-        ) => {
++        all(target_pointer_width = "64", not(windows)) => {
+             pub(super) type c_long = i64;
+             pub(super) type c_ulong = u64;
+         }
+diff --git a/panic_unwind/src/lib.rs b/panic_unwind/src/lib.rs
+index d25d942..9270670 100644
+--- a/panic_unwind/src/lib.rs
++++ b/panic_unwind/src/lib.rs
+@@ -39,7 +39,7 @@ cfg_select! {
+         target_os = "solid_asp3",
+         all(target_family = "unix", not(any(target_os = "espidf", target_os = "nuttx"))),
+         all(target_vendor = "fortanix", target_env = "sgx"),
+-        target_family = "wasm",
++        target_arch = "wasm32",
+     ) => {
+         #[path = "gcc.rs"]
+         mod imp;
+diff --git a/std/src/os/fd/owned.rs b/std/src/os/fd/owned.rs
+index 87a8e20..27afd35 100644
+--- a/std/src/os/fd/owned.rs
++++ b/std/src/os/fd/owned.rs
+@@ -13,7 +13,7 @@ use crate::fs;
+ use crate::marker::PhantomData;
+ use crate::mem::ManuallyDrop;
+ #[cfg(not(any(
+-    all(target_arch = "wasm32", not(target_os = "emscripten")),
++    all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "linux"))),
+     target_env = "sgx",
+     target_os = "hermit",
+     target_os = "trusty",
+@@ -105,7 +105,7 @@ impl BorrowedFd<'_> {
+     /// Creates a new `OwnedFd` instance that shares the same underlying file
+     /// description as the existing `BorrowedFd` instance.
+     #[cfg(not(any(
+-        all(target_arch = "wasm32", not(target_os = "emscripten")),
++        all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "linux"))),
+         target_os = "hermit",
+         target_os = "trusty",
+         target_os = "motor"
+@@ -133,7 +133,7 @@ impl BorrowedFd<'_> {
+     /// Creates a new `OwnedFd` instance that shares the same underlying file
+     /// description as the existing `BorrowedFd` instance.
+     #[cfg(any(
+-        all(target_arch = "wasm32", not(target_os = "emscripten")),
++        all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "linux"))),
+         target_os = "hermit",
+         target_os = "trusty"
+     ))]
+diff --git a/std/src/os/linux/raw.rs b/std/src/os/linux/raw.rs
+index 6f2da15..5850d56 100644
+--- a/std/src/os/linux/raw.rs
++++ b/std/src/os/linux/raw.rs
+@@ -310,9 +310,67 @@ mod arch {
+     }
+ }
+ 
+-#[cfg(any(target_arch = "x86_64", target_arch = "powerpc64",
+-    // `wasm32-wali-linux-musl` uses ABI similar to x86_64
+-    target_arch = "wasm32"))]
++#[cfg(target_arch = "wasm32")]
++mod arch {
++    use crate::os::raw::{c_int, c_long, c_longlong};
++
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub type blkcnt_t = u64;
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub type blksize_t = u64;
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub type ino_t = u64;
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub type nlink_t = u64;
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub type off_t = u64;
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub type time_t = i64;
++
++    #[repr(C)]
++    #[derive(Clone)]
++    #[stable(feature = "raw_ext", since = "1.1.0")]
++    pub struct stat {
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_dev: u64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_ino: u64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_nlink: u32,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_mode: u32,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_uid: u32,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_gid: u32,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub __pad0: c_int,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_rdev: u64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_size: i64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_blksize: c_long,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_blocks: i64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_atime: i64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_atime_nsec: c_long,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_mtime: i64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_mtime_nsec: c_long,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_ctime: i64,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub st_ctime_nsec: c_long,
++        #[stable(feature = "raw_ext", since = "1.1.0")]
++        pub __unused: [c_longlong; 3],
++    }
++}
++
++#[cfg(any(target_arch = "x86_64", target_arch = "powerpc64"))]
+ mod arch {
+     use crate::os::raw::{c_int, c_long};
+ 
+diff --git a/std/src/os/unix/io/mod.rs b/std/src/os/unix/io/mod.rs
+index 4afb8ff..7e42fd5 100644
+--- a/std/src/os/unix/io/mod.rs
++++ b/std/src/os/unix/io/mod.rs
+@@ -216,7 +216,7 @@ fn replace_stdio_fd(this: BorrowedFd<'_>, other: OwnedFd) -> io::Result<()> {
+                 .map(|_| ())
+         }
+         not(any(
+-            all(target_arch = "wasm32", not(target_os = "emscripten")),
++            all(target_arch = "wasm32", not(any(target_os = "emscripten", target_os = "linux"))),
+             target_os = "hermit",
+             target_os = "trusty",
+             target_os = "motor"
+diff --git a/std/src/sys/args/mod.rs b/std/src/sys/args/mod.rs
+index c8011a6..8fb65ec 100644
+--- a/std/src/sys/args/mod.rs
++++ b/std/src/sys/args/mod.rs
+@@ -18,7 +18,7 @@ cfg_select! {
+         all(
+             target_family = "unix",
+             not(any(
+-                all(target_family = "wasm", target_os = "linux"),
++                all(target_arch = "wasm32", target_os = "linux"),
+                 target_os = "espidf",
+                 target_os = "vita"
+             ))
+@@ -52,7 +52,7 @@ cfg_select! {
+         mod wasi;
+         pub use wasi::*;
+     }
+-    all(target_family = "wasm", target_os = "linux") => {
++    all(target_arch = "wasm32", target_os = "linux") => {
+         mod wali;
+         pub use wali::*;
+     }
+diff --git a/std/src/sys/args/wali.rs b/std/src/sys/args/wali.rs
+index dc6295a..d0d185b 100644
+--- a/std/src/sys/args/wali.rs
++++ b/std/src/sys/args/wali.rs
+@@ -12,43 +12,43 @@ pub fn args() -> Args {
+ 
+ mod imp {
+     use super::Args;
+-    use crate::ffi::{CString, OsString};
+-    use crate::os::raw::{c_uint as WaliArgIdx, c_uint};
++    use crate::ffi::{CStr, OsString};
+     use crate::os::unix::prelude::*;
++    use crate::ptr;
+     use crate::sync::OnceLock;
+ 
+-    #[link(wasm_import_module = "wali")]
+     unsafe extern "C" {
+-        pub fn __cl_get_argc() -> WaliArgIdx;
+-        pub fn __cl_get_argv_len(offset: WaliArgIdx) -> c_uint;
+-        pub fn __cl_copy_argv(buf: *mut i8, offset: WaliArgIdx) -> c_uint;
++        fn __wasi_args_sizes_get(count: *mut usize, bytes: *mut usize) -> u16;
++        fn __wasi_args_get(argv: *mut *mut u8, bytes: *mut u8) -> u16;
+     }
+ 
+     static ARGS: OnceLock<Vec<OsString>> = OnceLock::new();
+ 
++    // `main` is called without arguments: the C library asks the host for them.
+     pub unsafe fn init(_argc: isize, _argv: *const *const u8) {
+-        // Uses the WALI arguments API
+-        ARGS.set(argc_argv()).ok();
++        ARGS.get_or_init(load);
+     }
+ 
+-    unsafe fn load_arg(idx: c_uint) -> OsString {
+-        let arg_len = unsafe { __cl_get_argv_len(idx) };
+-        let arg_buf = CString::new(vec![b'x'; arg_len as usize]).unwrap();
+-        let ptr = arg_buf.into_raw();
+-        let arg_buf = unsafe {
+-            __cl_copy_argv(ptr, idx);
+-            CString::from_raw(ptr)
+-        };
+-        OsStringExt::from_vec(arg_buf.into_bytes())
+-    }
+-
+-    fn argc_argv() -> Vec<OsString> {
+-        let argc = unsafe { __cl_get_argc() };
+-        (0..argc).map(|x| unsafe { load_arg(x) }).collect()
++    fn load() -> Vec<OsString> {
++        let (mut count, mut size) = (0, 0);
++        unsafe {
++            if __wasi_args_sizes_get(&mut count, &mut size) != 0 {
++                return Vec::new();
++            }
++            let mut argv = vec![ptr::null_mut::<u8>(); count + 1];
++            let mut bytes = vec![0u8; size + 1];
++            if __wasi_args_get(argv.as_mut_ptr(), bytes.as_mut_ptr()) != 0 {
++                return Vec::new();
++            }
++            argv[..count]
++                .iter()
++                .map(|&arg| OsString::from_vec(CStr::from_ptr(arg.cast()).to_bytes().to_vec()))
++                .collect()
++        }
+     }
+ 
++    // A library in a program whose `main` is C's was not started by `init`.
+     pub fn args() -> Args {
+-        let cached = ARGS.get().cloned().unwrap_or_default();
+-        Args::new(cached)
++        Args::new(ARGS.get_or_init(load).clone())
+     }
+ }
+diff --git a/std/src/sys/pal/unix/stack_overflow.rs b/std/src/sys/pal/unix/stack_overflow.rs
+index 5604e3e..51c2f0f 100644
+--- a/std/src/sys/pal/unix/stack_overflow.rs
++++ b/std/src/sys/pal/unix/stack_overflow.rs
+@@ -28,6 +28,8 @@ impl Drop for Handler {
+ 
+ #[cfg(all(
+     not(miri),
++    // The host says what a program ran into; a second stack for each thread would only cost.
++    not(target_arch = "wasm32"),
+     any(
+         target_os = "linux",
+         target_os = "freebsd",
+@@ -46,6 +48,8 @@ mod thread_info;
+ // hence we disable it on miri.
+ #[cfg(all(
+     not(miri),
++    // The host says what a program ran into; a second stack for each thread would only cost.
++    not(target_arch = "wasm32"),
+     any(
+         target_os = "linux",
+         target_os = "freebsd",
+@@ -736,6 +740,7 @@ mod imp {
+ // <https://github.com/apple/swift/blob/swift-5.10-RELEASE/stdlib/public/runtime/CrashHandlerMacOS.cpp>
+ #[cfg(any(
+     miri,
++    target_arch = "wasm32",
+     not(any(
+         target_os = "linux",
+         target_os = "freebsd",
+diff --git a/std/src/sys/pal/unix/weak/weak_linkage.rs b/std/src/sys/pal/unix/weak/weak_linkage.rs
+index 3963f1d..165d854 100644
+--- a/std/src/sys/pal/unix/weak/weak_linkage.rs
++++ b/std/src/sys/pal/unix/weak/weak_linkage.rs
+@@ -2,6 +2,21 @@
+ #[path = "./tests.rs"]
+ mod tests;
+ 
++// A function that may not be there is a data symbol to a WebAssembly linker, and clashes with the function when it is. The
++// C library is always this one, so the macro names what it has.
++#[cfg(target_arch = "wasm32")]
++pub(crate) macro weak {
++    (fn $name:ident($($param:ident : $t:ty),* $(,)?) -> $ret:ty;) => (
++        let ref $name: ExternWeak<unsafe extern "C" fn($($t),*) -> $ret> = {
++            unsafe extern "C" {
++                fn $name($($param: $t),*) -> $ret;
++            }
++            ExternWeak::new(Some($name as unsafe extern "C" fn($($t),*) -> $ret))
++        };
++    )
++}
++
++#[cfg(not(target_arch = "wasm32"))]
+ pub(crate) macro weak {
+     (fn $name:ident($($param:ident : $t:ty),* $(,)?) -> $ret:ty;) => (
+         let ref $name: ExternWeak<unsafe extern "C" fn($($t),*) -> $ret> = {
+diff --git a/std/src/sys/personality/mod.rs b/std/src/sys/personality/mod.rs
+index 31bd457..62292fe 100644
+--- a/std/src/sys/personality/mod.rs
++++ b/std/src/sys/personality/mod.rs
+@@ -14,7 +14,7 @@ mod dwarf;
+ 
+ #[cfg(not(any(test, doctest)))]
+ cfg_select! {
+-    any(target_env = "msvc", target_family = "wasm") => {
++    any(target_env = "msvc", target_arch = "wasm32") => {
+         // This is required by the compiler to exist (e.g., it's a lang item),
+         // but it's never actually called by the compiler because
+         // __CxxFrameHandler3 (msvc) / __gxx_wasm_personality_v0 (wasm) is the
+diff --git a/std/src/sys/process/unix/pidfd.rs b/std/src/sys/process/unix/pidfd.rs
+index c586354..a3edd36 100644
+--- a/std/src/sys/process/unix/pidfd.rs
++++ b/std/src/sys/process/unix/pidfd.rs
+@@ -35,13 +35,18 @@ impl PidFd {
+             Ok(_) => {}
+             Err(e) if matches!(e.raw_os_error(), Some(libc::EINVAL | libc::ENOTTY)) => {
+                 // kernel doesn't support that ioctl, try the glibc helper that looks at procfs
++                #[cfg(target_arch = "wasm32")]
++                return Err(e);
++                #[cfg(not(target_arch = "wasm32"))]
+                 weak!(
+                     fn pidfd_getpid(pidfd: RawFd) -> libc::pid_t;
+                 );
++                #[cfg(not(target_arch = "wasm32"))]
+                 if let Some(pidfd_getpid) = pidfd_getpid.get() {
+                     let pid: libc::c_int = cvt(unsafe { pidfd_getpid(self.0.as_raw_fd()) })?;
+                     return Ok(pid as u32);
+                 }
++                #[cfg(not(target_arch = "wasm32"))]
+                 return Err(e);
+             }
+             Err(e) => return Err(e),
+diff --git a/std/src/sys/process/unix/unix.rs b/std/src/sys/process/unix/unix.rs
+index aa47fcb..d40a964 100644
+--- a/std/src/sys/process/unix/unix.rs
++++ b/std/src/sys/process/unix/unix.rs
+@@ -190,6 +190,13 @@ impl Command {
+         target_os = "qnx"
+     )))]
+     unsafe fn do_fork(&mut self) -> Result<pid_t, io::Error> {
++        // Only a program built for it can be entered twice; the C library of the other build has no such function.
++        #[cfg(all(target_arch = "wasm32", not(orivon_fork)))]
++        return Err(io::const_error!(
++            ErrorKind::Unsupported,
++            "pre_exec, uid, gid, groups and chroot need fork(), which this build does not have",
++        ));
++        #[cfg(not(all(target_arch = "wasm32", not(orivon_fork))))]
+         cvt(libc::fork())
+     }
+ 
+@@ -458,7 +465,7 @@ impl Command {
+         stdio: &ChildPipes,
+         envp: Option<&CStringArray>,
+     ) -> io::Result<Option<Process>> {
+-        #[cfg(target_os = "linux")]
++        #[cfg(all(target_os = "linux", not(target_arch = "wasm32")))]
+         use core::sync::atomic::{Atomic, AtomicU8, Ordering};
+ 
+         use crate::mem::MaybeUninit;
+@@ -466,9 +473,16 @@ impl Command {
+         use crate::sys::helpers::COpaque;
+         use crate::sys::{self, cvt_nz, on_broken_pipe_used};
+ 
+-        if self.get_gid().is_some()
+-            || self.get_uid().is_some()
+-            || (self.env_saw_path() && !self.program_is_path())
++        // Asking for the ids the program has changes nothing.
++        #[cfg(target_arch = "wasm32")]
++        let ids = unsafe {
++            self.get_gid().is_some_and(|gid| gid != libc::getgid() || gid != libc::getegid())
++                || self.get_uid().is_some_and(|uid| uid != libc::getuid() || uid != libc::geteuid())
++        };
++        #[cfg(not(target_arch = "wasm32"))]
++        let ids = self.get_gid().is_some() || self.get_uid().is_some();
++        if ids
++            || (!cfg!(target_arch = "wasm32") && self.env_saw_path() && !self.program_is_path())
+             || !self.get_closures().is_empty()
+             || self.get_groups().is_some()
+             || self.get_chroot().is_some()
+@@ -477,6 +491,8 @@ impl Command {
+         }
+ 
+         cfg_select! {
++            // The descriptor of the child is opened once it runs (below).
++            target_arch = "wasm32" => {}
+             target_os = "linux" => {
+                 use crate::sys::weak::weak;
+ 
+@@ -764,7 +780,7 @@ impl Command {
+ 
+             if self.get_setsid() {
+                 cfg_select! {
+-                    all(target_os = "linux", target_env = "gnu") => {
++                    all(target_os = "linux", any(target_env = "gnu", target_arch = "wasm32")) => {
+                         flags |= libc::POSIX_SPAWN_SETSID as i32;
+                     }
+                     _ => {
+@@ -784,7 +800,49 @@ impl Command {
+             #[cfg(any(target_os = "nto", target_os = "qnx"))]
+             let spawn_fn = retrying_libc_posix_spawnp;
+ 
+-            #[cfg(target_os = "linux")]
++            // A changed PATH is the one the program is looked for in, as execvp() in the child would.
++            #[cfg(target_arch = "wasm32")]
++            if self.env_saw_path() && !self.program_is_path() {
++                let mut path: &[u8] = b"/usr/local/bin:/bin:/usr/bin";
++                let mut entry = envp as *const *const libc::c_char;
++                while !(*entry).is_null() {
++                    let text = crate::ffi::CStr::from_ptr(*entry).to_bytes();
++                    if let Some(value) = text.strip_prefix(b"PATH=") {
++                        path = value;
++                        break;
++                    }
++                    entry = entry.add(1);
++                }
++                let name = self.get_program_cstr().to_bytes();
++                let mut failure = libc::ENOENT;
++                for folder in path.split(|&byte| byte == b':') {
++                    let mut file = folder.to_vec();
++                    if !file.is_empty() {
++                        file.push(b'/');
++                    } else {
++                        file.extend_from_slice(b"./");
++                    }
++                    file.extend_from_slice(name);
++                    file.push(0);
++                    let mut p = Process::new(0, -1);
++                    match spawn_fn(
++                        &mut p.pid,
++                        file.as_ptr().cast(),
++                        file_actions.0.get(),
++                        attrs.0.get(),
++                        self.get_argv().as_ptr() as *const _,
++                        envp as *const _,
++                    ) {
++                        0 => return self.with_pidfd(p).map(Some),
++                        libc::ENOENT | libc::ENOTDIR => {}
++                        libc::EACCES => failure = libc::EACCES,
++                        error => return Err(Error::from_raw_os_error(error)),
++                    }
++                }
++                return Err(Error::from_raw_os_error(failure));
++            }
++
++            #[cfg(all(target_os = "linux", not(target_arch = "wasm32")))]
+             if self.get_create_pidfd() && PIDFD_SUPPORTED.load(Ordering::Relaxed) == SPAWN {
+                 let mut pidfd: libc::c_int = -1;
+                 let spawn_res = pidfd_spawnp.get().unwrap()(
+@@ -842,10 +900,23 @@ impl Command {
+             let spawn_res = spawn_res?;
+ 
+             cvt_nz(spawn_res)?;
++            #[cfg(target_arch = "wasm32")]
++            let p = self.with_pidfd(p)?;
+             Ok(Some(p))
+         }
+     }
+ 
++    // The child is not waited for yet, so its number is its own.
++    #[cfg(target_arch = "wasm32")]
++    fn with_pidfd(&self, p: Process) -> io::Result<Process> {
++        if !self.get_create_pidfd() {
++            return Ok(p);
++        }
++        let pidfd = cvt(unsafe { libc::syscall(libc::SYS_pidfd_open, p.pid, 0) }).unwrap_or(-1);
++        // Safety: a descriptor of this child, or -1 for none.
++        Ok(unsafe { Process::new(p.pid, pidfd as c_int) })
++    }
++
+     #[cfg(target_os = "linux")]
+     fn send_pidfd(&self, sock: &crate::sys::net::Socket) {
+         use libc::{CMSG_DATA, CMSG_FIRSTHDR, CMSG_LEN, CMSG_SPACE, SCM_RIGHTS, SOL_SOCKET};
+diff --git a/std/src/sys/thread_local/destructors/linux_like.rs b/std/src/sys/thread_local/destructors/linux_like.rs
+index d7cbaeb..087efdc 100644
+--- a/std/src/sys/thread_local/destructors/linux_like.rs
++++ b/std/src/sys/thread_local/destructors/linux_like.rs
+@@ -10,8 +10,23 @@
+ //! is 2.17, so we can only link this symbol weakly and need to use the
+ //! [`list`](super::list) destructor implementation as fallback.
+ 
++#[cfg(not(target_arch = "wasm32"))]
+ use crate::mem::transmute;
+ 
++// The C library is always this one, which has it, and a weak function is a data symbol to a WebAssembly linker.
++#[cfg(target_arch = "wasm32")]
++pub unsafe fn register(t: *mut u8, dtor: unsafe extern "C" fn(*mut u8)) {
++    unsafe extern "C" {
++        fn __cxa_thread_atexit_impl(
++            dtor: unsafe extern "C" fn(*mut u8),
++            object: *mut u8,
++            library: *mut u8,
++        ) -> core::ffi::c_int;
++    }
++    unsafe { __cxa_thread_atexit_impl(dtor, t, crate::ptr::null_mut()) };
++}
++
++#[cfg(not(target_arch = "wasm32"))]
+ pub unsafe fn register(t: *mut u8, dtor: unsafe extern "C" fn(*mut u8)) {
+     /// This is necessary because the __cxa_thread_atexit_impl implementation
+     /// std links to by default may be a C or C++ implementation that was not
+diff --git a/stdarch/crates/core_arch/src/mod.rs b/stdarch/crates/core_arch/src/mod.rs
+index ab78759..ae6b847 100644
+--- a/stdarch/crates/core_arch/src/mod.rs
++++ b/stdarch/crates/core_arch/src/mod.rs
+@@ -224,8 +224,8 @@ pub mod arch {
+     /// Platform-specific intrinsics for the `wasm` target family.
+     ///
+     /// See the [module documentation](../index.html) for more details.
+-    #[cfg(any(target_family = "wasm", doc))]
+-    #[doc(cfg(target_family = "wasm"))]
++    #[cfg(any(target_arch = "wasm32", doc))]
++    #[doc(cfg(target_arch = "wasm32"))]
+     #[unstable(feature = "simd_wasm64", issue = "90599")]
+     pub mod wasm {
+         #[unstable(feature = "simd_wasm64", issue = "90599")]
+@@ -360,8 +360,8 @@ mod riscv32;
+ #[doc(cfg(any(target_arch = "riscv64")))]
+ mod riscv64;
+ 
+-#[cfg(any(target_family = "wasm", doc))]
+-#[doc(cfg(target_family = "wasm"))]
++#[cfg(any(target_arch = "wasm32", doc))]
++#[doc(cfg(target_arch = "wasm32"))]
+ mod wasm32;
+ 
+ #[cfg(any(target_arch = "mips", target_arch = "mips64", doc))]
+diff --git a/unwind/src/lib.rs b/unwind/src/lib.rs
+index fb0acda..21ee284 100644
+--- a/unwind/src/lib.rs
++++ b/unwind/src/lib.rs
+@@ -3,7 +3,7 @@
+ #![feature(link_cfg)]
+ #![feature(staged_api)]
+ #![cfg_attr(
+-    target_family = "wasm",
++    target_arch = "wasm32",
+     feature(link_llvm_intrinsics, simd_wasm64, asm_experimental_arch)
+ )]
+ #![allow(internal_features)]
+@@ -35,7 +35,7 @@ cfg_select! {
+         pub use libunwind::*;
+         mod types;
+     }
+-    target_family = "wasm" => {
++    target_arch = "wasm32" => {
+         mod types;
+         mod wasm;
+         pub use wasm::*;
+@@ -59,7 +59,11 @@ cfg_select! {
+ #[link(name = "unwind")]
+ unsafe extern "C" {}
+ 
+-#[cfg(all(target_env = "musl", not(target_abi = "pauthtest")))]
++#[cfg(all(target_env = "musl", target_arch = "wasm32", panic = "unwind"))]
++#[link(name = "unwind", kind = "static", modifiers = "-bundle")]
++unsafe extern "C" {}
++
++#[cfg(all(target_env = "musl", not(target_abi = "pauthtest"), not(target_arch = "wasm32")))]
+ cfg_select! {
+     all(feature = "llvm-libunwind", feature = "system-llvm-libunwind") => {
+         compile_error!(
+diff --git a/unwind/src/types.rs b/unwind/src/types.rs
+index d299d8e..ed8f953 100644
+--- a/unwind/src/types.rs
++++ b/unwind/src/types.rs
+@@ -37,7 +37,7 @@ pub const unwinder_private_data_size: usize =
+         target_arch = "s390x" => 2,
+         any(target_arch = "sparc", target_arch = "sparc64") => 2,
+         any(target_arch = "riscv64", target_arch = "riscv32") => 2,
+-        target_family = "wasm" => 2,
++        target_arch = "wasm32" => 2,
+         target_arch = "hexagon" => 5,
+         any(target_arch = "loongarch32", target_arch = "loongarch64") => 2,
+     };

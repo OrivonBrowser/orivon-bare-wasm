@@ -1,0 +1,16 @@
+Subject: [PATCH] Answer NULL when no service has the port
+
+---
+diff --git a/libc-top-half/musl/src/network/getservbyport.c b/libc-top-half/musl/src/network/getservbyport.c
+index 440dff6..4b09290 100644
+--- a/libc-top-half/musl/src/network/getservbyport.c
++++ b/libc-top-half/musl/src/network/getservbyport.c
+@@ -7,7 +7,7 @@ struct servent *getservbyport(int port, const char *prots)
+ 	static struct servent se;
+ 	static long buf[512/sizeof(long)];
+ 	struct servent *res;
+-	if (getservbyport_r(port, prots, &se, (void *)buf, sizeof buf, &res))
++	if (getservbyport_r(port, prots, &se, (void *)buf, sizeof buf, &res) || !res)
+ 		return 0;
+ 	return &se;
+ }

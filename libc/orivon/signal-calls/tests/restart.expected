@@ -1,0 +1,49 @@
+read plain: -1 EINTR, handler 1
+read restart: done, handler 1
+readv plain: -1 EINTR, handler 1
+readv restart: done, handler 1
+write plain: -1 EINTR, handler 1
+write restart: done, handler 1
+recv plain: -1 EINTR, handler 1
+recv restart: done, handler 1
+recvfrom plain: -1 EINTR, handler 1
+recvfrom restart: done, handler 1
+recvmsg plain: -1 EINTR, handler 1
+recvmsg restart: done, handler 1
+recv waitall plain: -1 EINTR, handler 1
+recv waitall restart: done, handler 1
+recv with timeout plain: -1 EINTR, handler 1
+recv with timeout restart: -1 EINTR, handler 1
+accept plain: -1 EINTR, handler 1
+accept restart: done, handler 1
+eventfd read plain: -1 EINTR, handler 1
+eventfd read restart: done, handler 1
+timerfd read plain: -1 EINTR, handler 1
+timerfd read restart: done, handler 1
+sem_wait plain: -1 EINTR, handler 1
+sem_wait restart: done, handler 1
+mq_receive plain: -1 EINTR, handler 1
+mq_receive restart: done, handler 1
+flock plain: -1 EINTR, handler 1
+flock restart: done, handler 1
+fcntl setlkw plain: -1 EINTR, handler 1
+fcntl setlkw restart: done, handler 1
+waitpid plain: -1 EINTR, handler 1
+waitpid restart: done, handler 1
+wait plain: -1 EINTR, handler 1
+wait restart: done, handler 1
+poll plain: -1 EINTR, handler 1
+poll restart: -1 EINTR, handler 1
+select plain: -1 EINTR, handler 1
+select restart: -1 EINTR, handler 1
+pselect plain: -1 EINTR, handler 1
+pselect restart: -1 EINTR, handler 1
+epoll_wait plain: -1 EINTR, handler 1
+epoll_wait restart: -1 EINTR, handler 1
+pthread_cond_wait plain: done, handler 1
+pthread_cond_wait restart: done, handler 1
+pthread_join plain: done, handler 1
+pthread_join restart: done, handler 1
+pthread_mutex_lock plain: done, handler 1
+pthread_mutex_lock restart: done, handler 1
+exit 0

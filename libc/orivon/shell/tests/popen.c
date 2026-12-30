@@ -1,4 +1,5 @@
 // popen() and pclose(): reading, writing, two at once, the mode with e, and the status of the right one.
+// covers: f:fcntl f:fgets f:fileno f:pclose f:popen
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

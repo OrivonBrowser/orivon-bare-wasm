@@ -1,0 +1,48 @@
+get: 0 -
+unset: 0 0
+set once: 0 -
+old 0 0
+running: left ok 1 interval 0
+fired after long enough 1
+once only 1
+then unset 0
+five firings, not early 1, not very late 1
+interval kept 50000
+stopped: old interval 50000
+no more 1
+value 0: ran 0 left 0
+very long: 0 -
+very long left 1
+one microsecond: 0 -
+fired 1
+usec too big: -1 EINVAL
+usec negative: -1 EINVAL
+which 3: -1 EINVAL
+get which -1: -1 EINVAL
+virtual: 0 -
+virtual fired while computing 1
+prof: 0 -
+prof fired five times 1
+alarm none: 0 -
+alarm 10: 0 -
+left of the first: 10 1
+after a second: 19 1
+same timer as setitimer 1
+alarm sees setitimer, rounded up: 1
+cancelled 1
+alarm 1: not early 1 not late 1
+ualarm once: 0 -
+after long enough 1
+once 1
+repeats 1, left ok 1
+ualarm none: 0 -
+busy with calls: heard 1
+child starts with no timer 1
+after exec: armed 1
+after exec: alarm left 1
+exec 0
+parent's still runs 1
+alarm ends a program that only computes: 1
+and one that calls: 1 within 3 s 1
+and one that waits: 1
+exit 0

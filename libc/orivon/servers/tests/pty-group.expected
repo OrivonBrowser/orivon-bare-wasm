@@ -1,0 +1,10 @@
+owner is the opener: 1
+group is tty: 1
+mode: 620
+chown to the same: 0
+fstat agrees: 1
+fchown to the same: 0
+chmod: 0
+mode after: 600
+to another owner: -1 1
+exit 0

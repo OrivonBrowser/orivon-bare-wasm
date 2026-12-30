@@ -1,0 +1,31 @@
+open: up-early up
+same 1 listed 1 calls 370000 482000
+close: once 0, still 594000, then: atexit2 atexit1 down-last 0 listed 0
+open: up-early up
+same 1 listed 1 calls 370000 482000
+close: once 0, still 594000, then: atexit2 atexit1 down-last 0 listed 0
+open: up-early up
+same 1 listed 1 calls 370000 482000
+close: once 0, still 594000, then: atexit2 atexit1 down-last 0 listed 0
+ up-early up
+dladdr: 1 down-last and closed: 0
+bound: 1 close 0, still 2; [binds gone] [counts gone] close 0
+anew: 1; [counts gone] 0
+keeps: 1 2; [keeps closes] [inner gone] 0 inner 0
+nodelete: 1 0 2 0 listed 1
+keys: 300
+ up-early up
+main: 370000
+thread: 382000
+ atexit2 atexit1 down-last
+ up-early up
+thread, after: 370000
+main, after: 382000, other 2; atexit2 atexit1 down-last [counts gone]
+fork:  up-early up
+child has 482000; atexit2 atexit1 down-last 0; up-early up anew 370000; atexit2 atexit1 down-last
+child 0 parent 482000
+ atexit2 atexit1 down-last
+four threads: bad 0, left 0
+main returns
+ late's atexit
+exit 0

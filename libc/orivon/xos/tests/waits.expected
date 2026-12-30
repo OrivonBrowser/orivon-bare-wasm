@@ -1,0 +1,17 @@
+usleep 1 ms: early 0, about as long as asked
+poll 1 ms: early 0, about as long as asked
+cond 1 ms: early 0, about as long as asked
+sem 1 ms: early 0, about as long as asked
+signal 1 ms: early 0, about as long as asked
+usleep 10 ms: early 0, about as long as asked
+poll 10 ms: early 0, about as long as asked
+cond 10 ms: early 0, about as long as asked
+sem 10 ms: early 0, about as long as asked
+signal 10 ms: early 0, about as long as asked
+usleep 50 ms: early 0, about as long as asked
+poll 50 ms: early 0, about as long as asked
+cond 50 ms: early 0, about as long as asked
+sem 50 ms: early 0, about as long as asked
+signal 50 ms: early 0, about as long as asked
+done
+exit 0

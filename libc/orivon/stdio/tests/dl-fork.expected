@@ -1,0 +1,9 @@
+parent 206
+in child 307
+child loads 7
+child 1 3
+parent after 307
+parent loads 7
+popen beside
+ 0
+exit 0

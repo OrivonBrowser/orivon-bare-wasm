@@ -1,0 +1,6 @@
+made bad 0
+read 5000 twice 0
+seekdir same 1
+scandir 5002 first f000000 last f004999
+unlinked 5000 rmdir 0
+exit 0

@@ -1,3 +1,5 @@
+// covers: f:clock_getcpuclockid f:clock_gettime f:clock_nanosleep f:pthread_condattr_getclock f:pthread_condattr_setclock f:pthread_getcpuclockid
+// covers: f:pthread_self
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>

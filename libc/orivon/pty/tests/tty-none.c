@@ -1,5 +1,6 @@
 // /dev/tty in a session with no terminal: no open of it succeeds, whatever it asks for.
 // build: fork
+// covers: f:fopen f:fork
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

@@ -1,0 +1,15 @@
+time_t 64 bits: yes
+off_t 64 bits: yes
+2100: 2100-1-1 yday 0 wday 5
+timegm back: yes
+strftime has year: yes
+set time 2100: yes
+file keeps 2100: yes
+lseek past 4GB: yes
+write there: yes
+size past 4GB: yes
+pread there: yes
+low part zero: yes
+map past 4GB: yes
+truncate back: yes
+exit 0

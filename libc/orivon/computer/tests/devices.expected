@@ -1,0 +1,99 @@
+/dev/null chr 1:3 size 0 access 0 0
+/dev/zero chr 1:5 size 0 access 0 0
+/dev/urandom chr 1:9 size 0 access 0 0
+/dev/random chr 1:8 size 0 access 0 0
+/dev/full chr 1:7 size 0 access 0 0
+/dev/tty chr 5:0 size 0 access 0 0
+/dev/ptmx chr 5:2 size 0 access 0 0
+/dev/shm dir 0:0 size 0 access 0 0
+read(n, b, 10)                               0 
+write(n, b, 5000)                            5000 
+writev(n, iv, 2)                             8 
+pread(n, b, 10, 100)                         0 
+pwrite(n, b, 10, 1 << 30)                    10 
+lseek(n, 100, SEEK_SET)                      0 
+lseek(n, 0, SEEK_END)                        0 
+ftruncate(n, 0)                              -1 EINVAL
+fsync(n)                                     -1 EINVAL
+write(n, 0, 0)                               0 
+poll(&p, 1, 0)                               1 
+revents 5
+mmap(0, 4096, PROT_READ, MAP_PRIVATE, n, 0) == MAP_FAILED ? -1 : 0 -1 ENODEV
+read(z, b, sizeof b)                         8192 
+nonzero 0
+write(z, b, 100)                             100 
+pread(z, b, 100, 1000000)                    100 
+lseek(z, 77, SEEK_SET)                       0 
+m == MAP_FAILED ? -1 : 0                     0 
+zmap 0 0
+ms == MAP_FAILED ? -1 : 0                    0 
+read(u, b, 4096)                             4096 
+random differs 1
+write(u, b, 1)                               -1 EBADF
+lseek(u, 0, SEEK_SET)                        0 
+write(f, b, 10)                              -1 ENOSPC
+read(f, b, 4)                                4 
+fsync(f)                                     -1 EINVAL
+fflush(ff)                                   -1 ENOSPC
+ferror 1
+fgetc(nf)                                    -1 0
+feof 1
+open("/dev/null", O_RDONLY | O_DIRECTORY)    -1 ENOTDIR
+open("/dev/null", O_CREAT | O_EXCL | O_WRONLY, 0600) -1 EEXIST
+unlink("/dev/null") == 0 ? 1 : 0             0 
+tr < 0 ? -1 : 0                              0 
+threads bad 0
+dev lists 1fff
+si < 0 ? -1 : 0                              0 
+read(si, b, 7)                               7 
+through
+fd0 < 0 ? -1 : 0                             0 
+read(fd0, b, 7)                              7 
+again!!
+sf ? 0 : -1                                  0 
+got line
+stat("/dev/stdin", &s2)                      0 
+same 1 fifo 1
+lstat("/dev/stdin", &s2)                     0 
+link 1
+stat("/dev/fd/0", &s2)                       0 
+stat("/dev/fd/99", &s2)                      -1 ENOENT
+open("/dev/fd/99", O_RDONLY)                 -1 ENOENT
+open("/dev/fd/-1", O_RDONLY)                 -1 ENOENT
+open("/dev/fd/abc", O_RDONLY)                -1 ENOENT
+stdout 1 10 10 via stdout
+fd pipe 1 1
+read(w2, b, 4)                               4 
+fresh 0123 pos 10
+trunc size 0
+sh < 0 ? -1 : 0                              0 
+shm_open("/rc_shm", O_CREAT | O_EXCL | O_RDWR, 0600) -1 EEXIST
+ftruncate(sh, 8192)                          0 
+sh2 < 0 ? -1 : 0                             0 
+pread(sh2, b, 6, 4096)                       6 
+shared
+stat("/dev/shm/rc_shm", &s3)                 0 
+reg 1 size 8192
+listed 1
+shm_unlink("/rc_shm")                        0 
+shm_unlink("/rc_shm")                        -1 ENOENT
+still mapped shared
+open("/dev/shm/rc_shm", O_RDONLY)            -1 ENOENT
+mkdir("/dev/shm/dir", 0700)                  0 
+rmdir("/dev/shm/dir")                        0 
+write(fx, "abc", 3)                          3 
+rename("/dev/shm/plain", "/dev/shm/other")   0 
+unlink("/dev/shm/other")                     0 
+pm < 0 ? -1 : 0                              0 
+grantpt(pm)                                  0 
+unlockpt(pm)                                 0 
+pts name 1
+ps < 0 ? -1 : 0                              0 
+isatty 1 1
+write(pm, "hi\n", 3)                         3 
+read(ps, b, 100)                             3 
+hi
+write(ps, "yo\n", 3)                         3 
+master 8 [hi<13><10>yo<13><10>]
+read(pm, b, 10)                              -1 EIO
+exit 0

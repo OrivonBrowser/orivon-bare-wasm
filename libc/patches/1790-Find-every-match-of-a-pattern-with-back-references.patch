@@ -1,0 +1,290 @@
+Subject: [PATCH] Find every match of a pattern with back references
+
+The backtracking matcher gave up the later starts once a try had read to the end of the text, took an empty reference met on
+another way for a loop, lost its place after a character of several bytes and compared by case under REG_ICASE. The anchors of the
+whole text and repeats up to 32767 are read as glibc reads them.
+
+---
+diff --git a/libc-top-half/musl/include/limits.h b/libc-top-half/musl/include/limits.h
+index b23df73..f12c72f 100644
+--- a/libc-top-half/musl/include/limits.h
++++ b/libc-top-half/musl/include/limits.h
+@@ -85,7 +85,7 @@
+ #define COLL_WEIGHTS_MAX 2
+ #define EXPR_NEST_MAX 32
+ #define LINE_MAX 4096
+-#define RE_DUP_MAX 255
++#define RE_DUP_MAX 0x7fff
+ 
+ #define NL_ARGMAX 9
+ #define NL_MSGMAX 32767
+diff --git a/libc-top-half/musl/src/regex/regcomp.c b/libc-top-half/musl/src/regex/regcomp.c
+index d8e6e5a..d2feec0 100644
+--- a/libc-top-half/musl/src/regex/regcomp.c
++++ b/libc-top-half/musl/src/regex/regcomp.c
+@@ -712,6 +712,8 @@ parse_bracket_done:
+ 	return err;
+ }
+ 
++#define OPTIONAL_MAX 4096
++
+ static const char *parse_dup_count(const char *s, int *n)
+ {
+ 	*n = -1;
+@@ -831,6 +833,12 @@ static reg_errcode_t parse_atom(tre_parse_ctx_t *ctx, const char *s)
+ 		case '>':
+ 			node = tre_ast_new_literal(ctx->mem, ASSERTION, ASSERT_AT_EOW, -1);
+ 			break;
++		case '`':
++			node = tre_ast_new_literal(ctx->mem, ASSERTION, ASSERT_AT_BOS, -1);
++			break;
++		case '\'':
++			node = tre_ast_new_literal(ctx->mem, ASSERTION, ASSERT_AT_EOS, -1);
++			break;
+ 		case 'x':
+ 			s++;
+ 			int i, v = 0, c;
+@@ -1930,6 +1938,9 @@ tre_expand_ast(tre_mem_t mem, tre_stack_t *stack, tre_ast_node_t *ast,
+ 		int j;
+ 		int pos_add_save = pos_add;
+ 
++		/* Each copy that may be left out costs a set as long as the ones before it. */
++		if (iter->max - iter->min > OPTIONAL_MAX)
++		  return REG_ESPACE;
+ 		/* Create a catenated sequence of copies of the node. */
+ 		for (j = 0; j < iter->min; j++)
+ 		  {
+diff --git a/libc-top-half/musl/src/regex/regexec.c b/libc-top-half/musl/src/regex/regexec.c
+index aa6ae55..ddfcad8 100644
+--- a/libc-top-half/musl/src/regex/regexec.c
++++ b/libc-top-half/musl/src/regex/regexec.c
+@@ -71,6 +71,8 @@ tre_fill_pmatch(size_t nmatch, regmatch_t pmatch[], int cflags,
+    || ((assertions & ASSERT_AT_EOL)					      \
+        && (next_c != L'\0' || reg_noteol)				      \
+        && (next_c != L'\n' || !reg_newline))				      \
++   || ((assertions & ASSERT_AT_BOS) && pos > 0)				      \
++   || ((assertions & ASSERT_AT_EOS) && next_c != L'\0')			      \
+    || ((assertions & ASSERT_AT_BOW)					      \
+        && (IS_WORD_CHAR(prev_c) || !IS_WORD_CHAR(next_c)))	              \
+    || ((assertions & ASSERT_AT_EOW)					      \
+@@ -502,7 +504,7 @@ typedef struct {
+   regoff_t pos;
+   const char *str_byte;
+   tre_tnfa_transition_t *state;
+-  int state_id;
++  unsigned long long empties;
+   int next_c;
+   regoff_t *tags;
+ #ifdef TRE_MBSTATE
+@@ -571,7 +573,7 @@ typedef struct tre_backtrack_struct {
+       stack->item.pos = (_pos);						      \
+       stack->item.str_byte = (_str_byte);				      \
+       stack->item.state = (_state);					      \
+-      stack->item.state_id = (_state_id);				      \
++      stack->item.empties = empties;					      \
+       stack->item.next_c = (_next_c);					      \
+       for (i = 0; i < tnfa->num_tags; i++)				      \
+ 	stack->item.tags[i] = (_tags)[i];				      \
+@@ -587,10 +589,12 @@ typedef struct tre_backtrack_struct {
+       pos = stack->item.pos;						      \
+       str_byte = stack->item.str_byte;					      \
+       state = stack->item.state;					      \
++      empties = stack->item.empties;					      \
+       next_c = stack->item.next_c;					      \
+       for (i = 0; i < tnfa->num_tags; i++)				      \
+ 	tags[i] = stack->item.tags[i];					      \
+       BT_STACK_MBSTATE_OUT;						      \
++      pos_add_next = str_byte - (const char *)string - pos;		      \
+       stack = stack->prev;						      \
+     }									      \
+   while (0)
+@@ -598,6 +602,32 @@ typedef struct tre_backtrack_struct {
+ #undef MIN
+ #define MIN(a, b) ((a) <= (b) ? (a) : (b))
+ 
++/* How many bytes at `at' say what the `len' bytes at `group' say, by REG_ICASE whatever their case; -1 where they do not.
++   `*last' becomes the last character of them. */
++static regoff_t
++tre_match_backref(const char *group, regoff_t len, const char *at, const char *str_end, int icase, tre_char_t *last)
++{
++  const char *p = at, *end = group + len;
++  while (group < end)
++    {
++      wchar_t a, b;
++      int n = mbtowc(&a, group, MIN(end - group, MB_LEN_MAX));
++      int m = str_end && p >= str_end ? 0
++	      : mbtowc(&b, p, str_end && str_end - p < MB_LEN_MAX ? str_end - p : MB_LEN_MAX);
++      /* A zero byte is a character where the string's end was said. */
++      if (n == 0) n = 1, a = 0;
++      if (m == 0 && str_end && p < str_end) m = 1, b = 0;
++      if (n < 0 || m <= 0)
++	return -1;
++      if (a != b && !(icase && tre_tolower(a) == tre_tolower(b)))
++	return -1;
++      group += n;
++      p += m;
++      *last = b;
++    }
++  return p - at;
++}
++
+ static reg_errcode_t
+ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 		       regoff_t *match_tags, int eflags, regoff_t *match_end_ofs,
+@@ -632,7 +662,11 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+   regoff_t *tags = NULL;
+   /* Current TNFA state. */
+   tre_tnfa_transition_t *state;
+-  int *states_seen = NULL;
++  /* The number, from 1, of each back reference met, and those that matched
++     nothing on the way here since the last character: a second time round is
++     a loop. */
++  int *states_seen = NULL, seen = 0;
++  unsigned long long empties = 0;
+ 
+   /* Memory allocator to for allocating the backtracking stack. */
+   tre_mem_t mem = tre_bt_mem_new();
+@@ -685,6 +719,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 	  ret = REG_ESPACE;
+ 	  goto error_exit;
+ 	}
++      memset(states_seen, 0, sizeof(*states_seen) * tnfa->num_states);
+     }
+ 
+  retry:
+@@ -696,12 +731,12 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 	if (match_tags)
+ 	  match_tags[i] = -1;
+       }
+-    for (i = 0; i < tnfa->num_states; i++)
+-      states_seen[i] = 0;
+   }
++  empties = 0;
+ 
+   state = NULL;
+   pos = pos_start;
++  pos_add_next = str_byte - (const char *)string - pos;
+   GET_NEXT_WCHAR();
+   pos_start = pos;
+   next_c_start = next_c;
+@@ -751,7 +786,6 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+   while (1)
+     {
+       tre_tnfa_transition_t *next_state;
+-      int empty_br_match;
+ 
+       if (state == tnfa->final)
+ 	{
+@@ -774,7 +808,6 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 	}
+ 
+       /* Go to the next character in the input string. */
+-      empty_br_match = 0;
+       trans_i = state;
+       if (trans_i->state && trans_i->assertions & ASSERT_BACKREF)
+ 	{
+@@ -784,7 +817,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 	  regoff_t so, eo;
+ 	  int bt = trans_i->u.backref;
+ 	  regoff_t bt_len;
+-	  int result;
++	  tre_char_t last = prev_c;
+ 
+ 	  /* Get the substring we need to match against.  Remember to
+ 	     turn off REG_NOSUB temporarily. */
+@@ -792,27 +825,34 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 			  tnfa, tags, pos);
+ 	  so = pmatch[bt].rm_so;
+ 	  eo = pmatch[bt].rm_eo;
+-	  bt_len = eo - so;
+ 
+-	  result = str_end && str_byte - 1 + bt_len > str_end ? 1
+-		  : strncmp((const char*)string + so, str_byte - 1, bt_len);
++	  /* A group that took no part refers to nothing, which matches nothing. */
++	  bt_len = so < 0 ? -1 : tre_match_backref((const char *)string + so, eo - so,
++			(const char *)string + pos, str_end, tnfa->cflags & REG_ICASE, &last);
+ 
+-	  if (result == 0)
++	  if (bt_len >= 0)
+ 	    {
+ 	      /* Back reference matched.  Check for infinite loop. */
+ 	      if (bt_len == 0)
+-		empty_br_match = 1;
+-	      if (empty_br_match && states_seen[trans_i->state_id])
+ 		{
+-		  goto backtrack;
++		  int *number = &states_seen[trans_i->state_id];
++		  unsigned long long bit;
++		  if (!*number)
++		    *number = ++seen;
++		  bit = 1ULL << (*number - 1) % 64;
++		  if (empties & bit)
++		    goto backtrack;
++		  empties |= bit;
+ 		}
+-
+-	      states_seen[trans_i->state_id] = empty_br_match;
++	      else
++		empties = 0;
+ 
+ 	      /* Advance in input string and resync `prev_c', `next_c'
+ 		 and pos. */
+-	      str_byte += bt_len - 1;
+-	      pos += bt_len - 1;
++	      pos += bt_len;
++	      str_byte = (const char *)string + pos;
++	      next_c = last;
++	      pos_add_next = 0;
+ 	      GET_NEXT_WCHAR();
+ 	    }
+ 	  else
+@@ -827,6 +867,7 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 		goto backtrack;
+ 
+ 	  /* Read the next character. */
++	  empties = 0;
+ 	  GET_NEXT_WCHAR();
+ 	}
+ 
+@@ -886,23 +927,18 @@ tre_tnfa_run_backtrack(const tre_tnfa_t *tnfa, const void *string,
+ 	  /* A matching transition was not found.  Try to backtrack. */
+ 	  if (stack->prev)
+ 	    {
+-	      if (stack->item.state->assertions & ASSERT_BACKREF)
+-		{
+-		  states_seen[stack->item.state_id] = 0;
+-		}
+-
+ 	      BT_STACK_POP();
+ 	    }
+ 	  else if (match_eo < 0
+ 		   && !((eflags & __REG_ATSTART) && pos_start >= from))
+ 	    {
+-	      /* Try starting from a later position in the input string. */
+-	      /* Check for end of string. */
++	      /* Try starting from a later position in the input string, unless
++		 this one was its end: how far the search had read says nothing. */
++	      next_c = next_c_start;
+ 	      if (next_c == L'\0')
+ 		    {
+ 		      break;
+ 		    }
+-	      next_c = next_c_start;
+ #ifdef TRE_MBSTATE
+ 	      mbstate = mbstate_start;
+ #endif /* TRE_MBSTATE */
+diff --git a/libc-top-half/musl/src/regex/tre.h b/libc-top-half/musl/src/regex/tre.h
+index 0c6e19b..5ec14ed 100644
+--- a/libc-top-half/musl/src/regex/tre.h
++++ b/libc-top-half/musl/src/regex/tre.h
+@@ -126,7 +126,9 @@ struct tnfa_transition {
+ #define ASSERT_AT_WB		 64   /* Word boundary. */
+ #define ASSERT_AT_WB_NEG	128   /* Not a word boundary. */
+ #define ASSERT_BACKREF		256   /* A back reference in `backref'. */
+-#define ASSERT_LAST		256
++#define ASSERT_AT_BOS		512   /* Beginning of the string, whatever the flags. */
++#define ASSERT_AT_EOS		1024  /* End of the string. */
++#define ASSERT_LAST		1024
+ 
+ /* Tag directions. */
+ typedef enum {

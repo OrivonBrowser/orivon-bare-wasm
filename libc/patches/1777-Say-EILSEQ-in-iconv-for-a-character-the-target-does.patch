@@ -1,0 +1,40 @@
+Subject: [PATCH] Say EILSEQ in iconv for a character the target does not have
+
+---
+diff --git a/libc-top-half/musl/src/locale/iconv.c b/libc-top-half/musl/src/locale/iconv.c
+index a11b8a4..bc33261 100644
+--- a/libc-top-half/musl/src/locale/iconv.c
++++ b/libc-top-half/musl/src/locale/iconv.c
+@@ -52,7 +52,7 @@ static const unsigned char charmaps[] =
+ "shiftjis\0sjis\0\0\321"
+ "iso2022jp\0\0\322"
+ "gb18030\0\0\330"
+-"gbk\0\0\331"
++"gbk\0cp936\0\0\331"
+ "gb2312\0\0\332"
+ "big5\0bigfive\0cp950\0big5hkscs\0\0\340"
+ "euckr\0ksc5601\0ksx1001\0cp949\0\0\350"
+@@ -595,7 +595,8 @@ again:
+ 					break;
+ 				}
+ 				if (how & SKIP_BAD) { skipped++; break; }
+-				x++, c='*';
++				/* As glibc: a character the target does not have is an error, unless asked otherwise. */
++				goto ilseq;
+ 			}
+ 		default:
+ 			if (*outb < 1) goto toobig;
+@@ -691,7 +692,12 @@ again:
+ 		case UTF_16BE:
+ 		case UTF_16LE:
+ 			if (c < 0x10000 || totype-UCS2BE < 2U) {
+-				if (c >= 0x10000) c = 0xFFFD;
++				if (c >= 0x10000) {
++					if (how & SKIP_BAD && !(how & SPELL)) { skipped++; break; }
++					if (!(how & SPELL)) goto ilseq;
++					c = 0xFFFD;
++					x++;
++				}
+ 				if (*outb < 2) goto toobig;
+ 				put_16((void *)*out, c, totype);
+ 				*out += 2;

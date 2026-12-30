@@ -1,5 +1,8 @@
 // Calls on processes, threads, signals and the terminal that no other area's test makes.
 // build: fork
+// covers: f:daemon f:fexecve f:posix_spawnattr_getschedparam f:posix_spawnattr_getschedpolicy f:posix_spawnattr_setschedparam
+// covers: f:posix_spawnattr_setschedpolicy f:pthread_mutex_getprioceiling f:pthread_mutex_setprioceiling f:pthread_self f:pthread_setaffinity_np
+// covers: f:sched_setparam f:tcgetsid f:verr f:verrx f:write
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <pthread.h>

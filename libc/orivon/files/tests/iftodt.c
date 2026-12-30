@@ -1,4 +1,5 @@
 // IFTODT() is handed a whole st_mode: ls and find ask it for the kind of the file they were named.
+// covers: f:lstat
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>

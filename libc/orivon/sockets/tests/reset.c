@@ -1,6 +1,7 @@
 // How a connection ends: in order, by a reset on a zero linger or with data unread, and when the other process is
 // killed. And a connection from a port the program bound.
 // build: fork
+// covers: f:bind f:connect f:listen f:setsockopt
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>

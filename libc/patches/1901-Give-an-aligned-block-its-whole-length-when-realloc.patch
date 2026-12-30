@@ -1,0 +1,21 @@
+Subject: [PATCH] Give an aligned block its whole length when realloc grows it
+
+One of 1 MiB and more ended short of what was asked for, by as much as its start was moved to be aligned.
+
+---
+diff --git a/dlmalloc/src/malloc.c b/dlmalloc/src/malloc.c
+index 2dd8dec..cc3c431 100644
+--- a/dlmalloc/src/malloc.c
++++ b/dlmalloc/src/malloc.c
+@@ -3876,7 +3876,11 @@ static mchunkptr mmap_resize(mstate m, mchunkptr oldp, size_t nb, int flags) {
+   else {
+     size_t offset = oldp->prev_foot;
+     size_t oldmmsize = oldsize + offset + MMAP_FOOT_PAD;
++#ifdef __wasilibc_unmodified_upstream // Bug fix: an aligned block begins `offset` bytes into its pages, and the end of the new one was past them
+     size_t newmmsize = mmap_align(nb + SIX_SIZE_T_SIZES + CHUNK_ALIGN_MASK);
++#else
++    size_t newmmsize = mmap_align(nb + offset + SIX_SIZE_T_SIZES + CHUNK_ALIGN_MASK);
++#endif
+     char* cp = (char*)CALL_MREMAP((char*)oldp - offset,
+                                   oldmmsize, newmmsize, flags);
+     if (cp != CMFAIL) {

@@ -1,0 +1,62 @@
+open listener: 0
+open raw: 58
+open unspec: 5
+status new: 0
+bind: 0
+local: 0
+bound: family 1 address 127.0.0.1 port is expected
+bind elsewhere: 4
+peer of unconnected: 53
+listen: 0
+status listening: 1
+get listening: 0
+listening 1
+connect: 0
+status connected: 1
+accept_v2: 0
+accepted from: family 1 address 127.0.0.1 port is expected
+client's peer: family 1 address 127.0.0.1 port is expected
+server's local: family 1 address 127.0.0.1 port is expected
+server's peer: family 1 address 127.0.0.1 port is expected
+to server: send 0 10 recv 0 10 flags 0 'over wasix'
+to client: send 0 8 recv 0 8 flags 0 'and back'
+set nodelay: 0
+nodelay 1
+set keepalive: 0
+keepalive 1
+set broadcast: 0
+broadcast 1
+bad option: 28
+bad fd: 8
+set sndbuf: 0
+sndbuf at least what was set 1
+set ttl: 0
+ttl 12
+type 1
+proto 6
+set recv timeout: 0
+get recv timeout: 0
+timeout 1 150000000
+recv after timeout: 6
+clear timeout: 0
+timeout none 1
+send_file: 0
+sent 8 got 8 '456789ab' position 12
+send_file past the end: 0
+sent 0
+shutdown: 0
+peer sees end: 0 0
+shutdown listener-less: 53
+send_to: 0
+recv_from: 0
+got 8 'datagram' flags 0
+from: family 1 address 127.0.0.1 port is expected
+pair: 0
+through the pair: send 0 4 recv 0 4 flags 0 'pair'
+pair inet: 0
+resolve localhost: 0
+count at least one 1 family 1 first 127.0.0.1
+resolve a literal: 0
+count 1 10.1.2.3
+resolve a missing name fails 1
+exit 0

@@ -1,0 +1,10 @@
+writer first, gone: poll 1, input 0, hang-up 1
+epoll: 1, hang-up 1
+before any writer: poll 0
+reader first, writer gone: poll 1, input 0, hang-up 1
+size while open: 4096
+size once all had closed: 65536
+tee of nothing: 0
+splice of nothing: 0
+splice of nothing between nothing: 0
+exit 0

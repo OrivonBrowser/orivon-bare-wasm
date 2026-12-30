@@ -1,0 +1,18 @@
+buffered before fork; child says
+gone main tl
+gone static (child)
+child 3
+virtual 11
+deep 12
+fork 0 with threads: child 0
+fork 1 with threads: child 0
+fork 2 with threads: child 0
+fork 3 with threads: child 0
+fork 4 with threads: child 0
+child of thread
+child of thread ended 5
+gone worker tl
+end
+gone main tl
+gone static
+exit 0

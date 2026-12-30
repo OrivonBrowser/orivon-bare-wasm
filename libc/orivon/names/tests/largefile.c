@@ -1,5 +1,6 @@
 // fseeko and ftello in a program that asks only for large files, as builds for 32-bit Linux do.
 // flags: -std=c99 -D_LARGEFILE_SOURCE -D_FILE_OFFSET_BITS=64 -Werror=implicit-function-declaration
+// covers: f:fgetc f:fseeko
 #include <stdio.h>
 
 int main(void) {

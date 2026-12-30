@@ -1,5 +1,6 @@
 // build: fork
 // /proc/self/maps for what a program mapped shared: the addresses, the permissions, the place in the file and the name.
+// covers: f:ftruncate f:sscanf
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

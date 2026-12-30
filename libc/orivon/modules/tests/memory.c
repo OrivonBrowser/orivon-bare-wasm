@@ -1,4 +1,5 @@
 // mmap and what goes with it, as allocators use them: reserve, commit, give back, move, advise.
+// covers: f:mmap f:posix_madvise
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>

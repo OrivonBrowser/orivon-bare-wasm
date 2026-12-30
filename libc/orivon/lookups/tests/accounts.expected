@@ -1,0 +1,70 @@
+nam root: root x 0 0 [root] /root /bin/sh
+nam ann: ann x 1000 100 [Ann] /home/ann /bin/sh
+nam nobody-here: none
+errno 0
+nam empty: none
+nam prefix: none
+uid 0: root x 0 0 [root] /root /bin/sh
+uid 1001: bo x 1001 100 [] /home/bo 
+uid 5: none
+errno 0
+own: ann x 1000 100 [Ann] /home/ann /bin/sh
+fits 1
+nam_r missing 0 1
+uid_r 0 /home/ann
+uid_r short 1
+ent: root x 0 0 [root] /root /bin/sh
+ent: ann x 1000 100 [Ann] /home/ann /bin/sh
+ent: bo x 1001 100 [] /home/bo 
+past end: none
+rewound: root x 0 0 [root] /root /bin/sh
+after a lookup: ann x 1000 100 [Ann] /home/ann /bin/sh
+after end: root x 0 0 [root] /root /bin/sh
+grnam wheel: wheel 10 ann bo
+grnam none: none
+gid 100: users 100
+gid own: none
+gid 7: none
+grnam_r 0 bo
+grnam_r short 1
+grgid_r 0 audio
+grgid_r missing 0 1
+grent: root 0
+grent: wheel 10 ann bo
+grent: users 100
+grent: audio 29 ann
+grent rewound: root 0
+grent after end: root 0
+grouplist ann: 3 3: 100 10 29
+grouplist bo: 2 2: 100 10
+grouplist root: 1 1: 100
+grouplist zz: 1 1: 100
+grouplist short -1 3 first 100 untouched 1
+grouplist zero -1 3
+spnam ann hash 19001 5
+spnam none 1
+spnam_r 0 !
+spnam_r short 1 1
+spnam_r missing 1 1
+spent root
+spent ann
+spent rewound root
+spent after end root
+lckpwdf 0
+lckpwdf twice -1
+ulckpwdf 0
+ulckpwdf again -1
+lock anew 0 0
+shell /bin/sh
+shell /bin/dash
+shell /bin/indented
+shell /usr/bin/fish
+shell rewound /bin/sh
+shell after end /bin/sh
+login ann
+login_r 0 ann
+login_r short 1
+cuserid ann 1
+cuserid null ann
+16 threads bad 0
+exit 0

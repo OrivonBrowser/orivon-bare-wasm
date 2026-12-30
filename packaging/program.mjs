@@ -18,8 +18,8 @@ const pinned = more === undefined ? 'packaging/program.json' : `${relative(root,
 const pin = JSON.parse(readFileSync(join(root, pinned), 'utf8'))
 
 /** What the bytes of the program come from. */
-const SOURCES = ['deps.json', 'patches', 'bare', 'libc/patches', 'libc/orivon', 'libc/cxx', 'libc/build.sh', 'libc/cxx.sh', 'libc/patch.sh',
-  'scripts/build.sh', 'scripts/toolchain.sh', 'scripts/wasixcc', 'scripts/wasm-ld',
+const SOURCES = ['deps.json', 'patches', 'bare', 'libc/patches', 'libc/orivon', 'libc/cxx', 'libc/build.sh', 'libc/private-names.mjs', 'libc/cxx.sh', 'libc/patch.sh',
+  'scripts/build.sh', 'scripts/toolchain.sh', 'scripts/wasixcc', 'scripts/clang', 'scripts/wasm-ld',
   ...(more === undefined ? [] : ['addons.json', 'deps.json', 'addons', 'patches', 'locks', 'libraries.sh', 'toolchain.sh'].map((one) => `${relative(root, more)}/${one}`))]
 const git = (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' })
 if (git('cat-file', '-e', `${pin.sources}^{commit}`).status !== 0) {

@@ -1,0 +1,10 @@
+mq_receive cancel 0 canceled
+msgrcv cancel 0 canceled
+setlkw cancel 0 canceled
+lockf cancel 0 canceled
+wait cancel 0 canceled
+waitpid cancel 0 canceled
+waitid cancel 0 canceled
+epoll_pwait cancel 0 canceled
+send cancel 0 canceled
+exit 0

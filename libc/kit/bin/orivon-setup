@@ -1,7 +1,7 @@
 #!/bin/bash
 # orivon-setup: fetches the pinned compiler (wasixcc, LLVM, Binaryen) into toolchain/ of this kit, once. Each download is
 # checked against its SHA-256. ORIVON_DOWNLOADS=<folder> keeps the downloaded files there and takes them from there.
-# orivon-setup rust: the WASIX Rust compiler besides, for orivon-cargo.
+# orivon-setup rust: the Rust compiler besides, for orivon-cargo.
 set -eu
 . "$(dirname "$0")/../libexec/env.sh"
 platform=$(sed -n 's/^platform //p' "$KIT/VERSION")
@@ -9,10 +9,11 @@ case $(uname -s)-$(uname -m) in
   Linux-x86_64) here=linux-x64 ;; Darwin-arm64) here=darwin-arm64 ;; Darwin-x86_64) here=darwin-x64 ;; *) here="$(uname -s)-$(uname -m)" ;;
 esac
 case ${1:-} in '') pins=$KIT/libexec/pins ;; rust) pins=$KIT/libexec/pins-rust ;; *) die "orivon-setup takes nothing, or rust" ;; esac
-grep -q "^$platform " "$pins" || die "there is no WASIX Rust compiler for $platform"
+grep -q "^$platform " "$pins" || die "there is no Rust compiler for $platform in this kit"
 [ "$here" = "$platform" ] || die "this kit is for $platform, and this computer is $here"
 for tool in curl tar; do command -v $tool > /dev/null || die "$tool is not installed"; done
-command -v xz > /dev/null || command -v gzip > /dev/null || die "gzip is not installed"
+command -v gzip > /dev/null || die "gzip is not installed"
+[ "${1:-}" != rust ] || command -v xz > /dev/null || [ "$(uname -s)" = Darwin ] || die "xz is not installed"
 if command -v sha256sum > /dev/null; then sum () { sha256sum "$1" | cut -d' ' -f1; }; else sum () { shasum -a 256 "$1" | cut -d' ' -f1; }; fi
 
 T=$KIT/toolchain; mkdir -p "$T"
@@ -28,30 +29,36 @@ while read -r _ name hash url; do
   fi
   rm -rf "$T/.new-$name"; mkdir -p "$T/.new-$name"
   case $name in
+    rustc|rust-std) tar xJf "$file" -C "$T/.new-$name" --strip-components=2 ;;
     binaryen) tar xzf "$file" -C "$T/.new-$name" --strip-components=1 ;;
     *) tar xzf "$file" -C "$T/.new-$name" ;;
   esac
   case $name in
     wasixcc) mv -f "$T/.new-$name/wasixccenv" "$T/wasixccenv"; rm -rf "$T/.new-$name" ;;
+    # The compiler, and then the library of the computer that builds in the same tree.
+    rustc) rm -rf "$T/rust" "$T/.rust-std"; mv "$T/.new-$name" "$T/rust" ;;
+    rust-std) cp -R "$T/.new-$name/lib/." "$T/rust/lib/"; rm -rf "$T/.new-$name" ;;
     *) rm -rf "$T/$name"; mv "$T/.new-$name" "$T/$name" ;;
   esac
   echo "$hash" > "$T/.$name"
 done < <(grep "^$platform " "$pins")
 [ -n "${ORIVON_DOWNLOADS:-}" ] || rm -rf "$T/downloads"
 if [ "${1:-}" = rust ]; then
-  # Its programs come without the right to be run.
-  chmod 755 "$T"/rust/bin/*; find "$T/rust/lib/rustlib" -path '*/bin/*' -type f -exec chmod 755 {} +
   "$T/rust/bin/rustc" --version > /dev/null || die "the Rust compiler does not start on this computer"
   echo "orivon-setup: Rust is ready"; exit 0
 fi
 
-# The compiler by its names, and the two places where it is mended (libexec/wasixcc, libexec/wasm-ld say why). Every link
+# The compiler by its names, and the places where it is mended (libexec/wasixcc, libexec/clang and libexec/wasm-ld say why). Every link
 # is relative, so the kit can be moved afterwards.
 mkdir -p "$T/bin"
 for n in wasixar wasixranlib wasixnm wasixld; do ln -sfn ../wasixccenv "$T/bin/$n"; done
 ln -sfn ../wasixccenv "$T/bin/wasixccenv"
 for n in wasixcc wasix++ wasixcc++; do rm -f "$T/bin/$n"; cp "$KIT/libexec/wasixcc" "$T/bin/$n"; chmod 755 "$T/bin/$n"; done
 rm -f "$T/llvm/bin/wasm-ld"; cp "$KIT/libexec/wasm-ld" "$T/llvm/bin/wasm-ld"; chmod 755 "$T/llvm/bin/wasm-ld"
+if [ -f "$KIT/libexec/clang" ]; then for n in clang clang++; do rm -f "$T/llvm/bin/$n"; cp "$KIT/libexec/clang" "$T/llvm/bin/$n"; chmod 755 "$T/llvm/bin/$n"; done; fi
+mkdir -p "$T/llvm/mended"; ln -sfn ../bin/clang-21 "$T/llvm/mended/clang-21"
+for n in clang clang++; do mv -f "$T/llvm/bin/$n" "$T/llvm/mended/$n"; cp "$KIT/libexec/clang-declared" "$T/llvm/bin/$n"; chmod 755 "$T/llvm/bin/$n"; done
+cp "$KIT/libexec/fit-calls" "$T/llvm/bin/fit-calls"; chmod 755 "$T/llvm/bin/fit-calls"
 if [ -f "$KIT/libexec/forkpic-llvm" ]; then
   mkdir -p "$T/llvm-forkpic/bin"
   for n in clang clang++ wasm-ld; do cp "$KIT/libexec/forkpic-llvm" "$T/llvm-forkpic/bin/$n"; chmod 755 "$T/llvm-forkpic/bin/$n"; done

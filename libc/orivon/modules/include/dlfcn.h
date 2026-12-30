@@ -14,6 +14,10 @@ extern "C" {
 #define RTLD_NODELETE __WASI_DL_FLAGS_NODELETE
 #define RTLD_GLOBAL   __WASI_DL_FLAGS_GLOBAL
 #define RTLD_LOCAL    0
+#if defined(_GNU_SOURCE)
+#define RTLD_DEEPBIND __WASI_DL_FLAGS_DEEPBIND
+#endif
+#define RTLD_BINDING_MASK (RTLD_LAZY | RTLD_NOW)
 
 #define RTLD_DEFAULT ((void *)0)
 

@@ -1,0 +1,147 @@
+#!/bin/bash
+# clang, clang++: the toolchain's compiler, installed over the links llvm/bin/clang and llvm/bin/clang++ by toolchain.sh.
+#
+# p[-sizeof(x)] is an index of 4294967292: its sum with p passes the end of the memory, which C leaves undefined, and which every
+# processor with 32 bits answers with the word before p. Programs that keep a tag or a length before a block write it (OCaml's
+# runtime does). This clang puts such a constant into the instruction (offset=4294967292), and WebAssembly adds that without
+# wrapping: the program ends by SIGSEGV at -O1 and above, and is right at -O0. A file whose object holds one is compiled again with
+# -fwrapv-pointer, which adds as the processors do. That flag costs every field of a struct an addition, so other files go without.
+# Under -flto the code is made at the link, where nobody can look, and every file takes the flag.
+#
+# -Og keeps each variable alive to the end of its scope for a debugger, by an instruction for which this clang writes invalid code: no
+# program built so starts. That is left out; -Og optimises as before.
+#
+# A longjmp is thrown, and the compiler catches it in the function that called setjmp only round the calls of that function. A signal's
+# handler may jump out of a loop that makes no call, where the host lets it in (__orivon_preempt): nothing would catch that, and in a
+# function with no other call the setjmp itself is dropped. So a function that calls setjmp gets a call in each block (the compiler's
+# coverage hook, answered by the library's jump_point.c). It makes a loop of small steps up to twice as slow, so a function of more than
+# 200 blocks, which is an interpreter's with calls of its own, is left as it is. ORIVON_JUMP_POINTS=0 leaves it out, and so does a file
+# that asks for coverage itself.
+#
+# The clean-ups of a scope catch everything: a longjmp that lands in a function that called setjmp would destroy
+# the objects of its scopes on the way and then go on with them, where on Linux they live on (the jump out of libpng's error handler,
+# in C++). In a function with both, a longjmp is made to pass by the clean-ups to the function's own landing. The compiler puts the values
+# that live across a setjmp in memory before each call that may jump, but for a call in a scope only in its clean-up: so a call is
+# made in front of the setjmp, where all of them are known.
+name=${0##*/}; for real in "$(dirname "$0")"/clang-[0-9]*; do break; done
+compiles=no debug=no lto=no sjlj=no points=${ORIVON_JUMP_POINTS:-1} out= next= stdin=no sources=()
+# args: the command without its output and its lists of files; machine: also without the source and its language, for another source.
+args=() machine=()
+for arg in "$@"; do
+  case $arg in --wasm-enable-sjlj | -wasm-enable-sjlj) sjlj=yes ;; -fsanitize-coverage*) points=0 ;; esac
+  case $next in
+    out) out=$arg; next=; continue ;;
+    drop) next=; continue ;;
+    language) args+=("$arg"); next=; continue ;;
+    value) args+=("$arg"); machine+=("$arg"); next=; continue ;;
+  esac
+  case $arg in
+    -o) next=out; continue ;;
+    -o?*) out=${arg#-o}; continue ;;
+    -c) compiles=yes; continue ;;
+    -MF | -MT | -MQ) next=drop; continue ;;
+    -MD | -MMD | -MP | -MF?* | -MT?* | -MQ?*) continue ;;
+    -x) next=language; args+=("$arg"); continue ;;
+    -x?*) args+=("$arg"); continue ;;
+    -S | -E | -M | -MM | -fsyntax-only | -emit-llvm | -fwrapv-pointer | -fno-strict-overflow) compiles=never ;;
+    -Og | -fextend-*) debug=yes ;;
+    -flto | -flto=*) lto=yes ;;
+    -fno-lto) lto=no ;;
+    -mllvm | -Xclang | -Xpreprocessor | -Xassembler | -Xlinker | -I | -D | -U | -F | -L | -include | -include-pch | -imacros | -isystem | -isysroot | -iquote | \
+      -idirafter | -iprefix | -iwithprefix | -iwithprefixbefore | -ivfsoverlay | --sysroot | -target | --param | -arch | -resource-dir | -mthread-model | -T | -u | -z) next=value ;;
+    -) stdin=yes ;;
+    -*) ;;
+    *.c | *.cc | *.cp | *.cpp | *.cxx | *.c++ | *.C | *.i | *.ii | *.m | *.mm) args+=("$arg"); sources+=("$arg"); continue ;;
+  esac
+  args+=("$arg"); machine+=("$arg")
+done
+[ $debug = no ] || [ $compiles = no ] || { set -- "$@" -fextend-variable-liveness=none; args+=(-fextend-variable-liveness=none); }
+run () { (exec -a "$name" "$real" "$@"); }
+if [ $compiles = yes ] && { [ $lto = yes ] || [ $stdin = yes ] || [ -z "$out" ]; }; then
+  [ -n "$out" ] && [ $stdin = no ] || exec -a "$name" "$real" -fwrapv-pointer "$@"
+  run -fwrapv-pointer "$@" || exit
+  # A function that calls setjmp is made here, as below, and not at the link.
+  grep -qa setjmp "$out" || exit 0
+  set -- "$@" -fno-lto; args+=(-fno-lto); machine+=(-fno-lto)
+fi
+[ $compiles = yes ] || exec -a "$name" "$real" "$@"
+run "$@" || exit
+again=()
+# A load, a store or an atomic with an offset of five bytes, 2 GiB or more. An address that the linker fills in may look the same, so
+# the assembler's text decides: there it has its symbol's name. A computer with no perl goes by the text alone.
+perl -0777 -ne 'use bytes; my $far = qr/[\x00-\x04][\x80-\xff]{4}[\x08-\x0f]/s;
+  exit !/[\x28-\x3e]$far|\xfd[\x00-\x0b\x54-\x5d]$far|\xfe[\x00-\x4e]$far/s' "$out" 2> /dev/null
+if [ $? != 1 ] && run "${args[@]}" -w -S -o - 2> /dev/null | LC_ALL=C grep -qE '\.(load|store|atomic)[^[:space:]]*[[:space:]]+-[0-9]'; then
+  again=(-fwrapv-pointer -w)
+  run "$@" "${again[@]}" || exit
+fi
+
+[ $sjlj = yes ] && [ ${#sources[@]} = 1 ] || exit 0
+grep -qaF __wasm_setjmp "$out" || grep -qaF setjmp "${sources[0]}" 2> /dev/null || exit 0
+text=$(mktemp -d) || exit 1
+trap 'rm -rf "$text"' EXIT
+if [ "$points" != 0 ] && run "${args[@]}" "${again[@]}" -w -S -emit-llvm -o "$text/a.ll" 2> /dev/null; then
+  awk '/^define / { name = $0; sub(/^[^@]*@/, "", name); if (name ~ /^"/) { sub(/^"/, "", name); sub(/".*/, "", name) } else sub(/\(.*/, "", name); said = blocks = 0 }
+    /(call|invoke) [^@]*@_?_?(sig)?setjmp\(/ { said = 1 }
+    /^[0-9A-Za-z._"-]+:/ { blocks++ }
+    /^}/ && said && blocks <= 200 { print "fun:" name }' "$text/a.ll" > "$text/names"
+  if [ -s "$text/names" ]; then
+    { echo 'src:*'; cat "$text/names"; } > "$text/list"
+    before=("${again[@]}"); again+=(-w -fsanitize-coverage=trace-pc,no-prune "-fsanitize-coverage-allowlist=$text/list")
+    run "$@" "${again[@]}" 2> /dev/null || { again=("${before[@]}"); run "$@" "${again[@]}" -w || exit; }
+  fi
+fi
+grep -qaF __wasm_setjmp "$out" || exit 0
+run "${args[@]}" "${again[@]}" -w -S -emit-llvm -o "$text/a.ll" || exit
+awk '
+  NR == FNR {
+    if (/^define /) jumps = scopes = 0
+    if (/(call|invoke) .*@setjmp\(/) at[++jumps] = FNR
+    if (/ (cleanuppad|catchswitch) within /) scopes = 1
+    if (/^}/ && scopes) for (; jumps > 0; jumps--) here[at[jumps]] = found = 1
+    next
+  }
+  FNR == 1 && !found { exit }
+  FNR in here { print "  call void @__orivon_before_setjmp()" (match($0, /\[ "funclet"\(token [^)]*\) \]/) ? " " substr($0, RSTART, RLENGTH) : "") }
+  { print }
+  END { if (found) print "define linkonce_odr hidden void @__orivon_before_setjmp() noinline {\n  ret void\n}"; exit !found }' "$text/a.ll" "$text/a.ll" > "$text/b.ll" || exit 0
+stays () { echo "$name: warning: ${sources[0]}: a longjmp into a function of this file that called setjmp destroys the objects of its scopes" >&2; exit 0; }
+run "${machine[@]}" -w -Qunused-arguments -Xclang -disable-llvm-passes -S "$text/b.ll" -o "$text/a.s" || stays
+# land[i]: for the i-th open block, where it is a try_table that a longjmp lands from, how many blocks out from it that is.
+awk '
+  # The text gives no type to a second name of a function (one constructor under two names), which a call to it needs before.
+  NR == FNR {
+    if ($1 == ".functype") { type[$2] = $0; sub(/^[ \t]*\.functype[ \t]+[^ \t]+/, "", type[$2]) }
+    if ($2 == "=" && $1 !~ /^\./) { first[$1] = $3; order[++names] = $1 }
+    next
+  }
+  FNR == 1 {
+    for (i = 1; i <= names; i++) {
+      for (to = first[order[i]]; to in first; to = first[to]);
+      if (!(order[i] in type) && (to in type)) print "\t.functype\t" order[i] type[to]
+    }
+  }
+  /^[ \t]+(block|loop|if|try_table)([ \t]|$)/ {
+    n++; land[n] = ""
+    if ($1 == "try_table") {
+      if (match($0, /\(catch __c_longjmp [0-9]+\)/)) { split(substr($0, RSTART, RLENGTH - 1), part, " "); land[n] = part[3] }
+      else if ($0 ~ /\(catch_all/) {
+        for (i = n - 1; i > 0 && land[i] == ""; i--);
+        if (i > 0) { sub(/\(catch_/, "(catch __c_longjmp " (land[i] + n - i) ") (catch_") }
+      }
+    }
+  }
+  /^[ \t]+end_(block|loop|if|try_table)([ \t]|$)/ { n-- }
+  /^[ \t]+end_function/ { n = 0 }
+  # The text forgets that the tags of exceptions, which every object defines, are weak.
+  $1 == ".tagtype" { tag[$2 ":"] = $2 }
+  $1 in tag { print "\t.weak\t" tag[$1] }
+  { print }
+  ' "$text/a.s" "$text/a.s" > "$text/b.s" || stays
+# The driver forgets the features of the machine for assembler text, and the text says which the object has.
+features=()
+for one in atomics bulk-memory exception-handling extended-const multivalue mutable-globals nontrapping-fptoint reference-types relaxed-simd sign-ext simd128 tail-call; do
+  features+=(-target-feature "+$one")
+done
+"$real" -cc1as -triple wasm32-unknown-wasi -filetype obj "${features[@]}" -o "$text/b.o" "$text/b.s" || stays
+cat "$text/b.o" > "$out"

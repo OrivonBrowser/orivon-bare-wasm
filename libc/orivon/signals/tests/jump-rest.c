@@ -1,5 +1,6 @@
 // build: fork
 // Two signals unblocked at once, the first handler of which leaves by siglongjmp: the other handler still runs.
+// covers: f:sigprocmask f:sigsetjmp
 #include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>

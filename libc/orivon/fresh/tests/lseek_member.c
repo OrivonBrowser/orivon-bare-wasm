@@ -1,4 +1,5 @@
 // A structure of a program's own may have a member named lseek and call it, as Midnight Commander's file systems do.
+// covers: f:lseek
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>

@@ -13,7 +13,7 @@ get () {
 # tree <archive> <folder>: a fresh copy of an archive's source.
 tree () { rm -rf "$2"; mkdir -p "$2" && tar xf "$CACHE/dl/$1.tgz" --strip-components=1 -C "$2"; }
 # shell <root>: the shell a site is given, where a program looks for it.
-shell () { mkdir -p "$1/bin" "$1/tmp" && zcat "$SHIM/src/shim/wasix/programs/dash.wasm.gz" > "$1/bin/sh"; }
+shell () { mkdir -p "$1/bin" "$1/tmp" && zcat "$SHIM/src/shim/wasix/programs/dash.wasm.gz" > "$1/bin/sh" && chmod +x "$1/bin/sh"; }
 # same <name> <linux output> <host output>
 same () { if cmp -s "$2" "$3"; then echo "PASS $1"; else echo "FAIL $1: < Linux, > host"; diff "$2" "$3" | head -30; return 1; fi; }
 # wasm as in ../serve, but the run is stopped past HOSTRUN_MB (2048) of memory, so that one that runs away takes nothing

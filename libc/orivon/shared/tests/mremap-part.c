@@ -1,5 +1,6 @@
 // mremap of part of a mapping, whose next pages are taken: by the mapping itself, or by another.
 // build: fork
+// covers: f:fork f:mremap f:shmdt
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

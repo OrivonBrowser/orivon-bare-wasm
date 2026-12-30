@@ -1,0 +1,772 @@
+Subject: [PATCH] Set errno in the functions of maths
+
+EDOM where an argument has no answer, ERANGE at a pole and past the largest number, as glibc; math_errhandling says MATH_ERRNO alone, since no
+exception is raised. Only the paths of an error cost anything, and one look at the answer in scalbn, hypot, lgamma and tgamma.
+
+---
+diff --git a/libc-top-half/musl/include/math.h b/libc-top-half/musl/include/math.h
+index 515cc66..dc7d3c9 100644
+--- a/libc-top-half/musl/include/math.h
++++ b/libc-top-half/musl/include/math.h
+@@ -25,7 +25,7 @@ extern "C" {
+ 
+ #define MATH_ERRNO  1
+ #define MATH_ERREXCEPT 2
+-#define math_errhandling 2
++#define math_errhandling 1
+ 
+ #define FP_ILOGBNAN (-1-0x7fffffff)
+ #define FP_ILOGB0 FP_ILOGBNAN
+diff --git a/libc-top-half/musl/src/math/__expo2.c b/libc-top-half/musl/src/math/__expo2.c
+index 4ff17df..0da9d6e 100644
+--- a/libc-top-half/musl/src/math/__expo2.c
++++ b/libc-top-half/musl/src/math/__expo2.c
+@@ -20,6 +20,7 @@ double __expo2(double x)
+ 	/* in directed rounding correct sign before rounding or overflow is important */
+ 	return exp(x - kln2) * (sign * scale) * scale;
+ #else
+-	return exp(x - kln2) * scale * scale;
++	x = exp(x - kln2) * scale;
++	return isfinite(x) && isinf(x * scale) ? __math_oflow(0) : x * scale;
+ #endif
+ }
+diff --git a/libc-top-half/musl/src/math/__expo2f.c b/libc-top-half/musl/src/math/__expo2f.c
+index acbaeb4..4be70e8 100644
+--- a/libc-top-half/musl/src/math/__expo2f.c
++++ b/libc-top-half/musl/src/math/__expo2f.c
+@@ -20,6 +20,7 @@ float __expo2f(float x)
+ 	/* in directed rounding correct sign before rounding or overflow is important */
+ 	return expf(x - kln2) * (sign * scale) * scale;
+ #else
+-	return expf(x - kln2) * scale * scale;
++	x = expf(x - kln2) * scale;
++	return isfinite(x) && isinf(x * scale) ? __math_oflowf(0) : x * scale;
+ #endif
+ }
+diff --git a/libc-top-half/musl/src/math/__math_divzero.c b/libc-top-half/musl/src/math/__math_divzero.c
+index 59d2135..42a97b5 100644
+--- a/libc-top-half/musl/src/math/__math_divzero.c
++++ b/libc-top-half/musl/src/math/__math_divzero.c
+@@ -1,6 +1,8 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ double __math_divzero(uint32_t sign)
+ {
++	errno = ERANGE;
+ 	return fp_barrier(sign ? -1.0 : 1.0) / 0.0;
+ }
+diff --git a/libc-top-half/musl/src/math/__math_divzerof.c b/libc-top-half/musl/src/math/__math_divzerof.c
+index ce046f3..61f4b40 100644
+--- a/libc-top-half/musl/src/math/__math_divzerof.c
++++ b/libc-top-half/musl/src/math/__math_divzerof.c
+@@ -1,6 +1,8 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ float __math_divzerof(uint32_t sign)
+ {
++	errno = ERANGE;
+ 	return fp_barrierf(sign ? -1.0f : 1.0f) / 0.0f;
+ }
+diff --git a/libc-top-half/musl/src/math/__math_invalid.c b/libc-top-half/musl/src/math/__math_invalid.c
+index 1774049..5a73441 100644
+--- a/libc-top-half/musl/src/math/__math_invalid.c
++++ b/libc-top-half/musl/src/math/__math_invalid.c
+@@ -1,6 +1,8 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ double __math_invalid(double x)
+ {
++	if (!isnan(x)) errno = EDOM;
+ 	return (x - x) / (x - x);
+ }
+diff --git a/libc-top-half/musl/src/math/__math_invalidf.c b/libc-top-half/musl/src/math/__math_invalidf.c
+index 357d4b1..32d5b57 100644
+--- a/libc-top-half/musl/src/math/__math_invalidf.c
++++ b/libc-top-half/musl/src/math/__math_invalidf.c
+@@ -1,6 +1,8 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ float __math_invalidf(float x)
+ {
++	if (!isnan(x)) errno = EDOM;
+ 	return (x - x) / (x - x);
+ }
+diff --git a/libc-top-half/musl/src/math/__math_invalidl.c b/libc-top-half/musl/src/math/__math_invalidl.c
+index 1fca99d..b327900 100644
+--- a/libc-top-half/musl/src/math/__math_invalidl.c
++++ b/libc-top-half/musl/src/math/__math_invalidl.c
+@@ -1,9 +1,11 @@
+ #include <float.h>
++#include <errno.h>
+ #include "libm.h"
+ 
+ #if LDBL_MANT_DIG != DBL_MANT_DIG
+ long double __math_invalidl(long double x)
+ {
++	if (!isnan(x)) errno = EDOM;
+ 	return (x - x) / (x - x);
+ }
+ #endif
+diff --git a/libc-top-half/musl/src/math/__math_xflow.c b/libc-top-half/musl/src/math/__math_xflow.c
+index 744203c..dd7a7ba 100644
+--- a/libc-top-half/musl/src/math/__math_xflow.c
++++ b/libc-top-half/musl/src/math/__math_xflow.c
+@@ -1,6 +1,8 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ double __math_xflow(uint32_t sign, double y)
+ {
++	errno = ERANGE;
+ 	return eval_as_double(fp_barrier(sign ? -y : y) * y);
+ }
+diff --git a/libc-top-half/musl/src/math/__math_xflowf.c b/libc-top-half/musl/src/math/__math_xflowf.c
+index f2c8478..24ade29 100644
+--- a/libc-top-half/musl/src/math/__math_xflowf.c
++++ b/libc-top-half/musl/src/math/__math_xflowf.c
+@@ -1,6 +1,8 @@
++#include <errno.h>
+ #include "libm.h"
+ 
+ float __math_xflowf(uint32_t sign, float y)
+ {
++	errno = ERANGE;
+ 	return eval_as_float(fp_barrierf(sign ? -y : y) * y);
+ }
+diff --git a/libc-top-half/musl/src/math/acos.c b/libc-top-half/musl/src/math/acos.c
+index ea9c87b..6752bb9 100644
+--- a/libc-top-half/musl/src/math/acos.c
++++ b/libc-top-half/musl/src/math/acos.c
+@@ -75,7 +75,7 @@ double acos(double x)
+ 				return 2*pio2_hi + 0x1p-120f;
+ 			return 0;
+ 		}
+-		return 0/(x-x);
++		return __math_invalid(x);
+ 	}
+ 	/* |x| < 0.5 */
+ 	if (ix < 0x3fe00000) {
+diff --git a/libc-top-half/musl/src/math/acosf.c b/libc-top-half/musl/src/math/acosf.c
+index 8ee1a71..3bad5b5 100644
+--- a/libc-top-half/musl/src/math/acosf.c
++++ b/libc-top-half/musl/src/math/acosf.c
+@@ -45,7 +45,7 @@ float acosf(float x)
+ 				return 2*pio2_hi + 0x1p-120f;
+ 			return 0;
+ 		}
+-		return 0/(x-x);
++		return __math_invalidf(x);
+ 	}
+ 	/* |x| < 0.5 */
+ 	if (ix < 0x3f000000) {
+diff --git a/libc-top-half/musl/src/math/acosh.c b/libc-top-half/musl/src/math/acosh.c
+index 384735c..6039c12 100644
+--- a/libc-top-half/musl/src/math/acosh.c
++++ b/libc-top-half/musl/src/math/acosh.c
+@@ -10,7 +10,7 @@ double acosh(double x)
+ {
+ 	/* below 1 there is no value: the branches underneath look at the size of x alone */
+ 	if (x < 1)
+-		return (x - x) / (x - x);
++		return __math_invalid(x);
+ 	union {double f; uint64_t i;} u = {.f = x};
+ 	unsigned e = u.i >> 52 & 0x7ff;
+ 
+diff --git a/libc-top-half/musl/src/math/acoshf.c b/libc-top-half/musl/src/math/acoshf.c
+index d6cc8c2..73c8795 100644
+--- a/libc-top-half/musl/src/math/acoshf.c
++++ b/libc-top-half/musl/src/math/acoshf.c
+@@ -13,7 +13,7 @@ float acoshf(float x)
+ {
+ 	/* below 1 there is no value: the branches underneath look at the size of x alone */
+ 	if (x < 1)
+-		return (x - x) / (x - x);
++		return __math_invalidf(x);
+ 	union {float f; uint32_t i;} u = {x};
+ 	uint32_t a = u.i & 0x7fffffff;
+ 
+diff --git a/libc-top-half/musl/src/math/acosl.c b/libc-top-half/musl/src/math/acosl.c
+index c03bdf0..a0c6622 100644
+--- a/libc-top-half/musl/src/math/acosl.c
++++ b/libc-top-half/musl/src/math/acosl.c
+@@ -41,7 +41,7 @@ long double acosl(long double x)
+ 			return 0;
+ 		if (x == -1)
+ 			return 2*pio2_hi + 0x1p-120f;
+-		return 0/(x-x);
++		return __math_invalidl(x);
+ 	}
+ 	/* |x| < 0.5 */
+ 	if (e < 0x3fff - 1) {
+diff --git a/libc-top-half/musl/src/math/asin.c b/libc-top-half/musl/src/math/asin.c
+index c926b18..01724a0 100644
+--- a/libc-top-half/musl/src/math/asin.c
++++ b/libc-top-half/musl/src/math/asin.c
+@@ -78,7 +78,7 @@ double asin(double x)
+ 		if ((ix-0x3ff00000 | lx) == 0)
+ 			/* asin(1) = +-pi/2 with inexact */
+ 			return x*pio2_hi + 0x1p-120f;
+-		return 0/(x-x);
++		return __math_invalid(x);
+ 	}
+ 	/* |x| < 0.5 */
+ 	if (ix < 0x3fe00000) {
+diff --git a/libc-top-half/musl/src/math/asinf.c b/libc-top-half/musl/src/math/asinf.c
+index bcd304a..75da21a 100644
+--- a/libc-top-half/musl/src/math/asinf.c
++++ b/libc-top-half/musl/src/math/asinf.c
+@@ -43,7 +43,7 @@ float asinf(float x)
+ 	if (ix >= 0x3f800000) {  /* |x| >= 1 */
+ 		if (ix == 0x3f800000)  /* |x| == 1 */
+ 			return x*pio2 + 0x1p-120f;  /* asin(+-1) = +-pi/2 with inexact */
+-		return 0/(x-x);  /* asin(|x|>1) is NaN */
++		return __math_invalidf(x);  /* asin(|x|>1) is NaN */
+ 	}
+ 	if (ix < 0x3f000000) {  /* |x| < 0.5 */
+ 		/* if 0x1p-126 <= |x| < 0x1p-12, avoid raising underflow */
+diff --git a/libc-top-half/musl/src/math/asinl.c b/libc-top-half/musl/src/math/asinl.c
+index 347c535..5ba2c2c 100644
+--- a/libc-top-half/musl/src/math/asinl.c
++++ b/libc-top-half/musl/src/math/asinl.c
+@@ -42,7 +42,7 @@ long double asinl(long double x)
+ 		/* asin(+-1)=+-pi/2 with inexact */
+ 		if (x == 1 || x == -1)
+ 			return x*pio2_hi + 0x1p-120f;
+-		return 0/(x-x);
++		return __math_invalidl(x);
+ 	}
+ 	if (e < 0x3fff - 1) {  /* |x| < 0.5 */
+ 		if (e < 0x3fff - (LDBL_MANT_DIG+1)/2) {
+diff --git a/libc-top-half/musl/src/math/atanh.c b/libc-top-half/musl/src/math/atanh.c
+index 63a035d..5e22c9b 100644
+--- a/libc-top-half/musl/src/math/atanh.c
++++ b/libc-top-half/musl/src/math/atanh.c
+@@ -22,6 +22,10 @@ double atanh(double x)
+ 			y = 0.5*log1p(2*y + 2*y*y/(1-y));
+ 		}
+ 	} else {
++		if (y == 1)
++			return __math_divzero(s);
++		if (y > 1)
++			return __math_invalid(x);
+ 		/* avoid overflow */
+ 		y = 0.5*log1p(2*(y/(1-y)));
+ 	}
+diff --git a/libc-top-half/musl/src/math/atanhf.c b/libc-top-half/musl/src/math/atanhf.c
+index 65f07c0..9848e81 100644
+--- a/libc-top-half/musl/src/math/atanhf.c
++++ b/libc-top-half/musl/src/math/atanhf.c
+@@ -21,6 +21,10 @@ float atanhf(float x)
+ 			y = 0.5f*log1pf(2*y + 2*y*y/(1-y));
+ 		}
+ 	} else {
++		if (y == 1)
++			return __math_divzerof(s);
++		if (y > 1)
++			return __math_invalidf(x);
+ 		/* avoid overflow */
+ 		y = 0.5f*log1pf(2*(y/(1-y)));
+ 	}
+diff --git a/libc-top-half/musl/src/math/expm1.c b/libc-top-half/musl/src/math/expm1.c
+index ac1e61e..1cb37bb 100644
+--- a/libc-top-half/musl/src/math/expm1.c
++++ b/libc-top-half/musl/src/math/expm1.c
+@@ -132,8 +132,7 @@ double expm1(double x)
+ 		if (sign)
+ 			return -1;
+ 		if (x > o_threshold) {
+-			x *= 0x1p1023;
+-			return x;
++			return isinf(x) ? x : __math_oflow(0);
+ 		}
+ 	}
+ 
+diff --git a/libc-top-half/musl/src/math/expm1f.c b/libc-top-half/musl/src/math/expm1f.c
+index 297e0b4..c4c6362 100644
+--- a/libc-top-half/musl/src/math/expm1f.c
++++ b/libc-top-half/musl/src/math/expm1f.c
+@@ -42,8 +42,7 @@ float expm1f(float x)
+ 		if (sign)
+ 			return -1;
+ 		if (x > o_threshold) {
+-			x *= 0x1p127f;
+-			return x;
++			return isinf(x) ? x : __math_oflowf(0);
+ 		}
+ 	}
+ 
+diff --git a/libc-top-half/musl/src/math/fmod.c b/libc-top-half/musl/src/math/fmod.c
+index 6849722..948aa51 100644
+--- a/libc-top-half/musl/src/math/fmod.c
++++ b/libc-top-half/musl/src/math/fmod.c
+@@ -1,3 +1,4 @@
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -14,7 +15,7 @@ double fmod(double x, double y)
+ 	uint64_t uxi = ux.i;
+ 
+ 	if (uy.i<<1 == 0 || isnan(y) || ex == 0x7ff)
+-		return (x*y)/(x*y);
++		return isnan(x) || isnan(y) ? x*y : __math_invalid(INFINITY);
+ 	if (uxi<<1 <= uy.i<<1) {
+ 		if (uxi<<1 == uy.i<<1)
+ 			return 0*x;
+diff --git a/libc-top-half/musl/src/math/fmodf.c b/libc-top-half/musl/src/math/fmodf.c
+index ff58f93..4820404 100644
+--- a/libc-top-half/musl/src/math/fmodf.c
++++ b/libc-top-half/musl/src/math/fmodf.c
+@@ -1,3 +1,4 @@
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -11,7 +12,7 @@ float fmodf(float x, float y)
+ 	uint32_t uxi = ux.i;
+ 
+ 	if (uy.i<<1 == 0 || isnan(y) || ex == 0xff)
+-		return (x*y)/(x*y);
++		return isnan(x) || isnan(y) ? x*y : __math_invalidf(INFINITY);
+ 	if (uxi<<1 <= uy.i<<1) {
+ 		if (uxi<<1 == uy.i<<1)
+ 			return 0*x;
+diff --git a/libc-top-half/musl/src/math/fmodl.c b/libc-top-half/musl/src/math/fmodl.c
+index 9f5b873..df7e0ad 100644
+--- a/libc-top-half/musl/src/math/fmodl.c
++++ b/libc-top-half/musl/src/math/fmodl.c
+@@ -14,7 +14,7 @@ long double fmodl(long double x, long double y)
+ 	int sx = ux.i.se & 0x8000;
+ 
+ 	if (y == 0 || isnan(y) || ex == 0x7fff)
+-		return (x*y)/(x*y);
++		return isnan(x) || isnan(y) ? x*y : __math_invalidl(INFINITY);
+ 	ux.i.se = ex;
+ 	uy.i.se = ey;
+ 	if (ux.f <= uy.f) {
+diff --git a/libc-top-half/musl/src/math/hypot.c b/libc-top-half/musl/src/math/hypot.c
+index 6071bf1..4a11176 100644
+--- a/libc-top-half/musl/src/math/hypot.c
++++ b/libc-top-half/musl/src/math/hypot.c
+@@ -1,3 +1,4 @@
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ #include <float.h>
+@@ -47,7 +48,7 @@ double hypot(double x, double y)
+ 	/* note: hypot(x,y) ~= x + y*y/x/2 with inexact for small y/x */
+ 	/* 64 difference is enough for ld80 double_t */
+ 	if (ex - ey > 64)
+-		return x + y;
++		return isinf(x + y) ? __math_oflow(0) : x + y;
+ 
+ 	/* precise sqrt argument in nearest rounding mode without overflow */
+ 	/* xh*xh must not overflow and xl*xl must not underflow in sq */
+@@ -63,5 +64,6 @@ double hypot(double x, double y)
+ 	}
+ 	sq(&hx, &lx, x);
+ 	sq(&hy, &ly, y);
+-	return z*sqrt(ly+lx+hy+hx);
++	z = z*sqrt(ly+lx+hy+hx);
++	return isinf(z) ? __math_oflow(0) : z;
+ }
+diff --git a/libc-top-half/musl/src/math/hypotf.c b/libc-top-half/musl/src/math/hypotf.c
+index 2fc214b..787422b 100644
+--- a/libc-top-half/musl/src/math/hypotf.c
++++ b/libc-top-half/musl/src/math/hypotf.c
+@@ -1,3 +1,4 @@
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -19,7 +20,7 @@ float hypotf(float x, float y)
+ 	if (uy.i == 0xff<<23)
+ 		return y;
+ 	if (ux.i >= 0xff<<23 || uy.i == 0 || ux.i - uy.i >= 25<<23)
+-		return x + y;
++		return isinf(x + y) ? __math_oflowf(0) : x + y;
+ 
+ 	z = 1;
+ 	if (ux.i >= (0x7f+60)<<23) {
+@@ -31,5 +32,6 @@ float hypotf(float x, float y)
+ 		x *= 0x1p90f;
+ 		y *= 0x1p90f;
+ 	}
+-	return z*sqrtf((double)x*x + (double)y*y);
++	z = z*sqrtf((double)x*x + (double)y*y);
++	return isinf(z) ? __math_oflowf(0) : z;
+ }
+diff --git a/libc-top-half/musl/src/math/j0.c b/libc-top-half/musl/src/math/j0.c
+index d722d94..d83d626 100644
+--- a/libc-top-half/musl/src/math/j0.c
++++ b/libc-top-half/musl/src/math/j0.c
+@@ -165,9 +165,9 @@ double y0(double x)
+ 
+ 	/* y0(nan)=nan, y0(<0)=nan, y0(0)=-inf, y0(inf)=0 */
+ 	if ((ix<<1 | lx) == 0)
+-		return -1/0.0;
++		return __math_divzero(1);
+ 	if (ix>>31)
+-		return 0/0.0;
++		return __math_invalid(x);
+ 	if (ix >= 0x7ff00000)
+ 		return 1/x;
+ 
+diff --git a/libc-top-half/musl/src/math/j0f.c b/libc-top-half/musl/src/math/j0f.c
+index fab554a..2dfdf3a 100644
+--- a/libc-top-half/musl/src/math/j0f.c
++++ b/libc-top-half/musl/src/math/j0f.c
+@@ -108,9 +108,9 @@ float y0f(float x)
+ 
+ 	GET_FLOAT_WORD(ix, x);
+ 	if ((ix & 0x7fffffff) == 0)
+-		return -1/0.0f;
++		return __math_divzerof(1);
+ 	if (ix>>31)
+-		return 0/0.0f;
++		return __math_invalidf(x);
+ 	if (ix >= 0x7f800000)
+ 		return 1/x;
+ 	if (ix >= 0x40000000) {  /* |x| >= 2.0 */
+diff --git a/libc-top-half/musl/src/math/j1.c b/libc-top-half/musl/src/math/j1.c
+index 36c2bf4..6efecde 100644
+--- a/libc-top-half/musl/src/math/j1.c
++++ b/libc-top-half/musl/src/math/j1.c
+@@ -158,9 +158,9 @@ double y1(double x)
+ 	EXTRACT_WORDS(ix, lx, x);
+ 	/* y1(nan)=nan, y1(<0)=nan, y1(0)=-inf, y1(inf)=0 */
+ 	if ((ix<<1 | lx) == 0)
+-		return -1/0.0;
++		return __math_divzero(1);
+ 	if (ix>>31)
+-		return 0/0.0;
++		return __math_invalid(x);
+ 	if (ix >= 0x7ff00000)
+ 		return 1/x;
+ 
+diff --git a/libc-top-half/musl/src/math/j1f.c b/libc-top-half/musl/src/math/j1f.c
+index 3232f9a..d788dc3 100644
+--- a/libc-top-half/musl/src/math/j1f.c
++++ b/libc-top-half/musl/src/math/j1f.c
+@@ -107,9 +107,9 @@ float y1f(float x)
+ 
+ 	GET_FLOAT_WORD(ix, x);
+ 	if ((ix & 0x7fffffff) == 0)
+-		return -1/0.0f;
++		return __math_divzerof(1);
+ 	if (ix>>31)
+-		return 0/0.0f;
++		return __math_invalidf(x);
+ 	if (ix >= 0x7f800000)
+ 		return 1/x;
+ 	if (ix >= 0x40000000)  /* |x| >= 2.0 */
+diff --git a/libc-top-half/musl/src/math/jn.c b/libc-top-half/musl/src/math/jn.c
+index 4878a54..b6b2170 100644
+--- a/libc-top-half/musl/src/math/jn.c
++++ b/libc-top-half/musl/src/math/jn.c
+@@ -225,7 +225,7 @@ double yn(int n, double x)
+ 	if ((ix | (lx|-lx)>>31) > 0x7ff00000) /* nan */
+ 		return x;
+ 	if (sign && (ix|lx)!=0) /* x < 0 */
+-		return 0/0.0;
++		return __math_invalid(x);
+ 	if (ix == 0x7ff00000)
+ 		return 0.0;
+ 
+diff --git a/libc-top-half/musl/src/math/jnf.c b/libc-top-half/musl/src/math/jnf.c
+index f63c062..0d50668 100644
+--- a/libc-top-half/musl/src/math/jnf.c
++++ b/libc-top-half/musl/src/math/jnf.c
+@@ -171,7 +171,7 @@ float ynf(int n, float x)
+ 	if (ix > 0x7f800000) /* nan */
+ 		return x;
+ 	if (sign && ix != 0) /* x < 0 */
+-		return 0/0.0f;
++		return __math_invalidf(x);
+ 	if (ix == 0x7f800000)
+ 		return 0.0f;
+ 
+diff --git a/libc-top-half/musl/src/math/lgamma_r.c b/libc-top-half/musl/src/math/lgamma_r.c
+index f9984cd..f897c74 100644
+--- a/libc-top-half/musl/src/math/lgamma_r.c
++++ b/libc-top-half/musl/src/math/lgamma_r.c
+@@ -191,7 +191,7 @@ double __lgamma_r(double x, int *signgamp)
+ 		x = -x;
+ 		t = sin_pi(x);
+ 		if (t == 0.0) /* -integer */
+-			return 1.0/(x-x);
++			return __math_divzero(0);
+ 		if (t > 0.0)
+ 			*signgamp = -1;
+ 		else
+@@ -277,6 +277,8 @@ double __lgamma_r(double x, int *signgamp)
+ 		r =  x*(log(x)-1.0);
+ 	if (sign)
+ 		r = nadj - r;
++	if (isinf(r))
++		return __math_oflow(0);
+ 	return r;
+ }
+ 
+diff --git a/libc-top-half/musl/src/math/lgammaf_r.c b/libc-top-half/musl/src/math/lgammaf_r.c
+index 3f353f1..b626af5 100644
+--- a/libc-top-half/musl/src/math/lgammaf_r.c
++++ b/libc-top-half/musl/src/math/lgammaf_r.c
+@@ -126,7 +126,7 @@ float __lgammaf_r(float x, int *signgamp)
+ 		x = -x;
+ 		t = sin_pi(x);
+ 		if (t == 0.0f) /* -integer */
+-			return 1.0f/(x-x);
++			return __math_divzerof(0);
+ 		if (t > 0.0f)
+ 			*signgamp = -1;
+ 		else
+@@ -212,6 +212,8 @@ float __lgammaf_r(float x, int *signgamp)
+ 		r =  x*(logf(x)-1.0f);
+ 	if (sign)
+ 		r = nadj - r;
++	if (isinf(r))
++		return __math_oflowf(0);
+ 	return r;
+ }
+ 
+diff --git a/libc-top-half/musl/src/math/log10.c b/libc-top-half/musl/src/math/log10.c
+index 8102687..0ff12c5 100644
+--- a/libc-top-half/musl/src/math/log10.c
++++ b/libc-top-half/musl/src/math/log10.c
+@@ -17,6 +17,7 @@
+  *    log10(x) = (f - f*f/2 + r)/log(10) + k*log10(2)
+  */
+ 
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -44,9 +45,9 @@ double log10(double x)
+ 	k = 0;
+ 	if (hx < 0x00100000 || hx>>31) {
+ 		if (u.i<<1 == 0)
+-			return -1/(x*x);  /* log(+-0)=-inf */
++			return __math_divzero(1);  /* log(+-0)=-inf */
+ 		if (hx>>31)
+-			return (x-x)/0.0; /* log(-#) = NaN */
++			return __math_invalid(x); /* log(-#) = NaN */
+ 		/* subnormal number, scale x up */
+ 		k -= 54;
+ 		x *= 0x1p54;
+diff --git a/libc-top-half/musl/src/math/log10f.c b/libc-top-half/musl/src/math/log10f.c
+index 9ca2f01..e4e2495 100644
+--- a/libc-top-half/musl/src/math/log10f.c
++++ b/libc-top-half/musl/src/math/log10f.c
+@@ -13,6 +13,7 @@
+  * See comments in log10.c.
+  */
+ 
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -38,9 +39,9 @@ float log10f(float x)
+ 	k = 0;
+ 	if (ix < 0x00800000 || ix>>31) {  /* x < 2**-126  */
+ 		if (ix<<1 == 0)
+-			return -1/(x*x);  /* log(+-0)=-inf */
++			return __math_divzerof(1);  /* log(+-0)=-inf */
+ 		if (ix>>31)
+-			return (x-x)/0.0f; /* log(-#) = NaN */
++			return __math_invalidf(x); /* log(-#) = NaN */
+ 		/* subnormal number, scale up x */
+ 		k -= 25;
+ 		x *= 0x1p25f;
+diff --git a/libc-top-half/musl/src/math/log1p.c b/libc-top-half/musl/src/math/log1p.c
+index 0097134..07929d9 100644
+--- a/libc-top-half/musl/src/math/log1p.c
++++ b/libc-top-half/musl/src/math/log1p.c
+@@ -78,8 +78,8 @@ double log1p(double x)
+ 	if (hx < 0x3fda827a || hx>>31) {  /* 1+x < sqrt(2)+ */
+ 		if (hx >= 0xbff00000) {  /* x <= -1.0 */
+ 			if (x == -1)
+-				return x/0.0; /* log1p(-1) = -inf */
+-			return (x-x)/0.0;     /* log1p(x<-1) = NaN */
++				return __math_divzero(1); /* log1p(-1) = -inf */
++			return __math_invalid(x);     /* log1p(x<-1) = NaN */
+ 		}
+ 		if (hx<<1 < 0x3ca00000<<1) {  /* |x| < 2**-53 */
+ 			/* underflow if subnormal */
+diff --git a/libc-top-half/musl/src/math/log1pf.c b/libc-top-half/musl/src/math/log1pf.c
+index 23985c3..4f9bebd 100644
+--- a/libc-top-half/musl/src/math/log1pf.c
++++ b/libc-top-half/musl/src/math/log1pf.c
+@@ -33,8 +33,8 @@ float log1pf(float x)
+ 	if (ix < 0x3ed413d0 || ix>>31) {  /* 1+x < sqrt(2)+  */
+ 		if (ix >= 0xbf800000) {  /* x <= -1.0 */
+ 			if (x == -1)
+-				return x/0.0f; /* log1p(-1)=+inf */
+-			return (x-x)/0.0f;     /* log1p(x<-1)=NaN */
++				return __math_divzerof(1); /* log1p(-1)=+inf */
++			return __math_invalidf(x);     /* log1p(x<-1)=NaN */
+ 		}
+ 		if (ix<<1 < 0x33800000<<1) {   /* |x| < 2**-24 */
+ 			/* underflow if subnormal */
+diff --git a/libc-top-half/musl/src/math/remquo.c b/libc-top-half/musl/src/math/remquo.c
+index 59d5ad5..6cbc93e 100644
+--- a/libc-top-half/musl/src/math/remquo.c
++++ b/libc-top-half/musl/src/math/remquo.c
+@@ -1,3 +1,4 @@
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -14,7 +15,7 @@ double remquo(double x, double y, int *quo)
+ 
+ 	*quo = 0;
+ 	if (uy.i<<1 == 0 || isnan(y) || ex == 0x7ff)
+-		return (x*y)/(x*y);
++		return isnan(x) || isnan(y) ? x*y : __math_invalid(INFINITY);
+ 	if (ux.i<<1 == 0)
+ 		return x;
+ 
+diff --git a/libc-top-half/musl/src/math/remquof.c b/libc-top-half/musl/src/math/remquof.c
+index 2f41ff7..2c6b1ca 100644
+--- a/libc-top-half/musl/src/math/remquof.c
++++ b/libc-top-half/musl/src/math/remquof.c
+@@ -1,3 +1,4 @@
++#include "libm.h"
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -14,7 +15,7 @@ float remquof(float x, float y, int *quo)
+ 
+ 	*quo = 0;
+ 	if (uy.i<<1 == 0 || isnan(y) || ex == 0xff)
+-		return (x*y)/(x*y);
++		return isnan(x) || isnan(y) ? x*y : __math_invalidf(INFINITY);
+ 	if (ux.i<<1 == 0)
+ 		return x;
+ 
+diff --git a/libc-top-half/musl/src/math/remquol.c b/libc-top-half/musl/src/math/remquol.c
+index 7b7b5a5..7b83844 100644
+--- a/libc-top-half/musl/src/math/remquol.c
++++ b/libc-top-half/musl/src/math/remquol.c
+@@ -17,7 +17,7 @@ long double remquol(long double x, long double y, int *quo)
+ 
+ 	*quo = 0;
+ 	if (y == 0 || isnan(y) || ex == 0x7fff)
+-		return (x*y)/(x*y);
++		return isnan(x) || isnan(y) ? x*y : __math_invalidl(INFINITY);
+ 	if (x == 0)
+ 		return x;
+ 
+diff --git a/libc-top-half/musl/src/math/scalbn.c b/libc-top-half/musl/src/math/scalbn.c
+index 182f561..1c6a7fa 100644
+--- a/libc-top-half/musl/src/math/scalbn.c
++++ b/libc-top-half/musl/src/math/scalbn.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -28,6 +29,8 @@ double scalbn(double x, int n)
+ 		}
+ 	}
+ 	u.i = (uint64_t)(0x3ff+n)<<52;
+-	x = y * u.f;
+-	return x;
++	y = y * u.f;
++	if ((isinf(y) || y == 0) && isfinite(x) && x != 0)
++		errno = ERANGE;
++	return y;
+ }
+diff --git a/libc-top-half/musl/src/math/scalbnf.c b/libc-top-half/musl/src/math/scalbnf.c
+index a5ad208..275b3ff 100644
+--- a/libc-top-half/musl/src/math/scalbnf.c
++++ b/libc-top-half/musl/src/math/scalbnf.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include <math.h>
+ #include <stdint.h>
+ 
+@@ -26,6 +27,8 @@ float scalbnf(float x, int n)
+ 		}
+ 	}
+ 	u.i = (uint32_t)(0x7f+n)<<23;
+-	x = y * u.f;
+-	return x;
++	y = y * u.f;
++	if ((isinf(y) || y == 0) && isfinite(x) && x != 0)
++		errno = ERANGE;
++	return y;
+ }
+diff --git a/libc-top-half/musl/src/math/tgamma.c b/libc-top-half/musl/src/math/tgamma.c
+index 28f6e0f..aa2f24c 100644
+--- a/libc-top-half/musl/src/math/tgamma.c
++++ b/libc-top-half/musl/src/math/tgamma.c
+@@ -22,6 +22,7 @@ Gamma(x)*Gamma(-x) = -pi/(x sin(pi x))
+ 
+ most ideas and constants are from boost and python
+ */
++#include <errno.h>
+ #include "libm.h"
+ 
+ static const double pi = 3.141592653589793238462643383279502884;
+@@ -119,13 +120,13 @@ double tgamma(double x)
+ 		return x + INFINITY;
+ 	if (ix < (0x3ff-54)<<20)
+ 		/* |x| < 2^-54: tgamma(x) ~ 1/x, +-0 raises div-by-zero */
+-		return 1/x;
++		return isinf(1/x) ? __math_divzero(sign) : 1/x;
+ 
+ 	/* integer arguments */
+ 	/* raise inexact when non-integer */
+ 	if (x == floor(x)) {
+ 		if (sign)
+-			return 0/0.0;
++			return __math_invalid(x);
+ 		if (x <= sizeof fact/sizeof *fact)
+ 			return fact[(int)x - 1];
+ 	}
+@@ -134,13 +135,13 @@ double tgamma(double x)
+ 	/* x =< -184: tgamma(x)=+-0 with underflow */
+ 	if (ix >= 0x40670000) { /* |x| >= 184 */
+ 		if (sign) {
++			errno = ERANGE;
+ 			FORCE_EVAL((float)(0x1p-126/x));
+ 			if (floor(x) * 0.5 == floor(x * 0.5))
+ 				return 0;
+ 			return -0.0;
+ 		}
+-		x *= 0x1p1023;
+-		return x;
++		return __math_oflow(0);
+ 	}
+ 
+ 	absx = sign ? -x : x;
+@@ -167,6 +168,8 @@ double tgamma(double x)
+ 	r += dy * (gmhalf+0.5) * r / y;
+ 	z = pow(y, 0.5*z);
+ 	y = r * z * z;
++	if (isinf(y))
++		errno = ERANGE;
+ 	return y;
+ }
+ 
+diff --git a/libc-top-half/musl/src/math/tgammaf.c b/libc-top-half/musl/src/math/tgammaf.c
+index b4ca51c..6418f8d 100644
+--- a/libc-top-half/musl/src/math/tgammaf.c
++++ b/libc-top-half/musl/src/math/tgammaf.c
+@@ -1,6 +1,10 @@
++#include <errno.h>
+ #include <math.h>
+ 
+ float tgammaf(float x)
+ {
+-	return tgamma(x);
++	double y = tgamma(x);
++	if ((isinf((float)y) || (float)y == 0) && isfinite(x))
++		errno = ERANGE;
++	return y;
+ }

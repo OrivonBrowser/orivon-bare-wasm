@@ -1,4 +1,5 @@
 // sbrk and brk by any number of bytes, up and down, and beside malloc.
+// covers: f:sbrk f:syscall
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,0 +1,30 @@
+start C 1
+set 1
+C.UTF-8 1 UTF-8
+mbstowcs 5 e9 20ac 1f600 65e5
+back 13
+hé€😀日
+widths 1 1 2 0 -1
+case c9 3b4 42f 1 1 1 1
+bad -1 1
+surrogate -1
+overlong -1
+split -2 -2 1 20ac
+wide 5 9
+open 1
+all 0 0 384 41d18ec0
+e2big -1 1 2 1
+rest 0 café! 0
+flush 0
+close 0
+back 0
+partial -1 1
+latin1 1
+LATIN1 1
+iso88591 1
+ISO_8859-1 1
+utf8 1
+UTF-8//TRANSLIT 1
+UTF-8//IGNORE 1
+unknown 1 1
+exit 0

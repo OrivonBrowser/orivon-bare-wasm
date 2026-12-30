@@ -1,0 +1,57 @@
+/proc/mounts: bad 0 some 1 write EACCES
+/proc/net/route: bad 0 some 1 write EACCES
+/etc/passwd: bad 0 some 1 write EACCES
+/etc/hosts: bad 0 some 1 write EACCES
+/etc/services: bad 0 some 1 write EACCES
+/etc/os-release: bad 0 some 1 write EACCES
+/etc/resolv.conf: bad 0 some 1 write EACCES
+/etc/localtime: bad 0 some 1 write EACCES
+/usr/share/zoneinfo/Europe/Rome: bad 0 some 1 write EACCES
+/etc/machine-id: bad 0 some 1 write EACCES
+/etc/ssl/certs/ca-certificates.crt: bad 0 some 1 write EACCES
+/sys/class/net/lo/address: bad 0 some 1 write EACCES
+/sys/class/net/lo/mtu: bad 0 some 1 write EACCES
+mounts is a link 1
+getmntent root 1 proc 1 sys 1 shm 1 dev 1 statvfs failed 0
+getmntent_r some 1 opts 1
+short buffer 1
+default route 1 header 1
+cards lo 1 other 1
+lo 00:00:00:00:00:00
+lo mtu 65536
+through 1
+missing -1 1
+root 1 /root
+self 1 1
+localhost 127.0.0.1
+hosts line 1
+http 80
+443 https
+tcp 6
+resolver 1
+os-release id 1 name 1
+machine-id 33 32
+same id 1
+certificates 1 paired 1
+rome jan2024 20:06 3600 CET 0
+ back 1
+rome jul2024 11:46 7200 CEST 1
+ back 1
+rome jan1970 04:46 3600 CET 0
+ back 1
+rome jul1985 19:20 7200 CEST 1
+ back 1
+rome jan2037 05:00 3600 CET 0
+ back 1
+rome jul2030 23:46 7200 CEST 1
+ back 1
+rome before-switch 01:59 3600 CET 0
+ back 1
+rome after-switch 03:00 7200 CEST 1
+ back 1
+utc 0 0
+local in range 1
+tzif TZif
+zone folder 1
+fonts 1 all ttf 1
+exit 0

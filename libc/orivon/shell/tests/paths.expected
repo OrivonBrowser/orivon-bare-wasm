@@ -1,0 +1,31 @@
+sh: 0 exec 0
+sh says 3
+sh status 7
+env ran from-env
+env status 0
+only=1 var=
+env -i status 0
+certs: many 1 paired 1
+passwd: me 1 has home 1 shell 1 root uid 0
+/etc/passwd writable 0 errno EACCES
+/etc/passwd appendable 0
+hosts: localhost 1
+localhost -> 127.0.0.1
+/etc/hosts writable 0 errno EACCES
+/etc/hosts appendable 0
+http 80 https 443 port22 ssh
+/etc/services writable 0 errno EACCES
+/etc/services appendable 0
+os-release: ID and NAME 1
+/etc/os-release writable 0 errno EACCES
+/etc/os-release appendable 0
+resolv.conf: nameserver line 1
+localtime: TZif 1
+Rome: TZif 1
+Rome 1970: hour 1 dst 0 CET
+Rome 2024: hour 11 dst 1 CEST off 7200
+Rome noon 1 Jan 2024 = 1704106800
+machine-id: 32 hex, newline 1
+machine-id stays 1
+fonts: folder 1 has something 1
+exit 0

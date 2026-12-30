@@ -1,0 +1,176 @@
+/abc/ <xxabcx>: 0 sub=0 (2,5)
+/a.c/ <a
+c>: 0 sub=0 (0,3)
+/a*/ <bbb>: 0 sub=0 (0,0)
+/^*a/ <*a>: 0 sub=0 (0,2)
+/*a/ <x*a>: 0 sub=0 (1,3)
+/a+b?/ <aa+b?>: 0 sub=0 (1,5)
+/a\+b/ <xaaab>: 0 sub=0 (1,5)
+/a\?b/ <b>: 0 sub=0 (0,1)
+/a\|b/ <xxb>: 0 sub=0 (2,3)
+/\(ab\)*c/ <ababc>: 0 sub=1 (0,5) (2,4)
+/a\{2,3\}/ <aaaaa>: 0 sub=0 (0,3)
+/a{2}/ <a{2}>: 0 sub=0 (0,4)
+/(a|b)/ <(a|b)>: 0 sub=0 (0,5)
+/\(a*\)b\1/ <aabaa>: 0 sub=1 (0,5) (0,2)
+/\(.\)\(.\)\2\1/ <xxabbayy>: 0 sub=2 (2,6) (2,3) (3,4)
+/a^b$c/ <a^b$c>: 0 sub=0 (0,5)
+/\(^a\)/ <a>: 0 sub=1 (0,1) (0,1)
+/\(a$\)/ <ba>: 0 sub=1 (1,2) (1,2)
+/\(a\)\2/ <a>: comp ESUBREG
+/a\{3,1\}/ <a>: comp brace
+/\(/ <>: comp EPAREN
+/\)/ <>: comp EPAREN
+/a\{1/ <>: comp brace
+/[a/ <>: comp bracket
+/a\/ <>: comp EESCAPE
+/a|ab/E <xabc>: 0 sub=0 (1,3)
+/(a|ab)(c|bcd)(d*)/E <abcd>: 0 sub=3 (0,4) (0,1) (1,4) (4,4)
+/(a*)*b/E <aab>: 0 sub=1 (0,3) (0,2)
+/(a*)+/E <b>: 0 sub=1 (0,0) (0,0)
+/(a)|(b)/E <b>: 0 sub=2 (0,1) (-1,-1) (0,1)
+/x(y)?z/E <xz>: 0 sub=1 (0,2) (-1,-1)
+/(ab|a)(b*)/E <abbb>: 0 sub=2 (0,4) (0,2) (2,4)
+/a{0}b/E <aab>: 0 sub=0 (2,3)
+/a{2,}/E <caaaa>: 0 sub=0 (1,5)
+/a{,2}/E <aaa>: 0 sub=0 (0,2)
+/a{255}/E <a>: NOMATCH
+/a{2,1}/E <a>: comp brace
+/{1}/E <a>: comp BADRPT
+/a|*b/E <b>: comp BADRPT
+/*/E <*>: comp BADRPT
+/a**/E <aaa>: 0 sub=0 (0,3)
+/a+?/E <aaa>: 0 sub=0 (0,3)
+/()/E <x>: 0 sub=1 (0,0) (0,0)
+/(|a)/E <a>: 0 sub=1 (0,1) (0,1)
+/a||b/E <b>: 0 sub=0 (0,1)
+/(/E <>: comp EPAREN
+/)/E <)>: 0 sub=0 (0,1)
+/a)/E <a)>: 0 sub=0 (0,2)
+/[z-a]/E <>: comp ERANGE
+/[[:foo:]]/E <>: comp ECTYPE
+/[[.ab.]]/E <>: comp ECOLLATE
+/[/E <>: comp bracket
+/[]/E <>: comp bracket
+/\/E <>: comp EESCAPE
+/a{/E <a{>: comp brace
+/a{x}/E <a{x}>: comp brace
+/(a)\1/E <aa>: 0 sub=1 (0,2) (0,1)
+/^(a+)\1$/E <aaaaaa>: 0 sub=1 (0,6) (0,3)
+/(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\9/E <abcdefghiji>: 0 sub=10 (0,11) (0,1) (1,2) (2,3) (3,4) (4,5) (5,6) (6,7) (7,8) (8,9)
+/[[:alnum:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,5)
+/[^[:alnum:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[[:alpha:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,4)
+/[^[:alpha:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[[:blank:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[^[:blank:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,6)
+/[[:cntrl:]]+/E <  aZ9_	!fg >: 0 sub=0 (6,7)
+/[^[:cntrl:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,6)
+/[[:digit:]]+/E <  aZ9_	!fg >: 0 sub=0 (4,5)
+/[^[:digit:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,4)
+/[[:graph:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,6)
+/[^[:graph:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[[:lower:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,3)
+/[^[:lower:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[[:print:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,6)
+/[^[:print:]]+/E <  aZ9_	!fg >: 0 sub=0 (6,7)
+/[[:punct:]]+/E <  aZ9_	!fg >: 0 sub=0 (5,6)
+/[^[:punct:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,5)
+/[[:space:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[^[:space:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,6)
+/[[:upper:]]+/E <  aZ9_	!fg >: 0 sub=0 (3,4)
+/[^[:upper:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,3)
+/[[:xdigit:]]+/E <  aZ9_	!fg >: 0 sub=0 (2,3)
+/[^[:xdigit:]]+/E <  aZ9_	!fg >: 0 sub=0 (0,2)
+/[]a]+/E <x]a]>: 0 sub=0 (1,4)
+/[^]a]+/E <]axy]>: 0 sub=0 (2,4)
+/[a-]+/E <b-a->: 0 sub=0 (1,4)
+/[-a]+/E <b-a>: 0 sub=0 (1,3)
+/[\]/E <a\b>: 0 sub=0 (1,2)
+/[[]+/E <a[[>: 0 sub=0 (1,3)
+/[[.-.]a]+/E <x-a->: 0 sub=0 (1,4)
+/[[=a=]]+/E <baab>: 0 sub=0 (1,3)
+/\w+/E < ab_1 >: 0 sub=0 (1,5)
+/\W+/E <ab !?cd>: 0 sub=0 (2,5)
+/\s+/E <a 	
+b>: 0 sub=0 (1,4)
+/\S+/E <  ab  >: 0 sub=0 (2,4)
+/\bfoo\b/E <afoo foo>: 0 sub=0 (5,8)
+/\Bfoo/E <foo afoo>: 0 sub=0 (5,8)
+/\<foo\>/E <foox foo>: 0 sub=0 (5,8)
+/HeLLo/i <say hello>: 0 sub=0 (4,9)
+/[a-z]+/Ei <12ABcd>: 0 sub=0 (2,6)
+/[^a]/Ei <aAb>: 0 sub=0 (2,3)
+/^b$/E <a
+b
+c>: NOMATCH
+/^b$/En <a
+b
+c>: 0 sub=0 (2,3)
+/a.b/E <a
+b>: 0 sub=0 (0,3)
+/a.b/En <a
+b>: NOMATCH
+/a[^x]b/E <a
+b>: 0 sub=0 (0,3)
+/a[^x]b/En <a
+b>: NOMATCH
+/a
+b/En <a
+b>: 0 sub=0 (0,3)
+/$/En <ab
+cd>: 0 sub=0 (2,2)
+/^/En <ab
+cd> notbol: 0 sub=0 (3,3)
+/c$/En <abc
+d> noteol: 0 sub=0 (2,3)
+/^a/E <abc> notbol: NOMATCH
+/c$/E <abc> noteol: NOMATCH
+/a|^b/E <ba> notbol: 0 sub=0 (1,2)
+/b+/Eq <abbb>: 0 sub=0 (-7,-7)
+/cd/E <abcdefgh>: 0 sub=0 (2,4)
+/^cd/E <abcdefgh>: NOMATCH
+/ef$/E <abcdefgh>: 0 sub=0 (4,6)
+/ab/E <abcdefgh>: NOMATCH
+/gh/E <abcdefgh>: NOMATCH
+/^.$/E <é>: 0 sub=0 (0,2)
+/^..$/E <é>: NOMATCH
+/[éè]+/E <xèéy>: 0 sub=0 (1,5)
+/é+/E <éé>: 0 sub=0 (0,4)
+/[^a]/E <a€>: 0 sub=0 (1,4)
+/ÉTÉ/i <été>: 0 sub=0 (0,5)
+/[[:alpha:]]+/E <1éαж 2>: 0 sub=0 (1,7)
+/[[:upper:]]/E <aÉ>: 0 sub=0 (1,3)
+/\w+/E < été >: 0 sub=0 (1,6)
+/[αβγ]+/E <xβγy>: 0 sub=0 (1,5)
+/a.c/E <a�c>: NOMATCH
+/😀{2}/E <😀😀>: 0 sub=0 (0,8)
+big /bcz/: 0 (1048576,1048579) (-1,-1)
+big /a*bcz/: 0 (0,1048579) (-1,-1)
+big /^a+bc/: 0 (0,1048578) (-1,-1)
+big /[^a]{2}z$/: 0 (1048576,1048579) (-1,-1)
+big /a{3}b/: 0 (1048573,1048577) (-1,-1)
+a{250} found 100 times, at 25000
+lines: 16384
+0: 1 1
+NOMATCH: 1 1
+BADPAT: 1 1
+ECOLLATE: 1 1
+ECTYPE: 1 1
+EESCAPE: 1 1
+ESUBREG: 1 1
+EBRACK: 1 1
+EPAREN: 1 1
+EBRACE: 1 1
+BADBR: 1 1
+ERANGE: 1 1
+ESPACE: 1 1
+BADRPT: 1 1
+short: 1 3 #
+zero: #
+freed: 1
+thread 0: 0 wrong
+thread 1: 0 wrong
+thread 2: 0 wrong
+thread 3: 0 wrong
+exit 0

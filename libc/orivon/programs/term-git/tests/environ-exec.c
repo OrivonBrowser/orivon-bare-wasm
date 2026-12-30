@@ -1,6 +1,7 @@
 // build: fork
 // What tmux and others do before they run a shell: a new environ of their own, filled with setenv, then exec without
 // naming an environment.
+// covers: f:execl f:execv f:execvp f:fork
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

@@ -2,6 +2,7 @@
 // see each other's writes.
 // build: forkpic
 // lib: keeper
+// covers: f:dlerror
 #include <dlfcn.h>
 #include <stdio.h>
 #include <sys/ipc.h>

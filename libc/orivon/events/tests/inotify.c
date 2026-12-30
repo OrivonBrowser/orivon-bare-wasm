@@ -1,5 +1,6 @@
 // What inotify tells of changes the program and its child make to a watched folder and file.
 // build: fork
+// covers: f:fork f:inotify_add_watch f:inotify_rm_watch f:poll f:read f:unlink
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>

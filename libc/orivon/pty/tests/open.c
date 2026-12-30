@@ -1,4 +1,6 @@
 // What a program does to make a pseudo terminal, and what it can ask of one.
+// covers: f:cfgetospeed f:chown f:ctermid f:getuid f:grantpt f:ioctl f:isatty f:open f:openpty f:ptsname f:ptsname_r f:tcdrain f:tcflow f:tcflush
+// covers: f:tcgetattr f:tcsendbreak f:tcsetattr f:ttyname f:ttyname_r f:unlockpt
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>

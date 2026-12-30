@@ -1,0 +1,18 @@
+Subject: [PATCH] Name a service in getnameinfo from etc services
+
+---
+diff --git a/libc-top-half/musl/src/network/getnameinfo.c b/libc-top-half/musl/src/network/getnameinfo.c
+index fcee189..693f215 100644
+--- a/libc-top-half/musl/src/network/getnameinfo.c
++++ b/libc-top-half/musl/src/network/getnameinfo.c
+@@ -211,10 +211,8 @@ int getnameinfo(const struct sockaddr *restrict sa, socklen_t sl,
+ 		char *p = buf;
+ 		int port = ntohs(((struct sockaddr_in *)sa)->sin_port);
+ 		buf[0] = 0;
+-#ifdef __wasi_unmodified_upstream
+ 		if (!(flags & NI_NUMERICSERV))
+ 			reverse_services(buf, port, flags & NI_DGRAM);
+-#endif
+ 		if (!*p)
+ 			p = itoa(num, port);
+ 		if (strlen(p) >= servlen)

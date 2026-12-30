@@ -1,0 +1,106 @@
+-- kinds
+type 1 domain 1 protocol 6 accept 0
+type 1 domain 1 protocol 17 accept 0
+type 1 domain 1 protocol 0 accept 0
+set type: ENOPROTOOPT
+set domain: ENOPROTOOPT
+set protocol: ENOPROTOOPT
+set error: ENOPROTOOPT
+set acceptconn: ENOPROTOOPT
+unknown option get: ENOPROTOOPT
+unknown option set: ENOPROTOOPT
+unknown level get: EOPNOTSUPP
+unknown level set: ENOPROTOOPT
+short set: EINVAL
+null set: EFAULT
+short get: 0
+len 2 low bytes 1
+closed fd: EBADF
+on a file: ENOTSOCK
+get on a file: ENOTSOCK
+-- buffers
+defaults positive 1 1
+set rcv: 0
+set snd: 0
+doubled 80000 100000
+least are positive 1 1
+most is bounded 1
+defaults positive 1 1
+set rcv: 0
+set snd: 0
+doubled 80000 100000
+least are positive 1 1
+most is bounded 1
+-- socket level
+SO_DONTROUTE: 0, set 1 then 1
+SO_DONTROUTE: 1, set 0 then 0
+SO_OOBINLINE: 0, set 1 then 1
+SO_KEEPALIVE: 0, set 5 then 1
+SO_REUSEADDR: 0, set 7 then 1
+SO_REUSEPORT: 0, set 1 then 1
+SO_DEBUG: 0, set 0 then 0
+SO_BSDCOMPAT: 0, set 1 then 0
+SO_BPF_EXTENSIONS: 64, set ENOPROTOOPT
+SO_CNX_ADVICE: get ENOPROTOOPT, set 0 then get ENOPROTOOPT
+SO_PEEK_OFF: -1, set 4 then 4
+SO_MARK: 0, set EPERM
+SO_NO_CHECK: 0, set 1 then 1
+SO_PRIORITY: 0, set 3 then 3
+SO_BUSY_POLL: 0, set 0 then 0
+SO_INCOMING_CPU: -1, set 0 then 0
+SO_INCOMING_NAPI_ID: 0, set ENOPROTOOPT
+SO_RXQ_OVFL: 0, set 1 then 1
+SO_SELECT_ERR_QUEUE: 0, set 1 then 1
+SO_WIFI_STATUS: 0, set 1 then 1
+SO_NOFCS: 0, set 1 then 1
+SO_ZEROCOPY: 0, set 1 then 1
+SO_MAX_PACING_RATE: -1, set 1000000 then 1000000
+SO_LOCK_FILTER: 0, set 0 then 0
+SO_TIMESTAMPING: 0, set 0 then 0
+cookie: 0
+cookie len 8
+cookie stays 1 differs from another's 1
+meminfo: 0
+meminfo words 1
+get filter: 0
+filter len 0
+device: 0
+device len 0
+bind to lo: 0
+device 'lo' len 3
+to a device there is not: ENODEV
+SO_BINDTOIFINDEX: 0, set 1 then 1
+txtime: 0
+txtime get: 0
+clock 1 flags 0
+-- udp
+UDP_GRO: 0, set 1 then 1
+UDP_NO_CHECK6_TX: 0, set 1 then 1
+UDP_NO_CHECK6_RX: 0, set 1 then 1
+UDP_ENCAP: 0, set 0 then 0
+udp option on tcp: ENOPROTOOPT
+tcp option on unix is refused: EOPNOTSUPP
+-- tcp
+NODELAY: 0, set 1 then 1
+CORK: 0, set 1 then 1
+CORK: 1, set 0 then 0
+MAXSEG: 536, set 1000 then 1000
+QUICKACK: 1, set 1 then 1
+DEFER_ACCEPT: 0, set 0 then 0
+SYNCNT: 6, set 3 then 3
+USER_TIMEOUT: 0, set 5000 then 5000
+LINGER2: 60, set 10 then 10
+WINDOW_CLAMP: 0, set 65536 then 65536
+FASTOPEN: 0, set 0 then 0
+idle 0: EINVAL
+cnt 200: EINVAL
+congestion: 0
+info: 0
+closed state 7
+established state 1
+NODELAY conn: 0, set 1 then 1
+-- ip
+IP_TTL: 64, set 5 then 5
+IP_TOS: 0, set 16 then 16
+IP_TTL: 5, set EINVAL
+exit 0

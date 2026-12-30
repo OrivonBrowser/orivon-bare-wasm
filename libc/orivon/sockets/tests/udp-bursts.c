@@ -1,5 +1,6 @@
 // Many datagrams in one call, each way: sendmmsg() sends every one it was given, in order, each with its own TTL, and recvmmsg()
 // hands over what waits, says EAGAIN when nothing does, and names no sender once the socket hears no more.
+// covers: f:bind f:getsockname f:poll f:sendmmsg
 #include "common.h"
 #include <arpa/inet.h>
 #include <errno.h>

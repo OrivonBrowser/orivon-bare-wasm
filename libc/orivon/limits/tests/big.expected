@@ -1,0 +1,27 @@
+ftruncate 8G ok
+size 8589934592
+pwrite at 5G 4
+pread 4 five
+pwrite at 8G-2 4
+end 8589934594
+seek 4G+1 4294967297 read 4 zero 1
+append pos 4294967301
+stat size 8589934594
+seek -1 EINVAL
+truncate 3 ok
+size 3
+trunc -1 EINVAL
+fseeko 0 ftello 5368709120
+size 5368709121
+write 40M 41943040
+read 40M 41943040 same 1
+pread 40M 41943040 same 1
+writev 1024 1024
+writev 1025 EINVAL
+writev -1 EINVAL
+unlink ok
+statvfs ok free>0 1
+2100 2100-1-1 back 4102444800
+utimensat ok mtime 4102444800 atime 4102444800
+utimensat 2^33 ok mtime 8589934592
+exit 0

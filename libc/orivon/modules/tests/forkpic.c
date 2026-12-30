@@ -3,6 +3,7 @@
 // a shared mapping made once libraries are loaded.
 // build: forkpic
 // lib: forks later
+// covers: f:dlerror f:dlsym f:getpid f:longjmp f:setjmp f:waitpid
 #include <dlfcn.h>
 #include <pthread.h>
 #include <setjmp.h>

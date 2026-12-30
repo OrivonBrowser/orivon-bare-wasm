@@ -1,0 +1,30 @@
+one 1
+nothing
+five 1 2 3 4 5
+5
+wide last 3 4
+4
+float 9999999a
+1.5
+1 two 3.5
+6 1.5
+same place 1
+int 1
+void 1
+wide 2
+own double 1
+two 1 2
+long 1
+long 1
+calls 1
+thread one
+int 2
+void 2
+wide 3
+own double 1
+two 2 2
+long 2
+long 2
+calls 1
+plugin text 8
+exit 0

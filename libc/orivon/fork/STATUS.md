@@ -8,6 +8,8 @@
 | a stream another thread had locked, in a fork's child | full | Free, as on Linux; one the forking thread had locked stays its own. |
 | mmap, munmap and a pending pthread_cancel | full | Neither is a cancellation point; msync is one. |
 | a detached thread's end | full | Writes nothing into its stack once another thread may have it. |
+| fork and vfork in a vfork child | full | A fork there copies the memory with the child's own number, signals, folder and descriptors; vforks nest, at most 8 deep in the builds with exceptions (then EAGAIN). |
+| a vfork child killed while one of its own runs | different | That one is ended too: Linux lets it go on. |
 | vfork beside other threads | different | A handler, disposition or folder another thread sets stays. Relative paths of other threads follow the child's chdir until it execs. |
 | longjmp and fork from a handler on an alternate stack | full | In the first thread and in others. |
 | siglongjmp out of a computing loop inside makecontext | full | With the loop checks on, as in a terminal. |

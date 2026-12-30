@@ -1,0 +1,13 @@
+ one
+fflush pipe 0
+ two
+ Tthree
+ <end 0>
+ a
+fflush socket 0
+ b
+ old1
+freopen 1
+ of the file
+ <end 0>
+exit 0

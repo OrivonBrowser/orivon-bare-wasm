@@ -1,5 +1,6 @@
 // The open flags beyond WASI's: a descriptor that only names (O_PATH), and a file with no name until linked (O_TMPFILE).
 // build: eh
+// covers: f:fchdir f:fcntl f:linkat f:open f:openat f:read f:write
 #define _GNU_SOURCE
 #include "errname.h"
 #include <fcntl.h>

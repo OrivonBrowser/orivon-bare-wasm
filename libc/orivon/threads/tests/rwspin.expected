@@ -1,0 +1,65 @@
+rw init 0
+rdlock 0
+rdlock again 0
+other tryrd 0
+other trywr EBUSY
+other timedwr ETIMEDOUT
+other timedrd 0
+unlock 0
+trywr with one reader left EBUSY
+unlock 0
+trywr free 0
+other tryrd EBUSY
+other trywr EBUSY
+other timedrd ETIMEDOUT
+unlock 0
+wrlock 0
+unlock 0
+free past rd 0
+free past wr 0
+held past wr 0
+writes 16000 16000 torn 0
+8 readers held it together
+rw destroy 0
+attr init 0
+getpshared 0
+private 1
+setpshared 0
+shared 1
+setpshared bad EINVAL
+init shared 0
+lock 0
+un 0
+destroy 0
+static rd 0
+static un 0
+static wr 0
+static un 0
+spin init 0
+spin lock 0
+spin trylock held EBUSY
+unlock 0
+trylock free 0
+unlock 0
+spin count 160000 overlap 0
+spin destroy 0
+shared spin 0
+lock 0
+unlock 0
+barrier count 0 EINVAL
+barrier of 1 0
+alone is serial 1 1
+destroy 0
+barrier 16 0
+rounds with one serial thread 50, wrong 0
+destroy 0
+attr init 0
+getpshared 0
+private 1
+setpshared 0
+shared 1
+setpshared bad EINVAL
+shared barrier 0
+wait serial 1
+destroy 0
+exit 0

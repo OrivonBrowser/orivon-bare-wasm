@@ -1,4 +1,5 @@
 // getcwd with and without a buffer: what a program gets for each size, and the errors it checks.
+// covers: f:chdir
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,5 +1,6 @@
 // What wordexp makes of words, beside what Linux makes of them.
 // build: fork
+// covers: f:chdir f:wordexp
 #include <wordexp.h>
 #include <stdio.h>
 #include <stdlib.h>

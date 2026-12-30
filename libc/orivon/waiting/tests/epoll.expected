@@ -1,0 +1,78 @@
+create(0): -1 EINVAL
+create(-1): -1 EINVAL
+create(1): ok
+create cloexec: 0
+create1(0) cloexec: 0
+create1(CLOEXEC) cloexec: 1
+create1(1): -1 EINVAL
+create1(NONBLOCK): -1 EINVAL
+ctl add regular file: -1 EPERM
+ctl add directory: -1 EPERM
+ctl add /dev/null: -1 EPERM
+ctl add fd -1: -1 EBADF
+ctl add fd 900: -1 EBADF
+ctl epfd -1: -1 EBADF
+ctl epfd not epoll: -1 EINVAL
+ctl add self: -1 EINVAL
+ctl op 99: -1 EINVAL
+ctl add NULL event: -1 EFAULT
+ctl mod unregistered: -1 ENOENT
+ctl del unregistered: -1 ENOENT
+ctl add: 0
+ctl add twice: -1 EEXIST
+ctl del NULL event: 0
+ctl add again: 0
+wait max 0: -1 EINVAL
+wait max -1: -1 EINVAL
+wait fd -1: -1 EBADF
+wait not epoll: -1 EINVAL
+wait timeout 30: 0
+level 1: 1 [10 0x1]
+level 2: 1 [10 0x1]
+edge after mod: 1 [11 0x1]
+edge again: 0
+edge new data: 1 [11 0x1]
+edge again: 0
+edge drained: 0
+oneshot 1: 1 [12 0x1]
+oneshot 2: 0
+oneshot new data: 0
+oneshot add again: -1 EEXIST
+oneshot rearm: 0
+oneshot rearmed: 1 [13 0x1]
+closed one of two: 1 [20 0x1]
+del closed number: -1 EBADF
+closed both: 0
+add reused number: 0
+reused number empty: 0
+reused number data: 1 [31 0x1]
+add fd: 0
+add its dup: 0
+both reported: 2 sum 81
+max 1 gets one: 1
+all closed: 0
+nest add: 0
+outer idle: 0
+outer ready: 1 [51 0x1]
+inner ready: 1 [50 0x1]
+outer drained: 0
+nest cycle: -1 ELOOP
+chain stops: ELOOP
+chain depth 5
+registered 1000
+1000 idle: 0
+level rounds see all: 1000
+one call takes at least 256: 1
+1000 drained: 0
+last of 1000: 1 [999 0x1]
+1000 closed: 0
+blocked pending, handler ran 0
+wait with it blocked: 0
+pwait same mask: 0
+pwait open mask: -1 EINTR
+handler ran 1
+blocked again 1
+pwait NULL mask: 0
+alarm during wait: -1 EINTR
+handler ran 1
+exit 0

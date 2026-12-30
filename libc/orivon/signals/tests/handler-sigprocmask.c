@@ -1,5 +1,6 @@
 // A handler that blocks signals and restores the mask with sigprocmask leaves its own signal deliverable afterwards,
 // in the forms real programs write: block all and restore, and unblock all on the way out.
+// covers: f:sigismember
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>

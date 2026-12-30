@@ -1,4 +1,5 @@
 // A process-shared mutex can be destroyed, and default thread attributes answer for their stack with none.
+// covers: f:pthread_mutex_destroy
 #include <pthread.h>
 #include <stdio.h>
 

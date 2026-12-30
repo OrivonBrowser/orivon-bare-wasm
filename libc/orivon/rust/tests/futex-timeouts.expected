@@ -1,0 +1,11 @@
+a minute: ended by a wake 1, timed out 0, other 0
+a minute, woken later: ended by a wake 1, timed out 0, other 0
+until a minute from now: ended by a wake 1, timed out 0, other 0
+the year 584 million: ended by a wake 1, timed out 0, other 0
+until then: ended by a wake 1, timed out 0, other 0
+300 years: ended by a wake 1, timed out 0, other 0
+a month: ended by a wake 1, timed out 0, other 0
+30 ms and no wake: -1, ETIMEDOUT 1
+another value: -1, EAGAIN 1
+a time gone by: -1, ETIMEDOUT 1
+exit 0

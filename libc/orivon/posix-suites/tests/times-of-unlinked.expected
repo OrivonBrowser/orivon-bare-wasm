@@ -1,0 +1,9 @@
+futimens 0
+unlinked: atime 1 mtime 1 links 0
+utimensat 0
+by name: atime 1 mtime 1 links 1
+utimensat by a gone name -1
+futimes 0
+tmpfile: atime 1 mtime 1 links 0
+omit keeps atime 1, mtime 1
+exit 0

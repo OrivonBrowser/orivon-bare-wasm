@@ -56,7 +56,8 @@ static int call_other(const void *a, const void *b, void *p)
 	return __orivon_call_as(ORIVON_ANY(o->cmp), "ippp", (long long[]){ORIVON_WORD(a), ORIVON_WORD(b), ORIVON_WORD(o->arg)});
 }
 
-void qsort_r(void *base, size_t count, size_t width, compare cmp, void *arg)
+/* qsort() calls it by this name: a program may have a qsort_r of its own, such as BSD's. */
+void __orivon_qsort_r(void *base, size_t count, size_t width, compare cmp, void *arg)
 {
 	struct other other = {cmp, arg};
 	if (!__orivon_is(ORIVON_ANY(cmp), "ippp")) cmp = call_other, arg = &other;
@@ -75,3 +76,5 @@ void qsort_r(void *base, size_t count, size_t width, compare cmp, void *arg)
 		sift(base, 0, end, width, cmp, arg);
 	}
 }
+
+extern __typeof(__orivon_qsort_r) qsort_r __attribute__((__weak__, __alias__("__orivon_qsort_r")));

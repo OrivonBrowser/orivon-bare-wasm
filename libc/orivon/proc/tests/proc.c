@@ -1,6 +1,7 @@
 // args: one two
 // env: GIVEN=yes
 // build: fork
+// covers: f:atol f:getpgrp f:getppid f:getsid f:lstat f:open f:read f:readdir f:sscanf f:stat f:statfs f:write
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>

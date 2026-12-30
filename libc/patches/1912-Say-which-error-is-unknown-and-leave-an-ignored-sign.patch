@@ -1,0 +1,46 @@
+Subject: [PATCH] Say which error is unknown and leave an ignored signal ignored
+
+---
+diff --git a/libc-top-half/musl/src/errno/strerror.c b/libc-top-half/musl/src/errno/strerror.c
+index 442d065..1c7123f 100644
+--- a/libc-top-half/musl/src/errno/strerror.c
++++ b/libc-top-half/musl/src/errno/strerror.c
+@@ -35,10 +35,13 @@ char *__strerror_l(int e, locale_t loc)
+ 	if (e==EDQUOT) e=0;
+ 	else if (e==EDQUOT_ORIG) e=EDQUOT;
+ #endif
+-	// The first entry also answers a number that has no message.
+ 	if (!e) return (char *)"Success";
+-	if (e < 0) e = -e;
+-	if (e >= sizeof errmsgidx / sizeof *errmsgidx) e = 0;
++	if (e < 0 || e >= sizeof errmsgidx / sizeof *errmsgidx || !errmsgidx[e]) {
++		/* As glibc: the number is said, in memory the thread's next such call writes again. */
++		static _Thread_local char unknown[32];
++		snprintf(unknown, sizeof unknown, "Unknown error %d", e);
++		return unknown;
++	}
+ 	s = (char *)&errmsgstr + errmsgidx[e];
+ 	return (char *)LCTRANS(s, LC_MESSAGES, loc);
+ }
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index a617287..c363eee 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -355,7 +355,7 @@ void __orivon_tell_signals(void)
+ static void deliver_one(int sig, siginfo_t *info) {
+ 	LOCK(__eintr_handler_lock);
+ 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
+-	if (ksa.handler != 0 && (ksa.flags & SA_RESETHAND)) {
++	if (ksa.handler != 0 && ksa.handler != SIG_IGN && (ksa.flags & SA_RESETHAND)) {
+ 		/* POSIX resets the disposition to SIG_DFL on entry to a handler
+ 		 * installed with SA_RESETHAND, so a signal re-raised from inside
+ 		 * the handler takes the default action instead of re-entering the
+@@ -366,7 +366,7 @@ static void deliver_one(int sig, siginfo_t *info) {
+ 		__eintr_handler_callbacks[sig] = reset;
+ 	}
+ 	UNLOCK(__eintr_handler_lock);
+-	if (ksa.handler != 0 && (ksa.flags & SA_RESETHAND)) __orivon_tell_signals();
++	if (ksa.handler != 0 && ksa.handler != SIG_IGN && (ksa.flags & SA_RESETHAND)) __orivon_tell_signals();
+ 
+ 	pthread_t self = __pthread_self();
+ 	sigset_t saved = self->sigmask;

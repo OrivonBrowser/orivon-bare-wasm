@@ -1,0 +1,38 @@
+Subject: [PATCH] Set ENOENT when newlocale refuses a name and keep sharp s lower case
+
+---
+diff --git a/libc-top-half/musl/src/ctype/iswlower.c b/libc-top-half/musl/src/ctype/iswlower.c
+index f02a436..a265e59 100644
+--- a/libc-top-half/musl/src/ctype/iswlower.c
++++ b/libc-top-half/musl/src/ctype/iswlower.c
+@@ -2,7 +2,8 @@
+ 
+ int iswlower(wint_t wc)
+ {
+-	return towupper(wc) != wc;
++	/* Sharp s is lower case with no capital of its own. */
++	return towupper(wc) != wc || wc == 0xdf;
+ }
+ 
+ int __iswlower_l(wint_t c, locale_t l)
+diff --git a/libc-top-half/musl/src/locale/newlocale.c b/libc-top-half/musl/src/locale/newlocale.c
+index 11c7785..c4e6d8e 100644
+--- a/libc-top-half/musl/src/locale/newlocale.c
++++ b/libc-top-half/musl/src/locale/newlocale.c
+@@ -1,3 +1,4 @@
++#include <errno.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+@@ -27,8 +28,10 @@ static locale_t do_newlocale(int mask, const char *name, locale_t loc)
+ 	for (int i=0; i<LC_ALL; i++) {
+ 		tmp.cat[i] = (!(mask & (1<<i)) && loc) ? loc->cat[i] :
+ 			__get_locale(i, (mask & (1<<i)) ? name : "");
+-		if (tmp.cat[i] == LOC_MAP_FAILED)
++		if (tmp.cat[i] == LOC_MAP_FAILED) {
++			errno = ENOENT;
+ 			return 0;
++		}
+ 	}
+ 
+ 	/* For locales with allocated storage, modify in-place. */

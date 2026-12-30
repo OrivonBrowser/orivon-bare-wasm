@@ -1,0 +1,11 @@
+asctime_r: Sun Jan  2 00:00:00 2000
+asctime: Sun Jan  2 00:00:00 2000
+asctime_r long year: NULL, EOVERFLOW 1
+asctime long year: Sun Jan  2 00:00:00 101900
+asctime INT_MAX: NULL, EOVERFLOW 1
+asctime_r INT_MAX: NULL, EOVERFLOW 1
+ctime_r: text
+ctime: Fri Jan
+ctime_r far: NULL
+ctime far: text
+exit 0

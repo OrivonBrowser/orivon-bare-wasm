@@ -1,5 +1,6 @@
 // build: fork
 // Sessions and process groups: who may move where, and the errors programs check for.
+// covers: f:getpgid f:getpgrp f:getpid f:getsid
 #define _GNU_SOURCE
 #include "errname.h"
 #include <signal.h>

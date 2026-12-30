@@ -1,0 +1,36 @@
+pthread_exit: ~gone ~bottom ~level ~level ~a
+its value: 42
+the lock is free: 1
+handlers and destructors: ~three second ~two first ~one
+handlers without an end: popped thrown caught
+what comes after: ~stack thread_local
+through a try: ~inner all x ~outer
+its value: 7
+std::thread: ~in a std::thread
+a file and a unique_ptr: ~owned flushed
+cancelled in usleep: ~sleeper canceled
+in read: ~reader canceled
+in getline of an ifstream: ~streamer canceled
+in fgets: ~stdio canceled
+the lock is free: 1
+the stream is free for another: next
+in condition_variable::wait: ~waiter canceled
+the lock is free: 1
+in wait_for: ~timed canceled
+the lock is free: 1
+in pthread_testcancel: ~tester canceled
+in a try: ~within ~tries canceled
+while disabled: worked ~masked canceled
+pthread_exit in a signal handler: ~handler ~raiser
+its value: 3
+in a function qsort calls: ~compare ~sorter
+twenty at once: 100
+pthread_exit in main:
+  main's object
+  the other thread went on
+  atexit
+  exit 0
+alone:
+  main's object
+  exit 0
+exit 0

@@ -1,0 +1,4 @@
+stat 4095 bytes = 0
+levels 25
+getcwd long
+exit 0

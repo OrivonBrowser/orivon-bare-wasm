@@ -11,6 +11,7 @@
 #define L_ACCESS    03
 #define L_CREAT     0100
 #define L_EXCL      0200
+#define L_NOCTTY    0400
 #define L_TRUNC     01000
 #define L_APPEND    02000
 #define L_NONBLOCK  04000
@@ -30,7 +31,7 @@ static inline int wire_bits(int linux_flags) {
   static const int pairs[][2] = {
     { L_CREAT, O_CREAT }, { L_EXCL, O_EXCL }, { L_TRUNC, O_TRUNC }, { L_APPEND, O_APPEND }, { L_NONBLOCK, O_NONBLOCK },
     { L_DSYNC, O_DSYNC }, { L_ASYNC, O_ASYNC }, { L_DIRECT, O_DIRECT }, { L_DIRECTORY, O_DIRECTORY }, { L_NOFOLLOW, O_NOFOLLOW },
-    { L_NOATIME, O_NOATIME }, { L_CLOEXEC, O_CLOEXEC }, { L_PATH, O_PATH }, { L_TMPFILE, __O_TMPFILE },
+    { L_NOATIME, O_NOATIME }, { L_NOCTTY, __O_NO_TERMINAL }, { L_CLOEXEC, O_CLOEXEC }, { L_PATH, O_PATH }, { L_TMPFILE, __O_TMPFILE },
   };
   int wire = linux_flags & L_SYNC ? O_SYNC : 0;
   for (unsigned i = 0; i < sizeof pairs / sizeof *pairs; i++)

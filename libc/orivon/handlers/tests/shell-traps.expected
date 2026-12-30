@@ -1,0 +1,27 @@
+to itself: 1000
+wait: jumped 100, the job kept 100
+in front: 200
+read, restart 1: got 100 EINTR 0
+read, restart 0: got 0 EINTR 100
+exec: ignored stays, a handler goes: 1
+usr1
+after
+script 0: 0
+bye
+script 1: 4
+int
+on
+script 2: 0
+alive
+script 3: 143
+300
+script 4: 0
+waited
+script 5: 5
+in a trap
+sub
+in a trap
+script 6: 0
+t
+script 7: 6
+exit 0

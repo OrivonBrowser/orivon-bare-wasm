@@ -1,5 +1,6 @@
 // struct dirent: what readdir, scandir and getdents fill, read by name, type, offset and record length, and a raw
 // getdents64 read through a program's own declaration of the kernel's record, as man 2 getdents shows it.
+// covers: f:chdir
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <fcntl.h>

@@ -1,5 +1,6 @@
 // build: fork
 // What a vfork child does to its signal handlers before it execs is its own: the parent's stay, as they do on Linux.
+// covers: f:sigaction
 #define _GNU_SOURCE
 #include <signal.h>
 #include <stdio.h>

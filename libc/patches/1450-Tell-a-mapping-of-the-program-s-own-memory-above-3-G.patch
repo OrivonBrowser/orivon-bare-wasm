@@ -1,0 +1,20 @@
+Subject: [PATCH] Tell a mapping of the program's own memory above 3 GiB from one in the shared arena
+
+---
+diff --git a/libc-bottom-half/mman/mman.c b/libc-bottom-half/mman/mman.c
+index b694717..ed16df7 100644
+--- a/libc-bottom-half/mman/mman.c
++++ b/libc-bottom-half/mman/mman.c
+@@ -32,9 +32,10 @@
+ 
+ #define PAGE ((size_t)PAGESIZE)
+ 
+-// Mappings from here up are in the memory a family of programs shares, which the host answers for (orivon/shared).
++// Mappings from here up are in the memory a family of programs shares, which the host answers for (orivon/shared). A program
++// that has that memory stops its own at ARENA; one that does not may grow its own past it, up to the last address.
+ #define ARENA 0xC0000000u
+-#define SHARED(address) ((uintptr_t)(address) >= ARENA)
++#define SHARED(address) ((uintptr_t)(address) >= ARENA && (uintptr_t)(address) / PAGE >= __builtin_wasm_memory_size(0))
+ 
+ int __orivon_map_shared(void **out, int fd, size_t length, long long offset, int flags, int prot);
+ int __orivon_map_own(int fd, void *address, size_t length, long long offset, int flags);

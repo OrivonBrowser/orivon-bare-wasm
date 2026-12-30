@@ -1,4 +1,5 @@
 // The two reader or writer preferences of a read-write lock, and a mutex attribute's priority ceiling.
+// covers: f:pthread_mutex_lock f:pthread_mutex_unlock f:pthread_mutexattr_setprioceiling f:pthread_rwlock_unlock
 #include <errno.h>
 #include <pthread.h>
 #include <stdio.h>

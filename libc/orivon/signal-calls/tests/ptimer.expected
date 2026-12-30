@@ -1,0 +1,82 @@
+realtime: 0 -
+set: 0 -
+old zero 1
+left ok 1 interval 0
+fired: 1 not early 1 value 100 code timer 1 overrun 0
+then disarmed 1
+absolute: 0 -
+fired 1 not early 1
+absolute in the past: 0 -
+fired at once 1
+delete: 0 -
+monotonic: 0 -
+set: 0 -
+old zero 1
+left ok 1 interval 0
+fired: 1 not early 1 value 101 code timer 1 overrun 0
+then disarmed 1
+absolute: 0 -
+fired 1 not early 1
+absolute in the past: 0 -
+fired at once 1
+delete: 0 -
+boottime: 0 -
+set: 0 -
+old zero 1
+left ok 1 interval 0
+fired: 1 not early 1 value 102 code timer 1 overrun 0
+then disarmed 1
+absolute: 0 -
+fired 1 not early 1
+absolute in the past: 0 -
+fired at once 1
+delete: 0 -
+tai: 0 -
+set: 0 -
+old zero 1
+left ok 1 interval 0
+fired: 1 not early 1 value 103 code timer 1 overrun 0
+then disarmed 1
+absolute: 0 -
+fired 1 not early 1
+absolute in the past: 0 -
+fired at once 1
+delete: 0 -
+cpu timer: 0 -
+cpu timer fired while computing 1
+thread cpu timer: 0 -
+thread cpu timer fired 1
+null event means SIGALRM: 0 -
+fired 1 value is the id 1 code timer 1
+overrun before: 0 -
+overrun: one signal 1, si_overrun at least 20 1, getoverrun same 1
+interval 10000000 left ok 1
+old interval 10000000
+quiet after disarm 1
+deleted with a pending signal: ran at most once 1
+two timers: the short one fired 1, the long one waits 1
+bad nsec: -1 EINVAL
+bad interval: -1 EINVAL
+negative seconds: -1 EINVAL
+delete twice: -1 EINVAL
+gettime deleted: -1 EINVAL
+settime deleted: -1 EINVAL
+overrun deleted: -1 EINVAL
+bad clock: -1 EINVAL
+bad notify: -1 EINVAL
+bad signo: -1 EINVAL
+none: 0 -
+none: left 1
+none: gone 1, no signal 1
+none repeating: left within an interval 1
+thread: 0 -
+thread: called 1 value 55 on another thread 1
+thread repeating: 1
+thread delete: 0 -
+quiet after delete 1
+thread id: 0 -
+to this thread: 1 value 9
+a child has none of the timers 1
+200 timers 200
+all fired 1
+exit 0

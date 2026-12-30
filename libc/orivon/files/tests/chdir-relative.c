@@ -1,5 +1,6 @@
 // build: fork
 // A program whose first path call is a relative chdir: the folder is taken once, and the next one from there.
+// covers: f:mkdir
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

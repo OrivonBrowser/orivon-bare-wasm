@@ -1,4 +1,5 @@
 // What a program counts on at its start and when it stamps files: errno is 0, and UTIME_NOW and UTIME_OMIT do what they say.
+// covers: f:utimensat
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

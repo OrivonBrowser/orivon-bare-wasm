@@ -1,0 +1,91 @@
+name: nothing
+pointer: nothing
+name: none
+pointer: none
+name: one 1
+pointer: one 1
+name: first 6
+-> 6
+pointer: first 6
+-> 6
+name: two 3 4
+-> 34
+pointer: two 3 4
+-> 34
+name: five 1 2 3 4 5
+pointer: five 1 2 3 4 5
+name: void 7
+pointer: void 7
+name: -> two
+pointer: -> two
+name: byte 200
+-> 201
+pointer: byte 200
+-> 201
+name: short -7
+pointer: short -7
+name: wide -7
+pointer: wide -7
+name: wide last 1 -2
+-> -2
+pointer: wide last 1 -2
+-> -2
+name: long 9
+-> 9
+pointer: long 9
+-> 9
+name: double 3.5
+-> 1.75
+pointer: double 3.5
+-> 1.75
+name: half 3f8ccccd
+pointer: half 3f8ccccd
+name: float 9999999a
+pointer: float 9999999a
+name: old 2.5 99 -3
+-> 3
+pointer: old 2.5 99 -3
+-> 3
+name: -> 4.25
+pointer: -> 4.25
+name: -> 4.5
+pointer: -> 4.5
+name: text abc
+pointer: text abc
+name: -> 105
+pointer: -> 105
+name: weak 3 4
+-> 4
+pointer: weak 3 4
+-> 4
+name: strict -1 s 0.125 5
+pointer: strict -1 s 0.125 77
+number 77
+five 1 2 3 4 5
+two 1 2
+two 1 2
+five 5 4 3 2 1
+two 3 4
+more 1
+more 2 3
+more 3 4 5
+same place 1
+inside 1 2
+inside 3 4
+cast 101
+say
+1 two
+all 2.5 1099511627776 x
+sum 0 210
+mean 3
+pad 1 2 3 4 5.5 six
+pad 1 2 3 -4 5.5 seven
+many 100001
+one 8
+thread 3 text
+two 10 1
+handler 10
+jumped 1
+jumped 2
+jumped 3
+exit 0

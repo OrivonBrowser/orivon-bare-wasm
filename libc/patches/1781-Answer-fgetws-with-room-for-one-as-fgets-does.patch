@@ -1,0 +1,19 @@
+Subject: [PATCH] Answer fgetws with room for one as fgets does
+
+---
+diff --git a/libc-top-half/musl/src/stdio/fgetws.c b/libc-top-half/musl/src/stdio/fgetws.c
+index b08b304..b8bb4c7 100644
+--- a/libc-top-half/musl/src/stdio/fgetws.c
++++ b/libc-top-half/musl/src/stdio/fgetws.c
+@@ -9,6 +9,11 @@ wchar_t *fgetws(wchar_t *restrict s, int n, FILE *restrict f)
+ 	wchar_t *p = s;
+ 
+ 	if (!n--) return s;
++	/* Room for the end alone, as fgets and glibc have it. */
++	if (!n) {
++		*p = 0;
++		return s;
++	}
+ 
+ 	FLOCK(f);
+ 

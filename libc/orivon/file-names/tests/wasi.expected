@@ -1,0 +1,23 @@
+a folder preopen with its name: yes
+a folder preopen with its name: yes
+a folder preopen with its name: yes
+some preopen: yes
+prestat of stdout: 8
+prestat closed: 8
+dir_name short refused: yes
+dir_name closed: 8
+fdstat: 0
+type 4 append 0
+may read and write: yes
+fdstat closed: 8
+tell: 0
+at 6
+tell closed: 8
+filestat: 0
+size 6
+atime is mtime: yes
+ctime is mtime: yes
+path filestat: 0
+tmp type 3
+one device: yes
+exit 0

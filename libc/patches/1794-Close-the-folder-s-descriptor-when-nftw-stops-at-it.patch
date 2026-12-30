@@ -1,0 +1,27 @@
+Subject: [PATCH] Close the folder's descriptor when nftw stops at it
+
+---
+diff --git a/libc-top-half/musl/src/misc/nftw.c b/libc-top-half/musl/src/misc/nftw.c
+index 88400b3..ac0f117 100644
+--- a/libc-top-half/musl/src/misc/nftw.c
++++ b/libc-top-half/musl/src/misc/nftw.c
+@@ -80,12 +80,17 @@ static int do_nftw(char *path, int (*fn)(const char *, const struct stat *, int,
+ 		if (!fd_limit) close(dfd);
+ 	}
+ 
+-	if (!(flags & FTW_DEPTH) && (r=visit(fn, path, &st, type, &lev)))
++	/* The folder's descriptor is closed on the two ways out before it is read. */
++	if (!(flags & FTW_DEPTH) && (r=visit(fn, path, &st, type, &lev))) {
++		if ((type == FTW_D || type == FTW_DP) && fd_limit && dfd >= 0) close(dfd);
+ 		return r;
++	}
+ 
+ 	for (; h; h = h->chain)
+-		if (h->dev == st.st_dev && h->ino == st.st_ino)
++		if (h->dev == st.st_dev && h->ino == st.st_ino) {
++			if ((type == FTW_D || type == FTW_DP) && fd_limit && dfd >= 0) close(dfd);
+ 			return 0;
++		}
+ 
+ 	if ((type == FTW_D || type == FTW_DP) && fd_limit) {
+ 		if (dfd < 0) {

@@ -1,0 +1,13 @@
+waitpid: ran 20 ended early 0 errno 0, the read said EINTR 5
+waitid: ran 20 ended early 0 errno 0, the read said EINTR 5
+wait4: ran 20 ended early 0 errno 0, the read said EINTR 5
+wait: ran 20 ended early 0 errno 0, the read said EINTR 5
+read: ran 20 ended early 0 errno 0, the read said EINTR 5
+recv: ran 20 ended early 0 errno 0, the read said EINTR 5
+accept: ran 20 ended early 0 errno 0, the read said EINTR 5
+flock: ran 20 ended early 0 errno 0, the read said EINTR 5
+F_OFD_SETLKW: ran 20 ended early 0 errno 0, the read said EINTR 5
+sem_wait: ran 20 ended early 0 errno 0, the read said EINTR 5
+nanosleep: ran 20 ended early 0 errno 0, the read said EINTR 5
+poll: ran 20 ended early 0 errno 0, the read said EINTR 5
+exit 0

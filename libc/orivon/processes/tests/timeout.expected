@@ -1,0 +1,11 @@
+quick: waited 1 timed out 0 forwarded 0
+quick: exit 3
+sleeper: waited 1 timed out 1 forwarded 0
+sleeper: signal 15
+ignores TERM: waited 1 timed out 2 forwarded 0
+ignores TERM: signal 9
+busy and ignores TERM: waited 1 timed out 2 forwarded 0
+busy and ignores TERM: signal 9
+interrupted: waited 1 timed out 0 forwarded 1
+interrupted: signal 2
+exit 0

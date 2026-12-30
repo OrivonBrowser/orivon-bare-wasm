@@ -1,0 +1,22 @@
+divide by zero: killed by 8
+handler 8
+divide by zero, caught: exit 21
+divide by zero, ignored: killed by 8
+divide by zero, blocked: killed by 8
+handler 4
+trap, caught: exit 21
+endless recursion: killed by 11
+abort: killed by 6
+handler 6
+abort, caught and returned: killed by 6
+handler 6
+abort, caught: exit 21
+abort, ignored: killed by 6
+handler 6
+abort, blocked: exit 21
+assert: killed by 6
+handler 6
+assert, caught: exit 21
+jumped out of abort
+jumped out of a second abort
+exit 0

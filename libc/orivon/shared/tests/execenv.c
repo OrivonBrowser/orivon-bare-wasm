@@ -1,5 +1,6 @@
 // execv and execl hand on the environment as it is now, not as the program was started with it.
 // build: fork
+// covers: f:execv
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

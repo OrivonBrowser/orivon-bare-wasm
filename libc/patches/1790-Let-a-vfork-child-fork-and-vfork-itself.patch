@@ -1,0 +1,232 @@
+Subject: [PATCH] Let a vfork child fork and vfork itself
+
+What the library puts aside for a vfork child is kept a level deep for each vfork under way, and a child that a vfork child forks takes the child's signal actions for its own. In the build with exceptions the jump back is one for each level too, at most 8.
+
+---
+diff --git a/libc-top-half/musl/include/unistd.h b/libc-top-half/musl/include/unistd.h
+index 89466cc..ba6dacf 100644
+--- a/libc-top-half/musl/include/unistd.h
++++ b/libc-top-half/musl/include/unistd.h
+@@ -213,7 +213,9 @@ pid_t vfork(void);
+ /* setjmp/longjmp based vfork implementation */
+ #include <setjmp.h>
+ /* Helper function and buffer for vfork */
+-extern _Thread_local jmp_buf __vfork_jump[2];
++/* How many vforks may be under way on a thread, each made by the child of the one before. */
++#define __ORIVON_VFORKS 8
++extern _Thread_local jmp_buf __vfork_jump[__ORIVON_VFORKS + 1];
+ extern _Thread_local int __vfork_jump_free_index;
+ extern pid_t __vfork_internal(int setjmp_result);
+ /* This must be a macro, as setjmp needs to happen in the calling function */
+diff --git a/libc-top-half/musl/src/process/_Fork.c b/libc-top-half/musl/src/process/_Fork.c
+index f37dfb4..0a5bd89 100644
+--- a/libc-top-half/musl/src/process/_Fork.c
++++ b/libc-top-half/musl/src/process/_Fork.c
+@@ -14,8 +14,9 @@
+ #if defined(__wasilibc_unmodified_upstream) || !defined(__wasm_exception_handling__)
+ 
+ #ifndef __wasilibc_unmodified_upstream
+-void __orivon_vfork_save(void);
++int __orivon_vfork_save(void);
+ void __orivon_vfork_restore(void);
++void __orivon_vfork_keep(void);
+ #endif
+ static void dummy(int x) { }
+ weak_alias(dummy, __aio_atfork);
+@@ -29,7 +30,10 @@ pid_t _Fork(int copy_mem)
+ 	sigset_t set;
+ #ifndef __wasilibc_unmodified_upstream
+ 	/* Without a copy of the memory this is vfork(). */
+-	if (!copy_mem) __orivon_vfork_save();
++	if (!copy_mem) {
++		int refused = __orivon_vfork_save();
++		if (refused) return __syscall_ret(-refused);
++	}
+ #endif
+ 	__block_all_sigs(&set);
+ 	LOCK(__abort_lock);
+@@ -70,6 +74,7 @@ pid_t _Fork(int copy_mem)
+ 		/* A child with a copy of the memory has this thread alone. A vfork child has
+ 		 * the parent's memory and its threads go on: their list is not to be touched. */
+ 		if (copy_mem) {
++			__orivon_vfork_keep();
+ 			self->next = self->prev = self;
+ 			__thread_list_lock = 0;
+ 			libc.threads_minus_1 = 0;
+diff --git a/libc-top-half/musl/src/process/vfork.c b/libc-top-half/musl/src/process/vfork.c
+index 2825d55..ff2b680 100644
+--- a/libc-top-half/musl/src/process/vfork.c
++++ b/libc-top-half/musl/src/process/vfork.c
+@@ -27,12 +27,16 @@ pid_t vfork(void) {
+    * parent goes on with. So, as on Linux, no handler of pthread_atfork runs
+    * and no lock of the library is taken or made anew. */
+   /* What the child changes of the library's own memory and Linux keeps in the kernel is put aside and taken back. */
+-  void __orivon_vfork_save(void);
++  int __orivon_vfork_save(void);
+   void __orivon_vfork_restore(void);
+   pthread_t self = __pthread_self();
+   __wasi_pid_t pid = -1;
+-  __orivon_vfork_save();
+-  int err = __wasi_proc_fork(0, &pid);
++  int err = __orivon_vfork_save();
++  if (err != 0) {
++    errno = err;
++    return -1;
++  }
++  err = __wasi_proc_fork(0, &pid);
+   if (err != 0) {
+     /* No child was made: the thread's actions are the program's again. */
+     __orivon_vfork_restore();
+@@ -54,14 +58,14 @@ pid_t vfork(void) {
+ #include <errno.h>
+ 
+ // The jump buffers used by setjmp/longjmp to restore the parent context
+-// __vfork_jump_free_index points to the index of a buffer that can be
+-// overwritten. The other buffer should not be modified as it contains the
+-// jmp_buf that can be used to longjmp back to the parent context after
+-// proc_exit or proc_exec
+-_Thread_local jmp_buf __vfork_jump[2];
++// __vfork_jump_free_index is how many vforks are under way on this thread, a
++// vfork child's own among them, and so the index of a buffer that can be
++// overwritten. Those before it contain the jmp_bufs that can be used to longjmp
++// back to the contexts of the parents after proc_exit or proc_exec
++_Thread_local jmp_buf __vfork_jump[__ORIVON_VFORKS + 1];
+ _Thread_local int __vfork_jump_free_index = 0;
+-// The pid of the vforked process
+-static _Thread_local pid_t __child_pid;
++// The pids of the vforked processes
++static _Thread_local pid_t __child_pid[__ORIVON_VFORKS];
+ 
+ // setjmp/longjmp based vfork implementation
+ //
+@@ -80,14 +84,24 @@ static _Thread_local pid_t __child_pid;
+ // proc_exit and proc_exec both return in the parent process after the child has
+ // exited or execed, so we need to longjmp back to the original context in those
+ // cases.
+-void __orivon_vfork_save(void);
++int __orivon_vfork_save(void);
+ void __orivon_vfork_restore(void);
+ 
+ pid_t __vfork_internal(int setjmp_result) {
+   if (setjmp_result == 0) {
+-    __orivon_vfork_save();
++    // As many as there are buffers, each under the one before
++    if (__vfork_jump_free_index == __ORIVON_VFORKS) {
++      errno = EAGAIN;
++      return (pid_t)-1;
++    }
++    int ret = __orivon_vfork_save();
++    if (ret != 0) {
++      errno = ret;
++      return (pid_t)-1;
++    }
+     // Swaps our env with a shallow clone
+-    int ret = __wasi_proc_fork_env(&__child_pid);
++    __wasi_pid_t pid;
++    ret = __wasi_proc_fork_env(&pid);
+     if (ret != 0) {
+       // Fork failed
+       __orivon_vfork_restore();
+@@ -95,8 +109,8 @@ pid_t __vfork_internal(int setjmp_result) {
+       return (pid_t)-1;
+     }
+ 
+-    // If the vfork was successful swap the jump buffers
+-    __vfork_jump_free_index = 1 - __vfork_jump_free_index;
++    // If the vfork was successful keep its jump buffer
++    __child_pid[__vfork_jump_free_index++] = pid;
+ 
+     // If the vfork succeeded we are now in the child
+ 
+@@ -105,7 +119,7 @@ pid_t __vfork_internal(int setjmp_result) {
+   } else {
+     // In the parent vfork returns the child pid
+     __orivon_vfork_restore();
+-    return __child_pid;
++    return __child_pid[__vfork_jump_free_index];
+   }
+ }
+ 
+@@ -113,7 +127,7 @@ pid_t __vfork_internal(int setjmp_result) {
+ // error
+ _Noreturn void __vfork_restore() {
+   // Longjmp back to the vfork call site in the parent
+-  longjmp(__vfork_jump[1 - __vfork_jump_free_index], 1);
++  longjmp(__vfork_jump[--__vfork_jump_free_index], 1);
+   __builtin_unreachable();
+ }
+ 
+diff --git a/libc-top-half/musl/src/signal/sigaction.c b/libc-top-half/musl/src/signal/sigaction.c
+index 0ce1843..d195c81 100644
+--- a/libc-top-half/musl/src/signal/sigaction.c
++++ b/libc-top-half/musl/src/signal/sigaction.c
+@@ -256,6 +256,9 @@ static __thread struct {
+ 	sigset_t mask, pending;
+ 	int tid, robust_off;
+ 	void *robust_pending;
++	char *folder;
++	/* Where the parent is a vfork child itself: what its own parent had. */
++	void *outer;
+ } vfork_parent;
+ 
+ void __orivon_tell_signals(void);
+@@ -263,14 +266,19 @@ void __orivon_tell_signals(void);
+ /* The folder is the child's own too, though this library keeps it in memory. */
+ char *__orivon_vfork_cwd(void);
+ void __orivon_vfork_cwd_back(char *saved);
+-static __thread char *vfork_folder;
+ 
+-void __orivon_vfork_save(void)
++int __orivon_vfork_save(void)
+ {
+-	vfork_folder = __orivon_vfork_cwd();
++	void *outer = 0;
++	if (own_actions) {
++		if (!(outer = malloc(sizeof vfork_parent))) return ENOMEM;
++		memcpy(outer, &vfork_parent, sizeof vfork_parent);
++	}
++	vfork_parent.outer = outer;
++	vfork_parent.folder = __orivon_vfork_cwd();
+ 	pthread_t self = __pthread_self();
+ 	LOCK(__eintr_handler_lock);
+-	memcpy(vfork_parent.actions, (void *)__eintr_handler_callbacks, sizeof vfork_parent.actions);
++	if (!own_actions) memcpy(vfork_parent.actions, (void *)shared_actions, sizeof vfork_parent.actions);
+ 	UNLOCK(__eintr_handler_lock);
+ 	own_actions = vfork_parent.actions;
+ 	vfork_parent.mask = self->sigmask;
+@@ -280,19 +288,32 @@ void __orivon_vfork_save(void)
+ 	vfork_parent.tid = self->tid;
+ 	vfork_parent.robust_off = self->robust_list.off;
+ 	vfork_parent.robust_pending = (void *)self->robust_list.pending;
++	return 0;
++}
++
++/* A fork made by a vfork child: what the thread had for its own is what its new process has. */
++void __orivon_vfork_keep(void)
++{
++	if (!own_actions) return;
++	memcpy((void *)shared_actions, (void *)own_actions, sizeof shared_actions);
++	own_actions = 0;
++	told[0] = ~0ULL;
+ }
+ 
+ void __orivon_vfork_restore(void)
+ {
+-	__orivon_vfork_cwd_back(vfork_folder);
+-	vfork_folder = 0;
++	__orivon_vfork_cwd_back(vfork_parent.folder);
+ 	pthread_t self = __pthread_self();
+ 	self->tid = vfork_parent.tid;
+ 	self->robust_list.off = vfork_parent.robust_off;
+ 	self->robust_list.pending = vfork_parent.robust_pending;
+-	own_actions = 0;
+ 	self->sigmask = vfork_parent.mask;
+ 	self->sigpending = vfork_parent.pending;
++	void *outer = vfork_parent.outer;
++	if (outer) {
++		memcpy(&vfork_parent, outer, sizeof vfork_parent);
++		free(outer);
++	} else own_actions = 0;
+ 	/* The host was told what the child did with this thread's mask. */
+ 	told[0] = ~0ULL;
+ 	__orivon_tell_signals();

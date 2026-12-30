@@ -1,0 +1,17 @@
+Subject: [PATCH] Take 0 from a cookie's write function as the failure it is
+
+---
+diff --git a/libc-top-half/musl/src/stdio/fopencookie.c b/libc-top-half/musl/src/stdio/fopencookie.c
+index 68549b2..1d197b5 100644
+--- a/libc-top-half/musl/src/stdio/fopencookie.c
++++ b/libc-top-half/musl/src/stdio/fopencookie.c
+@@ -63,7 +63,8 @@ static size_t cookiewrite(FILE *f, const unsigned char *buf, size_t len)
+ 		if (cookiewrite(f, f->wpos, len2) < len2) return 0;
+ 	}
+ 	ret = ORIVON_CALL("ippi", fc->iofuncs.write, ((long long[]){ORIVON_WORD(fc->cookie), ORIVON_WORD((const char *) buf), len}), fc->cookie, (const char *) buf, len);
+-	if (ret < 0) {
++	/* 0 is how the write function says it failed; a negative is not to be trusted either. */
++	if (ret < 0 || (!ret && len)) {
+ 		f->wpos = f->wbase = f->wend = 0;
+ 		f->flags |= F_ERR;
+ 		return 0;

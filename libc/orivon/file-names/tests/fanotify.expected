@@ -1,0 +1,4 @@
+init content class: -1 EPERM
+init unlimited: -1 EPERM
+mark without a group: -1 EPERM
+exit 0

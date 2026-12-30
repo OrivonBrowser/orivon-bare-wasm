@@ -1,4 +1,5 @@
 // gettimeofday fills the zone it is given, which programs read to write local times.
+// covers: f:gettimeofday
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <string.h>

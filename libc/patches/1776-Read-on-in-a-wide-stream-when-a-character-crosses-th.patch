@@ -1,0 +1,35 @@
+Subject: [PATCH] Read on in a wide stream when a character crosses the buffer
+
+---
+diff --git a/libc-top-half/musl/src/stdio/fgetwc.c b/libc-top-half/musl/src/stdio/fgetwc.c
+index aa10b81..1f0e0cc 100644
+--- a/libc-top-half/musl/src/stdio/fgetwc.c
++++ b/libc-top-half/musl/src/stdio/fgetwc.c
+@@ -11,11 +11,14 @@ static wint_t __fgetwc_unlocked_internal(FILE *f)
+ 
+ 	/* Convert character from buffer if possible */
+ 	if (f->rpos != f->rend) {
++		/* A character the buffer holds only part of is no error: fgetws reads errno for one. */
++		int e = errno;
+ 		l = mbtowc(&wc, (void *)f->rpos, f->rend - f->rpos);
+ 		if (l+1 >= 1) {
+ 			f->rpos += l + !l; /* l==0 means 1 byte, null */
+ 			return wc;
+ 		}
++		errno = e;
+ 	}
+ 
+ 	/* Convert character byte-by-byte */
+@@ -33,10 +36,8 @@ static wint_t __fgetwc_unlocked_internal(FILE *f)
+ 		}
+ 		l = mbrtowc(&wc, (void *)&b, 1, &st);
+ 		if (l == -1) {
+-			if (!first) {
+-				f->flags |= F_ERR;
+-				ungetc(b, f);
+-			}
++			f->flags |= F_ERR;
++			if (!first) ungetc(b, f);
+ 			return WEOF;
+ 		}
+ 		first = 0;

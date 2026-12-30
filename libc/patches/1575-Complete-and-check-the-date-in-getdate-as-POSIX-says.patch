@@ -1,0 +1,128 @@
+Subject: [PATCH] Complete and check the date in getdate as POSIX says
+
+---
+diff --git a/libc-top-half/musl/src/time/getdate.c b/libc-top-half/musl/src/time/getdate.c
+index 058c48b..e8e1bfc 100644
+--- a/libc-top-half/musl/src/time/getdate.c
++++ b/libc-top-half/musl/src/time/getdate.c
+@@ -5,26 +5,91 @@
+ #include <errno.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
++#include <ctype.h>
++#include <limits.h>
++#include <sys/stat.h>
+ 
+ int getdate_err;
+ 
++#define UNSET INT_MIN
++
++static int month_days(int year, int month)
++{
++	static const char days[] = {31,28,31,30,31,30,31,31,30,31,30,31};
++	int y = year + 1900;
++	return days[month] + (month == 1 && !(y%4) && (y%100 || !(y%400)));
++}
++
++/* What the template left out is taken from now, as POSIX says; 8 for a date there is none of. */
++static int complete(struct tm *tm)
++{
++	time_t now = time(0);
++	struct tm at;
++	localtime_r(&now, &at);
++	int no_time = tm->tm_hour == UNSET && tm->tm_min == UNSET && tm->tm_sec == UNSET;
++	int later = 0;
++	if (tm->tm_year != UNSET && tm->tm_yday != UNSET && tm->tm_mon == UNSET && tm->tm_mday == UNSET) {
++		int day = tm->tm_yday;
++		for (tm->tm_mon = 0; tm->tm_mon < 11 && day >= month_days(tm->tm_year, tm->tm_mon); tm->tm_mon++)
++			day -= month_days(tm->tm_year, tm->tm_mon);
++		tm->tm_mday = day + 1;
++	}
++	if (tm->tm_year == UNSET && tm->tm_mon == UNSET && tm->tm_mday == UNSET) {
++		tm->tm_year = at.tm_year;
++		tm->tm_mon = at.tm_mon;
++		tm->tm_mday = at.tm_mday;
++		if (tm->tm_wday != UNSET) {
++			/* The first such day from today on. */
++			tm->tm_mday += (tm->tm_wday - at.tm_wday + 7) % 7;
++			later = 1;
++		} else if (!no_time) {
++			int h = tm->tm_hour == UNSET ? at.tm_hour : tm->tm_hour;
++			if (h < at.tm_hour) tm->tm_mday++, later = 1;
++		}
++	} else {
++		if (tm->tm_mon != UNSET && tm->tm_mday == UNSET) tm->tm_mday = 1;
++		/* A month alone means its next coming. */
++		if (tm->tm_year == UNSET) tm->tm_year = at.tm_year + (tm->tm_mon != UNSET && tm->tm_mon < at.tm_mon);
++		if (tm->tm_mon == UNSET) tm->tm_mon = at.tm_mon;
++		if (tm->tm_mday == UNSET) tm->tm_mday = at.tm_mday;
++	}
++	if (tm->tm_hour == UNSET) tm->tm_hour = no_time ? at.tm_hour : 0;
++	if (tm->tm_min == UNSET) tm->tm_min = no_time ? at.tm_min : 0;
++	if (tm->tm_sec == UNSET) tm->tm_sec = no_time ? at.tm_sec : 0;
++	if (!later && (tm->tm_mon < 0 || tm->tm_mon > 11 || tm->tm_mday < 1 || tm->tm_mday > month_days(tm->tm_year, tm->tm_mon)))
++		return 8;
++	tm->tm_isdst = -1;
++	mktime(tm);
++	return 0;
++}
++
+ struct tm *getdate(const char *s)
+ {
+ 	static struct tm tmbuf;
+ 	struct tm *ret = 0;
+ 	char *datemsk = getenv("DATEMSK");
+ 	FILE *f = 0;
+-	char fmt[100], *p;
++	char fmt[512], *p;
+ 	int cs;
++	struct stat st;
+ 
+ #if defined(__wasilibc_unmodified_upstream) || defined(_REENTRANT)
+ 	pthread_setcancelstate(PTHREAD_CANCEL_DEFERRED, &cs);
+ #endif
+ 
+-	if (!datemsk) {
++	if (!datemsk || !*datemsk) {
+ 		getdate_err = 1;
+ 		goto out;
+ 	}
++	if (stat(datemsk, &st)) {
++		getdate_err = 3;
++		goto out;
++	}
++	if (!S_ISREG(st.st_mode)) {
++		getdate_err = 4;
++		goto out;
++	}
+ 
+ 	f = fopen(datemsk, "rbe");
+ 	if (!f) {
+@@ -33,12 +98,23 @@ struct tm *getdate(const char *s)
+ 		goto out;
+ 	}
+ 
++	while (isspace((unsigned char)*s)) s++;
+ 	while (fgets(fmt, sizeof fmt, f)) {
+-		p = strptime(s, fmt, &tmbuf);
+-		if (p && !*p) {
++		struct tm tm = {0};
++		tm.tm_sec = tm.tm_min = tm.tm_hour = tm.tm_mday = tm.tm_mon = tm.tm_year = tm.tm_wday = tm.tm_yday = UNSET;
++		fmt[strcspn(fmt, "\n")] = 0;
++		if (!*fmt) continue;
++		p = strptime(s, fmt, &tm);
++		if (!p) continue;
++		while (isspace((unsigned char)*p)) p++;
++		if (*p) continue;
++		int wrong = complete(&tm);
++		if (wrong) getdate_err = wrong;
++		else {
++			tmbuf = tm;
+ 			ret = &tmbuf;
+-			goto out;
+ 		}
++		goto out;
+ 	}
+ 
+ 	if (ferror(f)) getdate_err = 5;

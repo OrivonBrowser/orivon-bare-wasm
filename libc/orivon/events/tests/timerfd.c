@@ -1,5 +1,6 @@
 // timerfd: what programs do with one, alone and under poll and epoll.
 // build: fork
+// covers: f:epoll_wait f:fork f:poll f:read f:timerfd_create f:timerfd_gettime f:timerfd_settime
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>

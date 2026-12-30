@@ -1,0 +1,16 @@
+tcp big reads: 33554432 bytes, 0 wrong, end 0
+tcp 3000 byte reads, slow: 33554432 bytes, 0 wrong, end 0
+tcp back: 33554432 bytes, 0 wrong, end 0
+unix stream: 33554432 bytes, 0 wrong, end 0
+echoed by a child: 33554432 bytes, 0 wrong, child 0
+backlog 1: two or more accepted 1, two or more connected 1
+lower the limit: 0
+socket at the limit: EMFILE, last fd 39
+socketpair: EMFILE
+unix socket: EMFILE
+accept: EMFILE
+socketpair with one free: EMFILE
+accept with one free: ok
+600 connections one after another: 0 failed
+200 bound udp sockets at once: 200
+exit 0

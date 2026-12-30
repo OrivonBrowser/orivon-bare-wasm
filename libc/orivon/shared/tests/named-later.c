@@ -1,5 +1,6 @@
 // build: fork
 // A program that names what shares and has one thread takes the arena at its first mapping, keeping all it had.
+// covers: f:fork f:ftruncate f:shmdt
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>

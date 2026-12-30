@@ -1,0 +1,106 @@
+0
+  stat: done
+  a file 1, root's 1 1, others may write 0, all may read 1
+  access F_OK: done
+  access R_OK: done
+  access W_OK: EACCES
+  access R_OK|W_OK: EACCES
+  faccessat AT_EACCESS: EACCES
+  O_WRONLY: EACCES
+  O_RDWR: EACCES
+  O_RDWR|O_CREAT: EACCES
+  O_WRONLY|O_CREAT|O_TRUNC: EACCES
+  creat: EACCES
+  O_WRONLY|O_APPEND: EACCES
+  O_RDONLY|O_TRUNC: EACCES
+  O_CREAT|O_EXCL: EEXIST
+  fopen r+: EACCES
+  truncate: EACCES
+  read 4
+  fstat says the same 1
+  ftruncate: Invalid argument
+  fchmod: EPERM
+  write: Bad file descriptor
+  chmod: EPERM
+  chown to oneself: EPERM
+  utimensat now: EACCES
+  utimensat 1970: EPERM
+  unlink: EACCES
+  rename away: EACCES
+  rename over: EACCES
+  mkdir: EEXIST
+  symlink: EEXIST
+  link over: EEXIST
+  unlink in a child: EACCES
+  as it was 1, mine is there 1, taken is not 1
+1
+  stat: done
+  a file 1, root's 1 1, others may write 0, all may read 1
+  access F_OK: done
+  access R_OK: done
+  access W_OK: EACCES
+  access R_OK|W_OK: EACCES
+  faccessat AT_EACCESS: EACCES
+  O_WRONLY: EACCES
+  O_RDWR: EACCES
+  O_RDWR|O_CREAT: EACCES
+  O_WRONLY|O_CREAT|O_TRUNC: EACCES
+  creat: EACCES
+  O_WRONLY|O_APPEND: EACCES
+  O_RDONLY|O_TRUNC: EACCES
+  O_CREAT|O_EXCL: EEXIST
+  fopen r+: EACCES
+  truncate: EACCES
+  read 4
+  fstat says the same 1
+  ftruncate: Invalid argument
+  fchmod: EPERM
+  write: Bad file descriptor
+  chmod: EPERM
+  chown to oneself: EPERM
+  utimensat now: EACCES
+  utimensat 1970: EPERM
+  unlink: EACCES
+  rename away: EACCES
+  rename over: EACCES
+  mkdir: EEXIST
+  symlink: EEXIST
+  link over: EEXIST
+  unlink in a child: EACCES
+  as it was 1, mine is there 1, taken is not 1
+2
+  stat: done
+  a file 1, root's 1 1, others may write 0, all may read 1
+  access F_OK: done
+  access R_OK: done
+  access W_OK: EACCES
+  access R_OK|W_OK: EACCES
+  faccessat AT_EACCESS: EACCES
+  O_WRONLY: EACCES
+  O_RDWR: EACCES
+  O_RDWR|O_CREAT: EACCES
+  O_WRONLY|O_CREAT|O_TRUNC: EACCES
+  creat: EACCES
+  O_WRONLY|O_APPEND: EACCES
+  O_RDONLY|O_TRUNC: EACCES
+  O_CREAT|O_EXCL: EEXIST
+  fopen r+: EACCES
+  truncate: EACCES
+  read 4
+  fstat says the same 1
+  ftruncate: Invalid argument
+  fchmod: EPERM
+  write: Bad file descriptor
+  chmod: EPERM
+  chown to oneself: EPERM
+  utimensat now: EACCES
+  utimensat 1970: EPERM
+  unlink: EACCES
+  rename away: EACCES
+  rename over: EACCES
+  mkdir: EEXIST
+  symlink: EEXIST
+  link over: EEXIST
+  unlink in a child: EACCES
+  as it was 1, mine is there 1, taken is not 1
+exit 0

@@ -1,0 +1,48 @@
+Subject: [PATCH] Pass semctl's argument as Linux programs write it, a number or a pointer too
+
+---
+diff --git a/libc-top-half/musl/include/sys/sem.h b/libc-top-half/musl/include/sys/sem.h
+index a747784..11754fe 100644
+--- a/libc-top-half/musl/include/sys/sem.h
++++ b/libc-top-half/musl/include/sys/sem.h
+@@ -53,6 +53,27 @@ struct sembuf {
+ };
+ 
+ int semctl(int, int, int, ...);
++
++/* In WebAssembly a union of several members is passed as a pointer to a copy, and a number or a pointer as itself. On
++ * Linux both arrive the same way, and programs pass either: so the argument is put in a union here, whatever it is. */
++union __semun { int __val; void *__pointer; };
++#ifdef __cplusplus
++extern "C++" {
++template <class __T> static inline union __semun __semarg(__T __a) {
++	union __semun __u = { 0 };
++	__builtin_memcpy(&__u, &__a, sizeof __a < sizeof __u ? sizeof __a : sizeof __u);
++	return __u;
++}
++}
++#else
++/* `0 ? (x) : (x)` is x's type with an array turned into its pointer, for a union too. */
++#define __semarg(x) __extension__ ({ __typeof__(0 ? (x) : (x)) __a = (x); union __semun __u = { 0 }; \
++	__builtin_memcpy(&__u, &__a, sizeof __a < sizeof __u ? sizeof __a : sizeof __u); __u; })
++#endif
++#define __semctl3(i, n, c) semctl(i, n, c)
++#define __semctl4(i, n, c, a) semctl(i, n, c, __semarg(a))
++#define __semctl_of(_1, _2, _3, _4, name, ...) name
++#define semctl(...) __semctl_of(__VA_ARGS__, __semctl4, __semctl3, 0, 0)(__VA_ARGS__)
+ int semget(key_t, int, int);
+ int semop(int, struct sembuf *, size_t);
+ 
+diff --git a/libc-top-half/musl/src/ipc/semctl.c b/libc-top-half/musl/src/ipc/semctl.c
+index bbb97d7..cd70a3d 100644
+--- a/libc-top-half/musl/src/ipc/semctl.c
++++ b/libc-top-half/musl/src/ipc/semctl.c
+@@ -14,7 +14,7 @@ union semun {
+ 	unsigned short *array;
+ };
+ 
+-int semctl(int id, int num, int cmd, ...)
++int (semctl)(int id, int num, int cmd, ...)
+ {
+ 	union semun arg = {0};
+ 	va_list ap;

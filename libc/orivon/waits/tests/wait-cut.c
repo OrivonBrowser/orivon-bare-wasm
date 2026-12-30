@@ -1,6 +1,7 @@
 // build: fork
 // A blocking waitpid ends with EINTR when a signal is handled without SA_RESTART, whoever sends it: another thread with
 // pthread_kill, a timer, or a process; with SA_RESTART it goes on waiting.
+// covers: f:getppid f:kill f:pthread_kill
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>

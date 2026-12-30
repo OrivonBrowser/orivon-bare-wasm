@@ -1,5 +1,6 @@
 // A file that is unlinked while open, or a socket while bound, keeps its inode number: the next file at that name has another.
 // asyncio removes a Unix socket only if the number at its path is still the one it bound.
+// covers: f:bind
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>

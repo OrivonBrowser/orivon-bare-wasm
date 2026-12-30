@@ -1,0 +1,17 @@
+Success; No such file or directory; Operation not permitted
+Unknown error -1
+Unknown error 9999
+Unknown error 4321
+Unknown error 9999 said
+0 0 1 0 0 1 0 0 1 0 0 1 0 0 1
+0 0 1 0 0 1 0 0 1 0 0 1 0 0 1
+0 0 1 0 0 1 0 0 1 0 0 1 0 0 1
+0 0 1 0 0 1 0 0 1 0 0 1 0 0 1
+0 0 1 0 0 1 0 0 1 0 0 1 0 0 1
+0 0 1 0 0 1 0 0 1 0 0 1 0 0 1
+0 EINVAL 1 ERANGE
+[(nil)] [     (nil)] [(nil)   ] [0x1f] [       0xabc]
+43 [0x1234] [        0xab] [0xab     ] [(nil)]
+still ignored 1
+EBADF EBADF EBADF EBADF
+exit 0

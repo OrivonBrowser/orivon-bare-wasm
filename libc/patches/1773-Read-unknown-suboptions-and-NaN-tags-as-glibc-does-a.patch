@@ -1,0 +1,101 @@
+Subject: [PATCH] Read unknown suboptions and NaN tags as glibc does, and write at most 17 digits in gcvt
+
+---
+diff --git a/libc-top-half/musl/src/math/nan.c b/libc-top-half/musl/src/math/nan.c
+index 9e0826c..006e4e4 100644
+--- a/libc-top-half/musl/src/math/nan.c
++++ b/libc-top-half/musl/src/math/nan.c
+@@ -1,6 +1,19 @@
+ #include <math.h>
++#include <stdlib.h>
++#include <string.h>
++#include <stdint.h>
++
++/* The tag is the payload, read as strtoull reads a number with a base of its own, as glibc does: a tag that is not one gives 0. */
++uint64_t __orivon_nan_payload(const char *s)
++{
++	char *end;
++	unsigned long long v = strtoull(s, &end, 0);
++	return *end || !strchr("0123456789", *s ? *s : '0') ? 0 : v;
++}
+ 
+ double nan(const char *s)
+ {
+-	return NAN;
++	union { uint64_t i; double f; } u;
++	u.i = 0x7ff8000000000000ULL | (__orivon_nan_payload(s) & 0x000fffffffffffffULL);
++	return u.f;
+ }
+diff --git a/libc-top-half/musl/src/math/nanf.c b/libc-top-half/musl/src/math/nanf.c
+index 752ce54..d0ef15f 100644
+--- a/libc-top-half/musl/src/math/nanf.c
++++ b/libc-top-half/musl/src/math/nanf.c
+@@ -1,6 +1,11 @@
+ #include <math.h>
++#include <stdint.h>
++
++uint64_t __orivon_nan_payload(const char *);
+ 
+ float nanf(const char *s)
+ {
+-	return NAN;
++	union { uint32_t i; float f; } u;
++	u.i = 0x7fc00000u | (__orivon_nan_payload(s) & 0x003fffffu);
++	return u.f;
+ }
+diff --git a/libc-top-half/musl/src/math/nanl.c b/libc-top-half/musl/src/math/nanl.c
+index 969af56..ac33dd9 100644
+--- a/libc-top-half/musl/src/math/nanl.c
++++ b/libc-top-half/musl/src/math/nanl.c
+@@ -1,6 +1,18 @@
+ #include <math.h>
++#include <float.h>
++#include <stdint.h>
++
++uint64_t __orivon_nan_payload(const char *);
+ 
+ long double nanl(const char *s)
+ {
++#if LDBL_MANT_DIG == 113
++	union { uint64_t i[2]; long double f; } u;
++	u.i[0] = __orivon_nan_payload(s);
++	u.i[1] = 0x7fff800000000000ULL;
++	return u.f;
++#else
++	(void)s;
+ 	return NAN;
++#endif
+ }
+diff --git a/libc-top-half/musl/src/misc/getsubopt.c b/libc-top-half/musl/src/misc/getsubopt.c
+index 53ee957..73e4c5e 100644
+--- a/libc-top-half/musl/src/misc/getsubopt.c
++++ b/libc-top-half/musl/src/misc/getsubopt.c
+@@ -7,6 +7,7 @@ int getsubopt(char **opt, char *const *keys, char **val)
+ 	int i;
+ 
+ 	*val = NULL;
++	if (!*s) return -1;
+ 	*opt = strchr(s, ',');
+ 	if (*opt) *(*opt)++ = 0;
+ 	else *opt = s + strlen(s);
+@@ -19,5 +20,7 @@ int getsubopt(char **opt, char *const *keys, char **val)
+ 		else if (s[l]) continue;
+ 		return i;
+ 	}
++	/* glibc hands the whole of an unknown suboption back, for the program to name it. */
++	*val = s;
+ 	return -1;
+ }
+diff --git a/libc-top-half/musl/src/stdlib/gcvt.c b/libc-top-half/musl/src/stdlib/gcvt.c
+index f29bc30..710cb04 100644
+--- a/libc-top-half/musl/src/stdlib/gcvt.c
++++ b/libc-top-half/musl/src/stdlib/gcvt.c
+@@ -4,6 +4,7 @@
+ 
+ char *gcvt(double x, int n, char *b)
+ {
+-	sprintf(b, "%.*g", n, x);
++	/* glibc writes no more than 17 digits */
++	sprintf(b, "%.*g", n < 17 ? n : 17, x);
+ 	return b;
+ }

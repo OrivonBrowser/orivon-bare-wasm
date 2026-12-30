@@ -1,4 +1,5 @@
 // Cancelling requests that wait for room, and closing their descriptor, comes back.
+// covers: f:aio_error
 #include <aio.h>
 #include <errno.h>
 #include <stdio.h>

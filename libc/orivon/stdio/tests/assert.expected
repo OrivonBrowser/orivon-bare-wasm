@@ -1,0 +1,8 @@
+signal 1
+says file 1 expr 1 func 1 reason 0
+signal 1
+says file 1 expr 0 func 1 reason 1
+passes
+backtrace ran 1
+symbols 1
+exit 0

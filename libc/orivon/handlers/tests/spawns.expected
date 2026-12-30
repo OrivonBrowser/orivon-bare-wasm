@@ -1,0 +1,4 @@
+sigsuspend: started 200 reaped 200 wrong 0
+a loop: started 50 reaped 50 wrong 0
+alarms over a loop: 30 wrong 0
+exit 0

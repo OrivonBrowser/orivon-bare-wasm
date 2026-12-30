@@ -1,0 +1,13 @@
+built by hand: 5 [UTC]
+built by hand, strftime_l: [UTC]
+built by hand, isdst unknown: 2 []
+built by hand, isdst unknown, strftime_l: []
+localtime: 5 [UTC]
+localtime, strftime_l: [UTC]
+its own name: 5 [XYZ]
+its own name, strftime_l: [XYZ]
+an empty name: 5 [UTC]
+an empty name, strftime_l: [UTC]
+strptime: 5 [UTC]
+strptime, strftime_l: [UTC]
+exit 0

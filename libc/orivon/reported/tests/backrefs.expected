@@ -1,0 +1,440 @@
+locale 1
+(.+) \1 on "say hello hello now": 4-15 4-9
+\(.\+\) \1 on "say hello hello now": 4-15 4-9
+(\w+) \1 on "say hello hello now": 4-15 4-9
+(.+) \1 on "hello hello now": 0-11 0-5
+(.*) \1$ on "a b c b c": 2-9 2-5
+^(.*)\1$ on "abcabc": 0-6 0-3
+^(.*)\1$ on "abcabd": none
+(.)(.).\2\1 on "xx level xx": 3-8 3-4 4-5
+(a+)b\1 on "aaabaaab": 0-7 0-3
+([a-z]+)-\1 on "ab-abc-abc-abc": 0-5 0-2
+(a*)\1b on "aab": 0-3 0-1
+(a*)\1 on "": 0-0 0-0
+(x?)\1y on "ay": 1-2 1-1
+(.)\1{3} on "abbbbc": 1-5 1-2
+\(ab\)\1 on "abAB": none
+\(ab\)\1 on "abAB" i: 0-4 0-2
+(.+) \1 on "Say The the end" i: 4-11 4-7
+(ä)\1 on "xÄäx" i: 1-5 1-3
+(é.)=\1 on "né né=né é =é é=é ": 12-19 12-15
+(.)\1 on "日本本": 3-9 3-6
+b(.)\1 on "ééb日日": 4-11 5-8
+(日本) \1 on "これ 日本 日本 です": 7-20 7-13
+(é)x\1$ on "éxéxé": 3-8 3-5
+^(.*)$
+^\1$ on "one
+two
+two
+three": 4-11 4-7
+(a)\2: refused 1
+\`ab on "abab": 0-2
+\`b on "ab": none
+b\' on "abab": 3-4
+a\' on "ab": none
+\`b on "a
+b": none
+^b on "a
+b": 2-3
+a\' on "a
+b": none
+a$ on "a
+b": 0-1
+\`a on "a": 0-1
+^a on "a": none
+a\' on "a": 0-1
+a$ on "a": none
+\`a.*b\' on "a b": 0-3
+a{255}: 0-255
+a{256}: 0-256
+a{999,}: 0-1000
+a{300,400}: 0-400
+^a{1000}$: 0-1000
+^a{1001}: none
+a{32768}: refused
+[ab]*(a|b)\1\1 cabc none
+.?(b?)\1\1\1$ aaaab 4-5
+(a.)(b?)a*\2$ ccbbcbc none
+^(ab|a)(.*)\1 aacaacb 0-5
+^(a*)(.*)\1\1(a|b)$ caba 0-4
+^(a.)(.+)\2$ abaab none
+.?(a.)\1\1 cbccaabac none
+(b?)\1b a none
+(ab|a)(a.)\2$ aaab none
+b?(a|b)\1 cbbcb 1-3
+(a.)\1 abbaaccb none
+.(a.)\1$ b none
+(.*)a+\1 abbaacb 0-1
+.?.?(ab|a)(ab|a)\1 acb none
+(.*)(a|b)\1\1(a.) a none
+(.*)(a|b)(.+)\3 aabcba none
+.(a*)\1 ca 0-1
+(a*)\1.b* cbabbcba 0-2
+(a|b)\1b+\1\1  none
+(.*)\1 aababb 0-2
+(a|b)\1(a.)\2(ab|a) ccbbcab none
+b?(a|b)\1\1 ccbaaac 2-6
+(a.)(b?)\1 bbbb none
+(b?)\1(a|b) a 0-1
+(.*)\1\1(b?) bcaabaa 0-1
+b(.*)(a.)(.+)\3$ bab none
+(a.)(.*)\2 ab 0-2
+(ab|a).+[ab]?.\1$ bac none
+.*(.+)a\1\1 bcb none
+^(a*)\1(a.)(b?) babbbabca none
+(a.)\1 ba none
+(.+)(a.)\1(a|b)  none
+^(.+)(.*)\2\2(.*) abbbbbb 0-7
+(a|b)(.*)\2[ab]?\2 bacbcbaab 0-2
+b(a*)(b?)\1 abb 1-3
+(a|b)(b?)\2(a|b)\1$  none
+a(.*)\1  none
+^(.*)\1\1 bbaabca 0-0
+.+a*.+(.+)\1 bcaba none
+^(ab|a)(a*)\1a aaacbbbb 0-3
+.(a|b)\1\1 bbaab none
+(b?)b\1\1$  none
+(.+)(ab|a)\1(ab|a)$ aa none
+(ab|a)\1(b?)$ bb none
+(ab|a)\1(.+)(.*)(a|b) cacbbbba none
+(ab|a)[ab]\1 a none
+b*[ab]*(a|b)\1  none
+^[ab](b?)\1 babcabb 0-1
+^(ab|a)(a|b)\1.+ bacbcab none
+(.+)\1(a*)(.*) a none
+(ab|a)\1\1\1b cabbcaaa none
+(.+)\1(a.)\2 bacabaca none
+ba(a*)\1 acbcbbc none
+^(a|b)\1  none
+^(ab|a)\1(a*)\1 bcabca none
+(a|b)(ab|a)(.*)\3\2 bbbacabbb none
+(.*)[ab]+\1 abbbaa 0-6
+^(a*)\1\1(.*)\1 c 0-1
+^ba+(a.)\1 aabba none
+(ab|a)(a*)\2$ abacb none
+(a.)(ab|a)\1b$ baa none
+b+(a.)\1 bb none
+(.+)\1(a|b)b?(a|b) aacaaaab 3-7
+(a.)(.+)(a|b)(b?)\4$ ab none
+(b?)(b?)b*a+\2$  none
+(ab|a)ba+(a|b)\2 abb none
+(.*)\1\1$ bcaba 5-5
+(.*).\1 abcbbbca 0-1
+(.+)\1a* abaabcaac 2-4
+(b?)\1(a.)\1 cab 1-3
+(b?)\1b+\1(a.) bbbbac 0-6
+^(a*)\1\1 baa 0-0
+[ab](.*)\1 babbbca 0-1
+(ab|a)\1\1\1\1$ abacb none
+(ab|a)\1[ab] baabbcbbc 1-4
+^(ab|a)(a*)\2  none
+b?.?(ab|a)\1$ aaacaab none
+[ab](a|b)\1 bbbcbacb 0-3
+(.*)(a|b)\2\1(a*) babbaa 1-6
+(a.)(.*)(ab|a)\2 baacbbbb none
+(ab|a)[ab]\1(a|b) baaa none
+(.*)\1\1 babaaab 0-0
+a(a|b)\1$ bb none
+(.+)(.*)\1\2 aaab 0-2
+^(a|b)(a|b)\2$ ac none
+a(a|b)\1a caaca none
+^(.*)\1(a.)a?a* bacaaca none
+a+(.+)(.*)\2 bba none
+^(.*)b?\1 cab 0-0
+a?b+(ab|a)\1 aaabcaac none
+(a|b)\1 ba none
+^(b?)(b?)\1\1 abaa 0-0
+(b?)\1(a|b) aacab 0-1
+^(a.)\1(a.) ababbc none
+[ab]a*(a.)\1 aaabbb none
+(ab|a)\1b?(.+) accbbaa none
+(a|b)\1(a.)$ baab none
+^.?(a|b)[ab]\1$ ababcbcc none
+(ab|a)a\1(.*) ab none
+(b?)(a*)(ab|a)\3 acbaab 2-5
+(a|b)\1 ca none
+^a*(ab|a)\1 a none
+(b?)b?(.+)(a|b)\1 ababa 0-5
+b?(ab|a)\1\1(a|b) acb none
+^(a.)(b?)(a.)\3$ aaabbabaa none
+a(a.)\1$ caca none
+[ab]+(.*)\1 ac 0-1
+^(ab|a)(a*)(ab|a)\3  none
+[ab]?(a|b)(ab|a)(a*)\3 baaabaa 0-4
+(b?)\1(a*)(a.)b ca none
+.+(ab|a)b\1\1 ab none
+(a*)(a.)\2 bcbaaaa 3-7
+(ab|a)\1(.+)(a|b)$ bcab none
+.+(a*)\1 bacbbaaab 0-9
+(a.)(a*)\2\2\2 a none
+(.*)b\1\1\1 a none
+(.*)\1\1(a*) aababbb 0-2
+(ab|a)(.+)(.*)\3 baabacbcc 1-9
+(.+)\1 cbaabbabb 2-4
+.(b?)\1(.*)  none
+(a.)(a|b)b+(.*)\3 cabb none
+[ab](ab|a)(a.)\2 bc none
+b?(b?)\1$ abb 1-3
+[ab]?(a|b)\1 abcaba none
+(ab|a)(b?)\1\2(a*) aaa 0-3
+(ab|a)(ab|a)\1\1 b none
+.(ab|a)\1$ ccababaa 5-8
+(ab|a).\1$ ab none
+^b(b?)a+\1  none
+(b?)(a.)\1\1\2 cccbaca none
+(a|b)[ab]\1 aaaaba 0-3
+(a*)a\1 ba 1-2
+(a|b)[ab]\1\1 baa none
+(ab|a)\1[ab]* acbabb none
+(b?)(a.)\1\1 a none
+^(a*)\1(a.) baaaabca none
+^a*(.*)(.+)\2  none
+^(a|b)(a*)(.*)\3 cabbbaa none
+.+b*(a*)\1  none
+(.+)(.*)\2 ac 0-2
+(.*)\1a* caabacbbb 0-0
+^a(b?)(a|b)\2 bbbbbbc none
+(a*)(b?)\2 bcabb 0-0
+.*(a*)\1$ bcbaaac 0-7
+(b?)\1a+\1(.+)$ baca 1-4
+^.+(ab|a)(a*)(a*)\3 bbaabb 0-5
+a+(a.)(a.)\1\2 abbaaa none
+a(ab|a)(b?)(ab|a)\3 acab none
+a(.+)\1 ccaba none
+a(a*)(a|b)(b?)\3 cc none
+(b?)(.*)\1 abaca 0-5
+(ab|a)(a|b)\2\2 bb none
+a(.*)\1\1 ab 0-1
+(a.)a(ab|a)\2$ c none
+(a*)\1(ab|a)  none
+^a.(a*)\1 aaaabbbcc 0-4
+(a|b)a*\1 accaaab 3-6
+(ab|a)\1\1(a|b) aabbaaaaa 4-8
+(a*).\1.?\1 babcbba 0-2
+^(a|b)\1\1 caabcaac none
+(.*)\1(ab|a)(a.) bbaa none
+(a.)(a.)\2  none
+(a|b).\1 aabbcac none
+(b?)a*\1 aaaabba 0-4
+(a|b).+\1\1$ babcc none
+[ab](b?)bb?(ab|a)\2  none
+^(ab|a)(a*)(.+)[ab]\3  none
+(ab|a)b+\1 c none
+^(a*)\1 bc 0-0
+a(a*)(.*)b*\1 aabccc 0-6
+(b?)\1(a|b) b 0-1
+^(a*)(a.)\1(a.) a none
+a+(.+)(a*)\2 a none
+(b?)\1 bccb 0-0
+a?(a.)\1(b?)  none
+(a*)(a|b)\1a(ab|a) ccbabaac 4-7
+(a|b)(a|b)(a.)\3 bcaab none
+(b?)(a*)\2\2(a*) acc 0-1
+(b?)\1\1(b?) acabaa 0-0
+^b?(ab|a)\1[ab] abbb none
+(a|b)\1(ab|a)(.+) aaaabc 0-6
+[ab](b?)(b?)\2 baacbaccc 0-1
+b+(a.)\1 bbaa none
+(ab|a)a\1 ccbbcbaa none
+.+(b?)\1  none
+(.*)(b?)\2\1. bacc 0-1
+b+(b?)\1$ abba none
+[ab](.+)a\1$ caacbaca none
+a*(a|b)(ab|a)\2 abaac 0-4
+(.*)a+a\1 aabbbcab 0-2
+(a*)\1\1(b?)\1 cab 0-0
+(ab|a)b*.+\1$ babccbaa 1-8
+^(ab|a)(.+)(a.)\3 ba none
+(a|b)\1 bababbbbb 4-6
+(.*)\1(.+)\2  none
+^(.*)(.+)\2 baabaa 0-6
+^(a.)\1(b?)$  none
+b(ab|a)\1 abaacccba 1-4
+(a*)\1. c 0-1
+.(.*)\1 aacacac 0-5
+b(a|b)(a*)(.+)(.*)\4 accacb none
+(ab|a)\1a(.+)$ caabaaab 4-8
+[ab]+(.*)(a*)\2 cbbcba 1-6
+(.*)\1 cbaabbaa 0-0
+(a|b)b+a*\1 aaba 1-4
+^(a.)(a.)\1(a.) aab none
+^(a|b)(a.)(.*)(.+)\4  none
+(.+)\1(b?)a? aabccabaa 0-3
+.+(a*)\1 ababa 0-5
+(a*)(ab|a)\1  none
+(a*)(.*)b*\2 baaaa 0-1
+(.+)\1 babcb none
+(b?)\1a\1 bbaaac 2-3
+(ab|a)\1.+(.+) bbabcaa none
+(a.)(a|b)(b?)\2 bcacaaa 2-6
+(a|b).\1 abcbaabba 1-4
+(a*)\1 bbaababb 0-0
+(b?)b\1 bacc 0-1
+(a|b)(a*)(a*)\3 cbaac 1-4
+a+(ab|a)\1 baaababb 1-7
+.+(ab|a)\1\1(a|b) cba none
+^(ab|a)\1(.+) baabb none
+a?(a.)\1 ac none
+[ab]+(a*)\1 bcabcabaa 0-1
+a?(.*).?\1  0-0
+(a|b)\1(a*)\1a+ babcbcba none
+a*(.+)\1(.*)[ab] babbabc 1-6
+(b?)\1\1(a|b) abbabc 0-1
+(ab|a)\1[ab] bcb none
+(.*)(b?)\2 aab 0-3
+(a*)b\1 c none
+(.*)\1\1(ab|a) babab 1-3
+(.*)\1(b?) abbc 0-0
+.*(.+)\1\1\1 ababba none
+(b?)(a|b)(ab|a)\1 bbaaaacb 1-3
+^(.*)\1 abcaa 0-0
+(.+)(a*)\2  none
+(a.)\1.*\1 bcb none
+^(.*).\1(a.)\1$ aacaacabb none
+(.*)\1\1 c 0-0
+[ab](a.)\1$ bbab none
+.?(b?)(a.)(a|b)\3 cac none
+^(b?)\1 aabacabb 0-0
+b(ab|a)(ab|a)\2 abaababcb 1-7
+^(b?)\1\1 acacccc 0-0
+^[ab](.+)\1 bbca none
+(ab|a)\1\1\1\1$ bbaaab none
+^(b?)[ab](ab|a)\2 bbcca none
+(b?)(a|b)\2 abc none
+(ab|a)\1$ acab none
+(.*)\1.(.+) bcb 0-3
+^(.+)\1\1 cbbb none
+(a*)(a*)\2 baccbabcb 0-0
+(b?)(.*)\2 bb 0-2
+(.*)\1 aaabca 0-2
+^b(ab|a)\1 aabcbbabc none
+(a|b)\1\1 caa none
+(a*)ab*\1$ abaabbbab 7-9
+(ab|a)\1(b?)(.+) cbcccba none
+(ab|a)\1\1  none
+(.*)(.*)b*(b?)\3$ c 0-1
+.(.+)(ab|a)\2$ abbaabb none
+^(a|b)\1b+ cba none
+^(a*)\1  0-0
+.(.*)(a|b)\1 baab 0-2
+(a*)(.*)(.*)\3 abaaa 0-5
+(b?)\1\1(ab|a)$ cbccccc none
+(a|b)\1\1\1 ccbac none
+(.+)(a.)\2 caabb none
+(a.).\1 accac 0-5
+(b?)\1 cba 0-0
+(a.)(a|b)(.+)(.+)\4 cab none
+(a*)\1(.+) cb 0-2
+a+a(a.).\1 abb none
+^(b?)\1\1(b?)(a.) bacaba 0-3
+b(b?)[ab](a.)\2 aabacabab none
+a?(a|b)(a*)(ab|a)\3  none
+[ab]?(ab|a)\1 a none
+(.*)a+\1\1(ab|a)  none
+(a.)(.*)\2.+ aacbaca 0-7
+b+(a*)\1 bbcbaab 0-2
+^(.*)b(b?)\2 bbba 0-3
+(ab|a)(.*)\1(.+) bbbcaaab 4-8
+b(a*)[ab]\1 aacaa none
+.*(b?).(.*)\2 accaba 0-6
+(a.)\1\1(b?) ab none
+[ab](a|b)\1  none
+(b?)(.+)\1.? bababaab 0-8
+^(.+)\1[ab]a\1$ abbcc none
+[ab](a|b)\1 bbbbb 0-3
+.?.?.+(a*)\1$ bbab 0-4
+a*(.+).(a.)\1 babcbabaa none
+(a.)(.*)\2  none
+(.*)(ab|a)\2(ab|a) cacbba none
+(a|b)\1\1\1 aaab none
+(a.)\1(.+) abbcbbca none
+b(ab|a)a+\1$ bbbc none
+(a*)(b?)\2 b 0-0
+(a.)(a*)(a.)\3[ab] aabbaab none
+b?(a.)\1 aa none
+(a*)b\1\1 abb 1-2
+(a.)\1  none
+(.+)\1(.+)\1 cbbabb 1-6
+(ab|a)\1\1 ac none
+^(a|b)[ab]+\1 ccbab none
+^b*.+a(.+).\1 b none
+(b?)\1(a|b)(.+)(.*) aabccbc 0-7
+(.*)\1(ab|a)\2(ab|a) babba none
+.?(ab|a)\1(b?)(b?) bcaaaa 1-4
+(a.).*(b?)(ab|a)\3 aca none
+a.+(.*)\1\1 bcc none
+[ab](a*)\1 b 0-1
+(ab|a)(a|b)\1\2 caacbc none
+(a|b)\1(a*)(ab|a)(a*)$ abbbacca none
+(ab|a)\1 ababb 0-4
+a[ab]+[ab](b?)\1 cbcb none
+(ab|a)[ab](a*).*\1  none
+(a.)\1\1 a none
+(a.)\1(b?) caaa none
+b(.+)(b?)\2 baaaabc 0-7
+(a*)\1(a*) aaaca 0-3
+(ab|a)\1(ab|a)[ab]?(b?)$ baa none
+(.+)\1 accbbbcb 1-3
+a*(a.).\1 bb none
+(a|b)\1(a.)(a.) c none
+^(a.)\1\1$ cacbcaaa none
+(a|b)\1\1  none
+(.*)\1(ab|a) abb 0-2
+a.?(.*)\1 caa 1-3
+(a|b)(a|b)\2\1 ab none
+a*.(a|b)(.*)\2$ b none
+(a*)\1a?$ bccbb 5-5
+(b?)b(b?)(a.)\3 baaacbbba none
+.?(b?)\1$ cacccbabc 8-9
+(a|b)\1 b none
+[ab]+[ab](a.)(ab|a)(ab|a)\3  none
+^[ab](a.)\1 a none
+a(a*)\1 abbbbc 0-1
+(b?)\1 babb 0-0
+^(.+)(.+)\2b acbaa none
+^(a|b)(ab|a)\1\1b+ abc none
+a?a*a*(b?)\1 baacc 0-0
+(.+)(.*)(a|b)\3 a none
+(b?)(a*)[ab]*\2(a|b) acacb 0-1
+(b?)\1$ bbac 4-4
+(b?)(a|b).*\1 abaaab 0-6
+^a(a|b)(ab|a)\2 b none
+(b?)(.+).+\2 abbababbb 0-8
+[ab]?(b?)\1$ bbc 3-3
+a(.*)\1a? bbbcaab 4-6
+(.*)[ab]+\1\1  none
+b(.+)\1[ab]?\1 bab none
+(b?)\1[ab]?[ab]*$ bcaaaabb 2-8
+.?(b?)\1 a 0-1
+(a*)\1\1 acabb 0-0
+(.+)\1\1\1 cb none
+(.+)\1(a.)$ bc none
+^.*(.+)\1$ cac none
+a?(a*)\1\1\1 abaacacab 0-1
+(.+)[ab]+(.*)(.*)\3 b none
+(a.)a*\1 bbbaab none
+(.+)\1[ab] cb none
+(a.)\1\1\1  none
+(ab|a)\1 aabb 0-2
+(ab|a)\1 a none
+(b?)(b?)\2 baaab 0-1
+(.+)(.*)\2 b 0-1
+^[ab]b?(.+)\1 acbb none
+(a.)a\1$ b none
+[ab]*(a*)\1 a 0-1
+[ab](a*)\1\1\1 cbbcb 1-2
+(ab|a)\1(a*)\2\1 baca none
+(a|b)[ab]\1  none
+(a.)\1(.+)\1\2 c none
+(b?)(b?)(a*)(a*)\4 bcbba 0-1
+^a(a*)\1 b none
+(a.)b+\1 abbabacba 0-5
+(.+)(a*)(.*)\3 c 0-1
+(b?)\1 ba 0-0
+b(ab|a)\1$ bbbaab none
+[ab]*(a|b)\1. bcbbbbac 2-7
+(.+)\1\1\1 bbccbaca none
+(ab|a)\1\1 bab none
+[ab]*(.*)(.+)\2 aaaabab 0-7
+(ab|a)[ab]\1(ab|a)a? aabaab 1-6
+exit 0

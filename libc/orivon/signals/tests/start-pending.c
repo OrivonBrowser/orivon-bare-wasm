@@ -1,5 +1,6 @@
 // build: fork
 // A signal already pending as a thread starts is taken where its handler may still fork.
+// covers: f:waitpid
 #include <pthread.h>
 #include <sched.h>
 #include <signal.h>

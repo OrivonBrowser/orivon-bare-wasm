@@ -1,0 +1,29 @@
+Subject: [PATCH] Answer ulimit with no limit as LONG_MAX and refuse an unknown command
+
+---
+diff --git a/libc-top-half/musl/src/legacy/ulimit.c b/libc-top-half/musl/src/legacy/ulimit.c
+index 1f59e8e..0a73d64 100644
+--- a/libc-top-half/musl/src/legacy/ulimit.c
++++ b/libc-top-half/musl/src/legacy/ulimit.c
+@@ -1,10 +1,13 @@
+ #include <sys/resource.h>
+ #include <ulimit.h>
+ #include <stdarg.h>
++#include <errno.h>
++#include <limits.h>
+ 
+ long ulimit(int cmd, ...)
+ {
+ 	struct rlimit rl;
++	if (cmd != UL_GETFSIZE && cmd != UL_SETFSIZE) { errno = EINVAL; return -1; }
+ 	getrlimit(RLIMIT_FSIZE, &rl);
+ 	if (cmd == UL_SETFSIZE) {
+ 		long val;
+@@ -15,5 +18,6 @@ long ulimit(int cmd, ...)
+ 		rl.rlim_cur = 512ULL * val;
+ 		if (setrlimit(RLIMIT_FSIZE, &rl)) return -1;
+ 	}
+-	return rl.rlim_cur / 512;
++	/* No limit is more blocks than a long of 32 bits holds, and -1 would say failure. */
++	return rl.rlim_cur / 512 > LONG_MAX ? LONG_MAX : rl.rlim_cur / 512;
+ }

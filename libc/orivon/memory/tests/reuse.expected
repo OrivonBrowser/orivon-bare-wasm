@@ -1,0 +1,9 @@
+2.5 GiB of maps: yes
+then 2.5 GiB in 64 MiB blocks: yes
+then maps again: yes
+then 2.5 GiB in 1 MiB blocks: yes
+then maps again: yes
+then small blocks: yes
+1 GiB map: yes
+50 rounds of holes: yes
+exit 0

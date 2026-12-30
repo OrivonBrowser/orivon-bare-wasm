@@ -1,6 +1,7 @@
 // build: fork
 // vfork() in a program with threads and with what starts threads behind its back (<aio.h>, a timer that runs a thread):
 // its child, ended by a signal or not, leaves the parent's locks as they were, and no pthread_atfork handler runs.
+// covers: f:aio_return f:getpid f:kill f:timer_create f:waitpid
 #include <aio.h>
 #include <fcntl.h>
 #include <pthread.h>

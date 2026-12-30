@@ -1,0 +1,61 @@
+url https://codeload.github.com/linux-test-project/ltp/tar.gz/refs/tags/20260130
+prepare libc/suites/ltp.sh
+kind fork
+native -I@/native/include -I@/native/include/old @/native/lib/libltp.a
+# A 32-bit Linux's second numbers, with 64-bit seconds: the library's structures are of that shape, and LTP reads them so
+# when it knows the numbers. Without them it takes its clock through the 32-bit shape.
+wasm -D__NR_clock_gettime64=403 -D__NR_clock_settime64=404 -D__NR_clock_adjtime64=405 -D__NR_clock_getres_time64=406 -D__NR_clock_nanosleep_time64=407 -D__NR_timer_gettime64=408 -D__NR_timer_settime64=409 -D__NR_timerfd_gettime64=410 -D__NR_timerfd_settime64=411 -D__NR_utimensat_time64=412 -D__NR_pselect6_time64=413 -D__NR_ppoll_time64=414 -D__NR_recvmmsg_time64=417 -D__NR_mq_timedsend_time64=418 -D__NR_mq_timedreceive_time64=419 -D__NR_semtimedop_time64=420 -D__NR_rt_sigtimedwait_time64=421 -D__NR_futex_time64=422 -D__NR_sched_rr_get_interval_time64=423 -idirafter @/uapi -I@/wasm/include -I@/wasm/include/old @/wasm/lib/libltp.a
+# The parts of LTP outside the system calls: files, memory, scheduling, terminals, namespaces, IPv6 and arithmetic. A program's
+# arguments are those of LTP's runtest/ files, smaller where they would run for minutes.
+testcases/kernel/fs/fsx-linux/fsx-linux.c#whole -D_GNU_SOURCE a=-N a=2000
+testcases/kernel/fs/fsx-linux/fsx-linux.c#small -D_GNU_SOURCE a=-l a=500000 a=-r a=4096 a=-t a=2048 a=-w a=2048 a=-N a=2000
+testcases/kernel/fs/fsx-linux/fsx-linux.c#aligned -D_GNU_SOURCE a=-N a=2000 a=-o a=8192
+testcases/kernel/fs/fsstress/fsstress.c#one -DNO_XFS -D_GNU_SOURCE -D_LARGEFILE64_SOURCE a=-d a=. a=-n a=200 a=-p a=1 a=-s a=1
+testcases/kernel/fs/fsstress/fsstress.c#four -DNO_XFS -D_GNU_SOURCE -D_LARGEFILE64_SOURCE a=-d a=. a=-n a=100 a=-p a=4 a=-s a=2
+testcases/kernel/fs/doio/growfiles.c#gf01 -D_GNU_SOURCE -D_LARGEFILE64_SOURCE -Itestcases/kernel/fs/doio/include +testcases/kernel/fs/doio/dataascii.c +testcases/kernel/fs/doio/databin.c +testcases/kernel/fs/doio/file_lock.c +testcases/kernel/fs/doio/forker.c +testcases/kernel/fs/doio/open_flags.c +testcases/kernel/fs/doio/datapid.c +testcases/kernel/fs/doio/write_log.c +testcases/kernel/fs/doio/pattern.c +testcases/kernel/fs/doio/string_to_tokens.c +testcases/kernel/fs/doio/bytes_by_prefix.c a=-W a=gf01 a=-b a=-e a=1 a=-u a=-i a=0 a=-L a=5 a=-w a=-C a=1 a=-l a=-I a=r a=-T a=10 a=-f a=glseek a=-S a=2 a=-d a=.
+testcases/kernel/fs/doio/growfiles.c#gf03 -D_GNU_SOURCE -D_LARGEFILE64_SOURCE -Itestcases/kernel/fs/doio/include +testcases/kernel/fs/doio/dataascii.c +testcases/kernel/fs/doio/databin.c +testcases/kernel/fs/doio/file_lock.c +testcases/kernel/fs/doio/forker.c +testcases/kernel/fs/doio/open_flags.c +testcases/kernel/fs/doio/datapid.c +testcases/kernel/fs/doio/write_log.c +testcases/kernel/fs/doio/pattern.c +testcases/kernel/fs/doio/string_to_tokens.c +testcases/kernel/fs/doio/bytes_by_prefix.c a=-W a=gf03 a=-b a=-e a=1 a=-g a=1 a=-i a=1 a=-S a=150 a=-u a=-f a=gf05_ a=-d a=.
+testcases/kernel/fs/doio/growfiles.c#gf05 -D_GNU_SOURCE -D_LARGEFILE64_SOURCE -Itestcases/kernel/fs/doio/include +testcases/kernel/fs/doio/dataascii.c +testcases/kernel/fs/doio/databin.c +testcases/kernel/fs/doio/file_lock.c +testcases/kernel/fs/doio/forker.c +testcases/kernel/fs/doio/open_flags.c +testcases/kernel/fs/doio/datapid.c +testcases/kernel/fs/doio/write_log.c +testcases/kernel/fs/doio/pattern.c +testcases/kernel/fs/doio/string_to_tokens.c +testcases/kernel/fs/doio/bytes_by_prefix.c a=-W a=gf05 a=-b a=-e a=1 a=-g a=5000 a=-i a=100 a=-t a=49900 a=-T10 a=-c9 a=-I a=p a=-u a=-f a=gf07_ a=-d a=.
+testcases/kernel/fs/doio/growfiles.c#gf10 -D_GNU_SOURCE -D_LARGEFILE64_SOURCE -Itestcases/kernel/fs/doio/include +testcases/kernel/fs/doio/dataascii.c +testcases/kernel/fs/doio/databin.c +testcases/kernel/fs/doio/file_lock.c +testcases/kernel/fs/doio/forker.c +testcases/kernel/fs/doio/open_flags.c +testcases/kernel/fs/doio/datapid.c +testcases/kernel/fs/doio/write_log.c +testcases/kernel/fs/doio/pattern.c +testcases/kernel/fs/doio/string_to_tokens.c +testcases/kernel/fs/doio/bytes_by_prefix.c a=-W a=gf10 a=-b a=-e a=1 a=-u a=-r a=1-5000 a=-i a=0 a=-L a=5 a=-C a=1 a=-I a=l a=-f a=g_lio a=-S a=2 a=-d a=.
+testcases/kernel/fs/doio/growfiles.c#gf11 -D_GNU_SOURCE -D_LARGEFILE64_SOURCE -Itestcases/kernel/fs/doio/include +testcases/kernel/fs/doio/dataascii.c +testcases/kernel/fs/doio/databin.c +testcases/kernel/fs/doio/file_lock.c +testcases/kernel/fs/doio/forker.c +testcases/kernel/fs/doio/open_flags.c +testcases/kernel/fs/doio/datapid.c +testcases/kernel/fs/doio/write_log.c +testcases/kernel/fs/doio/pattern.c +testcases/kernel/fs/doio/string_to_tokens.c +testcases/kernel/fs/doio/bytes_by_prefix.c a=-W a=gf11 a=-b a=-e a=1 a=-u a=-r a=1-5000 a=-i a=0 a=-L a=5 a=-C a=1 a=-I a=L a=-f a=g_aio a=-S a=2 a=-d a=.
+testcases/kernel/fs/ftest/ftest0[1-8].c +testcases/kernel/fs/ftest/libftest.c -D_GNU_SOURCE -D_LARGEFILE64_SOURCE
+testcases/kernel/fs/inode/inode0[12].c -D_GNU_SOURCE
+testcases/kernel/fs/lftest/lftest.c -D_GNU_SOURCE a=20
+testcases/kernel/fs/openfile/openfile.c -D_GNU_SOURCE a=-f10 a=-t10
+testcases/kernel/fs/stream/stream0[1-5].c -D_GNU_SOURCE
+testcases/kernel/fs/fs_perms/fs_perms.c -D_GNU_SOURCE
+testcases/kernel/mem/mmapstress/*.c -D_GNU_SOURCE
+testcases/kernel/mem/mtest05/mmstress.c -D_GNU_SOURCE
+testcases/kernel/mem/mtest06/*.c -D_GNU_SOURCE a=-x a=0.001
+testcases/kernel/mem/mtest07/mallocstress.c -D_GNU_SOURCE
+testcases/kernel/mem/mtest01/mtest01.c -D_GNU_SOURCE a=-c a=64 a=-w
+testcases/kernel/mem/page/page0[12].c -D_GNU_SOURCE -include sys/wait.h
+testcases/kernel/mem/shmt/*.c -D_GNU_SOURCE
+testcases/kernel/mem/mem/mem02.c -D_GNU_SOURCE
+testcases/kernel/mem/vma/vma0[1-4].c -D_GNU_SOURCE
+testcases/kernel/mem/vmtests/*.c -D_GNU_SOURCE
+testcases/kernel/sched/pthreads/pth_str01.c -D_GNU_SOURCE
+testcases/kernel/sched/pthreads/pth_str02.c -D_GNU_SOURCE a=-n100
+testcases/kernel/sched/pthreads/pth_str03.c -D_GNU_SOURCE a=-d a=6
+testcases/kernel/sched/nptl/nptl01.c -D_GNU_SOURCE
+testcases/kernel/sched/cfs-scheduler/hackbench.c -D_GNU_SOURCE a=2
+testcases/kernel/sched/cfs-scheduler/starvation.c -D_GNU_SOURCE a=-l a=1000
+testcases/kernel/pty/*.c -D_GNU_SOURCE
+testcases/kernel/containers/mqns/*.c -D_GNU_SOURCE
+testcases/kernel/containers/pidns/*.c -D_GNU_SOURCE
+testcases/kernel/containers/utsname/*.c -D_GNU_SOURCE
+testcases/kernel/containers/userns/userns0[1-8].c -D_GNU_SOURCE
+testcases/kernel/containers/timens/*.c -D_GNU_SOURCE
+testcases/kernel/containers/mountns/*.c -D_GNU_SOURCE
+testcases/network/lib6/*.c -D_GNU_SOURCE
+testcases/misc/math/abs/abs01.c -D_GNU_SOURCE
+testcases/misc/math/atof/atof01.c -D_GNU_SOURCE
+testcases/misc/math/fptests/*.c -D_GNU_SOURCE
+testcases/misc/math/nextafter/*.c -D_GNU_SOURCE
+# Direct and synchronous I/O, every file of /proc, /sys and /dev read once, and the two old AIO programs.
+testcases/kernel/io/direct_io/diotest[1-6].c +testcases/kernel/io/direct_io/diotest_routines.c -D_GNU_SOURCE -DSHARED_OFILE -D_FILE_OFFSET_BITS=64
+testcases/kernel/io/aio/aio0[12].c -D_GNU_SOURCE
+testcases/kernel/io/ltp-aiodio/dio_*.c -D_GNU_SOURCE -D_FILE_OFFSET_BITS=64
+testcases/kernel/io/writetest/writetest.c -D_GNU_SOURCE
+testcases/kernel/fs/read_all/read_all.c#proc -D_GNU_SOURCE a=-d a=/proc a=-q
+testcases/kernel/fs/read_all/read_all.c#sys -D_GNU_SOURCE a=-d a=/sys a=-q
+testcases/kernel/fs/read_all/read_all.c#dev -D_GNU_SOURCE a=-d a=/dev a=-p a=-q

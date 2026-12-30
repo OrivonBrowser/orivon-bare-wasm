@@ -1,4 +1,5 @@
 // A datagram of a socket pair holds half of what SO_SNDBUF says, as programs that size their messages by it expect.
+// covers: f:send
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

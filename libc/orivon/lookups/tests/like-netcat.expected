@@ -1,0 +1,49 @@
+port 'ssh' tcp 22 udp -1
+port 'http' tcp 80 udp -1
+port 'https' tcp 443 udp 443
+port 'smtp' tcp 25 udp -1
+port 'domain' tcp 53 udp 53
+port 'whois' tcp 43 udp -1
+port 'ftp' tcp 21 udp -1
+port 'telnet' tcp 23 udp -1
+port 'pop3' tcp 110 udp -1
+port 'imaps' tcp 993 udp -1
+port 'ldap' tcp 389 udp 389
+port 'nope-service' tcp -1 udp -1
+port '0' tcp -1 udp -1
+port '65536' tcp -1 udp -1
+port '80x' tcp -1 udp -1
+port '' tcp -1 udp -1
+20 ftp-data
+21 ftp
+22 ssh
+23 telnet
+24 *
+25 smtp
+26 *
+27 *
+28 *
+29 *
+Connection to 127.0.0.1 22 port [tcp/ssh] succeeded!
+Connection to 127.0.0.1 80 port [tcp/http] succeeded!
+Connection to 127.0.0.1 53 port [udp/domain] succeeded!
+address 127.0.0.1
+sent 3 got 3 hi
+
+Connection to 127.0.0.1 N port [tcp/*] succeeded!
+address 127.0.0.1
+sent 3 got 3 hi
+
+Connection to localhost N port [tcp/*] succeeded!
+bind 0
+address 127.0.0.1
+sent 3 got 3 hi
+
+Connection to localhost N port [tcp/*] succeeded!
+address 127.0.0.1
+udp sent 1 got 1 X
+getaddrinfo localhost: EAI_NONAME
+address 127.0.0.1
+connect failed
+closed port -1
+exit 0

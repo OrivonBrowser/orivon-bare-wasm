@@ -22,6 +22,22 @@
 #    as --spill-pointers for a garbage collector that reads the stacks, has to run before it: asyncify notes which code to
 #    skip when a stack is put back, and code added later runs twice. A list that names --asyncify itself is left as it is.
 here=$(dirname "$0")
+# A source on stdin, as configure scripts and makefiles try a header or a flag: the driver sets up its headers, defines and
+# libraries for named sources only, so it is handed one. A quoted include still looks in the current folder first.
+at=-1 lang=c prev= n=0
+for arg in "$@"; do
+  case $prev in -x) lang=$arg ;; esac
+  [ "$arg" != - ] || [ "$prev" = -o ] || { at=$n; break; }
+  prev=$arg n=$((n + 1))
+done
+case $lang in c) ext=c ;; c++) ext=cpp ;; assembler) ext=s ;; assembler-with-cpp) ext=S ;; *) ext= ;; esac
+if [ $at != -1 ] && [ -n "$ext" ]; then
+  tmp=$(mktemp -d) || exit 1
+  { case $ext in c | cpp) echo '#line 1 "<stdin>"' ;; esac; cat; } > "$tmp/stdin.$ext"
+  args=("$@"); args[at]=$tmp/stdin.$ext
+  "$0" -iquote . "${args[@]}"; status=$?
+  rm -rf "$tmp"; exit $status
+fi
 tool=${0##*/}
 fork=unset pic=no shared=no gnu=yes cxx=no throws=yes
 case $tool in *++) cxx=yes ;; esac
@@ -43,11 +59,19 @@ for arg in "$@"; do
 done
 
 # A wasm object has no common symbols, and the compiler ends with no message on one: the attribute is read as weak, which
-# merges the definitions the same way, and -fcommon is left out, which makes two tentative definitions a link error, as
-# every gcc since 10 does by default. wasm-ld reads no list of symbols to export: all of them are, which holds the list.
+# merges the definitions the same way. Two tentative definitions are a link error, as every gcc since 10 has it, unless -fcommon asks
+# for one variable: scripts/clang-declared is told, and marks them in the object. wasm-ld reads no list of symbols to export: all of them are, which holds the list.
+# With the headers for x86 vector code (--config=.../compat/x86.cfg, x86-avx2.cfg), the -m switches for what they cover are left out:
+# build systems pass -msse2 and the like to single files, and clang refuses them for WebAssembly.
+x86=no
+for arg in "$@"; do case $arg in --config=*x86.cfg) [ $x86 = avx2 ] || x86=sse ;; --config=*x86-avx2.cfg) x86=avx2 ;; esac; done
 kept=()
 for arg in "$@"; do
-  case $arg in -fcommon) ;; -Wl,--dynamic-list=* | -Wl,--dynamic-list,*) kept+=(-Wl,--export-dynamic) ;; *) kept+=("$arg") ;; esac
+  case $x86:$arg in
+    sse:-msse | sse:-msse2 | sse:-msse3 | sse:-mssse3 | sse:-msse4 | sse:-msse4.[12] | sse:-maes | sse:-mpclmul | sse:-mpopcnt) continue ;;
+    avx2:-msse | avx2:-msse2 | avx2:-msse3 | avx2:-mssse3 | avx2:-msse4 | avx2:-msse4.[12] | avx2:-maes | avx2:-mpclmul | avx2:-mpopcnt | avx2:-mavx | avx2:-mavx2 | avx2:-mfma) continue ;;
+  esac
+  case $arg in -fcommon) export ORIVON_COMMON=yes ;; -fno-common) unset ORIVON_COMMON ;; -Wl,--dynamic-list=* | -Wl,--dynamic-list,*) kept+=(-Wl,--export-dynamic) ;; *) kept+=("$arg") ;; esac
 done
 set -- ${kept[@]+"${kept[@]}"}
 system=(-D__linux__=1 -D__linux=1 -D__unix__=1 -D__unix=1 '-D__builtin_return_address(level)=((void *)0)' -D__common__=__weak__)
@@ -63,7 +87,15 @@ system+=(-DSIMDE_FLOAT16_API=1)
 # With relaxed SIMD, which the driver turns on, this clang writes the operands of the fused multiply-add in the wrong order (c, a, b for
 # a * b + c) wherever it may fuse one by itself: -ffast-math, -ffp-contract=fast. A -mrelaxed-simd of the program's own wins.
 system+=(-mno-relaxed-simd)
+# The compiler leaves errno out of maths for this target, so a program built with -O1 would never see what log(-1) says of it. On Linux it does.
+# -ffast-math or a -fno-math-errno of the program's own comes later and wins.
+system+=(-fmath-errno)
 case ${ORIVON_WASI:-} in yes | true | 1) ;; *) system+=(-U__wasi__) ;; esac
+# C from before 1999 leaves out types and declarations, which gcc warned of until 13 and this clang refuses: a warning here too, but where the
+# program asks for errors.
+strict=$cxx
+for arg in "$@"; do case $arg in -Werror | -pedantic-errors) strict=yes ;; esac; done
+[ $strict = yes ] || for what in implicit-int implicit-function-declaration int-conversion incompatible-function-pointer-types return-mismatch; do system+=("-Wno-error=$what"); done
 # Asked only what it is, it names clang on the first line, as makefiles that sort compilers by it read (Valkey's), and
 # says nothing of the names above going unused.
 case $#:${1:-} in
@@ -73,6 +105,22 @@ case $#:${1:-} in
     printf '%s\n' "$named"; exit ;;
   1:-v) exec -a "$tool" "$here/../wasixccenv" -v ;;
 esac
+
+# The driver links no runtime for what counts its own runs (--coverage, -fprofile-instr-generate), nor knows gcc's name for it.
+counts=no
+for arg in "$@"; do
+  shift
+  case $arg in
+    -c | -S | -E | -M | -MM | -fsyntax-only) counts=never ;;
+    --coverage | -coverage | -fprofile-arcs | -fprofile-generate* | -fprofile-instr-generate* | -fcs-profile-generate*) [ $counts = never ] || counts=yes ;;
+    -lgcov) [ $counts = never ] || counts=yes; continue ;;
+  esac
+  set -- "$@" "$arg"
+done
+[ $counts != yes ] || set -- "$@" -lclang_rt.profile-wasm32
+
+# -fsyntax-only leaves no object, which the driver goes on to link: compiled with no link, it writes nothing.
+for arg in "$@"; do case $arg in -fsyntax-only) set -- -Wno-unused-command-line-argument -c "$@"; break ;; esac; done
 
 if [ $fork = yes ] && [ $pic = yes ]; then
   # C++ with its exceptions takes the sysroot with a C++ library that throws in this build. A caller that names a sysroot
@@ -95,6 +143,8 @@ if [ $fork = yes ] && [ $pic = yes ]; then
     [ "$next" = out ] && { out=$arg next=; continue; }
     case $arg in
       -c | -S | -E | -M | -MM | -fsyntax-only | --version | -version | -dumpversion | -dumpmachine | -print-* | --print-*) link=no ;;
+      # Its output is an object still.
+      -r | -Wl,-r | -Wl,--relocatable) link=no ;;
       -o) next=out ;;
       -o?*) out=${arg#-o} ;;
       -O0) level=-O1 ;;
@@ -204,11 +254,24 @@ fi
 # A source on stdin, as a makefile tries whether a flag is taken: the driver then names its linker to the compiler, whose
 # note that it went unused would fail every such try under -Werror.
 for arg in "$@"; do [ "$arg" != - ] || { args+=(-Wno-unused-command-line-argument); break; }; done
+# A library finds its own exported names as any other's, by the first definition, unless it asks for -Bsymbolic, which the driver else adds.
+# On Linux C++ relies on it: a variable of an inline function is one for the program and all its libraries.
+[ $shared = no ] || export WASIXCC_LINK_SYMBOLIC=${WASIXCC_LINK_SYMBOLIC:-no}
+# The driver takes this one for ELF alone; the compiler has it for all. With it a library calls its own exported functions by name, where
+# clang else puts them in line, and so another module's of that name, as gcc's -fPIC does.
+given=("${args[@]}") args=() before=
+for arg in "${given[@]}"; do
+  [ "$arg" != -fsemantic-interposition ] || [ "$before" = -Xclang ] || args+=(-Xclang)
+  args+=("$arg") before=$arg
+done
 # -fno-exceptions takes the driver to the build with fork, which -fPIC is not part of. Where the environment asks for the
 # build with exceptions, the program only says it throws none of its own.
 if [ $fork = no ]; then
   for i in "${!args[@]}"; do [ "${args[i]}" != -fno-exceptions ] || args[i]=-fno-cxx-exceptions; done
 fi
+# A coroutine that hands on to the next one leaves no frame behind, as on Linux, only with WebAssembly's tail calls: a loop
+# that awaits what finishes at once would else use up the stack. asyncify (the builds with fork) takes no tail call.
+if [ $fork = no ] && [ $cxx = yes ]; then args=(-mtail-call "${args[@]}"); fi
 # The driver asks the compiler to compile (-c) even where it only preprocesses, and says so on stderr. A configure script
 # takes anything on stderr from its preprocessor checks to mean that the header is not there.
 # -M and -MM only preprocess, as gcc has it: the driver would link.
@@ -221,5 +284,14 @@ if [ $fork = no ] && [[ " $* " != *" -disable-cleanups "* ]]; then
   catches=(-mllvm -disable-cleanups)
   case " $* " in *" -print-"* | *" --print-"* | *" -dump"* | *" --version "* | *" -version "*) link=no ;; esac
   [ $link = no ] || catches+=(-Wl,-mllvm,-disable-cleanups)
+fi
+# A thread cancelled in one of these, or in one that stdio.h marks with __ORIVON_CANCELS, unwinds out of it. The compiler takes them for
+# functions that never throw, and would leave out the destructors of the function that calls one.
+if [ $cxx = yes ] && [ $throws = yes ]; then
+  for name in fread scanf fscanf; do system+=("-fno-builtin-$name"); done
+fi
+# In C++ the end of a thread unwinds its stack, by a function of the C++ library that nothing in a program names.
+if [ $fork = no ] && [ $cxx = yes ] && [ $shared = no ] && [ $link = yes ]; then
+  case " $* " in *" -r "* | *,-r[\ ,]* | *" --version "* | *" -v "* | *" -nostdlib "*) ;; *) catches+=(-Wl,-u,__orivon_catches) ;; esac
 fi
 exec -a "$tool" "$here/../wasixccenv" "${system[@]}" "${forkeh[@]}" "${catches[@]}" "${args[@]}"

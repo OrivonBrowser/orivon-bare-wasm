@@ -1,3 +1,4 @@
+// covers: f:access f:getpwnam f:open f:stat f:strspn f:write
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>

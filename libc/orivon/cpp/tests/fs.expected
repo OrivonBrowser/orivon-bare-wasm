@@ -1,0 +1,62 @@
+create_directories 1 0
+tree: b/ b/c/ b/g:7 dangling@ dl@ f:5 l@
+status l: 1 1 1
+dangling: exists 0 symlink 1
+read_symlink f
+copy recursive symlinks: b/ b/c/ b/g:7 dangling@ dl@ f:5 l@
+fs::copy("a", "c2", fs::copy_options::recursive, ec) -> No such file or directory
+fs::copy("a", "c3", fs::copy_options::recursive | fs::copy_options::skip_symlinks, ec) -> ok
+skip: b/ b/c/ b/g:7 f:5
+fs::copy("a", "c4", ec) -> No such file or directory
+copy plain:
+fs::copy_file("a/f", "a/b/g", ec) -> File exists
+skip 0
+update 0
+over 1 hello
+fs::copy_file("a/f", "a/f", fs::copy_options::overwrite_existing, ec) -> File exists
+fs::copy_file("a/f", "a/l", fs::copy_options::overwrite_existing, ec) -> File exists
+equivalent 1 0
+links 2
+resized he 2
+grown 5
+perms 400
+open read-only for writing: 0
+perms 640
+perms 600
+time set 1, differs 1
+mtime nsec 123456789
+canonical a/b/g
+weakly a/b/x
+relative c | ../f
+absolute 1
+fs::canonical("a/dangling", ec) -> No such file or directory
+fs::file_size("a", ec) -> Is a directory
+fs::file_size("none", ec) -> No such file or directory
+(void)fs::status("none", ec) -> No such file or directory
+(void)fs::exists("a/f/x", ec) -> ok
+fs::create_directory("a", ec) -> ok
+fs::create_directory("a/f", ec) -> File exists
+fs::create_directories("a/f/x", ec) -> Not a directory
+fs::create_directory("none/x", ec) -> No such file or directory
+fs::create_symlink("f", "a/l", ec) -> File exists
+fs::create_hard_link("a/b", "a/b2", ec) -> Operation not permitted
+fs::remove("a/b", ec) -> Directory not empty
+fs::remove("none", ec) -> ok
+fs::rename("a", "a/b/in", ec) -> Invalid argument
+fs::rename("a/b", "a/h", ec) -> Not a directory
+fs::rename("a/h", "a/b", ec) -> Is a directory
+fs::directory_iterator("a/f", ec) -> Not a directory
+fs::current_path("a/f", ec) -> Not a directory
+fs::read_symlink("a/f", ec) -> Invalid argument
+threw none 1
+loop 1 1
+cycle ended 0 with error 0
+removed while listing 2000, left 0
+space 1 1
+temp is dir 1
+fifo 1 other 1
+copy of a fifo 1
+remove_all 9
+remove_all none 0
+gone 1
+exit 0

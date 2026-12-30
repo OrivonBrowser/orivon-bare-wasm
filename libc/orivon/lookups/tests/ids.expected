@@ -1,0 +1,36 @@
+start: 1000 1000 1000 1000 res 0 1000 1000 1000 0 1000 1000 1000
+setuid 0 0 
+seteuid own 0 
+setgid own 0 
+setegid own 0 
+setreuid own 0 
+setreuid -1 0 
+setregid own 0 
+setregid -1 0 
+setresuid own 0 
+setresuid -1 0 
+setresgid own 0 
+setresgid -1 0 
+setreuid other -1 EPERM
+setregid other -1 EPERM
+setresuid other -1 EPERM
+setresuid other e -1 EPERM
+setresuid other s -1 EPERM
+setresgid other -1 EPERM
+fsuid 1000 1000 1000
+fsgid 1000 1000 1000
+setgroups 0 -1 EPERM
+setgroups 4 -1 EPERM
+initgroups -1 EPERM
+getgroups count 1
+getgroups same 1
+getgroups negative -1 1
+issetugid 0
+setuid other -1 EPERM
+seteuid other -1 EPERM
+setgid other -1 EPERM
+setegid other -1 EPERM
+after: 1000 1000 1000 1000 res 0 1000 1000 1000 0 1000 1000 1000
+thread: 1000 1000 1000 1000 res 0 1000 1000 1000 0 1000 1000 1000
+child: 1000 1000 1000 1000 res 0 1000 1000 1000 0 1000 1000 1000
+exit 0

@@ -1,5 +1,6 @@
 // env: ORIVON_PREEMPT=1
 // Signals to threads that only compute: none of them makes a call that would take them.
+// covers: f:pthread_cancel f:pthread_join f:sigismember
 #include <errno.h>
 #include <pthread.h>
 #include <setjmp.h>

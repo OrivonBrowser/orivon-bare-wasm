@@ -1,0 +1,34 @@
+UTF-16 from UTF-8: ff fe 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok ff fe 41 00 e9 00 ok 0
+utf16 from UTF-8: ff fe 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok ff fe 41 00 e9 00 ok 0
+UTF-32 from UTF-8: ff fe 00 00 41 00 00 00 e9 00 00 00 ok 0 | 41 00 00 00 e9 00 00 00 ok 0 | reset ok ff fe 00 00 41 00 00 00 e9 00 00 00 ok 0
+UNICODE from UTF-8: ff fe 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok ff fe 41 00 e9 00 ok 0
+UCS-2 from UTF-8: 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok 41 00 e9 00 ok 0
+UCS-4 from UTF-8: 00 00 00 41 00 00 00 e9 ok 0 | 00 00 00 41 00 00 00 e9 ok 0 | reset ok 00 00 00 41 00 00 00 e9 ok 0
+ISO-10646/UCS2/ from UTF-8: 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok 41 00 e9 00 ok 0
+ISO-10646/UCS4/ from UTF-8: 00 00 00 41 00 00 00 e9 ok 0 | 00 00 00 41 00 00 00 e9 ok 0 | reset ok 00 00 00 41 00 00 00 e9 ok 0
+UTF-16LE from UTF-8: 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok 41 00 e9 00 ok 0
+UTF-16BE from UTF-8: 00 41 00 e9 ok 0 | 00 41 00 e9 ok 0 | reset ok 00 41 00 e9 ok 0
+UTF-32LE from UTF-8: 41 00 00 00 e9 00 00 00 ok 0 | 41 00 00 00 e9 00 00 00 ok 0 | reset ok 41 00 00 00 e9 00 00 00 ok 0
+UTF-32BE from UTF-8: 00 00 00 41 00 00 00 e9 ok 0 | 00 00 00 41 00 00 00 e9 ok 0 | reset ok 00 00 00 41 00 00 00 e9 ok 0
+UTF-16//TRANSLIT from UTF-8: ff fe 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok ff fe 41 00 e9 00 ok 0
+UTF-16//IGNORE from UTF-8: ff fe 41 00 e9 00 ok 0 | 41 00 e9 00 ok 0 | reset ok ff fe 41 00 e9 00 ok 0
+UTF-8 from UTF-8: 41 c3 a9 ok 0 | 41 c3 a9 ok 0 | reset ok 41 c3 a9 ok 0
+UTF-16 from UTF-8: ff fe 3d d8 00 de ok 0 | 3d d8 00 de ok 0 | reset ok ff fe 3d d8 00 de ok 0
+UTF-32 from UTF-8: ff fe 00 00 00 f6 01 00 ok 0 | 00 f6 01 00 ok 0 | reset ok ff fe 00 00 00 f6 01 00 ok 0
+UTF-16 from ISO-8859-1: ff fe e9 00 ok 0 | e9 00 ok 0 | reset ok ff fe e9 00 ok 0
+UTF-8 from UTF-16: 41 ok 0 | ef bb bf 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UTF-16: 41 ok 0 | ef bb bf 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UTF-16: 41 ok 0 | 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UTF-32: 41 ok 0 | ef bb bf 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UTF-32: 41 ok 0 | ef bb bf 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UTF-32: 41 ok 0 | 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UTF-16LE: ef bb bf 41 ok 0 | ef bb bf 41 ok 0 | reset ok ef bb bf 41 ok 0
+UTF-8 from UCS-2: 41 ok 0 | 41 ok 0 | reset ok 41 ok 0
+UTF-8 from UCS-4: 41 ok 0 | 41 ok 0 | reset ok 41 ok 0
+UTF-16 from UTF-16: ff fe 41 00 ok 0 | ff fe 41 00 ok 0 | reset ok ff fe 41 00 ok 0
+UTF-16LE from UTF-16: 41 00 ok 0 | ff fe 41 00 ok 0 | reset ok 41 00 ok 0
+UTF-16 from UTF-16LE: ff fe 41 00 ok 0 | 41 00 ok 0 | reset ok ff fe 41 00 ok 0
+room for 1: E2BIG, 1 left, 0 written
+room for 3: E2BIG, 1 left, ff fe
+room for 2 more: ok, 0 left, ff fe 41 00
+exit 0

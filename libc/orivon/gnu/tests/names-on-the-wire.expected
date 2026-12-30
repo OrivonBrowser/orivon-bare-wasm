@@ -1,0 +1,58 @@
+[example.com] 0 12 [example.com] 13 [example.com] host 1 owner 1 mail 1 any 1
+[example.com.] 1 12 [example.com] 13 [example.com] host 1 owner 1 mail 1 any 1
+[.] 1 2 [.] 1 [.] host 1 owner 1 mail 1 any 1
+[] 0 2 [.] 1 [.] host 1 owner 1 mail 1 any 1
+[..] -1 EMSGSIZE host 0 owner 0 mail 0 any 0
+[a..b] -1 EMSGSIZE host 0 owner 0 mail 0 any 0
+[a\.b.c] 0 7 [a\.b.c] 7 [a\.b.c] host 0 owner 0 mail 1 any 1
+[\065bc] 0 4 [Abc] 5 [abc] host 1 owner 1 mail 0 any 1
+[\256] -1 EMSGSIZE host 0 owner 0 mail 0 any 0
+[\06] -1 EMSGSIZE host 0 owner 0 mail 0 any 0
+[x\] -1 EMSGSIZE host 0 owner 0 mail 0 any 0
+[WWW.Example.COM] 0 16 [WWW.Example.COM] 17 [www.example.com] host 1 owner 1 mail 1 any 1
+[a$b@c(d)e;f"g\\h] 0 23 [a\$b\@c\(d\)e\;f\"g\\h] 17 [a\$b\@c\(d\)e\;f\"g\\h] host 0 owner 0 mail 0 any 1
+[tab	here] 0 12 [tab\009here] 10 [tab\009here] host 0 owner 0 mail 0 any 0
+[-x.y] 0 5 [-x.y] 6 [-x.y] host 0 owner 0 mail 1 any 1
+[_srv._tcp.x] 0 12 [_srv._tcp.x] 13 [_srv._tcp.x] host 1 owner 1 mail 1 any 1
+pton, ntop, ntol, res_*ok 521e399bef09c4f7
+pack, unpack, skip 4b331d7504f540f1
+samename, samedomain, subdomain, makecanon 35827b22dc0c30f5
+0 2 0S 0 1
+1 2 1S 0 1
+59 3 59S 0 1
+60 2 1M 0 1
+61 4 1m1s 0 1
+3600 2 1H 0 1
+86400 2 1D 0 1
+90061 8 1d1h1m1s 0 1
+604800 2 1W 0 1
+694861 10 1w1d1h1m1s 0 1
+2147483647 14 3550w5d3h14m7s 0 1
+format_ttl, parse_ttl a5c00c946189f6fe
+[10] 8 0aeeeeee
+[10.1] 16 0a01eeee
+[192.168.1] 24 c0a801ee
+[192.168.1/24] 24 c0a801ee
+[10/8] 8 0aeeeeee
+[224] 4 e0eeeeee
+[224.1] 4 e001eeee
+[240.1.2.3] 32 f0010203
+[128.5] 16 8005eeee
+[0x0a01] 16 0a01eeee
+[0xabc] 16 abc0eeee
+[0x] -1 ENOENT
+[10.] -1 ENOENT
+[1.2.3.4.5] -1 EMSGSIZE
+[256] -1 ENOENT
+[10/33] -1 EMSGSIZE
+[10/] -1 ENOENT
+[10/8x] -1 ENOENT
+[] -1 ENOENT
+[a] -1 ENOENT
+[10/0] 0 0aeeeeee
+[1.2.3.4/32] 32 01020304
+[10.1/4] 4 0a01eeee
+inet_net_pton, inet_net_ntop 43007d4d61415dbe
+another family -1 EAFNOSUPPORT
+base 64 945893a762bdf6be
+exit 0

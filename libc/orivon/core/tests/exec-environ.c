@@ -1,6 +1,7 @@
 // build: fork
 // What a program run by exec finds in its environment: what the caller has at that moment.
 // env: SEEN=start
+// covers: f:clearenv f:execl f:execv f:execve f:execvp
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

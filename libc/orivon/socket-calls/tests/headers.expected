@@ -1,0 +1,144 @@
+sizeof struct sockaddr_in 16
+sizeof struct sockaddr_in6 28
+sizeof struct sockaddr_ll 20
+sizeof struct sockaddr_storage 128
+sizeof struct in_addr 4
+sizeof struct in6_addr 16
+sizeof struct ip_mreq 8
+sizeof struct ip_mreqn 12
+sizeof struct ipv6_mreq 20
+sizeof struct in_pktinfo 12
+sizeof struct in6_pktinfo 20
+offset struct sockaddr_in.sin_port 2
+offset struct sockaddr_in.sin_addr 4
+offset struct sockaddr_in6.sin6_flowinfo 4
+offset struct sockaddr_in6.sin6_addr 8
+offset struct sockaddr_in6.sin6_scope_id 24
+offset struct sockaddr_ll.sll_addr 12
+sizeof struct iphdr 20
+sizeof struct ip 20
+offset struct iphdr.saddr 12
+offset struct iphdr.protocol 9
+offset struct ip.ip_src 12
+offset struct ip.ip_p 9
+sizeof struct ip_timestamp 40
+sizeof struct ip6_hdr 40
+offset struct ip6_hdr.ip6_src 8
+sizeof struct ip6_frag 8
+sizeof struct ip6_ext 2
+sizeof struct ip6_opt 2
+sizeof struct tcphdr 20
+offset struct tcphdr.th_seq 4
+offset struct tcphdr.th_sum 16
+sizeof struct udphdr 8
+offset struct udphdr.uh_ulen 4
+offset struct udphdr.check 6
+sizeof struct icmphdr 8
+sizeof struct icmp6_hdr 8
+sizeof struct icmp6_filter 32
+sizeof struct nd_router_advert 16
+sizeof struct igmp 8
+sizeof struct ether_header 14
+sizeof struct ether_addr 6
+sizeof struct arphdr 8
+sizeof struct ether_arp 28
+sizeof struct arpreq 68
+version nibble 45
+tcp bytes 50 12
+tcp bytes 11
+IPPROTO_IP 0
+IPPROTO_ICMP 1
+IPPROTO_IGMP 2
+IPPROTO_TCP 6
+IPPROTO_UDP 17
+IPPROTO_IPV6 41
+IPPROTO_ICMPV6 58
+IPPROTO_RAW 255
+IPPROTO_SCTP 132
+IP_TOS 1
+IP_TTL 2
+IP_HDRINCL 3
+IP_PKTINFO 8
+IP_RECVTTL 12
+IP_MULTICAST_IF 32
+IP_MULTICAST_TTL 33
+IP_ADD_MEMBERSHIP 35
+IP_MTU_DISCOVER 10
+IP_PMTUDISC_DO 2
+IPV6_V6ONLY 26
+IPV6_JOIN_GROUP 20
+IPV6_UNICAST_HOPS 16
+IPV6_RECVPKTINFO 49
+IPV6_TCLASS 67
+TCP_NODELAY 1
+TCP_MAXSEG 2
+TCP_CORK 3
+TCP_KEEPIDLE 4
+TCP_KEEPINTVL 5
+TCP_KEEPCNT 6
+TCP_INFO 11
+TCP_QUICKACK 12
+TCP_CONGESTION 13
+TCP_USER_TIMEOUT 18
+TCP_FASTOPEN 23
+INADDR_ANY 0
+INADDR_LOOPBACK 2130706433
+INADDR_BROADCAST ffffffff INADDR_NONE ffffffff
+INET_ADDRSTRLEN 16
+INET6_ADDRSTRLEN 46
+IFNAMSIZ 16
+ETH_ALEN 6
+ETHERTYPE_IP 2048
+ETHERTYPE_ARP 2054
+ETH_P_IP 2048
+ARPHRD_ETHER 1
+ARPOP_REQUEST 1
+ICMP_ECHO 8
+ICMP_ECHOREPLY 0
+ICMP_DEST_UNREACH 3
+ICMP6_ECHO_REQUEST 128
+IGMP_MEMBERSHIP_QUERY 17
+IFF_UP 1
+IFF_LOOPBACK 8
+IFF_BROADCAST 2
+IFF_MULTICAST 4096
+RTF_UP 1
+RTF_GATEWAY 2
+SEGSIZE 512
+RRQ 1
+DATA 3
+ACK 4
+ERROR 5
+IAC 255
+DONT 254
+TELOPT_ECHO 1
+MODE_S 1
+PRELIM 1
+COMPLETE 2
+TYPE_A 1
+NS_PACKETSZ 512
+NS_MAXDNAME 1025
+ns_t_a 1
+ns_t_aaaa 28
+ns_c_in 1
+T_A 1
+T_MX 15
+C_IN 1
+QUERY 0
+NOERROR 0
+NXDOMAIN 3
+HFIXEDSZ 12
+sizeof HEADER 12
+telnet IAC ECHO
+get 1234 12345678
+put ab cd 2
+filter 1 1
+in6 1 1 0
+aton 1 0 1
+classful 1 00000a01 10.0.0.1
+ntop 2001:db8::1
+ntop ::ffff:1.2.3.4 short null
+ether 0:1a:2b:3c:4:ff
+ether_line 0 box
+if_nameindex 1
+exit 0

@@ -1,0 +1,46 @@
+From 06c1a44ec6fce17667584281ca80a0fb29e95b81 Mon Sep 17 00:00:00 2001
+From: Orivon <noreply@orivon.dev>
+Date: Tue, 29 Dec 2026 13:28:54 +0000
+Subject: [PATCH] Declare the bc limits and the message queue type macros
+
+---
+ libc-top-half/musl/include/limits.h   | 2 --
+ libc-top-half/musl/include/sys/stat.h | 5 +++++
+ 2 files changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/libc-top-half/musl/include/limits.h b/libc-top-half/musl/include/limits.h
+index ff5328c..b23df73 100644
+--- a/libc-top-half/musl/include/limits.h
++++ b/libc-top-half/musl/include/limits.h
+@@ -77,12 +77,10 @@
+ 
+ /* Arbitrary numbers... */
+ 
+-#ifdef __wasilibc_unmodified_upstream /* WASI has no shell commands */
+ #define BC_BASE_MAX 99
+ #define BC_DIM_MAX 2048
+ #define BC_SCALE_MAX 99
+ #define BC_STRING_MAX 1000
+-#endif
+ #define CHARCLASS_NAME_MAX 14
+ #define COLL_WEIGHTS_MAX 2
+ #define EXPR_NEST_MAX 32
+diff --git a/libc-top-half/musl/include/sys/stat.h b/libc-top-half/musl/include/sys/stat.h
+index 2f8d436..d8210a1 100644
+--- a/libc-top-half/musl/include/sys/stat.h
++++ b/libc-top-half/musl/include/sys/stat.h
+@@ -72,6 +72,11 @@ extern "C" {
+ #define UTIME_OMIT 0x3ffffffe
+ #else
+ #include <__header_sys_stat.h>
++/* Message queues, semaphores and shared memory are no files here, so none of them answers. */
++#define S_TYPEISMQ(buf)  0
++#define S_TYPEISSEM(buf) 0
++#define S_TYPEISSHM(buf) 0
++#define S_TYPEISTMO(buf) 0
+ #endif
+ 
+ int stat(const char *__restrict, struct stat *__restrict);
+-- 
+2.43.0
+

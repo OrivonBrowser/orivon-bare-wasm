@@ -1,4 +1,6 @@
 // build: fork
+// covers: f:fork f:madvise f:mincore f:mprotect f:msync f:munmap f:pthread_barrier_init f:pthread_barrierattr_setpshared
+// covers: f:pthread_condattr_setpshared f:pthread_mutex_init f:pthread_mutexattr_setpshared f:pthread_rwlockattr_setpshared f:sem_init f:wait
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>

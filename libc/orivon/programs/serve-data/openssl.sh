@@ -12,7 +12,7 @@ wasm () {
   [ -f "$OUT/openssl-wasm/configdata.pm" ] || src openssl.tgz "$OUT/openssl-wasm"
   if [ "$(id -u)" = 0 ]; then chown -R orv "$OUT/deps"; fi
   # GAPS: -ldl and -lpthread are named by linux-generic32 itself; nothing is taken from them here.
-  in_wasm "$OUT/openssl-wasm" "{ [ -f configdata.pm ] || ./Configure linux-generic32 $CONF --prefix='$OUT/deps' > configure.log 2>&1; } && $MAKE_WASM build_sw > make.log 2>&1 && make install_sw > install.log 2>&1" || first_errors "$OUT/openssl-wasm/make.log" "$OUT/openssl-wasm/configure.log"
+  in_wasm "$OUT/openssl-wasm" "{ [ -f configdata.pm ] || ./Configure linux-generic32 $CONF --prefix='$OUT/deps' --openssldir=/etc/ssl > configure.log 2>&1; } && $MAKE_WASM build_sw > make.log 2>&1 && make install_sw > install.log 2>&1" || first_errors "$OUT/openssl-wasm/make.log" "$OUT/openssl-wasm/configure.log"
 }
 test_linux () { native "$OUT/openssl-linux" "make run_tests HARNESS_JOBS=2 ${TESTS:+TESTS='$TESTS'} > test.log 2>&1"; tail -30 "$OUT/openssl-linux/test.log"; }
 test_host () {

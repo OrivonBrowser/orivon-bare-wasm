@@ -2,6 +2,7 @@
 // wasm: -O0
 // The same as fork-unoptimised for the build with fork and shared libraries, which runs asyncify itself.
 // Its functions must not come out with thousands of locals each either.
+// covers: f:fread
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

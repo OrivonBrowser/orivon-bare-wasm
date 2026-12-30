@@ -1,0 +1,29 @@
+ptrace traceme: -1 EPERM
+ptrace attach child: -1 EPERM
+ptrace seize child: -1 EPERM
+ptrace peek: -1 EPERM
+ptrace syscall number: -1 EPERM
+child: exit 0
+arch_prctl get fs: -1 EINVAL
+arch_prctl set gs: -1 EINVAL
+clone child runs with 7
+clone as fork: exit 9
+clone child runs with 7
+clone as vfork: exit 9
+clone new pid namespace: -1 EPERM
+clone new user namespace: -1 EPERM
+clone new net namespace: -1 EPERM
+clone as a thread: -1 EINVAL
+clone without a function: -1 EINVAL
+unshare user: -1 EPERM
+unshare pid: -1 EPERM
+setns: -1 EINVAL
+seccomp strict by prctl: -1 EINVAL
+seccomp filter by prctl: -1 EINVAL
+seccomp call: -1 EINVAL
+seccomp get: -1 EINVAL
+io_uring_setup: -1 ENOSYS
+io_uring_enter: -1 ENOSYS
+io_uring_register: -1 ENOSYS
+still here: 1
+exit 0

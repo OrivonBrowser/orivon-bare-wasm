@@ -1,0 +1,26 @@
+Subject: [PATCH] Let a cancelled thread out of epoll_wait
+
+---
+diff --git a/libc-top-half/musl/src/linux/epoll.c b/libc-top-half/musl/src/linux/epoll.c
+index 319e0e5..8d359f5 100644
+--- a/libc-top-half/musl/src/linux/epoll.c
++++ b/libc-top-half/musl/src/linux/epoll.c
+@@ -4,6 +4,7 @@
+ #include <sys/epoll.h>
+ #include <signal.h>
+ #include <errno.h>
++#include <pthread.h>
+ #include <fcntl.h>
+ 
+ int epoll_create(int size)
+@@ -101,7 +102,10 @@ int epoll_wait(int fd, struct epoll_event *ev, int cnt, int to)
+     } else {
+         timeout = (__wasi_timestamp_t)to * 1000000;
+     }
++    // A cancellation point, before the wait and when it was cut short to end the thread.
++    pthread_testcancel();
+     int error = __wasi_epoll_wait(fd, &ev2[0], cnt, timeout, &ret_val);
++    if (error == EINTR) pthread_testcancel();
+     if (error == 0)
+     {
+         cnt = ret_val;

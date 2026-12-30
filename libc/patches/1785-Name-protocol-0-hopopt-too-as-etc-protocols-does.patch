@@ -1,0 +1,14 @@
+Subject: [PATCH] Name protocol 0 hopopt too, as /etc/protocols does
+
+---
+diff --git a/libc-top-half/musl/src/network/proto.c b/libc-top-half/musl/src/network/proto.c
+--- a/libc-top-half/musl/src/network/proto.c
++++ b/libc-top-half/musl/src/network/proto.c
+@@ -6,6 +6,7 @@
+ static int idx;
+ static const unsigned char protos[] = {
+ 	"\000ip\0" "IP\0"
++	"\000hopopt\0" "HOPOPT\0"
+ 	"\001icmp\0" "ICMP\0"
+ 	"\002igmp\0" "IGMP\0"
+ 	"\003ggp\0" "GGP\0"

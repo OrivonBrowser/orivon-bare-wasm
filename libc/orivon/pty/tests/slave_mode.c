@@ -1,4 +1,5 @@
 // What the owner sets as the mode of a terminal stays, by name and by descriptor.
+// covers: f:fstat f:open f:posix_openpt f:ptsname f:stat f:unlockpt
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

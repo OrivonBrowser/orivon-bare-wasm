@@ -14,7 +14,8 @@ wasm () {
   wasm_env_file; zlib; source_tree "$OUT/ruby-wasm"
   # Ruby takes __wasm__ to mean a WASI system without setjmp, fibers or a stack to scan, and brings its own. Ours has
   # them as Linux does, and no header of the library asks for the macro, so it is compiled as for any other machine.
-  in_wasm "$OUT/ruby-wasm" "export CPPFLAGS=\"-I$OUT/deps/include -U__wasm__\" WASIXCC_WASM_OPT_FLAGS=--spill-pointers PKG_CONFIG_LIBDIR=\$PKG_CONFIG_LIBDIR:$ROOT/build/sysroots/sysroot/lib/wasm32-wasi/pkgconfig; ./configure $CROSS $OPTS --with-baseruby='$BASERUBY' > configure.log 2>&1 && $MAKE_WASM > make.log 2>&1" ||
+  # A Ractor's stack would move from one thread to another, which no stack of WebAssembly can: each Ractor has a thread of its own.
+  in_wasm "$OUT/ruby-wasm" "export CPPFLAGS=\"-I$OUT/deps/include -U__wasm__ -DUSE_MN_THREADS=0\" WASIXCC_WASM_OPT_FLAGS=--spill-pointers PKG_CONFIG_LIBDIR=\$PKG_CONFIG_LIBDIR:$ROOT/build/sysroots/sysroot/lib/wasm32-wasi/pkgconfig; ./configure $CROSS $OPTS --with-baseruby='$BASERUBY' > configure.log 2>&1 && $MAKE_WASM > make.log 2>&1" ||
     first_errors "$OUT/ruby-wasm/make.log" "$OUT/ruby-wasm/configure.log"
 }
 # make test-all on these, and bootstraptest.

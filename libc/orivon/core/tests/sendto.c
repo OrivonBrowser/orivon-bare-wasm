@@ -1,4 +1,5 @@
 // sendto with no address sends to the socket's own peer, whatever the length says; an unconnected socket has none.
+// covers: f:recv
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>

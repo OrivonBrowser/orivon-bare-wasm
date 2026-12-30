@@ -1,4 +1,5 @@
 // A handler with SA_SIGINFO is given a context, and what it puts in uc_sigmask is the mask after it returns, as on Linux.
+// covers: f:sigismember
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>

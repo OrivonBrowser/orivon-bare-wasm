@@ -1,0 +1,108 @@
+over an open file = 0
+a gone, b A
+old target still reads = 1
+  B
+and writes = 4
+  old links 0 size 5
+  b unchanged A
+moved source still reads = 1
+  A
+  same file 1
+rename while writing = 0
+c A+ b gone
+onto itself = 0
+by another spelling = 0
+c A+
+onto its other name = 0
+both stay file file
+unlink c2 = 0
+missing source = -1 ENOENT
+missing target folder = -1 ENOENT
+source through a file = -1 ENOTDIR
+target through a file = -1 ENOTDIR
+file onto folder = -1 EISDIR
+folder onto file = -1 ENOTDIR
+folder into itself = -1 EINVAL
+folder into its child = -1 EINVAL
+parent over child = -1 ENOTEMPTY
+folder onto empty folder = 0
+d gone e/in I
+folder onto full folder = -1 ENOTEMPTY
+folder onto itself = 0
+chdir = 0
+rename the current folder = 0
+relative still works I
+cwd ends /f 1
+made m
+openat after = 0
+rename a link = 0
+l2 link c file
+over a link = 0
+l2 file c gone A+
+folder onto a link to a folder = -1 ENOTDIR
+link to folder moves alone = 0
+f dir lg link
+rename link/ to x = -1 ENOTDIR
+then f dir lg link x gone
+rmdir link/ = -1 ENOTDIR
+unlink link/ = -1 ENOTDIR
+rename onto link/ = -1 ENOTDIR
+kept dir lk link
+renameat = 0
+gone N
+renameat bad fd = -1 EBADF
+renameat file fd = -1 ENOTDIR
+renameat AT_FDCWD = 0
+renameat2 0 = 0
+NOREPLACE onto a file = -1 EEXIST
+NOREPLACE onto a dangling link = -1 EEXIST
+NOREPLACE onto itself = -1 EEXIST
+NOREPLACE fresh = 0
+gone 2 1
+EXCHANGE files = 0
+1 2
+EXCHANGE file and folder = 0
+two dir f file m
+EXCHANGE back = 0
+EXCHANGE missing = -1 ENOENT
+EXCHANGE missing source = -1 ENOENT
+EXCHANGE folder with child = -1 EINVAL
+EXCHANGE|NOREPLACE = -1 EINVAL
+bad flag = -1 EINVAL
+unlink open = 0
+u gone
+read it = 4
+  gone
+write it = 1
+seek it = 5
+cut it = 0
+  links 0 size 2
+old one is its own = 2
+  go / new
+unlink u = 0
+unlink again = -1 ENOENT
+remove a file = 0
+remove a folder = 0
+remove a full folder = -1 ENOENT
+remove a full folder d = -1 ENOTEMPTY
+remove missing = -1 ENOENT
+rmdir full = -1 ENOTEMPTY
+rmdir missing = -1 ENOENT
+rmdir a link = -1 ENOTDIR
+unlink a link to folder = 0
+f still dir
+mkdirat = 0
+dir
+mkdirat again = -1 EEXIST
+mkdirat bad = -1 EBADF
+mkdirat AT_FDCWD = 0
+mkdir over file = -1 EEXIST
+mkdir over link = -1 EEXIST
+mkdir missing parent = -1 ENOENT
+unlinkat dir without flag = -1 EISDIR
+unlinkat REMOVEDIR = 0
+unlinkat file with REMOVEDIR = -1 ENOTDIR
+unlinkat file = 0
+unlinkat bad flag = -1 EINVAL
+unlinkat bad fd = -1 EBADF
+exit 0

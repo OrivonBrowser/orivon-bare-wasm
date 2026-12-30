@@ -1,0 +1,44 @@
+-- without openlog
+errno kept 1
+-- tag
+tag: one 1 s
+tag: because Permission denied
+tag: v 2
+tag: newline already
+tag: facility
+-- pid
+other[PID]: with pid
+old mask 255
+query 1
+-- mask
+other[PID]: passes
+other[PID]: only debug
+other[PID]: all again
+-- closed
+PROG[PID]: after closelog
+-- null ident
+PROG: name of the program
+-- long
+1506
+MM_OK 1
+-- fmtmsg full
+util:tool: ERROR: it broke
+TO FIX: mend it  util:tool:001
+0
+-- text
+WARNING: only text
+0
+-- halt
+a:b: HALT: TO FIX: act
+0
+0
+-- info
+a:b: INFO: i
+t:1
+a:b: n
+bad label 1
+long label 1
+-- bad
+nothing asked 0
+-- nothing
+exit 0

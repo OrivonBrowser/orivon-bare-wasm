@@ -1,0 +1,13 @@
+client mss in range 1 nodelay 1
+info 0 state 1 rtt>0 1 snd_mss>0 1 snd_cwnd>0 1 retrans 0
+server got all 1 client 0
+keep connect 0 ok
+keep 1 idle 300 intvl 100 cnt 3 nodelay 1
+ping 4 got 4
+bind port 0 0 ok
+connect 0 ok
+send first 0 ok
+server read 7
+late port 1
+pmtu 0
+exit 0

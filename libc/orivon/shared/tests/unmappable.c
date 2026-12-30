@@ -1,4 +1,5 @@
 // What cannot be mapped, and the error each gives.
+// covers: f:open
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

@@ -1,0 +1,7 @@
+pipe read: tcgetattr -1 1 isatty 0 winsize -1
+pipe write: tcgetattr -1 1 isatty 0 winsize -1
+file: tcgetattr -1 1 isatty 0 winsize -1
+null: tcgetattr -1 1 isatty 0 winsize -1
+closed: -1 1
+isatty 0 1
+exit 0

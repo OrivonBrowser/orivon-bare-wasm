@@ -1,4 +1,5 @@
 // The pages /proc counts are the pages sysconf() answers, so a program that multiplies the two gets bytes.
+// covers: f:sscanf
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>

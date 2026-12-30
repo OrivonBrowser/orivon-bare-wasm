@@ -1,9 +1,9 @@
 #include <string.h>
-#include <unistd.h>
 #include <wasi/api.h>
 #include "orivon_any.h"
+#include <orivon_note.h>
 
-enum { MOST = 16, KNOWN = 32 };
+enum { MOST = 64, KNOWN = 32 };
 
 /* The pairs found to match, so that a callback called over and over costs one host call. A thread keeps its own. */
 static _Thread_local struct {
@@ -51,14 +51,14 @@ int __orivon_is(__orivon_function function, const char *type) {
 }
 
 static _Noreturn void unfit(void) {
-  static const char line[] = "libc: a function was called back through a type it cannot take (a float for an integer)\n";
-  (void)!write(2, line, sizeof line - 1);
+  ORIVON_NOTE("orivon: a function was called back through a type it cannot take (a float for an integer)");
   __builtin_trap();
 }
 
 long long __orivon_call_as(__orivon_function function, const char *type, const long long *given) {
   struct signature found;
-  unsigned char values[MOST * 8], length = 0;
+  unsigned char values[MOST * 8];
+  unsigned length = 0;
   unsigned long long result = 0;
   if (!reflect(function, &found)) unfit();
   unsigned parameters = strlen(type + 1);

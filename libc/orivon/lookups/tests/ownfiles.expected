@@ -1,0 +1,36 @@
+alpha: alpha.example type 4 len 4 10.1.2.3 alias alpha alias a1
+alpha.example: alpha.example type 4 len 4 10.1.2.3 10.1.2.5 alias alpha alias a1
+ALPHA: alpha.example type 4 len 4 10.1.2.3 alias alpha alias a1
+beta: beta type 4 len 4 10.1.2.4
+gamma6: gamma type 6 len 16 fd00::5
+gamma4: none
+delta: none
+gai alpha: canon alpha.example 10.1.2.3:4242
+gai alpha: canon alpha.example 10.1.2.3:4242
+gai gamma: canon gamma fd00::5:4242
+gai a1: canon alpha.example 10.1.2.3:4242
+gai beta: error 1
+by addr: alpha.example type 4 len 4 10.1.2.3 alias alpha alias a1
+gni 0 alpha.example myserv
+hostent: localhost type 4 len 4 127.0.0.1 alias lo4
+hostent: localhost type 4 len 4 127.0.0.1 alias ip6-localhost
+hostent: alpha.example type 4 len 4 10.1.2.3 alias alpha alias a1
+hostent: beta type 4 len 4 10.1.2.4
+hostent: alpha.example type 4 len 4 10.1.2.5
+rewound: localhost type 4 len 4 127.0.0.1 alias lo4
+after end: localhost type 4 len 4 127.0.0.1 alias lo4
+servent myserv 4242 tcp myalias
+servent myserv 4243 udp -
+servent last 7 tcp -
+alias myserv 4242
+netent loopback 7f000000 1 -
+netent mynet 0a090000 1 mn
+net rewound loopback
+net after end loopback
+netbyname 0a090000
+netbyalias mynet
+netbyaddr none
+net walk after a lookup mynet
+hostton 0 aa:bb:cc:dd:ee:ff
+ntohost 0 alpha
+exit 0

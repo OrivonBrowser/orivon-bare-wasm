@@ -1,0 +1,46 @@
+start: C | C
+codeset ascii mb 1
+0=[%m/%d/%y] 1=[%I:%M:%S %p] 2=[AM] 3=[PM] 4=[Sunday] 5=[Saturday] 6=[Sun] 7=[Sat] 8=[January] 9=[December] 10=[Jan] 11=[Dec] 12=[.] 13=[] 14=[^[yY]] 15=[^[nN]] codeset=ascii T=1 DT=1
+lconv [.][][][][][][][][][] 127 127 127 127 127 127 127 127 127 127 127 127 127 127
+set 'C': 1 C | codeset ascii mb 0
+set 'POSIX': 1 C | codeset ascii mb 0
+set 'C.UTF-8': 1 C.UTF-8 | codeset UTF-8 mb 1
+LANG: 1 C.UTF-8 UTF-8
+LC_CTYPE: C ascii
+LC_ALL: C.UTF-8 UTF-8
+env nonsense: (null)
+refused: (null), still C
+bad category: (null) (null)
+each: C C.UTF-8 C C C C
+mixed comes back: 1 C.UTF-8
+0=[%m/%d/%y] 1=[%I:%M:%S %p] 2=[AM] 3=[PM] 4=[Sunday] 5=[Saturday] 6=[Sun] 7=[Sat] 8=[January] 9=[December] 10=[Jan] 11=[Dec] 12=[.] 13=[] 14=[^[yY]] 15=[^[nN]] codeset=UTF-8 T=1 DT=1
+lconv [.][][][][][][][][][] 127 127 127 127 127 127 127 127 127 127 127 127 127 127
+printf keeps the point: 1234.50 1234567
+0.5 2.5
+new refused: 1 ENOENT
+made 1 1 1 1
+0=[%m/%d/%y] 1=[%I:%M:%S %p] 2=[AM] 3=[PM] 4=[Sunday] 5=[Saturday] 6=[Sun] 7=[Sat] 8=[January] 9=[December] 10=[Jan] 11=[Dec] 12=[.] 13=[] 14=[^[yY]] 15=[^[nN]] codeset=ascii T=1 DT=1
+0=[%m/%d/%y] 1=[%I:%M:%S %p] 2=[AM] 3=[PM] 4=[Sunday] 5=[Saturday] 6=[Sun] 7=[Sat] 8=[January] 9=[December] 10=[Jan] 11=[Dec] 12=[.] 13=[] 14=[^[yY]] 15=[^[nN]] codeset=UTF-8 T=1 DT=1
+_l: 1 1 45 c9
+from a base: 1 ascii
+dup: 1 1 ascii UTF-8
+use: 1 ascii 1, query 1, mbrtowc 1, global still C.UTF-8
+back: UTF-8 1
+freed: 1
+strfmon %n %i: 16 [1234.57 -1234.57]
+strfmon %10n|%-10n|: 22 [      3.50|4.25      |]
+strfmon %#5n %#5n: 19 [   123.45 -  123.45]
+strfmon %.3n %.0i: 7 [2.555 8]
+strfmon %=*#6n %^n: 21 [ ****45.60 1234567.00]
+strfmon %!n %(n: 11 [9.99 (9.99)]
+strfmon %% %n%n: 11 [% 0.00-0.00]
+strfmon text only: 9 [text only]
+strfmon no room: -1 1
+fits: 6 [123.00]
+strfmon_l: 4 [5.00]
+thread 0: 0 wrong
+thread 1: 0 wrong
+thread 2: 0 wrong
+thread 3: 0 wrong
+codeset bind: UTF-8 UTF-8
+exit 0

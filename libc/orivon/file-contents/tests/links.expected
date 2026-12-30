@@ -1,0 +1,65 @@
+link = 0
+same 1 links 2
+a is two
+link over existing = -1 EEXIST
+link missing = -1 ENOENT
+link a folder = -1 EPERM
+link into a folder = 0
+links 3
+unlink first name = 0
+h is two, d/in is two
+links 2
+rename a link name = 0
+two
+symlink = 0
+symlink exists = -1 EEXIST
+symlink over a file = -1 EEXIST
+link of a symlink links the link = 0
+sl2 is link 1 links 2
+linkat follow = 0
+hard is file 1
+linkat no follow = 0
+hard2 is link 1
+linkat bad flag = -1 EINVAL
+linkat between folders = 0
+two
+linkat bad fd = -1 EBADF
+symlinkat = 0
+two
+symlinkat bad fd = -1 EBADF
+readlinkat = 5
+  there
+readlinkat AT_FDCWD = 1
+  h
+readlinkat of a folder = -1 EINVAL
+readlink = 1
+symlink to folder = 0
+through it two
+symlink to absolute missing = 0
+stat it = -1 ENOENT
+lstat it = 0
+  size 8
+up two
+write through a link = 0
+h is three
+O_TMPFILE = 0
+write = 4
+read back = 4
+  temp
+links 0 size 4 file 1
+linkat by /proc/self/fd = 0
+named temp
+links 1
+linkat an ordinary file by its descriptor = 0
+byfd three
+linkat it twice = 0
+after close temp temp
+O_TMPFILE write only = 0
+read it = -1 EBADF
+write = 1
+O_TMPFILE read only = -1 EINVAL
+O_TMPFILE on a file = -1 ENOTDIR
+O_TMPFILE missing = -1 ENOENT
+O_TMPFILE|O_EXCL = 0
+cannot be named = -1 ENOENT
+exit 0

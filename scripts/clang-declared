@@ -1,0 +1,108 @@
+#!/bin/bash
+# clang, clang++: what the linker has to know about a C file and an object does not say, put into the object. Installed by toolchain.sh in
+# front of scripts/clang, which is llvm/mended/clang there.
+#  - The names of the functions the file calls without knowing their parameters: declared as `int foo();`, or not at all. Such a call passes what
+#    it is given, and a function with `...` looks for that in memory. As the section orivon.unprototyped, which the linker hands on
+#    and scripts/wasm-ld then finds in the program.
+#  - The names of the functions with `...` the file defines, in a section that the linker leaves out (.llvmcmd).
+#  - Of a file built with -fcommon, the variables it defines without a value (`int x;`), which are one with those of other files.
+#  - A call inside the file through another type (two calls of foo() with different arguments, a call through a cast) becomes a call of a function
+#    the compiler makes, which loses arguments or ends the program: scripts/fit-calls puts that right in the object.
+# A file of -flto holds none of this, so one with a call of the first kind is made into code here and not at the link.
+# libc/orivon/declared/README.md says what comes of it.
+name=${0##*/}
+case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
+run () { "$here/../mended/$name" "$@"; }
+compiles=no c=no quiet=no old=yes lto=no out= next= source= sources=0
+plain=()
+for arg in "$@"; do
+  case $next in
+    out) out=$arg next=; continue ;;
+    drop) next=; continue ;;
+    language) next=; plain+=("$arg"); case $arg in c | cpp-output) c=named ;; *) c=never ;; esac; continue ;;
+    value) next=; plain+=("$arg"); continue ;;
+  esac
+  case $arg in
+    -c) compiles=yes; continue ;;
+    -o) next=out; continue ;;
+    -o?*) out=${arg#-o}; continue ;;
+    -MF | -MT | -MQ | -MJ) next=drop; continue ;;
+    -MD | -MMD | -MP | -MG | -MF?* | -MT?* | -MQ?* | -g* | -flto* | -save-temps* | -Werror* | -pedantic-errors) case $arg in -flto*) lto=yes ;; esac; continue ;;
+    -w | -Wno-everything | -Wno-deprecated | -Wno-deprecated-non-prototype | -Wno-implicit-function-declaration | -Wno-implicit | --serialize-diagnostics*) quiet=yes; [ "$arg" != -w ] || continue ;;
+    -E | -S | -M | -MM | -fsyntax-only | -emit-llvm | -) compiles=never ;;
+    -std=c23 | -std=c2[xy] | -std=gnu23 | -std=gnu2[xy] | --std=c23 | --std=c2[xy] | --std=gnu23 | --std=gnu2[xy]) old=no ;;
+    # Where C has no need of a declaration nobody is warned.
+    -ansi | -std=*89 | -std=*90 | -std=iso9899:199409 | --std=*89 | --std=*90) quiet=yes ;;
+    -x) next=language ;;
+    -xc) c=named ;;
+    -x*) c=never ;;
+    -Xclang | -mllvm | -Xpreprocessor | -Xassembler | -Xlinker | -I | -D | -U | -L | -F | -include | -include-pch | -imacros | -isystem | -isysroot | -iquote | -idirafter | \
+      -iprefix | -iwithprefix | -iwithprefixbefore | --sysroot | -target | --param | -arch | -resource-dir | -mthread-model | -T | -u | -z) next=value ;;
+    -*) ;;
+    *.c | *.i) source=$arg sources=$((sources + 1)); [ $c != no ] || c=yes ;;
+    *) source=$arg sources=$((sources + 1)) ;;
+  esac
+  plain+=("$arg")
+done
+if [ $compiles != yes ] || [ $sources != 1 ]; then exec "$here/../mended/$name" "$@"; fi
+case $name:$c in *++:yes) c=no ;; esac
+[ -n "$out" ] || { out=${source##*/}; out=${out%.*}.o; }
+
+# variadic: the functions with `...` that the listing on stdin defines for other files.
+variadic () { LC_ALL=C sed -nE '/^define internal/d; s/^define [^@]*@"?([A-Za-z0-9_$.]+)"?\(.*[(, ]\.\.\.\).*/\1/p'; }
+
+# lines: the lines of stdin as the array names. By read, since the bash of macOS (3.2) has no mapfile.
+lines () { local line; names=(); while IFS= read -r line; do names+=("$line"); done; }
+
+# section <name> <word>...: a section of its own at the end of the object, holding the words, one a line.
+section () {
+  local title=$1 body size bytes=; shift
+  body=$(printf '%s\n' "$@"); size=$((${#title} + 1 + ${#body} + 1))
+  while [ $size -gt 127 ]; do bytes+=$(printf '\\%03o' $((size % 128 + 128))); size=$((size / 128)); done
+  bytes+=$(printf '\\%03o' $size)
+  # shellcheck disable=SC2059
+  { printf "\\000$bytes\\$(printf '%03o' ${#title})"; printf '%s%s\n' "$title" "$body"; } >> "$out"
+}
+
+work=
+if { [ $c = yes ] || [ $c = named ]; } && [ $old = yes ]; then
+  work=$(mktemp -d) || exit 1
+  trap 'rm -rf "$work"' EXIT
+  # The compiler's own warnings name these calls. Where they are not asked for, or a second run of the file would write over them, a run of its own does.
+  if [ $quiet = no ] && grep -qF setjmp "$source" 2> /dev/null; then quiet=yes; fi
+  if [ $quiet = yes ]; then
+    run "${plain[@]}" -fsyntax-only -Wno-error -Wno-everything -Wdeprecated-non-prototype -Wimplicit-function-declaration -Wno-error=implicit-function-declaration 2> "$work/said" > /dev/null < /dev/null &
+    run "$@" || exit
+    wait
+  else run "$@" --serialize-diagnostics "$work/said" || exit; fi
+  [ -f "$out" ] || exit 0
+  lines < <(LC_ALL=C grep -aoE "passing arguments to '[^']+' without a prototype|(call to undeclared|implicit declaration of) function '[^']+'" "$work/said" 2> /dev/null | cut -d"'" -f2 | sort -u)
+  if [ ${#names[@]} != 0 ]; then
+    if [ $lto = yes ]; then run "$@" -fno-lto -w || exit; lto=no; fi
+    section orivon.unprototyped "${names[@]}"
+  fi
+  if [ $lto = no ] && LC_ALL=C grep -qE 'va_start|^[[:space:]]*#[[:space:]]*include[[:space:]].*\.c[">]' "$source" 2> /dev/null; then
+    lines < <(run "${plain[@]}" -w -O0 -S -emit-llvm -Xclang -disable-llvm-passes -o - 2> /dev/null < /dev/null | variadic)
+    [ ${#names[@]} = 0 ] || section .llvmcmd orivon.variadic "${names[@]}"
+  fi
+  # -fcommon: `int x;` in several files is one variable.
+  if [ "${ORIVON_COMMON:-}" = yes ] && command -v node > /dev/null; then
+    lines < <(run "${plain[@]}" -fcommon -w -O0 -S -emit-llvm -Xclang -disable-llvm-passes -o - 2> /dev/null < /dev/null | LC_ALL=C sed -nE 's/^@"?([A-Za-z0-9_$.]+)"? = .*common global .*/\1/p')
+    if [ ${#names[@]} != 0 ]; then
+      if [ $lto = yes ]; then run "$@" -fno-lto -w || exit; lto=no; fi
+      node "$here/fit-calls" common "$out" "${names[@]}" || exit
+    fi
+  fi
+else
+  run "$@" || exit
+  # The compiler's own listing of a file, which a build that changes it hands back, says both by itself.
+  case $source in *.ll)
+    lines < <(LC_ALL=C awk 'NR == FNR { if (/^attributes #/ && /"no-prototype"/) no[$2] = 1; next }
+      /^declare / { for (i = NF; i > 1 && !($i in no); i--); if (i > 1) { sub(/^[^@]*@"?/, ""); sub(/"?\(.*/, ""); print } }' "$source" "$source")
+    [ ${#names[@]} = 0 ] || section orivon.unprototyped "${names[@]}"
+    lines < <(variadic < "$source"); [ ${#names[@]} = 0 ] || section .llvmcmd orivon.variadic "${names[@]}" ;;
+  esac
+fi
+[ -f "$out" ] && [ $lto = no ] && LC_ALL=C grep -qaF _bitcast "$out" || exit 0
+command -v node > /dev/null || exit 0
+node "$here/fit-calls" object "$out"

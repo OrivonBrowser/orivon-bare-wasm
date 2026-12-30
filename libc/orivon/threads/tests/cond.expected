@@ -1,0 +1,48 @@
+== realtime
+attr init 0
+setclock 0
+getclock 0
+kept 1
+init 0
+attr destroy 0
+timedwait ETIMEDOUT
+after at least 140ms 1, under 3s 1
+still owns the mutex EBUSY
+past ETIMEDOUT
+bad nsec EINVAL
+signal nobody 0
+broadcast nobody 0
+an earlier signal is not kept ETIMEDOUT
+destroy 0
+== monotonic
+attr init 0
+setclock 0
+getclock 0
+kept 1
+init 0
+attr destroy 0
+timedwait ETIMEDOUT
+after at least 140ms 1, under 3s 1
+still owns the mutex EBUSY
+past ETIMEDOUT
+bad nsec EINVAL
+signal nobody 0
+broadcast nobody 0
+an earlier signal is not kept ETIMEDOUT
+destroy 0
+== attributes
+default realtime 1
+getpshared 0
+private 1
+setpshared 0
+shared 1
+setpshared bad EINVAL
+setclock cpu time EINVAL
+setclock bad EINVAL
+== one signal, one wake-up
+woke 64 of 64, tickets left 0
+== signals without waiting for each
+woke 64 of 64
+== broadcast 200 rounds, 64 threads
+woke 12800 of 12800
+exit 0

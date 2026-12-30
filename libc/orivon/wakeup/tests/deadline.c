@@ -1,5 +1,6 @@
 // build: fork
 // A timed wait whose deadline is now, or all but now, times out: it does not become a wait without an end.
+// covers: f:pthread_cond_timedwait f:sem_timedwait
 #include <errno.h>
 #include <pthread.h>
 #include <semaphore.h>

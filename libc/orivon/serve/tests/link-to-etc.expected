@@ -1,0 +1,7 @@
+/etc/resolv.conf: direct yes, stat yes, open yes, read yes, same yes
+/etc/hosts: direct yes, stat yes, open yes, read yes, same yes
+/etc/protocols: direct yes, stat yes, open yes, read yes, same yes
+/etc/host.conf: direct yes, stat yes, open yes, read yes, same yes
+/etc/passwd: direct yes, stat yes, open yes, read yes, same yes
+/dev/null: direct yes, stat yes, open yes, read yes, same yes
+exit 0

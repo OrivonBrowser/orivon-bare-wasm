@@ -1,0 +1,35 @@
+argv[0] by-name, by-name, by-name
+exe is a path: yes
+exe runs: yes
+found in PATH: yes
+an absolute path: yes
+as long as exe: yes
+the same bytes: yes
+  started by execvp as by-name
+  the same file: yes
+execvp: 7
+  started by execlp as by-name
+  the same file: yes
+execlp: 7
+  started by posix_spawnp as by-name
+  the same file: yes
+posix_spawnp Success
+posix_spawnp: 7
+  started by the path PATH gave as by-name
+  the same file: yes
+posix_spawn Success
+posix_spawn: 7
+  started by exe as by-name
+  the same file: yes
+posix_spawn of /proc/self/exe: 7
+  started by a shell as by-name
+  the same file: yes
+system: 7
+  started by popen as by-name
+popen: 7
+  started by another folder as by-name
+  the same file: yes
+from another folder: 7
+a name that is not there: 3
+not in the working folder: 3
+exit 0

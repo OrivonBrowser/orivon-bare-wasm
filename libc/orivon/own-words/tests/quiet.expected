@@ -1,0 +1,28 @@
+guard page 0 errno 77
+read only 0
+executable 1
+mapped executable 1
+locked 0 0
+all locked 1
+file shared 1 1
+segment read only 1
+the program's stderr has 0 bytes
+guard page 0 errno 77
+read only 0
+executable 1
+mapped executable 1
+locked 0 0
+all locked 1
+file shared 1 1
+segment read only 1
+round 0 exit 0
+guard page 0 errno 77
+read only 0
+executable 1
+mapped executable 1
+locked 0 0
+all locked 1
+file shared 1 1
+segment read only 1
+round 1 exit 0
+exit 0

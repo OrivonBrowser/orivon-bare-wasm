@@ -1,0 +1,8 @@
+path plain C
+mmap exec 1
+mprotect exec 0
+calling it: signaled 1, a memory signal 1
+dlopen 0 handle 0 error 1
+dlopen 1 handle 0 error 1
+dlopen 2 handle 0 error 1
+exit 0

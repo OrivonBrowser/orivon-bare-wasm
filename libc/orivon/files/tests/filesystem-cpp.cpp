@@ -1,6 +1,7 @@
 // std::filesystem of the toolchain's libc++, which reads struct dirent where wasix-libc has it: folders listed, walked,
 // resolved and removed.
 // build: eh
+// covers: f:chdir f:opendir f:readdir
 #include <filesystem>
 #include <fstream>
 #include <set>

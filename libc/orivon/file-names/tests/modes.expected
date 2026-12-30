@@ -1,0 +1,19 @@
+a regular file: yes
+open 0600 and 0755 read the same: the mode is not kept: NO
+chmod 0700: 0
+chmod changed nothing: NO
+chmod no file: -1 ENOENT
+fchmod closed: -1 EBADF
+chmod 000: 0
+open after 000: 0
+read: -1 EBADF
+write: -1 EBADF
+access X of data: -1 EACCES
+access X of nothing: -1 ENOENT
+umask returns the last: 1
+umask did not apply to a file: NO
+umask did not apply to a folder: NO
+size: 4000
+blocks: 8
+blksize positive: 1
+exit 0

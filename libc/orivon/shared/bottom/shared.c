@@ -13,6 +13,7 @@
 #include <sys/statfs.h>
 #include <unistd.h>
 #include <wasi/api.h>
+#include <orivon_note.h>
 #include <orivon_syscall.h>
 
 extern long __orivon_raw(long, long long, long long, long long, long long, long long, long long);
@@ -61,7 +62,6 @@ static long answered(long result) {
 // Whether a shared mapping that cannot be shared may be the program's own instead: 0 yes, -1 no, with errno set. It may
 // only where no other program could tell, or where what is lost is when the changes to a file are seen.
 int __orivon_own_mapping(int fd, int prot) {
-  static _Bool said, refused;
   struct statfs about;
   struct stat file;
   // A file with a name under /dev/shm is there to be shared and for nothing else. A memfd, which has no name, is often one
@@ -75,16 +75,17 @@ int __orivon_own_mapping(int fd, int prot) {
   int refuse = object || fd < 0 || (prot & PROT_WRITE);
 #endif
   if (refuse) {
-    static const char why[] = "orivon: mmap(MAP_SHARED) fails: this program did not start with shared memory and cannot take it now (other threads run, or the address is fixed). Build it with __attribute__((export_name(\"__orivon_shared_always\"))) void __orivon_shared_always(void) {}\n";
-    if (!refused) write(2, why, sizeof why - 1);
-    refused = 1;
+    ORIVON_NOTE("orivon: mmap(MAP_SHARED) fails: this program did not start with shared memory and cannot take it now (other threads run, or the address is fixed). Build it with __attribute__((export_name(\"__orivon_shared_always\"))) void __orivon_shared_always(void) {}");
     errno = ENOMEM;
     return -1;
   }
-  static const char line[] = "orivon: a shared mapping of a file is a copy here: other programs see its changes at msync, not at once, and it does not see theirs\n";
-  static const char followed[] = "orivon: a shared mapping of a file is a copy here: programs that read or write the file and this one see each other's changes at once, others that map it only at msync or within a second\n";
-  if (!said) write(2, __orivon_follows() ? followed : line, (__orivon_follows() ? sizeof followed : sizeof line) - 1);
-  said = 1;
+  // A reader of a mapping the host follows sees what read and write change: nothing to tell a program that only maps to read,
+  // and PHP maps every file it prints that way.
+  if (!(prot & PROT_WRITE) && __orivon_follows()) return 0;
+  if (__orivon_follows())
+    ORIVON_NOTE("orivon: a shared mapping of a file is a copy here: programs that read or write the file and this one see each other's changes at once, others that map it at msync, at a lock of the file or within a second");
+  else
+    ORIVON_NOTE("orivon: a shared mapping of a file is a copy here: other programs see its changes at msync, not at once, and it does not see theirs");
   return 0;
 }
 
@@ -103,12 +104,8 @@ int __orivon_map_own(int fd, void *address, size_t length, long long offset, int
   long result = __orivon_raw(OWN_MAP, fd, ORIVON_ADDRESS(address), length, offset, flags, 0);
   if ((unsigned long)result <= -4096UL) owns = 1;
   // The mapping goes on as a copy, which no server reads: what is drawn through it stays unseen.
-  static _Bool said;
-  if (result == -ENOSYS && !said) {
-    static const char why[] = "orivon: this host is older than the C library: a memory file passed to a display is a copy here, so windows drawn through shared memory stay empty. Update the browser, or the site's orivon-shim.\n";
-    write(2, why, sizeof why - 1);
-    said = 1;
-  }
+  if (result == -ENOSYS)
+    ORIVON_NOTE("orivon: this host is older than the C library: a memory file passed to a display is a copy here, so windows drawn through shared memory stay empty. Update the browser, or the site's orivon-shim.");
   return (unsigned long)result > -4096UL ? -result : 0;
 }
 

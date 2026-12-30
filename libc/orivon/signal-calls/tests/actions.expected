@@ -1,0 +1,63 @@
+at start: DFL restart 0 nodefer 0 reset 0 info 0
+sigaction KILL: -1 EINVAL
+sigaction STOP: -1 EINVAL
+sigaction KILL dfl: -1 EINVAL
+query KILL: 0 -
+sigaction 0: -1 EINVAL
+sigaction 65: -1 EINVAL
+sigaction -1: -1 EINVAL
+sigaction 32: -1 EINVAL
+sigaction nothing: 0 -
+sigaction rtmax: 0 -
+rtmax ran 1
+old: h restart 1 mask usr2 1 hup 0
+raise: 0 -
+ran 1 self blocked 1 usr2 blocked 1; after: 0 0
+kill in mask 0 stop in mask 0
+raise in handler, deferred: ran 4 depth 1
+nodefer: ran 4 depth 4
+nomask: ran 4 depth 4
+nodefer but in mask: blocked 1
+nodefer keeps mask: self 0 usr2 1
+resethand: ran 1
+after resethand: DFL restart 0 nodefer 0 reset 1 info 0
+oneshot: ran 1
+after oneshot: DFL restart 0 nodefer 0 reset 1 info 0
+siginfo: ran 1 ok 1
+query three 1 flag 1
+signal returns DFL
+signal: h restart 1 nodefer 0 reset 0 info 0
+signal: ran 2 self blocked 1
+signal again returns h
+ignored: ran 0
+signal KILL ERR EINVAL
+signal 0 ERR EINVAL
+signal 65 ERR EINVAL
+signal SIG_ERR handler: ERR EINVAL
+bsd_signal returns DFL
+bsd_signal: h restart 1 nodefer 0 reset 0 info 0
+bsd_signal: ran 2
+sigset returns DFL
+sigset: h restart 0 nodefer 0 reset 0 info 0
+sigset: ran 1 blocked in it 1 after 0
+sighold: 0 -
+held: ran 0 blocked 1
+sigrelse: 0 -
+released: ran 1 blocked 0
+sigset hold returns h
+blocked 1 handler h
+sigset on held returns HOLD
+blocked 0 handler other
+sigignore: 0 -
+handler IGN
+sighold 0: -1 EINVAL
+sigrelse 65: -1 EINVAL
+sigignore KILL: -1 EINVAL
+sigset KILL ERR EINVAL
+siginterrupt 1: 0 -
+interrupting: h restart 0 nodefer 0 reset 0 info 0
+siginterrupt 0: 0 -
+restarting: h restart 1 nodefer 0 reset 0 info 0
+siginterrupt 0 bad: -1 EINVAL
+siginterrupt 65: -1 EINVAL
+exit 0

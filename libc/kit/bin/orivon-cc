@@ -4,11 +4,19 @@
 # where the kit has it).
 . "$(dirname "$0")/../libexec/env.sh"
 build=${ORIVON_BUILD:-eh}
-args=() rpath=
+args=() rpath= system=
 for arg in "$@"; do
+  # A native compiler passes over -I, -isystem and -L that name the system's own folders, which a configure script adds when it
+  # finds a library there; here they would put the computer's headers before this library's.
+  if [ -n "$system" ]; then
+    flag=$system system=
+    case $arg in /usr/include|/usr/include/) continue ;; *) args+=("$flag") ;; esac
+  fi
   # libtool writes a run path as two arguments, the folder in the second.
   if [ -n "$rpath" ]; then rpath=; case $arg in -Wl,*) continue ;; esac; fi
   case $arg in
+    -I/usr/include|-I/usr/include/|-L/usr/lib|-L/usr/lib/|-L/usr/lib64|-L/usr/lib64/) ;;
+    -I|-isystem) system=$arg ;;
     -Wl,-rpath|-Wl,--rpath|-Wl,-R) rpath=yes ;;
     --orivon-build=*) build=${arg#*=} ;;
     # What only shapes an ELF file, which Meson and libtool pass on their own.
@@ -18,6 +26,7 @@ for arg in "$@"; do
     *) args+=("$arg") ;;
   esac
 done
+[ -z "$system" ] || args+=("$system")
 builds=$(sed -n 's/^builds //p' "$KIT/VERSION")
 case " $builds " in *" $build "*) ;; *) die "no build named \"$build\" in this kit: $builds" ;; esac
 need_toolchain
@@ -80,7 +89,9 @@ if [ $status != 0 ] && [ $probe = yes ] && [ $optimise = yes ]; then
   WASIXCC_RUN_WASM_OPT=no "$KIT/toolchain/bin/$tool" ${args[@]+"${args[@]}"} 2> "$errors"
   status=$?
 fi
-cat "$errors" >&2
+# wasixcc adds the whole command it ran to a failure, pages of it, after the compiler or linker has said what is wrong.
+if grep -q -E '(^|[ :])(fatal )?error:' "$errors"; then grep -v '^Error: Command failed with status' "$errors" >&2
+else cat "$errors" >&2; fi
 if [ $status != 0 ] && [ $probe = no ]; then
   missing () { grep -q -E "undefined symbol: ($1)\$|undeclared (library )?function '($1)'|undeclared identifier '($1)'" "$errors"; }
   case $build in eh|pic)
@@ -89,6 +100,15 @@ if [ $status != 0 ] && [ $probe = no ]; then
   case $build in fork|eh)
     ! missing 'dlopen|dlsym|dlclose|dlerror' || echo "${0##*/}: shared libraries are not in the \"$build\" build: build with ORIVON_BUILD=pic (or forkpic)" >&2 ;;
   esac
+fi
+# A native linker leaves no half written output behind, and make would take one for built.
+if [ $status != 0 ] && [ $link = yes ]; then
+  out=a.out next=
+  for arg in ${args[@]+"${args[@]}"}; do
+    [ -z "$next" ] || { out=$arg next=; continue; }
+    case $arg in -o) next=out ;; -o?*) out=${arg#-o} ;; esac
+  done
+  [ ! -f "$out" ] || rm -f -- "$out"
 fi
 # In place of the program, a script that runs it on the host, in the folder it is started in.
 if [ $status = 0 ] && [ $runs = yes ]; then

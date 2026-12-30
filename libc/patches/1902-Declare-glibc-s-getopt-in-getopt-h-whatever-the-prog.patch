@@ -1,0 +1,21 @@
+Subject: [PATCH] Declare glibc's getopt in getopt.h whatever the program asked for
+
+---
+diff --git a/libc-top-half/musl/include/getopt.h b/libc-top-half/musl/include/getopt.h
+index 4eb5f83..281cfef 100644
+--- a/libc-top-half/musl/include/getopt.h
++++ b/libc-top-half/musl/include/getopt.h
+@@ -5,12 +5,8 @@
+ extern "C" {
+ #endif
+ 
+-/* As in glibc: a program that asked for POSIX alone gets the getopt that stops at the first operand. */
+-#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++/* glibc's, which moves operands aside, whatever the program asked for: only <unistd.h> gives one that asked for POSIX alone the other. */
+ int getopt(int, char * const [], const char *);
+-#else
+-int getopt(int, char * const [], const char *) __asm__("__posix_getopt");
+-#endif
+ extern char *optarg;
+ extern int optind, opterr, optopt, optreset;
+ 

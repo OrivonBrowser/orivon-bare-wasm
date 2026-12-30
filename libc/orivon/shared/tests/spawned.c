@@ -1,5 +1,6 @@
 // build: eh
 // flags: -pthread
+// covers: f:ftruncate f:posix_spawn
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>

@@ -1,6 +1,7 @@
 // build: fork
 // A latch as PostgreSQL has it: the flag set in shared memory, then SIGURG to the sleeper, which has it blocked and reads
 // it from a signalfd in an epoll with a long timeout. Then the older form, a handler that writes to a pipe.
+// covers: f:epoll_ctl f:kill f:pipe2
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -76,6 +77,8 @@ static int form(int by_pipe, long rounds) {
 }
 
 static int body(long rounds) {
+  // The peer's last wake-up may land after the pipe's reading end is closed, on Linux too.
+  signal(SIGPIPE, SIG_IGN);
   sigset_t urg; sigemptyset(&urg); sigaddset(&urg, SIGURG);
   sigprocmask(SIG_BLOCK, &urg, 0);
   return form(0, rounds) | form(1, rounds);

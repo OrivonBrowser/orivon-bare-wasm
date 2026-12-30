@@ -1,0 +1,9 @@
+rmdir = 0
+lists nothing
+rmdir the current folder = 0
+stat . = 0
+create in it = -1 ENOENT
+mkdir in it = -1 ENOENT
+getcwd = -1 ENOENT
+leave = 0
+exit 0

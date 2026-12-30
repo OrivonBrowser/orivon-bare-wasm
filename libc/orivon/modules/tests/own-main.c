@@ -2,6 +2,7 @@
 // flags: -rdynamic
 // lib: extra
 // dlopen(0) finds the program's own main, and a library's names once it is opened with RTLD_GLOBAL.
+// covers: f:dlsym
 #ifdef LIB_extra
 int extra_value = 7;
 #else

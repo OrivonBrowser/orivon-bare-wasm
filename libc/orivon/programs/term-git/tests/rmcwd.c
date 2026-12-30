@@ -1,4 +1,5 @@
 // What Vim's delete(dir, "rf") does after a chdir into the folder and back out, then writes a file beside it.
+// covers: f:getcwd f:rmdir f:unlink
 #include <dirent.h>
 #include <errno.h>
 #include <stdio.h>

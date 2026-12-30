@@ -1,0 +1,6 @@
+1000 jumps, 0 wrong
+values kept, 0 wrong
+nested 1, returns 9
+nothing but setjmp, 0 wrong
+main 51
+exit 0

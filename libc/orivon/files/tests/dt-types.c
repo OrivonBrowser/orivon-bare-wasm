@@ -1,5 +1,6 @@
 // build: eh
 // What ls and find do with a type: IFTODT on the whole st_mode, DTTOIF back, and what readdir says of the same names.
+// covers: f:lstat f:stat
 #include <dirent.h>
 #include <fcntl.h>
 #include <stdio.h>

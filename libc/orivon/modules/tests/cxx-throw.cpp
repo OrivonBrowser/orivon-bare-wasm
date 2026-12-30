@@ -2,6 +2,7 @@
 // library, and the other way round; libraries loaded RTLD_LOCAL and RTLD_GLOBAL.
 // build: pic
 // lib: one two three four
+// covers: f:dlerror
 #include <cstdio>
 #include <dlfcn.h>
 #include <exception>

@@ -1,0 +1,49 @@
+start is absolute 1
+chdir = 0
+in d: /d
+chdir e/ = 0
+in e: /d/e
+chdir .. = 0
+chdir . = 0
+back in d: /d
+chdir missing = -1 ENOENT
+chdir file = -1 ENOTDIR
+chdir empty = -1 ENOENT
+unchanged: /d
+chdir link = 0
+real name: /d/e
+back = 0
+size 0 buffer = -1 EINVAL
+size 1 = -1 ERANGE
+size short = -1 ERANGE
+size exact = 0
+NULL,0 1
+NULL,4096 1
+NULL,1 = -1 ERANGE
+get_current_dir_name 1
+a wrong PWD is not believed 1
+fchdir = 0
+fchdir d: /d
+fchdir O_PATH = 0
+fchdir e: /d/e
+fchdir file = -1 ENOTDIR
+fchdir bad = -1 EBADF
+fchdir -1 = -1 EBADF
+unchanged: 
+child: /d
+parent: 
+conf 3: 255 255
+conf 4: 4096 4096
+conf 5: 4096 4096
+conf 6: 1 1
+conf 7: 1 1
+conf 8: 0 0
+conf 20: 1 1
+pathconf of all without error 16 of 16
+pathconf missing = -1 ENOENT
+pathconf bad name = -1 EINVAL
+fpathconf bad fd = -1 EBADF
+fpathconf bad name = -1 EINVAL
+getcwd removed = -1 ENOENT
+get_current_dir_name removed = -1 ENOENT
+exit 0

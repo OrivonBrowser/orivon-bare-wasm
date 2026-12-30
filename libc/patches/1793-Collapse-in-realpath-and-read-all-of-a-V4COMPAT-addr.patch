@@ -1,0 +1,31 @@
+Subject: [PATCH] Collapse // in realpath and read all of a V4COMPAT address
+
+---
+diff --git a/libc-top-half/musl/include/netinet/in.h b/libc-top-half/musl/include/netinet/in.h
+index c671beb..1df10e3 100644
+--- a/libc-top-half/musl/include/netinet/in.h
++++ b/libc-top-half/musl/include/netinet/in.h
+@@ -231,7 +231,8 @@ uint16_t ntohs(uint16_t);
+ 
+ #define IN6_IS_ADDR_V4COMPAT(a) \
+         (((uint32_t *) (a))[0] == 0 && ((uint32_t *) (a))[1] == 0 && \
+-         ((uint32_t *) (a))[2] == 0 && ((uint8_t *) (a))[15] > 1)
++         ((uint32_t *) (a))[2] == 0 && \
++         (((uint8_t *) (a))[12] || ((uint8_t *) (a))[13] || ((uint8_t *) (a))[14] || ((uint8_t *) (a))[15] > 1))
+ 
+ #define IN6_IS_ADDR_MC_NODELOCAL(a) \
+         (IN6_IS_ADDR_MULTICAST(a) && ((((uint8_t *) (a))[1] & 0xf) == 0x1))
+diff --git a/libc-top-half/musl/src/misc/realpath.c b/libc-top-half/musl/src/misc/realpath.c
+index db8b74d..414b474 100644
+--- a/libc-top-half/musl/src/misc/realpath.c
++++ b/libc-top-half/musl/src/misc/realpath.c
+@@ -46,9 +46,6 @@ restart:
+ 			q=0;
+ 			output[q++] = '/';
+ 			p++;
+-			/* Initial // is special. */
+-			if (stack[p] == '/' && stack[p+1] != '/')
+-				output[q++] = '/';
+ 			continue;
+ 		}
+ 

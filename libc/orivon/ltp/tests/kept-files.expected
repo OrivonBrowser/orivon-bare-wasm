@@ -1,0 +1,31 @@
+/etc/passwd is there 1
+unlink /etc/passwd: -1 kept, still there 1
+unlinkat /etc/passwd: -1 kept, still there 1
+remove /etc/passwd: -1 kept, still there 1
+rename /etc/passwd: -1 kept, still there 1
+/etc/group is there 1
+unlink /etc/group: -1 kept, still there 1
+unlinkat /etc/group: -1 kept, still there 1
+remove /etc/group: -1 kept, still there 1
+rename /etc/group: -1 kept, still there 1
+/etc/hosts is there 1
+unlink /etc/hosts: -1 kept, still there 1
+unlinkat /etc/hosts: -1 kept, still there 1
+remove /etc/hosts: -1 kept, still there 1
+rename /etc/hosts: -1 kept, still there 1
+/usr/share/zoneinfo/UTC is there 1
+unlink /usr/share/zoneinfo/UTC: -1 kept, still there 1
+unlinkat /usr/share/zoneinfo/UTC: -1 kept, still there 1
+remove /usr/share/zoneinfo/UTC: -1 kept, still there 1
+rename /usr/share/zoneinfo/UTC: -1 kept, still there 1
+/bin/sh is there 1
+unlink /bin/sh: -1 kept, still there 1
+unlinkat /bin/sh: -1 kept, still there 1
+remove /bin/sh: -1 kept, still there 1
+rename /bin/sh: -1 kept, still there 1
+rmdir /etc: -1 kept, still there 1
+rmdir /usr/share/zoneinfo: -1 kept, still there 1
+unlink /etc/no-such-file: -1 ENOENT, still there 0
+rename /etc/no-such-file: -1 ENOENT, still there 0
+rmdir /etc/no-such-folder: -1 ENOENT, still there 0
+exit 0

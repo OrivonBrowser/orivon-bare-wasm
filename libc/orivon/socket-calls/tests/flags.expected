@@ -1,0 +1,61 @@
+dontwait empty: EAGAIN
+peek empty dontwait: EAGAIN
+arrived: 1 in
+peek 3: 3 'abc'
+peek all: 6 'abcdef'
+read 2: 2 'ab'
+peek rest: 4 'cdef'
+read rest: 4 'cdef'
+peek waits: 4 'late'
+then read: 4 'late'
+waitall gathers: 6 'abcdef'
+waitall with dontwait: 2 'xy'
+waitall until eof: 2 'gh'
+after eof: 0 ''
+peek at eof: 0 ''
+tcp trunc discards: 4 ''
+left: 2 'ef'
+send MORE: 1 arrives 1 q
+send EOR: 1 arrives 1 q
+send CONFIRM: 1 arrives 1 q
+send DONTROUTE: 1 arrives 1 q
+send BATCH: 1 arrives 1 q
+send CMSG_CLOEXEC: 1 arrives 1 q
+send DONTWAIT: 1 arrives 1 q
+send NOSIGNAL: 1 arrives 1 q
+send PEEK: 1 arrives 1 q
+send WAITALL: 1 arrives 1 q
+send TRUNC: 1 arrives 1 q
+send WAITFORONE: 1 arrives 1 q
+send CTRUNC: 1 arrives 1 q
+send PROXY: 1 arrives 1 q
+send FIN: 1 arrives 1 q
+send SYN: 1 arrives 1 q
+send RST: 1 arrives 1 q
+send ZEROCOPY: 1 arrives 1 q
+recv MORE: 1 'r'
+recv EOR: 1 'r'
+recv CONFIRM: 1 'r'
+recv DONTROUTE: 1 'r'
+recv BATCH: 1 'r'
+recv CMSG_CLOEXEC: 1 'r'
+recv DONTWAIT: 1 'r'
+recv NOSIGNAL: 1 'r'
+recv WAITALL: 1 'r'
+recv WAITFORONE: 1 'r'
+recv CTRUNC: 1 'r'
+recv PROXY: 1 'r'
+recv FIN: 1 'r'
+recv SYN: 1 'r'
+recv RST: 1 'r'
+recv ZEROCOPY: 1 'r'
+recv OOB none: EINVAL
+recv ERRQUEUE empty: EAGAIN
+nosignal: EPIPE
+signals: 0
+plain: EPIPE
+signals: 1
+write too: EPIPE
+signals: 2
+more joined: 13 'one two three'
+exit 0

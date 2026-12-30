@@ -1,5 +1,6 @@
 // <poll.h> has Linux's numbers: programs assert them at build time (lighttpd), hand them to epoll, store them in their
 // own tables and pass them to syscall(). Each is asked and answered as a number here.
+// covers: f:pipe f:poll f:socketpair
 #define _GNU_SOURCE
 #include <assert.h>
 #include <fcntl.h>

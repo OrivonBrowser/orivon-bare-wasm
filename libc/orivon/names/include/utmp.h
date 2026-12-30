@@ -36,6 +36,12 @@ void updwtmp(const char *, const struct utmp *);
 int utmpname(const char *);
 
 int login_tty(int);
+int logout(const char *);
+void logwtmp(const char *, const char *, const char *);
+int getutent_r(struct utmp *, struct utmp **);
+int getutid_r(const struct utmp *, struct utmp *, struct utmp **);
+int getutline_r(const struct utmp *, struct utmp *, struct utmp **);
+#define UT_UNKNOWN EMPTY
 
 #define _PATH_UTMP "/var/run/utmp"
 #define _PATH_WTMP "/var/log/wtmp"

@@ -1,0 +1,109 @@
+static lock 0
+static trylock held EBUSY
+static unlock 0
+== normal
+attr init 0
+settype 0
+gettype 0
+type kept 1
+init 0
+attr destroy 0
+lock 0
+other trylock EBUSY
+other timedlock ETIMEDOUT
+self timedlock ETIMEDOUT
+self trylock EBUSY
+unlock 0
+free with bad time 0
+free with past time 0
+held, other bad time trylock EBUSY
+consistent not robust EINVAL
+normal count 160000 overlap 0
+destroy 0
+== errorcheck
+attr init 0
+settype 0
+gettype 0
+type kept 1
+init 0
+attr destroy 0
+lock 0
+other trylock EBUSY
+other timedlock ETIMEDOUT
+other unlock EPERM
+relock EDEADLK
+retry EBUSY
+retimed EDEADLK
+unlock 0
+unlock unheld EPERM
+free with bad time 0
+free with past time 0
+held, other bad time trylock EBUSY
+consistent not robust EINVAL
+errorcheck count 160000 overlap 0
+destroy 0
+== recursive
+attr init 0
+settype 0
+gettype 0
+type kept 1
+init 0
+attr destroy 0
+lock 0
+other trylock EBUSY
+other timedlock ETIMEDOUT
+other unlock EPERM
+relock 0
+retry 0
+retimed 0
+u1 0
+u2 0
+u3 0
+other while once held EBUSY
+unlock 0
+unlock unheld EPERM
+free with bad time 0
+free with past time 0
+held, other bad time trylock EBUSY
+consistent not robust EINVAL
+recursive count 160000 overlap 0
+destroy 0
+== default
+attr init 0
+settype 0
+gettype 0
+type kept 1
+init 0
+attr destroy 0
+lock 0
+other trylock EBUSY
+other timedlock ETIMEDOUT
+self timedlock ETIMEDOUT
+self trylock EBUSY
+unlock 0
+free with bad time 0
+free with past time 0
+held, other bad time trylock EBUSY
+consistent not robust EINVAL
+default count 160000 overlap 0
+destroy 0
+== timedlock errors
+held past ETIMEDOUT
+held bad nsec EINVAL
+held 120ms ETIMEDOUT
+waited long enough 1, not for ever 1
+== attributes
+gettype 0
+default type is DEFAULT 1
+getpshared 0
+private 1
+setpshared shared 0
+shared 1
+setpshared bad EINVAL
+settype bad EINVAL
+getrobust 0
+stalled 1
+getprotocol 0
+none 1
+process shared count 160000 overlap 0
+exit 0

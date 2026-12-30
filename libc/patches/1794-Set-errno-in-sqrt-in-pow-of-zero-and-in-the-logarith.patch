@@ -1,0 +1,93 @@
+Subject: [PATCH] Set errno in sqrt, in pow of zero and in the logarithms of long double
+
+The rest of what glibc says of an argument with no answer and of a pole.
+
+---
+diff --git a/libc-bottom-half/sources/math/math-builtins.c b/libc-bottom-half/sources/math/math-builtins.c
+index a5eb7cd..711ade7 100644
+--- a/libc-bottom-half/sources/math/math-builtins.c
++++ b/libc-bottom-half/sources/math/math-builtins.c
+@@ -2,6 +2,7 @@
+ // wasm instruction, so use that implementation rather than the portable
+ // one in libm.
+ 
++#include <errno.h>
+ #include <math.h>
+ 
+ float fabsf(float x) {
+@@ -13,10 +14,12 @@ double fabs(double x) {
+ }
+ 
+ float sqrtf(float x) {
++    if (x < 0) errno = EDOM;
+     return __builtin_sqrtf(x);
+ }
+ 
+ double sqrt(double x) {
++    if (x < 0) errno = EDOM;
+     return __builtin_sqrt(x);
+ }
+ 
+diff --git a/libc-top-half/musl/src/math/orivon_quad.c b/libc-top-half/musl/src/math/orivon_quad.c
+index b9e82fa..aedf9fc 100644
+--- a/libc-top-half/musl/src/math/orivon_quad.c
++++ b/libc-top-half/musl/src/math/orivon_quad.c
+@@ -47,11 +47,13 @@ static int log_special(long double x, long double *r)
+ {
+ 	if (x > 0 && x < INFINITY)
+ 		return 0;
+-	if (x == 0)
++	if (x == 0) {
++		errno = ERANGE;
+ 		*r = -1 / (x * x);
+-	else if (x < 0)
++	} else if (x < 0) {
++		errno = EDOM;
+ 		*r = (x - x) / (x - x);
+-	else
++	} else
+ 		*r = x;
+ 	return 1;
+ }
+diff --git a/libc-top-half/musl/src/math/pow.c b/libc-top-half/musl/src/math/pow.c
+index 694c2ef..d245996 100644
+--- a/libc-top-half/musl/src/math/pow.c
++++ b/libc-top-half/musl/src/math/pow.c
+@@ -5,6 +5,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <errno.h>
+ #include <math.h>
+ #include <stdint.h>
+ #include "libm.h"
+@@ -288,6 +289,8 @@ double pow(double x, double y)
+ 				x2 = -x2;
+ 			/* Without the barrier some versions of clang hoist the 1/x2 and
+ 			   thus division by zero exception can be signaled spuriously.  */
++			if (iy >> 63 && x2 == 0)
++				errno = ERANGE;
+ 			return iy >> 63 ? fp_barrier(1 / x2) : x2;
+ 		}
+ 		/* Here x and y are non-zero finite.  */
+diff --git a/libc-top-half/musl/src/math/powf.c b/libc-top-half/musl/src/math/powf.c
+index de8fab5..4267c8d 100644
+--- a/libc-top-half/musl/src/math/powf.c
++++ b/libc-top-half/musl/src/math/powf.c
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#include <errno.h>
+ #include <math.h>
+ #include <stdint.h>
+ #include "libm.h"
+@@ -152,6 +153,8 @@ float powf(float x, float y)
+ 				x2 = -x2;
+ 			/* Without the barrier some versions of clang hoist the 1/x2 and
+ 			   thus division by zero exception can be signaled spuriously.  */
++			if (iy & 0x80000000 && x2 == 0)
++				errno = ERANGE;
+ 			return iy & 0x80000000 ? fp_barrierf(1 / x2) : x2;
+ 		}
+ 		/* x and y are non-zero finite.  */

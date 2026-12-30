@@ -1,0 +1,24 @@
+proc_raise 0
+handler ran 1
+proc_raise 0 0
+proc_raise 200 is an error 1
+proc_signal self 0
+handler ran 1
+proc_signal probe 0
+proc_signal nobody 71
+proc_signal bad 1
+proc_signal child term 0
+child ended by term 1
+interval once 0
+after long enough 1
+once 1
+interval repeating 0
+repeated 1
+interval cancel 0
+stopped 1
+set again replaces: usr1 1; another signal has its own: usr2 1
+nothing ignored but what was set: sizes 0 get 0 count 0:
+after ignoring hup in itself: sizes 0 get 0 count 0:
+started with hup ignored: sizes 0 get 0 count 1: 1=1
+after exec: sizes 0 get 0 count 1: 1=1
+exit 129

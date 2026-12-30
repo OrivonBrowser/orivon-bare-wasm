@@ -1,0 +1,7 @@
+made, unmapped and closed: 0 failed
+held by the other process: 0 lost, 0 wrong, 0 not kept
+mapped by both: 77
+the other's write: 78
+and written after: 79
+the other ended: 0
+exit 0

@@ -8,5 +8,6 @@ GC_DIR=bdwgc-4e85a035d58d16a3050a05623698c8816bc26bae
 bdwgc () {
   export WASIXCC_WASM_OPT_FLAGS=--spill-pointers
   fetch $GC_URL $GC_SUM; [ -f "$OUT/src/$GC_DIR/configure" ] || { own "$OUT/src/$GC_DIR"; sandbox "$OUT/src/$GC_DIR" sh -c "./autogen.sh > autogen.log 2>&1"; }
-  dep gc $GC_DIR $GC_URL $GC_SUM --with-libatomic-ops=none --disable-threads
+  # The compiler names a Linux (-U__wasi__); the collector knows WebAssembly by WASI's macro, so it is named again.
+  dep gc $GC_DIR $GC_URL $GC_SUM --with-libatomic-ops=none --disable-threads "CPPFLAGS=\"-D__wasi__\""
 }

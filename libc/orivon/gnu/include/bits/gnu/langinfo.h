@@ -1,0 +1,42 @@
+/* What glibc's <langinfo.h> has beyond musl's: the months as they stand alone, and what localeconv() says. */
+#define ALTMON_1 0x20032
+#define ALTMON_2 0x20033
+#define ALTMON_3 0x20034
+#define ALTMON_4 0x20035
+#define ALTMON_5 0x20036
+#define ALTMON_6 0x20037
+#define ALTMON_7 0x20038
+#define ALTMON_8 0x20039
+#define ALTMON_9 0x2003A
+#define ALTMON_10 0x2003B
+#define ALTMON_11 0x2003C
+#define ALTMON_12 0x2003D
+#if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
+#define ERA_YEAR 0x2002D
+#endif
+#ifdef _GNU_SOURCE
+#define DECIMAL_POINT RADIXCHAR
+#define THOUSANDS_SEP THOUSEP
+#define GROUPING 0x10002
+#define INT_CURR_SYMBOL 0x40000
+#define CURRENCY_SYMBOL 0x40001
+#define MON_DECIMAL_POINT 0x40002
+#define MON_THOUSANDS_SEP 0x40003
+#define MON_GROUPING 0x40004
+#define POSITIVE_SIGN 0x40005
+#define NEGATIVE_SIGN 0x40006
+#define INT_FRAC_DIGITS 0x40007
+#define FRAC_DIGITS 0x40008
+#define P_CS_PRECEDES 0x40009
+#define P_SEP_BY_SPACE 0x4000A
+#define N_CS_PRECEDES 0x4000B
+#define N_SEP_BY_SPACE 0x4000C
+#define P_SIGN_POSN 0x4000D
+#define N_SIGN_POSN 0x4000E
+#define INT_P_CS_PRECEDES 0x40010
+#define INT_P_SEP_BY_SPACE 0x40011
+#define INT_N_CS_PRECEDES 0x40012
+#define INT_N_SEP_BY_SPACE 0x40013
+#define INT_P_SIGN_POSN 0x40014
+#define INT_N_SIGN_POSN 0x40015
+#endif

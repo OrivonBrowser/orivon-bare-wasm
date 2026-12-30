@@ -7,5 +7,5 @@ Wayland: ENOENT
 D-Bus: ENOENT
 read of a bad pointer: went on, handler ran 0
 running code written to memory: ended by a signal 1
-threads at most 512
+threads at most 300 to 512
 exit 0

@@ -1,0 +1,61 @@
+kill self: 0 -
+kill: sig User defined signal 1 code SI_USER pid self uid 1 value 0
+kill 0 sig: 0 -
+probe: nothing
+kill bad sig: -1 EINVAL
+kill neg sig: -1 EINVAL
+kill no such: -1 ESRCH
+kill no such group: -1 ESRCH
+raise: 0 -
+raise: sig User defined signal 1 code SI_TKILL pid self uid 1 value 0
+sigqueue: 0 -
+sigqueue: sig User defined signal 1 code SI_QUEUE pid self uid 1 value -7
+sigqueue 0: 0 -
+sigqueue bad: -1 EINVAL
+sigqueue no such: -1 ESRCH
+pthread_kill: 0 -
+pthread_kill: sig User defined signal 2 code SI_TKILL pid self uid 1 value 0
+pthread_kill 0: 0 -
+pthread_kill bad: EINVAL
+to the thread that has it open: 0 -
+blocked there too: ran 0
+unblocking here runs nothing: 0
+ran on the thread 1
+thread: sig User defined signal 1 code SI_TKILL pid self uid 1 value 0
+before unblock 0
+taken: sig rt1 code SI_USER pid self uid 1 value 0
+taken: sig Hangup code SI_USER pid self uid 1 value 0
+taken: sig User defined signal 1 code SI_QUEUE pid self uid 1 value 30
+taken: sig rt0 code SI_QUEUE pid self uid 1 value 0
+taken: sig rt0 code SI_QUEUE pid self uid 1 value 1
+taken: sig rt0 code SI_QUEUE pid self uid 1 value 2
+taken: sig rt1 code SI_USER pid self uid 1 value 0
+taken: sig rt2 code SI_QUEUE pid self uid 1 value 20
+taken: sig rt2 code SI_QUEUE pid self uid 1 value 21
+taken: sig rt2 code SI_QUEUE pid self uid 1 value 22
+taken 10
+left 0
+first 64 of 100 in order 1
+child pid matches 1
+chld: code CLD_EXITED status 3 pid ok 1
+stop: n 1 code CLD_STOPPED status is stop 1
+cont: n 1 code CLD_CONTINUED status is cont 1
+kill: n 1 code CLD_KILLED status is kill 1
+nocldstop stop: n 0
+wait sees the stop: 1 -
+nocldstop cont: n 0
+nocldstop end: n 1 code CLD_KILLED
+nocldwait: handler ran 1
+wait: -1 ECHILD
+wait blocks until all gone: -1 ECHILD
+ignored chld: wait: -1 ECHILD
+killpg: 0 -
+group: both heard 1; not the parent 1
+killpg gone: -1 ESRCH
+killpg negative: -1 EINVAL
+killpg bad sig: -1 EINVAL
+killpg 0 reaches own group only: 1 1
+kill zombie: 0 -
+zombie kept its status 1
+kill reaped: -1 ESRCH
+exit 0

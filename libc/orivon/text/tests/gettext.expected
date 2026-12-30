@@ -1,0 +1,56 @@
+domain at start: messages
+unbound: hello %d files
+bind: 1 1
+domain: t t
+C: hello | world | absent | [empty] | a long message with several lines
+second line
+
+  plurals: 0 files 1 file 2 files 4 files 5 files 11 files 12 files 21 files 22 files 101 files 111 files 1000001 files
+  context: menuOpen Open
+set 1
+C.UTF-8: hello | world | absent | [empty] | a long message with several lines
+second line
+
+  plurals: 0 files 1 file 2 files 4 files 5 files 11 files 12 files 21 files 22 files 101 files 111 files 1000001 files
+  context: menuOpen Open
+set fr_FR.UTF-8
+LANG=fr: bonjour | monde é€ | absent | [empty] | un long message
+deuxieme ligne
+
+  plurals: 0 many 1 one 2 few 4 few 5 many 11 many 12 many 21 one 22 few 101 one 111 many 1000001 one
+  context: Ouvrir Open
+set en_US.UTF-8
+LANGUAGE=de_AT:fr: bonjour | monde é€ | absent | [empty] | un long message
+deuxieme ligne
+
+  plurals: 0 many 1 one 2 few 4 few 5 many 11 many 12 many 21 one 22 few 101 one 111 many 1000001 one
+  context: Ouvrir Open
+set 1 fr_FR.UTF-8
+LC_MESSAGES=fr: bonjour | monde é€ | absent | [empty] | un long message
+deuxieme ligne
+
+  plurals: 0 many 1 one 2 few 4 few 5 many 11 many 12 many 21 one 22 few 101 one 111 many 1000001 one
+  context: Ouvrir Open
+d: bonjour bonjour hello bonjour
+dn: %d many %d few xs
+other category: hello %d file
+errno kept 1, same pointer again 1, untranslated is mine 1
+codeset: (null) UTF-8 UTF-8
+thread 0: 0 wrong
+thread 1: 0 wrong
+thread 2: 0 wrong
+thread 3: 0 wrong
+relative: bonjour
+empty name: messages hello
+junk: hello
+cut: hello
+nil: hello
+catopen 1
+first message|second é|fifth|third set| quoted |
+none|no set|past|far
+close 0
+absent 1 1
+on the failed one: fallback
+NLSPATH 1 first message
+junk 1
+exit 0

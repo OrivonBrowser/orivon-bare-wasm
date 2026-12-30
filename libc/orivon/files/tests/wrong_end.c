@@ -1,4 +1,5 @@
 // Reading or writing a descriptor that was not opened for it answers EBADF, as for one that is closed.
+// covers: f:ftruncate f:pipe f:read
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>

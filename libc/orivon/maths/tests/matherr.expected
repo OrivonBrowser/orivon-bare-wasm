@@ -1,0 +1,57 @@
+acos(two)                  nan  
+asin(two)                  nan  
+acosh(z)                   nan  
+atanh(two)                 nan  
+atanh(one)                 inf  
+log(z)                     -inf 
+log(m)                     nan  
+log2(z)                    -inf 
+log10(m)                   nan  
+log1p(m)                   -inf 
+log1p(-two)                nan  
+sqrt(m)                    nan  
+pow(m, 0.5)                nan  
+pow(z, m)                  inf  
+pow(big, two)              inf  
+pow(two, -big)             0    
+exp(big)                   inf  
+exp(-big)                  0    
+exp2(big)                  inf  
+exp10(big)                 inf  
+expm1(big)                 inf  
+cosh(big)                  inf  
+sinh(-big)                 -inf 
+fmod(one, z)               nan  
+fmod(inf, one)             nan  
+remainder(one, z)          nan  
+tgamma(z)                  inf  
+tgamma(m)                  nan  
+tgamma(big)                inf  
+lgamma(z)                  inf  
+lgamma(m)                  inf  
+lgamma(big)                inf  
+sin(inf)                   nan  
+cos(inf)                   nan  
+tan(inf)                   nan  
+logb(z)                    -inf 
+ilogb(z) == FP_ILOGB0      num  
+hypot(big, big)            num  
+ldexp(big, 10)             inf  
+ldexp(1.0, -5000)          0    
+scalbn(big, 10)            inf  
+fdim(big, -big)            inf  
+nextafter(DBL_MAX, inf)    inf  
+atan2(z, z)                0    
+y0(z)                      -inf 
+y1(m)                      nan  
+yn(2, z)                   -inf 
+acosf(2)                   nan  
+logf(0)                    inf  
+logf(-1)                   nan  
+sqrtf(-1)                  nan  
+powf(10, 100)              inf  
+expf(1000)                 inf  
+fmodf(1, 0)                nan  
+tgammaf(0)                 inf  
+sinf(INFINITY)             nan  
+exit 0

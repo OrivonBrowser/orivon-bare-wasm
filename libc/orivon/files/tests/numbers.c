@@ -1,5 +1,6 @@
 // build: fork
 // A program's own descriptors start at 3: the folders its paths are resolved from are not among them.
+// covers: f:close f:dirfd f:fork f:fstat f:posix_spawn f:read f:stat
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>

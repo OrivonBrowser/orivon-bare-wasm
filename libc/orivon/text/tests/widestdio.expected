@@ -1,0 +1,87 @@
+72 sw [-42  3.14|ab  |wx|\xe9z|q\x20ac%|0xff +5 -0007 1.234500e+03 0.0001 9 -5000000000]
+28
+5 pos [two-7]
+swprintf 0: -1 past=#
+swprintf 1: -1 past=#
+swprintf 2: -1 past=#
+swprintf 3: -1 past=#
+swprintf 4: -1 past=#
+swprintf 5: -1 past=#
+swprintf 6: 5 abcde past=#
+swprintf 7: 5 abcde past=#
+%n 4 2
+bad mb: 1 1
+%m 1
+3 vs [3-\xe9]
+fwide new: 0 1 1 1
+put 104 233 8364 128512
+puts 1 1
+fwprintf 6 5
+size 41
+get 68 e9 20ac 1f600
+unget 4e8c 4e8c 1
+gets4 [i t]
+rest [here\xa]
+unlocked [second\x4e00\xa]
+n1 1
+third [12 a\xe9\xa]
+scan 0 0  []
+vscan 1  [\x7c7978]
+eof 1 0 1
+bad: 61 62 1 1 1
+cut: 61 1
+threads: 800 0
+long: 2001 16002 1 0
+long by one: 16002 1 0
+wms 1 wide 1
+empty 0 1
+4 wm [\xe9\x1f600 5]
+seek 0 2  [\xe9Z 5]
+9 0 65 0
+fmt [\xe9Z 5]
+big 100028 d 1
+4 12 31 25 19  [word\x4e00]
+3 été 123  [\x636261ord\x4e00]
+empty -1, mismatch 0, suppressed 0 2
+m 1  [alloc]
+vsw 2 9 8
+d0 3.5 3.5 3.5 5 0
+d1 -3 -3 -3 8 0
+d2 inf inf inf 3 0
+d3 -inf -inf -inf 9 0
+d4 nan nan nan 3 0
+d5 inf inf 1e+400 5 1
+d6 0 0 1e-400 6 1
+d7 0 0 0 0 0
+d8 0 0 0 0 0
+d9 0 0 0 1 0
+d10 1.5 1.5 1.5 3 0
+d11 7 7 7 2 0
+l0 0 0 123 123 123 4 0
+  ll 123
+l1 0 0 -123 -123 -123 4 0
+  ll -123
+l2 0 0 31 31 31 5 0
+  ll 31
+l3 0 0 15 15 15 3 0
+  ll 15
+l4 1 0 0 -1 -1 20 1
+  ll 9223372036854775807
+l5 0 1 0 -1 -1 21 1
+  ll -9223372036854775808
+l6 0 0 0 0 0 0 0
+  ll 0
+l7 0 0 0 0 0 0 0
+  ll 0
+l8 0 0 0 0 0 1 0
+  ll 0
+l9 0 0 0 0 0 4 0
+  ll 0
+base36 1295 [!], base2 5
+bad base 0 1
+183 ft [2024-02-29 13:05:09 Thu Thursday Feb February 060 PM 29|01 24 % \x4e00 2024-02-29 13:05:09 02/29/24 Feb Thu Feb 29 13:05:09 2024 02/29/24 13:05:09 09 2024 4 4 08 09 20 13:05 01:05:09 PM \xa\x9]
+20 ftl [Thursday February 29]
+short 0 0 exact 4
+stdin e9 78 1 41 1 end
+stdout wide: 233 33 4 3 é! 5 € v
+exit 0

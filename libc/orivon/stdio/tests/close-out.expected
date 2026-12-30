@@ -1,0 +1,5 @@
+closed: before 0 fputs 1 fflush -1 EBADF ferror 1 fclose -1
+pipe: before 0 fputs 1 fflush -1 EPIPE ferror 1 fclose 0
+full: before 0 fputs 1 fflush -1 ENOSPC ferror 1 fclose 0
+read only: before 0 fputs 1 fflush -1 EBADF ferror 1 fclose 0
+exit 0

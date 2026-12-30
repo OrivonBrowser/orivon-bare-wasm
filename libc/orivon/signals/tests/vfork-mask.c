@@ -1,5 +1,6 @@
 // build: fork
 // What a vfork child sets of its mask is the child's alone: the parent keeps its own, and its pending signals.
+// covers: f:read f:sigprocmask f:vfork
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>

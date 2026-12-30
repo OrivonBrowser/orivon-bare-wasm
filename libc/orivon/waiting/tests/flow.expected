@@ -1,0 +1,31 @@
+tcdrain: 0
+tcdrain master: 0
+tcflow OOFF: 0
+tcflow OON: 0
+tcflow IOFF: 0
+tcflow ION: 0
+tcflush IFLUSH: 0
+tcflush OFLUSH: 0
+tcflush IOFLUSH: 0
+tcsendbreak 0: 0
+tcsendbreak 1: 0
+tcflow bad: -1 EINVAL
+tcflush bad: -1 EINVAL
+tcdrain file: -1 ENOTTY
+tcflow file: -1 ENOTTY
+tcflush file: -1 ENOTTY
+tcsendbreak file: -1 ENOTTY
+tcdrain -1: -1 EBADF
+tcflow -1: -1 EBADF
+tcflush -1: -1 EBADF
+tcsendbreak -1: -1 EBADF
+waiting 5
+after IFLUSH 0
+output 5
+write while off: -1 EAGAIN
+master sees it 0
+after on 0
+write after ^S: -1 EAGAIN
+master sees it 0
+after ^Q 0
+exit 0

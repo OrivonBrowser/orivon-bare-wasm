@@ -1,0 +1,16 @@
+pointer has 4 bytes: yes
+long has 4 bytes: yes
+long long has 8: yes
+reading a null pointer goes on: yes 1
+2 GiB in one block is refused: yes
+4 GiB - 1 refused: yes
+just under 2 GiB in one block: yes
+usable to its end: yes
+3 GiB in two blocks: yes
+both hold: yes
+ends with ENOMEM: yes
+over 3.5 GiB, under 4: yes
+every piece holds: yes
+all of it again after free: yes
+small still works: yes
+exit 0

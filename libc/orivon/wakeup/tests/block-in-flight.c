@@ -1,6 +1,7 @@
 // build: fork
 // A signal that arrives while a thread computes, just before it blocks it, is not lost: its handler has run, or a signalfd
 // and sigtimedwait find it waiting. One sent to the process is not lost with a thread that ends before it takes it.
+// covers: f:waitpid
 #define _GNU_SOURCE
 #include <errno.h>
 #include <pthread.h>

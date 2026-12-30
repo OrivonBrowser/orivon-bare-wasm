@@ -1,0 +1,30 @@
+bad flags: -1 EINVAL
+not a signalfd: -1 EINVAL
+closed fd: -1 EBADF
+flags: cloexec 0 nonblock 0
+ready before: 0
+ready after: 1
+short read: -1 EINVAL
+read: 128
+signo USR1 1, pid mine 1, uid mine 1, code -6
+ready drained: 0
+read all: 256
+first 1 second 1
+read queued: 128
+code -1 int 42
+nonblock set: 0
+read nothing: -1 EAGAIN
+same fd 1
+read narrowed: 128
+usr2 1
+usr1 still pending 1
+read the pending one: 128
+fill set ok 1 cloexec 1
+epoll idle: 0
+epoll alarm: 1
+read alarm: 128
+alrm 1
+epoll from thread: 1
+read: 128
+blocking read: 128
+exit 0

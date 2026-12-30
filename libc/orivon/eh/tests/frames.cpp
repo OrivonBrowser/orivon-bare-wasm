@@ -1,5 +1,6 @@
 // build: fork
 // Exceptions across what is not C++ (qsort, pthread_once, a thread's start), threads with their own, and jumps.
+// covers: f:pthread_join f:qsort
 #include <csetjmp>
 #include <cstdio>
 #include <cstdlib>

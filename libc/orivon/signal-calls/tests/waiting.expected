@@ -1,0 +1,45 @@
+sigwait pending: 0 -
+got usr1 1, handler ran 0
+sigwait later: 0 -
+got usr1 1
+sigwait process signal: 0 -
+got usr1 1
+sigwait past a handler: 0 -
+got usr1 1 usr2 ran 1
+sigwaitinfo: 1 -
+signo 1 queue 1 value 42 pid 1
+sigwaitinfo null info: 1 -
+sigwaitinfo interrupted: -1 EINTR
+usr2 ran 2
+timedwait zero: -1 EAGAIN
+timedwait 200ms: -1 EAGAIN
+waited long enough 1 not far too long 1
+timedwait bad nsec: -1 EINVAL
+timedwait negative: -1 EINVAL
+timedwait arrives: 1 -
+timedwait interrupted: -1 EINTR
+timedwait null timeout: 1 -
+rt 0 value 1
+rt 0 value 3
+rt 1 value 2
+rt -1 value 0
+timedwait unblocked signal: 1 -
+handler ran 0
+sigsuspend pending: -1 EINTR
+ran 1, blocked again 1
+sigsuspend later: -1 EINTR
+ran 2
+sigsuspend keeps usr2 out: -1 EINTR
+usr1 3 usr2 1 (runs once the old mask is back)
+sigsuspend over ignored: -1 EINTR
+ignored did not end it 1
+pause: -1 EINTR
+ran 1
+pause over ignored: -1 EINTR
+ignored did not end it 1
+sigpause: -1 EINTR
+ran 1, blocked again 1
+sigpause bad: -1 EINVAL
+paused child ended by term 1
+worker 20190
+exit 0

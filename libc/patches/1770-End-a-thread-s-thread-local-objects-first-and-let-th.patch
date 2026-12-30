@@ -1,0 +1,101 @@
+Subject: [PATCH] End a thread's thread_local objects first, and let the C++ library catch what nothing catches
+
+---
+diff --git a/libc-bottom-half/crt/crt1-command.c b/libc-bottom-half/crt/crt1-command.c
+index 6402e7b..d5a3a50 100644
+--- a/libc-bottom-half/crt/crt1-command.c
++++ b/libc-bottom-half/crt/crt1-command.c
+@@ -5,6 +5,10 @@ extern void __wasi_init_tp(void);
+ #include <wasi/api.h>
+ extern void __wasm_call_ctors(void);
+ extern int __main_void(void);
++// The C++ library takes its place in a program that can throw, as for a thread's first function.
++__attribute__((__weak__)) int __orivon_run_main(int (*run)(void)) {
++    return run();
++}
+ extern void __wasm_call_dtors(void);
+ extern void __wasi_init_signals(void);
+ extern void __init_progname(void);
+@@ -48,7 +52,7 @@ void _start(void) {
+     // Call `__main_void` which will either be the application's zero-argument
+     // `__main_void` function or a libc routine which obtains the command-line
+     // arguments and calls `__main_argv_argc`.
+-    int r = __main_void();
++    int r = __orivon_run_main(__main_void);
+ 
+     // Call atexit functions, destructors, stdio cleanup, etc.
+     __wasm_call_dtors();
+diff --git a/libc-top-half/musl/src/exit/exit.c b/libc-top-half/musl/src/exit/exit.c
+index 1536d7d..4482be1 100644
+--- a/libc-top-half/musl/src/exit/exit.c
++++ b/libc-top-half/musl/src/exit/exit.c
+@@ -10,6 +10,8 @@ static void dummy()
+  * as a consequence of linking either __toread.c or __towrite.c. */
+ weak_alias(dummy, __funcs_on_exit);
+ weak_alias(dummy, __stdio_exit);
++// A program with no thread_local destructor links none of what runs them.
++weak_alias(dummy, __orivon_thread_atexit_run);
+ #ifdef __wasilibc_unmodified_upstream // fini
+ weak_alias(dummy, _fini);
+ 
+@@ -40,6 +42,7 @@ _Noreturn void exit(int code)
+ // returns 0.
+ void __wasm_call_dtors(void)
+ {
++	__orivon_thread_atexit_run();
+ 	__funcs_on_exit();
+ 	__stdio_exit();
+ }
+diff --git a/libc-top-half/musl/src/thread/pthread_create.c b/libc-top-half/musl/src/thread/pthread_create.c
+index b645f9e..2b9650b 100644
+--- a/libc-top-half/musl/src/thread/pthread_create.c
++++ b/libc-top-half/musl/src/thread/pthread_create.c
+@@ -31,6 +31,8 @@ weak_alias(dummy_0, __do_orphaned_stdio_locks);
+ weak_alias(dummy_0, __dl_thread_cleanup);
+ weak_alias(dummy_0, __membarrier_init);
+ #endif
++// A program with no thread_local destructor links none of what runs them.
++weak_alias(dummy_0, __orivon_thread_atexit_run);
+ 
+ static int tl_lock_count;
+ static int tl_lock_waiters;
+@@ -95,6 +97,7 @@ _Noreturn void __pthread_exit(void *result)
+ 		ORIVON_CALL("vp", f, ((long long[]){ORIVON_WORD(x)}), x);
+ 	}
+ 
++	__orivon_thread_atexit_run();
+ 	__pthread_tsd_run_dtors();
+ 
+ #ifdef __wasilibc_unmodified_upstream
+@@ -342,6 +345,20 @@ hidden void *__dummy_reference = wasi_thread_start;
+ 
+ extern void __set_tp(uintptr_t p);
+ 
++static void *start_user(void *p)
++{
++	struct start_args *args = p;
++	// Execute the user's start function, which may be declared with no parameter.
++	void *(*start)(void *) = args->start_func;
++	return ORIVON_CALL("pp", start, ((long long[]){ORIVON_WORD(args->start_arg)}), args->start_arg);
++}
++
++// The C++ library takes its place in a program that can throw: what nothing catches ends the program by std::terminate.
++__attribute__((__weak__)) void *__orivon_run_thread(void *(*run)(void *), void *arg)
++{
++	return run(arg);
++}
++
+ hidden void __wasi_thread_start_C(int tid, void *p)
+ {
+ 	struct start_args *args = p;
+@@ -355,9 +372,7 @@ hidden void __wasi_thread_start_C(int tid, void *p)
+ 	// without waiting.
+ 	atomic_store((atomic_int *) &(self->tid), tid);
+ 	__orivon_preempt_arm();
+-	// Execute the user's start function, which may be declared with no parameter.
+-	void *(*start)(void *) = args->start_func;
+-	__pthread_exit(ORIVON_CALL("pp", start, ((long long[]){ORIVON_WORD(args->start_arg)}), args->start_arg));
++	__pthread_exit(__orivon_run_thread(start_user, args));
+ }
+ #endif
+ 

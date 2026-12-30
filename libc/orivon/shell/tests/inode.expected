@@ -1,0 +1,4 @@
+round 0: fstat 1 written 1 closed 1 later 1 size 5
+round 1: fstat 1 written 1 closed 1 later 1 size 5
+round 2: fstat 1 written 1 closed 1 later 1 size 5
+exit 0

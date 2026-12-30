@@ -1,0 +1,79 @@
+pipe read empty: 0 0x0
+pipe read empty, nothing asked: 0 0x0
+pipe write empty: 1 0x104
+pipe write empty, nothing asked: 0 0x0
+pipe read data: 1 0x41
+pipe read data, nothing asked: 0 0x0
+pipe data, writer gone: 1 0x51
+pipe data, writer gone, nothing asked: 1 0x10
+pipe empty, writer gone: 1 0x10
+pipe empty, writer gone, nothing asked: 1 0x10
+pipe reader gone: 1 0x10c
+pipe reader gone, nothing asked: 1 0x8
+pipe full: 0 0x0
+pipe full, nothing asked: 0 0x0
+pipe full, reader gone, error: 1 0x8
+only RDNORM: 1 0x40
+only WRNORM: 1 0x100
+only IN: 1 0x1
+only OUT: 1 0x4
+RDNORM and IN: 1 0x41
+only RDBAND: 0 0x0
+only MSG: 0 0x0
+unix idle: 1 0x104
+unix idle, nothing asked: 0 0x0
+unix data: 1 0x145
+unix data, nothing asked: 0 0x0
+unix peer shut write: 1 0x2145
+unix peer shut write, nothing asked: 0 0x0
+unix eof read: 0
+unix both shut: 1 0x2155
+unix both shut, nothing asked: 1 0x10
+unix peer closed: 1 0x2155
+unix peer closed, nothing asked: 1 0x10
+unix dgram idle: 1 0x104
+unix dgram idle, nothing asked: 0 0x0
+unix dgram empty message: 1 0x145
+unix dgram empty message, nothing asked: 0 0x0
+tcp idle: 1 0x104
+tcp idle, nothing asked: 0 0x0
+tcp data: 1 0x145
+tcp data, nothing asked: 0 0x0
+tcp peer shut write: 1 0x2145
+tcp peer shut write, nothing asked: 0 0x0
+tcp both shut: 1 0x2155
+tcp both shut, nothing asked: 1 0x10
+tcp reset: 1 0x215d
+tcp reset, nothing asked: 1 0x18
+tcp read after reset: -1 ECONNRESET
+tcp listening: 0 0x0
+tcp listening, nothing asked: 0 0x0
+tcp listening with one: 1 0x41
+tcp listening with one, nothing asked: 0 0x0
+connect refused port: -1 EINPROGRESS
+tcp refused: 1 0x1d
+SO_ERROR ECONNREFUSED
+udp idle: 1 0x104
+udp idle, nothing asked: 0 0x0
+eventfd 0: 1 0x4
+eventfd 5: 1 0x5
+eventfd max: 1 0x1
+edge full: 0
+edge room: 1
+edge room again: 0
+edge reader gone: 1
+events 0xc
+exclusive add: 0
+exclusive mod: -1 EINVAL
+exclusive with oneshot: -1 EINVAL
+exclusive with rdhup: -1 EINVAL
+mod to exclusive: -1 EINVAL
+wakeup add: 0
+wakeup reports: 1
+events 0x1
+oneshot fires: 1
+oneshot silent on hangup: 0
+oneshot rearm: 0
+then fires: 1
+events 0x11
+exit 0

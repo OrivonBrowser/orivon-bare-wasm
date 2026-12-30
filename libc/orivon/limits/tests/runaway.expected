@@ -1,0 +1,5 @@
+default action: signal 24
+caught SIGXCPU
+handled: exit 7
+ignored until the hard limit: signal 9
+exit 0

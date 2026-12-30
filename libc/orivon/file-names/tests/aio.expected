@@ -1,0 +1,65 @@
+write: 0
+write done: error 0 return 11
+offset untouched: 0
+read: 0
+read done: error 0 return 5
+data: world
+read short: error 0 return 11
+read at end: error 0 return 0
+read nothing: error 0 return 0
+write past end: error 0 return 1
+size: 21
+bad fd: error EBADF return -1
+write read-only: error EBADF return -1
+negative offset: error EINVAL return -1
+appended: abcde
+fsync: 0
+fsync done: error 0 return 0
+dsync: 0
+dsync done: error 0 return 0
+fsync bad op: -1 EINVAL
+cancel nothing: 1
+cancel done one: 1
+cancel bad fd: -1 EBADF
+pipe read: 0
+pipe read 2: 0
+in progress: 1
+suspend times out: -1 EAGAIN
+suspend interrupted: -1 EINTR
+handler ran: 1
+cancel queued: CANCELED
+cancelled error: 1
+cancelled return: -1 errno0
+pipe read done: error 0 return 8
+pipe data: 12345678
+pipe write: error 0 return 7
+pipe got: via aio
+signal came: 1
+signal value: 42
+si_code asyncio: 1
+signalled: error 0 return 5
+thread called: 1
+thread value: 7
+on another thread: 1
+threaded: error 0 return 5
+from a thread: error 0 return 5
+thread data: hello
+lio wait: 0
+lio a: error 0 return 3
+lio c: error 0 return 3
+lio d: error 0 return 2
+lio data: 012 567
+lio bad mode: -1 EINVAL
+lio one bad: -1 EIO
+lio good of it: error 0 return 3
+lio bad error: EBADF
+lio bad return: -1 errno0
+lio nowait: 0
+list signal once: 1
+list signal value: 99
+nowait a: error 0 return 3
+nowait c: error 0 return 3
+lio empty: 0
+200 writes: 200
+in place: yes
+exit 0

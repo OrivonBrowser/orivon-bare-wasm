@@ -1,0 +1,31 @@
+Subject: [PATCH] Key arc4random anew in a forked child
+
+---
+diff --git a/libc-top-half/sources/arc4random.c b/libc-top-half/sources/arc4random.c
+index 9898206..6c40538 100644
+--- a/libc-top-half/sources/arc4random.c
++++ b/libc-top-half/sources/arc4random.c
+@@ -81,8 +81,12 @@ static int chacha20_rng(uint8_t* out, size_t len, uint8_t key[CHACHA20_KEYBYTES]
+     return 0;
+ }
+ 
++/* fork() counts itself here: a child must not go on from the parent's key. Absent without fork. */
++extern __attribute__((__weak__)) int __orivon_forks;
++
+ struct rng_state {
+     int initialized;
++    int forks;
+     size_t off;
+     uint8_t key[CHACHA20_KEYBYTES];
+     uint8_t reserve[RNG_RESERVE_LEN];
+@@ -97,7 +101,9 @@ void arc4random_buf(void* buffer, size_t len)
+     size_t remaining;
+     size_t partial;
+ 
+-    if (!rng_state.initialized) {
++    int forks = &__orivon_forks ? __orivon_forks : 0;
++    if (!rng_state.initialized || rng_state.forks != forks) {
++        rng_state.forks = forks;
+         if (getentropy(rng_state.key, sizeof rng_state.key) != 0) {
+             assert(0);
+         }

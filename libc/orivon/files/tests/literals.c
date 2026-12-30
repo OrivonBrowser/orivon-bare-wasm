@@ -1,6 +1,7 @@
 // build: fork
 // limit: 60
 // Flags and commands written as the numbers Linux gives them: tested as numbers, as bits, and passed as literals.
+// covers: f:aio_fsync f:dup3 f:eventfd f:fcntl f:mq_receive f:open f:pipe2 f:read f:sem_open f:syscall f:waitpid f:write
 #include <aio.h>
 #include <errno.h>
 #include <fcntl.h>

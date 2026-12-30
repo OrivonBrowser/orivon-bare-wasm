@@ -1,0 +1,4 @@
+posix_fallocate read only -> EBADF
+fallocate read only = -1 EBADF
+fallocate pipe = -1 ESPIPE
+exit 0

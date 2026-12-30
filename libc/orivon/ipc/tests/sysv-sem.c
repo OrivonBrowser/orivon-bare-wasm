@@ -1,4 +1,5 @@
 // build: fork
+// covers: f:ftok f:getgid f:getpid f:getuid f:semctl f:semget f:semop f:semtimedop
 #include "common.h"
 #include <sys/ipc.h>
 #include <sys/sem.h>

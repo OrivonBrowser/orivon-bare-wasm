@@ -1,4 +1,5 @@
 // What programs take for granted of Linux's headers: the parts of an IPv6 address, the numbers of a file's type, sysinfo.
+// covers: f:fstat f:mkdir f:mkfifo f:stat
 #include <dirent.h>
 #include <netinet/in.h>
 #include <stdio.h>

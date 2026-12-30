@@ -1,4 +1,5 @@
 // build: eh
+// covers: f:munmap f:pread
 #define _GNU_SOURCE
 #include <fcntl.h>
 #include <stdio.h>

@@ -1,4 +1,5 @@
 // The shell's language, as scripts that configure and build use it: judged by this computer's /bin/sh.
+// covers: f:chdir
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

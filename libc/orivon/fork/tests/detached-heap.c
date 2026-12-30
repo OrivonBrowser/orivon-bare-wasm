@@ -2,6 +2,7 @@
 // limit: 120
 // Threads that end while others allocate: a block of an ended thread's stack goes to whoever asks next, and nothing may
 // write into it any more. One thread fills blocks of those sizes and checks them; detached and joined threads come and go.
+// covers: f:pthread_create
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
