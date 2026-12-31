@@ -1,0 +1,15 @@
+set an hour on: pthread_cond_timedwait right, in time
+set an hour on: sem_timedwait right, in time
+set an hour on: pthread_mutex_timedlock right, in time
+set an hour on: clock_nanosleep right, in time
+set an hour on: mq_timedreceive right, in time
+set an hour on: timerfd right, in time
+set an hour on: timer_settime right, in time
+set back: pthread_cond_timedwait right, in time
+set back: sem_timedwait right, in time
+set back: pthread_mutex_timedlock right, in time
+set back: clock_nanosleep right, in time
+set back: mq_timedreceive right, in time
+set back: timerfd right, in time
+set back: timer_settime right, in time
+exit 0

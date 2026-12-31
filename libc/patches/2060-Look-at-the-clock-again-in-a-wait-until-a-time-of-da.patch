@@ -1,0 +1,44 @@
+Subject: [PATCH] Look at the clock again in a wait until a time of day
+
+Such a wait was made a length of time once, so a clock that was set meanwhile did not end it, or ended it early.
+
+---
+diff --git a/libc-top-half/musl/src/thread/__timedwait.c b/libc-top-half/musl/src/thread/__timedwait.c
+index 77309ec..0a2661b 100644
+--- a/libc-top-half/musl/src/thread/__timedwait.c
++++ b/libc-top-half/musl/src/thread/__timedwait.c
+@@ -67,6 +67,13 @@ int __timedwait_cp(volatile int *addr, int val,
+ 
+ 	if (priv) priv = FUTEX_PRIVATE;
+ 
++#ifndef __wasilibc_unmodified_upstream
++	/* The host waits for a length of time, and nobody tells it that the clock was set. So a wait until a time of day looks at
++	 * the clock again each second, and is over when that says so. */
++	int looks;
++again:
++	looks = 0;
++#endif
+ 	if (at) {
+ 		if (at->tv_nsec >= 1000000000UL) return EINVAL;
+ 		if (__clock_gettime(clk, &to)) return EINVAL;
+@@ -76,11 +83,20 @@ int __timedwait_cp(volatile int *addr, int val,
+ 			to.tv_nsec += 1000000000;
+ 		}
+ 		if (to.tv_sec < 0) return ETIMEDOUT;
++#ifndef __wasilibc_unmodified_upstream
++		if (clk == CLOCK_REALTIME && to.tv_sec > 0) {
++			to = (struct timespec){ .tv_sec = 1 };
++			looks = 1;
++		}
++#endif
+ 		top = &to;
+ 	}
+ 
+ 	r = -__futex4_cp(addr, FUTEX_WAIT|priv, val, top);
+ 	if (r != EINTR && r != ETIMEDOUT && r != ECANCELED) r = 0;
++#ifndef __wasilibc_unmodified_upstream
++	if (looks && r == ETIMEDOUT) goto again;
++#endif
+ #ifdef __wasilibc_unmodified_upstream
+ 	/* Mitigate bug in old kernels wrongly reporting EINTR for non-
+ 	 * interrupting (SA_RESTART) signal handlers. This is only practical
