@@ -105,7 +105,7 @@ END
 
   (cd "$stage" && find "$name" -print0 | LC_ALL=C sort -z |
     tar --create --no-recursion --null -T - --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' |
-    xz -T1 -6 > "$out/$name.tar.xz")
+    xz -T1 -9 > "$out/$name.tar.xz")
   [ -z "${KIT_KEEP:-}" ] || cp -a "$top" "$out/"
   (cd "$out" && sha256sum "$name.tar.xz" > "$name.tar.xz.sha256")
   echo "$out/$name.tar.xz: $(stat -c %s "$out/$name.tar.xz") bytes"
