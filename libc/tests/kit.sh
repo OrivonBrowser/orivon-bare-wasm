@@ -28,6 +28,9 @@ for flags in -O0 -O2 "-O2 -flto"; do
   ok "a thread_local first used in a catch block, $flags" as_linux orivon-c++ libc/orivon/eh/tests/thread-local-in-catch.cpp $flags
 done
 ORIVON_BUILD=pic ok "the same in the pic build" as_linux orivon-c++ libc/orivon/eh/tests/thread-local-in-catch.cpp -O2
+for build in eh pic; do
+  ORIVON_BUILD=$build ok "a structure handed on by value in the last call, $build" as_linux orivon-c++ libc/orivon/tailcalls/tests/by-value.cpp -O2 -std=c++20
+done
 printf 'int main(void){return 0;}\n' > quiet.c
 ok "neither flag is a warning" bash -c 'orivon-cc -Werror -Wall -c quiet.c -o quiet.o && orivon-cc -Werror quiet.o -o quiet.wasm'
 for build in eh fork pic; do

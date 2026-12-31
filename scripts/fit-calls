@@ -3,7 +3,9 @@
 //   fit-calls link <lld> <arguments of wasm-ld>...   links, with an adapter for each such call (scripts/wasm-ld asks for it)
 //   fit-calls common <file.o> <variable>...          says that these variables are one with those of that name in other files (-fcommon)
 //   fit-calls object <file.o>                        mends the calls of that kind inside one file (scripts/clang-declared asks for it)
-//   fit-calls check <program> <file.o>...            is what was linked valid WebAssembly? `link` asks that itself
+//   fit-calls check <program> <file.o>...            is what was linked valid WebAssembly, and does no tail call hand on an address of the frame it
+//                                                    ends (scripts/gone-frames)? `link` asks that itself
+//   fit-calls frames <file>...                       names each such call of programs, objects and archives; ends with 1 where there is one
 // The rules, which calls through pointers follow too, are in libc/orivon/declared/README.md.
 //
 // WebAssembly calls a function by its exact type, and wasm-ld puts a function that ends the program where the types differ. Here the calling
@@ -14,6 +16,8 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSyn
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { setFlagsFromString } from 'node:v8'
+import { gunzipSync } from 'node:zlib'
+import { goneFrames } from './gone-frames'
 
 const KIND = { 0x7f: 'i32', 0x7e: 'i64', 0x7d: 'f32', 0x7c: 'f64', 0x7b: 'v128' }
 const BYTE = { i32: 0x7f, i64: 0x7e, f32: 0x7d, f64: 0x7c }
@@ -633,11 +637,46 @@ function check (path, line, files) {
   if (line.includes('-r') || line.includes('--relocatable') || /(?:^|\/)(?:conftest|cmTC_)[^/]*$/.test(path) || !existsSync(path) || !statSync(path).isFile()) return 0
   const bytes = readFileSync(path)
   const wrong = isObject(bytes) ? invalid(bytes) : undefined
-  if (wrong === undefined) return 0
+  if (wrong === undefined) return isObject(bytes) ? checkFrames(path, bytes, files) : 0
   const from = files.filter((file) => isObject(file.bytes) && invalid(file.bytes) !== undefined).map((file) => `>>> already so in ${file.said}, which has to be compiled again\n`)
   process.stderr.write(`wasm-ld: error: ${path} is not valid WebAssembly: ${wrong}\n${from.join('')}`)
   rmSync(path)
   return 1
+}
+
+const said = ({ name, called }) => `${name} ends in a call of ${called ?? 'a function pointer'}`
+
+/** A program whose function hands on an address of the frame it has just given back reads wrong data, and nothing says so: the link fails instead. ORIVON_GONE_FRAMES=warn only tells of it. */
+function checkFrames (path, bytes, files) {
+  const { found } = goneFrames(bytes)
+  if (found.length === 0) return 0
+  const warns = process.env.ORIVON_GONE_FRAMES === 'warn'
+  const from = files.filter((file) => isObject(file.bytes) && goneFrames(file.bytes).found.length > 0).map((file) => `>>> made so in ${file.said}, which has to be compiled again with -fno-optimize-sibling-calls\n`)
+  const lines = [...new Set(found.map(said))]
+  process.stderr.write(`wasm-ld: ${warns ? 'warning' : 'error'}: ${path} hands on structures that are gone when they are read (a tail call):\n${lines.slice(0, 20).map((line) => `>>> ${line}\n`).join('')}` +
+    `${lines.length > 20 ? `>>> and ${lines.length - 20} more\n` : ''}${from.join('')}`)
+  if (warns) return 0
+  rmSync(path)
+  return 1
+}
+
+/** Prints what `checkFrames` would refuse, of any file. */
+function frames (paths) {
+  let bad = 0
+  for (const path of paths) {
+    let bytes = readFileSync(path); if (bytes[0] === 0x1f && bytes[1] === 0x8b) bytes = gunzipSync(bytes)
+    const parts = bytes.toString('latin1', 0, 2) === '!<' ? members(bytes, path).map((member) => ({ said: `${path}(${member.name})`, bytes: member.file ? readFileSync(member.file) : bytes.subarray(member.from, member.from + member.size) })) : [{ said: path, bytes }]
+    let calls = 0; let count = 0; let unread = 0; let bitcode = 0
+    for (const part of parts) {
+      if (isBitcode(part.bytes)) bitcode++
+      if (!isObject(part.bytes)) continue
+      const what = goneFrames(part.bytes); calls += what.calls; count += what.found.length; unread += what.unread
+      for (const each of what.found) process.stdout.write(`${part.said}: ${said(each)} with argument ${each.argument + 1} in the frame that is gone\n`)
+    }
+    process.stdout.write(`${path}: ${calls} tail calls, ${count} with an address of the frame that is gone${unread > 0 ? `, ${unread} functions not read` : ''}${bitcode > 0 ? `, ${bitcode} files of -flto not read` : ''}\n`)
+    bad += count
+  }
+  return bad > 0 ? 1 : 0
 }
 
 /**
@@ -720,4 +759,5 @@ if (what === 'link') process.exitCode = link(rest[0], rest.slice(1))
 else if (what === 'object' && rest.length === 1) process.exitCode = object(rest[0])
 else if (what === 'common') process.exitCode = common(rest[0], rest.slice(1))
 else if (what === 'check' && rest.length > 0) process.exitCode = check(rest[0], [], rest.slice(1).map((path) => ({ said: path, bytes: readFileSync(path) })))
-else { process.stderr.write('fit-calls link <lld> <argument>... | object <file.o> | common <file.o> <variable>... | check <program> <file.o>...\n'); process.exitCode = 64 }
+else if (what === 'frames' && rest.length > 0) process.exitCode = frames(rest)
+else { process.stderr.write('fit-calls link <lld> <argument>... | object <file.o> | common <file.o> <variable>... | check <program> <file.o>... | frames <file>...\n'); process.exitCode = 64 }

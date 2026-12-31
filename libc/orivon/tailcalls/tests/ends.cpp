@@ -3,6 +3,7 @@
 // build: eh
 // flags: -O2 -fstack-protector-strong -std=c++17
 // native: -Wno-attributes
+// wasm: -foptimize-sibling-calls
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -57,7 +58,8 @@ APART long long ends_wide(const char *text, long long a) { int kept; { GUARDED(t
 APART double ends_real(const char *text) { int kept; { GUARDED(text); kept = sum; } return real(kept, 0.5f); }
 APART int ends_pointer(const char *text, int (*to)(int)) { int kept; { GUARDED(text); kept = sum; } return to(kept); }
 APART int ends_virtual(const char *text, Shape *shape) { int kept; { GUARDED(text); kept = sum; } return shape->area(kept); }
-APART int ends_big(const char *text, const Big &value) { int kept; { GUARDED(text); kept = sum; } return big(value, kept); }
+// A structure handed on by value is no tail call: its copy lies in the frame that one gives up (by-value.cpp).
+APART __attribute__((disable_tail_calls)) int ends_big(const char *text, const Big &value) { int kept; { GUARDED(text); kept = sum; } return big(value, kept); }
 APART Big ends_made(const char *text) { int kept; { GUARDED(text); kept = sum; } return made(kept); }
 APART int ends_many(const char *text) { int kept; { GUARDED(text); kept = sum; } return many("%d %s", kept, "given"); }
 APART int ends_either(const char *text) { int kept; { GUARDED(text); kept = sum; } return kept & 1 ? one(kept) : (int)wide(kept, 1, 1, 1); }

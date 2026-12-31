@@ -1,6 +1,7 @@
 #!/bin/bash
 # valid.sh: a program or shared library that no engine would compile is an error of the link (scripts/fit-calls check), which names the function
 # and the object it was wrong in already; and C++ with a stack protector is valid in every build that has tail calls, at every level, with -flto too.
+# The wrapper asks for no tail call that need not be one, and the fault is in those: they are asked for here (-foptimize-sibling-calls).
 # Needs scripts/env.sh sourced and libc/dev.sh eh pic run.
 set -u
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; cd "$work" || exit 1; red=0
@@ -25,10 +26,10 @@ for pic in no yes; do
   export WASIXCC_PIC=$pic
   for flags in -O1 -O2 -O3 -Os "-O2 -flto"; do for guard in -fstack-protector -fstack-protector-strong -fstack-protector-all; do
     # shellcheck disable=SC2086
-    if wasix++ $flags $guard ends.cpp main.cpp -o good.wasm > log 2>&1; then pass "pic $pic $flags $guard"; else fail "pic $pic $flags $guard"; head -5 log; fi
+    if wasix++ $flags -foptimize-sibling-calls $guard ends.cpp main.cpp -o good.wasm > log 2>&1; then pass "pic $pic $flags $guard"; else fail "pic $pic $flags $guard"; head -5 log; fi
   done; done
   # The compiler as it is without the mend: the object is wrong, and the link says so.
-  wasix++ -O2 -fstack-protector-strong -mllvm -enable-selectiondag-sp=true -c ends.cpp -o wrong.o || fail "pic $pic: the wrong object is made"
+  wasix++ -O2 -fstack-protector-strong -foptimize-sibling-calls -mllvm -enable-selectiondag-sp=true -c ends.cpp -o wrong.o || fail "pic $pic: the wrong object is made"
   wasix++ -O2 -c main.cpp -o main.o; rm -f wrong.wasm
   if wasix++ main.o wrong.o -o wrong.wasm > log 2>&1; then fail "pic $pic: a wrong program is linked"; else pass "pic $pic: a wrong program is no program"; fi
   grep -q 'not valid WebAssembly: .*_Z4endsPvPKc' log && grep -q '>>> already so in wrong.o' log && [ ! -e wrong.wasm ] && pass "pic $pic: the function and the file are named" || { fail "pic $pic: the function and the file are named"; cat log; }
