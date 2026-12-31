@@ -1,0 +1,417 @@
+// gone-frames: which tail calls of a WebAssembly file hand on an address inside the frame they have just given back. scripts/fit-calls asks it
+// of every link, and `fit-calls frames <file>...` prints it.
+//
+// A tail call ends its function before the called one begins, so the memory its variables had is the called function's to write to. This compiler
+// makes one of a call in the last place although a structure is handed on by value, whose copy lies in that memory: the called function then
+// reads what it wrote there itself. Nothing says so when it runs.
+//
+// Each function that makes a tail call is followed from its start, along every branch: a value is an address so far from where the stack pointer
+// stood at the start, or somewhere below that, or a number, or anything else. An address that the function put into memory and read again counts
+// as anything else, and is not found.
+
+const OTHER = 0, INSIDE = 1
+// An address at a known distance from the stack pointer at the start; a number; a parameter as it came.
+const FRAME = 2 ** 40, NUMBER = 2 ** 44, GIVEN = 2 ** 48, HALF = 2 ** 33
+const isFrame = (value) => value > FRAME - HALF && value < FRAME + HALF
+const isNumber = (value) => value > NUMBER - HALF && value < NUMBER + HALF
+const inside = (value) => value === INSIDE || (isFrame(value) && value < FRAME)
+const merged = (one, other) => one === other ? one : inside(one) || inside(other) ? INSIDE : OTHER
+
+function add (one, other) {
+  if (isNumber(one)) [one, other] = [other, one]
+  if (isNumber(other)) {
+    if (isNumber(one)) return NUMBER + ((one - NUMBER + other - NUMBER) | 0)
+    if (isFrame(one)) return one + ((other - NUMBER) | 0)
+    return inside(one) ? INSIDE : OTHER
+  }
+  return inside(one) !== inside(other) ? INSIDE : OTHER
+}
+function subtract (one, other) {
+  if (isNumber(other)) return add(one, NUMBER - (other - NUMBER))
+  if (isFrame(one) && isFrame(other)) return NUMBER + (one - other)
+  if (isFrame(other) || inside(other)) return OTHER
+  return inside(one) || one === FRAME ? INSIDE : OTHER
+}
+function and (one, other) {
+  if (isNumber(one)) [one, other] = [other, one]
+  if (!isNumber(other)) return OTHER
+  if (isNumber(one)) return NUMBER + ((one - NUMBER) & (other - NUMBER))
+  // An address rounded down stays one; its last bits alone are a number.
+  return inside(one) && ((other - NUMBER) | 0) < 0 ? INSIDE : OTHER
+}
+const or = (one, other) => inside(one) !== inside(other) ? INSIDE : OTHER
+
+class Reader {
+  constructor (bytes, at = 0, end = bytes.length) { this.bytes = bytes; this.at = at; this.end = end }
+  byte () { if (this.at >= this.end) throw new Error('cut short'); return this.bytes[this.at++] }
+  u () { let value = 0; let scale = 1; for (;;) { const byte = this.byte(); value += (byte & 0x7f) * scale; if (byte < 0x80) return value; scale *= 128 } }
+  s () { let value = 0; let shift = 0; for (;;) { const byte = this.byte(); if (shift < 32) value |= (byte & 0x7f) << shift; shift += 7; if (byte < 0x80) return shift < 32 && byte & 0x40 ? value | (-1 << shift) : value } }
+  skip () { while (this.byte() & 0x80); }
+  text () { const length = this.u(); this.at += length; return this.bytes.toString('utf8', this.at - length, this.at) }
+}
+
+/** What the analysis asks of a file: the types of its functions and tags, their names, their code, and which global is the stack pointer. */
+class Wasm {
+  constructor (bytes) {
+    this.bytes = bytes; this.types = []; this.functions = []; this.tags = []; this.code = []; this.names = new Map(); this.stack = -1; this.features = undefined
+    let globals = 0; let first = -1; const reader = new Reader(bytes, 8); const later = []
+    while (reader.at < bytes.length) {
+      const id = reader.byte(); const size = reader.u(); const section = new Reader(bytes, reader.at, reader.at + size); reader.at += size
+      if (id === 0) later.push(section)
+      else if (id === 1) for (let left = section.u(); left > 0; left--) this.#type(section)
+      else if (id === 2) for (let left = section.u(); left > 0; left--) {
+        section.text(); const name = section.text(); const kind = section.byte()
+        if (kind === 0) { this.names.set(this.functions.length, name); this.functions.push(section.u()) }
+        else if (kind === 3) { section.byte(); section.byte(); if (name === '__stack_pointer') this.stack = globals; globals++ }
+        else if (kind === 4) { section.byte(); this.tags.push(section.u()) }
+        else { if (kind === 1) section.byte(); const flags = section.byte(); section.u(); if (flags & 1) section.u(); if (flags & 8) section.u() }
+      }
+      else if (id === 3) { this.imported = this.functions.length; for (let left = section.u(); left > 0; left--) this.functions.push(section.u()) }
+      else if (id === 13) for (let left = section.u(); left > 0; left--) { section.byte(); this.tags.push(section.u()) }
+      // The linker puts the stack pointer first among the globals a program has of its own, and a program without names has no other sign of it.
+      else if (id === 6) { if (section.u() > 0 && section.byte() === 0x7f && section.byte() === 1) first = globals }
+      else if (id === 7) for (let left = section.u(); left > 0; left--) {
+        const name = section.text(); const kind = section.byte(); const index = section.u()
+        if (kind === 0 && !this.names.has(index)) this.names.set(index, name)
+        if (kind === 3 && name === '__stack_pointer') this.stack = index
+      }
+      else if (id === 10) for (let left = section.u(); left > 0; left--) { const length = section.u(); this.code.push([section.at, section.at + length]); section.at += length }
+    }
+    this.imported ??= this.functions.length
+    for (const section of later) this.#custom(section)
+    if (this.stack < 0) this.stack = first
+  }
+
+  #type (section) {
+    let form = section.byte()
+    // Types that name each other stand in a group.
+    if (form === 0x4e) { for (let left = section.u(); left > 0; left--) this.#type(section); return }
+    if (form === 0x50 || form === 0x4f) { for (let left = section.u(); left > 0; left--) section.u(); form = section.byte() }
+    const kind = () => { const byte = section.byte(); if (byte === 0x63 || byte === 0x64) section.s() }
+    const kinds = () => { const count = section.u(); for (let left = count; left > 0; left--) kind(); return count }
+    if (form === 0x60) this.types.push({ takes: kinds(), gives: kinds() })
+    else if (form === 0x5e || form === 0x5f) { const fields = form === 0x5e ? 1 : section.u(); for (let left = fields; left > 0; left--) { kind(); section.byte() } this.types.push({ takes: 0, gives: 0, fields }) }
+    else throw new Error('a type of an unknown form')
+  }
+
+  #custom (section) {
+    const title = section.text()
+    if (title === 'target_features') { this.features = new Set(); for (let left = section.u(); left > 0; left--) { section.byte(); this.features.add(section.text()) } }
+    if (title !== 'name' && title !== 'linking') return
+    if (title === 'linking') section.u()
+    while (section.at < section.end) {
+      const kind = section.byte(); const size = section.u(); const part = new Reader(this.bytes, section.at, section.at + size); section.at += size
+      if (title === 'name' && (kind === 1 || kind === 7)) for (let left = part.u(); left > 0; left--) {
+        const index = part.u(); const name = part.text()
+        if (kind === 1) this.names.set(index, name); else if (name === '__stack_pointer') this.stack = index
+      }
+      // The symbols of an object.
+      if (title === 'linking' && kind === 8) for (let left = part.u(); left > 0; left--) {
+        const symbol = part.byte(); const flags = part.u()
+        if (symbol === 1) { part.text(); if (!(flags & 0x10)) { part.u(); part.u(); part.u() } continue }
+        const index = part.u(); if (symbol === 3 || (flags & 0x10 && !(flags & 0x40))) continue
+        const name = part.text(); if (symbol === 0) this.names.set(index, name)
+      }
+    }
+  }
+
+  name (index) { return this.names.get(index) ?? `function ${index}` }
+}
+
+// What each instruction of one byte takes from the stack and gives, as takes * 2 + gives; those that need more said are in the walk itself.
+const SHAPE = new Uint8Array(256)
+const shape = (from, to, takes, gives) => SHAPE.fill(takes * 2 + gives, from, to + 1)
+const UNARY = 3
+shape(0x45, 0x45, 1, 1); shape(0x46, 0x4f, 2, 1); shape(0x50, 0x50, 1, 1); shape(0x51, 0x66, 2, 1); shape(0x67, 0x69, 1, 1); shape(0x6a, 0x78, 2, 1)
+shape(0x79, 0x7b, 1, 1); shape(0x7c, 0x8a, 2, 1); shape(0x8b, 0x91, 1, 1); shape(0x92, 0x98, 2, 1); shape(0x99, 0x9f, 1, 1); shape(0xa0, 0xa6, 2, 1)
+shape(0xa7, 0xc4, 1, 1); shape(0xd1, 0xd1, 1, 1); shape(0xd3, 0xd3, 2, 1); shape(0xd4, 0xd4, 1, 1)
+const LANE_REPLACE = new Set([23, 26, 28, 30, 32, 34])
+const VECTOR_UNARY = new Set([15, 16, 17, 18, 19, 20, 77, 83, 94, 95, 96, 97, 98, 99, 100, 103, 104, 105, 106, 116, 117, 122, 124, 125, 126, 127, 128, 129, 131, 132, 135, 136, 137, 138, 148,
+  160, 161, 163, 164, 167, 168, 169, 170, 192, 193, 195, 196, 199, 200, 201, 202, 224, 225, 227, 236, 237, 239, 248, 249, 250, 251, 252, 253, 254, 255, 257, 258, 259, 260])
+const VECTOR_TERNARY = new Set([82, 261, 262, 263, 264, 265, 266, 267, 268, 275])
+
+/** Functions that answer with their first argument, where only the name is there: the compiler goes on with the answer in place of the address. */
+const ANSWERS_FIRST = /^(?:__orivon_libc_)?(?:memcpy|memmove|memset|strcpy|strcat|strncpy|strncat)$/
+
+const memory = (reader) => { const align = reader.u(); if (align & 0x40) reader.u(); reader.skip() }
+
+/** An instruction that is not known, such as one of garbage collected objects: the function is left unread. */
+class Unknown extends Error {}
+
+class Walk {
+  constructor (wasm) { this.wasm = wasm; this.answers = new Map() }
+
+  /** Which of its parameters the function at `index` answers with; -1 where it is none, or not always the same. */
+  answer (index, depth) {
+    const { wasm } = this
+    if (index < wasm.imported) return ANSWERS_FIRST.test(wasm.name(index)) ? 0 : -1
+    const known = this.answers.get(index); if (known !== undefined) return known
+    const type = wasm.types[wasm.functions[index]]; const [from, to] = wasm.code[index - wasm.imported]
+    // One that is asked about while it is looked at, or that is large, is none.
+    this.answers.set(index, -1)
+    if (type.gives !== 1 || type.takes === 0 || depth > 4) return -1
+    if (ANSWERS_FIRST.test(wasm.name(index))) { this.answers.set(index, 0); return 0 }
+    if (to - from > 4000) return -1
+    let given = -1
+    try { const value = this.follow(index, undefined, depth + 1); if (value >= GIVEN) given = value - GIVEN } catch (error) { if (!(error instanceof Unknown)) throw error }
+    this.answers.set(index, given); return given
+  }
+
+  /**
+   * Whether the function at `index` ever reads its parameter. One that does not may be handed what happened to be there: -flto leaves the value out
+   * of the call. A function of another file is taken to read all of them.
+   */
+  reads (index, parameter) {
+    if (index < this.wasm.imported) return true
+    const asked = { parameter, read: false }
+    try { this.follow(index, undefined, 5, asked) } catch (error) { if (!(error instanceof Unknown)) throw error; return true }
+    return asked.read
+  }
+
+  /** Follows a function until nothing new is learnt, tells `found` of its tail calls, and answers what it returns. */
+  follow (index, found, depth = 0, asked = undefined) {
+    const loops = new Map(); const calls = new Map(); const outer = this.changed
+    for (;;) {
+      this.changed = false
+      const value = this.#once(index, loops, calls, depth, asked)
+      if (this.changed) continue
+      // This may be asked in the middle of another function.
+      this.changed = outer
+      if (found !== undefined) for (const call of calls.values()) found(call)
+      return value
+    }
+  }
+
+  #once (index, loops, calls, depth, asked) {
+    const { wasm } = this; const [from, to] = wasm.code[index - wasm.imported]; const reader = new Reader(wasm.bytes, from, to)
+    const type = wasm.types[wasm.functions[index]]
+    let count = type.takes
+    for (let left = reader.u(); left > 0; left--) { count += reader.u(); const kind = reader.byte(); if (kind === 0x63 || kind === 0x64) reader.s() }
+    // The last place of the row is the stack pointer's.
+    let now = new Float64Array(count + 1); now[count] = FRAME; for (let at = 0; at < type.takes; at++) now[at] = GIVEN + at
+    // An address inside wins where branches meet, so it marks what may still be the parameter.
+    if (asked !== undefined) now[asked.parameter] = INSIDE
+    let stack = []; let version = 0; let dead = false
+    const set = (at, value) => { if (now[at] !== value) { now[at] = value; version++ } }
+    const block = (kind, takes, gives) => ({ kind, height: stack.length - takes, takes, gives, state: undefined, values: undefined, at: reader.at, catches: undefined, seen: -1 })
+    const frames = [block('function', 0, type.gives)]
+    const pop = (number) => { stack.length -= number }
+    const top = () => stack.pop()
+    /** Joins what is known here into what is known where `frame` is left, or begins again. */
+    const join = (frame, values) => {
+      if (frame.kind === 'loop') {
+        const known = loops.get(frame.at)
+        if (known === undefined) { loops.set(frame.at, { state: now.slice(), values: values.slice() }); this.changed = true; return }
+        for (let at = 0; at <= count; at++) { const value = merged(known.state[at], now[at]); if (value !== known.state[at]) { known.state[at] = value; this.changed = true } }
+        values.forEach((each, at) => { const value = merged(known.values[at], each); if (value !== known.values[at]) { known.values[at] = value; this.changed = true } })
+        return
+      }
+      if (frame.state === undefined) { frame.state = now.slice(); frame.values = values.slice(); return }
+      for (let at = 0; at <= count; at++) if (frame.state[at] !== now[at]) frame.state[at] = merged(frame.state[at], now[at])
+      values.forEach((each, at) => { frame.values[at] = merged(frame.values[at], each) })
+    }
+    const label = (depth) => frames[frames.length - 1 - depth]
+    const branch = (frame) => { const arity = frame.kind === 'loop' ? frame.takes : frame.gives; join(frame, arity === 0 ? [] : stack.slice(stack.length - arity)) }
+    /** Whatever may throw goes on in the catches round it. */
+    const throws = () => {
+      for (let at = frames.length - 1; at > 0; at--) {
+        const frame = frames[at]
+        if (frame.catches === undefined || frame.seen === version) continue
+        frame.seen = version
+        for (const goal of frame.catches) join(goal, new Array(goal.kind === 'loop' ? goal.takes : goal.gives).fill(OTHER))
+      }
+    }
+    const blockType = () => {
+      const byte = reader.bytes[reader.at]
+      if (byte === 0x40) { reader.at++; return [0, 0] }
+      if (byte === 0x63 || byte === 0x64) { reader.at++; reader.s(); return [0, 1] }
+      if (byte > 0x40 && byte < 0x80) { reader.at++; return [0, 1] }
+      const given = wasm.types[reader.s()]; return [given.takes, given.gives]
+    }
+    const called = (type, target) => {
+      const given = stack.slice(stack.length - type.takes); pop(type.takes); throws()
+      for (let left = type.gives; left > 0; left--) stack.push(OTHER)
+      if (target >= 0 && type.gives === 1 && given.some((value) => value !== OTHER && !isNumber(value))) { const first = this.answer(target, depth); if (first >= 0) stack[stack.length - 1] = given[first] }
+    }
+    const last = (type, at, target) => {
+      const given = stack.slice(stack.length - type.takes); const wrong = []
+      given.forEach((value, argument) => { if (inside(value)) wrong.push({ argument, below: isFrame(value) ? FRAME - value : undefined }) })
+      calls.set(at, { index, target, at, wrong })
+      if (frames[0].gives === 1) {
+        const answered = target >= 0 ? this.answer(target, depth) : -1
+        join(frames[0], [answered >= 0 ? given[answered] : OTHER])
+      }
+      dead = true
+    }
+
+    while (frames.length > 0) {
+      const at = reader.at; const op = reader.byte()
+      const kind = SHAPE[op]
+      if (kind !== 0) {
+        if (dead) continue
+        if (kind === UNARY) { if (op !== 0xa7 && op !== 0xad) { pop(1); stack.push(OTHER) } continue }
+        const other = top(); const one = top()
+        stack.push(op === 0x6a ? add(one, other) : op === 0x6b ? subtract(one, other) : op === 0x71 ? and(one, other) : op === 0x72 ? or(one, other) : OTHER)
+        continue
+      }
+      if (op >= 0x28 && op <= 0x3e) { memory(reader); if (!dead) { pop(op < 0x36 ? 1 : 2); if (op < 0x36) stack.push(OTHER) } continue }
+      switch (op) {
+        case 0x00: dead = true; break
+        case 0x01: break
+        case 0x02: case 0x03: case 0x04: case 0x06: case 0x1f: {
+          const [takes, gives] = blockType()
+          let goals
+          if (op === 0x1f) { goals = []; for (let left = reader.u(); left > 0; left--) { const how = reader.byte(); if (how < 2) reader.u(); goals.push(label(reader.u())) } }
+          if (dead) { frames.push({ kind: 'dead' }); break }
+          if (op === 0x04) pop(1)
+          const frame = block(op === 0x03 ? 'loop' : op === 0x04 ? 'if' : op === 0x06 ? 'try' : 'block', takes, gives)
+          if (op === 0x03) {
+            const known = loops.get(frame.at)
+            if (known !== undefined) {
+              for (let each = 0; each <= count; each++) set(each, merged(now[each], known.state[each]))
+              known.values.forEach((value, each) => { stack[frame.height + each] = merged(stack[frame.height + each], value) })
+            }
+          }
+          if (op === 0x04) { frame.other = now.slice(); frame.begun = stack.slice(frame.height) }
+          if (op === 0x1f) frame.catches = goals
+          // The older form: what is known at a catch is what was known at any call before it.
+          if (op === 0x06) { frame.landing = { kind: 'block', gives: 0, state: undefined, values: undefined }; frame.catches = [frame.landing] }
+          frames.push(frame); break
+        }
+        case 0x05: case 0x07: case 0x19: {
+          const tag = op === 0x07 ? reader.u() : -1; const frame = frames[frames.length - 1]
+          if (frame.kind === 'dead') break
+          if (!dead) branch(frame)
+          stack.length = frame.height; version++
+          if (op === 0x05) { now = frame.other; frame.other = undefined; stack.push(...frame.begun); dead = false; break }
+          frame.catches = undefined; dead = frame.landing.state === undefined
+          if (!dead) { now = frame.landing.state.slice(); if (tag >= 0) for (let left = wasm.types[wasm.tags[tag]].takes; left > 0; left--) stack.push(OTHER) }
+          break
+        }
+        case 0x0b: case 0x18: {
+          if (op === 0x18) reader.u()
+          const frame = frames.pop()
+          if (frame.kind === 'dead') break
+          if (!dead) {
+            if (stack.length !== frame.height + frame.gives) throw new Error(`the stack does not add up in ${wasm.name(index)}`)
+            if (frame.kind === 'loop') break
+            join(frame, stack.slice(frame.height))
+          }
+          // An if without an else goes on from its start too.
+          if (frame.other !== undefined) { now = frame.other; join(frame, frame.begun) }
+          if (frame.kind === 'function') return frame.values?.length === 1 ? frame.values[0] : OTHER
+          stack.length = frame.height; dead = frame.state === undefined; version++
+          if (!dead) { now = frame.state; stack.push(...frame.values) }
+          break
+        }
+        case 0x08: { const tag = reader.u(); if (!dead) { pop(wasm.types[wasm.tags[tag]].takes); throws(); dead = true } break }
+        case 0x09: reader.u(); if (!dead) { throws(); dead = true } break
+        case 0x0a: if (!dead) { throws(); dead = true } break
+        case 0x0c: { const goal = reader.u(); if (!dead) { branch(label(goal)); dead = true } break }
+        case 0x0d: { const goal = reader.u(); if (!dead) { pop(1); branch(label(goal)) } break }
+        case 0x0e: {
+          const goals = new Set(); for (let left = reader.u() + 1; left > 0; left--) goals.add(reader.u())
+          if (!dead) { pop(1); for (const goal of goals) branch(label(goal)); dead = true }
+          break
+        }
+        case 0x0f: if (!dead) { branch(frames[0]); dead = true } break
+        case 0x10: { const target = reader.u(); if (!dead) called(wasm.types[wasm.functions[target]], target); break }
+        case 0x11: { const type = wasm.types[reader.u()]; reader.u(); if (!dead) { pop(1); called(type, -1) } break }
+        case 0x12: { const target = reader.u(); if (!dead) last(wasm.types[wasm.functions[target]], at, target); break }
+        case 0x13: { const type = wasm.types[reader.u()]; reader.u(); if (!dead) { pop(1); last(type, at, -1) } break }
+        case 0x14: { const type = wasm.types[reader.u()]; if (!dead) { pop(1); called(type, -1) } break }
+        case 0x15: { const type = wasm.types[reader.u()]; if (!dead) { pop(1); last(type, at, -1) } break }
+        case 0x1a: if (!dead) pop(1); break
+        case 0x1c: for (let left = reader.u(); left > 0; left--) { const kind = reader.byte(); if (kind === 0x63 || kind === 0x64) reader.s() } // falls through
+        case 0x1b: if (!dead) { pop(1); const other = top(); stack.push(merged(top(), other)) } break
+        case 0x20: { const at = reader.u(); if (!dead) { stack.push(now[at]); if (at === asked?.parameter && now[at] === INSIDE) asked.read = true } break }
+        case 0x21: { const at = reader.u(); if (!dead) set(at, top()); break }
+        case 0x22: { const at = reader.u(); if (!dead) set(at, stack[stack.length - 1]); break }
+        case 0x23: { const at = reader.u(); if (!dead) stack.push(at === wasm.stack ? now[count] : OTHER); break }
+        case 0x24: { const at = reader.u(); if (!dead) { const value = top(); if (at === wasm.stack) set(count, value) } break }
+        case 0x25: reader.u(); if (!dead) { pop(1); stack.push(OTHER) } break
+        case 0x26: reader.u(); if (!dead) pop(2); break
+        case 0x3f: reader.u(); if (!dead) stack.push(OTHER); break
+        case 0x40: reader.u(); if (!dead) { pop(1); stack.push(OTHER) } break
+        case 0x41: { const value = reader.s(); if (!dead) stack.push(NUMBER + value); break }
+        case 0x42: reader.skip(); if (!dead) stack.push(OTHER); break
+        case 0x43: reader.at += 4; if (!dead) stack.push(OTHER); break
+        case 0x44: reader.at += 8; if (!dead) stack.push(OTHER); break
+        case 0xd0: reader.s(); if (!dead) stack.push(OTHER); break
+        case 0xd2: reader.u(); if (!dead) stack.push(OTHER); break
+        case 0xfb: {
+          // Collected objects: tables of functions may be kept in an array of them.
+          const more = reader.u(); if (more === 24 || more === 25) throw new Unknown()
+          if (more > 30) throw new Unknown()
+          const of = more < 20 && more !== 15 ? reader.u() : -1; let number = 0
+          if (more >= 20 && more <= 23) reader.s()
+          else if ((more >= 2 && more <= 5) || (more >= 8 && more <= 10) || (more >= 17 && more <= 19)) number = reader.u()
+          if (dead) break
+          pop([wasm.types[of]?.fields, 0, 1, 1, 1, 2, 2, 1, number, 2, 2, 2, 2, 2, 3, 1, 4, 5, 4, 4][more] ?? 1)
+          if (![5, 14, 16, 17, 18, 19].includes(more)) stack.push(OTHER)
+          break
+        }
+        case 0xfc: {
+          const more = reader.u()
+          if (more < 8) { if (!dead) { pop(1); stack.push(OTHER) } break }
+          if (more > 17) throw new Unknown()
+          reader.u(); if (more === 8 || more === 10 || more === 12 || more === 14) reader.u()
+          if (dead || more === 9 || more === 13) break
+          if (more !== 16) pop(more === 15 ? 2 : 3)
+          if (more === 15 || more === 16) stack.push(OTHER)
+          break
+        }
+        case 0xfd: {
+          const more = reader.u(); let takes = 2; let gives = 1
+          if (more > 275) throw new Unknown()
+          if (more <= 11 || (more >= 84 && more <= 93)) {
+            memory(reader); if (more >= 84 && more <= 91) reader.byte()
+            takes = more <= 10 || more >= 92 ? 1 : 2; gives = more === 11 || (more >= 88 && more <= 91) ? 0 : 1
+          } else if (more === 12) { reader.at += 16; takes = 0 } else if (more === 13) reader.at += 16
+          else if (more >= 21 && more <= 34) { reader.byte(); takes = LANE_REPLACE.has(more) ? 2 : 1 }
+          else takes = VECTOR_UNARY.has(more) ? 1 : VECTOR_TERNARY.has(more) ? 3 : 2
+          if (!dead) { pop(takes); if (gives) stack.push(OTHER) }
+          break
+        }
+        case 0xfe: {
+          const more = reader.u()
+          if (more === 3) { reader.byte(); break }
+          if (more > 0x4e) throw new Unknown()
+          memory(reader)
+          if (dead) break
+          pop(more === 0 ? 2 : more < 3 ? 3 : more < 0x17 ? 1 : more < 0x48 ? 2 : 3)
+          if (more < 0x17 || more > 0x1d) stack.push(OTHER)
+          break
+        }
+        default: throw new Unknown()
+      }
+    }
+    return OTHER
+  }
+}
+
+/**
+ * The tail calls of a file, { calls, unread, found }: how many it makes, how many functions could not be followed, and those that hand on an address
+ * of the frame that is gone, each { name, called, argument }: the function, the one it calls (undefined through a pointer), and which argument.
+ * `every` follows all functions, which proves this reader and finds no more.
+ */
+export function goneFrames (bytes, every = false) {
+  const out = { calls: 0, unread: 0, functions: 0, found: [] }; let wasm
+  // What this reader does not know is said, not refused: the engine has the last word on what is valid.
+  try { wasm = new Wasm(bytes) } catch (error) { if (every) throw error; out.unread = 1; return out }
+  const walk = new Walk(wasm); out.functions = wasm.code.length
+  // An object says which instructions its compiler was allowed, and so does what is linked of it.
+  if ((wasm.stack < 0 || wasm.features?.has('tail-call') === false) && !every) return out
+  wasm.code.forEach(([from, to], at) => {
+    // No such byte, no tail call: most functions are not looked at further.
+    let may = every; for (let place = from; !may && place < to; place++) may = bytes[place] === 0x12 || bytes[place] === 0x13 || bytes[place] === 0x15
+    if (!may) return
+    try {
+      walk.follow(at + wasm.imported, (call) => {
+        out.calls++
+        for (const { argument, below } of call.wrong) if (call.target < 0 || walk.reads(call.target, argument)) out.found.push({ index: call.index, name: wasm.name(call.index), called: call.target < 0 ? undefined : wasm.name(call.target), argument, below, at: call.at })
+      })
+    } catch (error) { if (every && !(error instanceof Unknown)) throw error; out.unread++ }
+  })
+  return out
+}

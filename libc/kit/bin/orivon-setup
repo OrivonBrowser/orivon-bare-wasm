@@ -59,6 +59,7 @@ if [ -f "$KIT/libexec/clang" ]; then for n in clang clang++; do rm -f "$T/llvm/b
 mkdir -p "$T/llvm/mended"; ln -sfn ../bin/clang-21 "$T/llvm/mended/clang-21"
 for n in clang clang++; do mv -f "$T/llvm/bin/$n" "$T/llvm/mended/$n"; cp "$KIT/libexec/clang-declared" "$T/llvm/bin/$n"; chmod 755 "$T/llvm/bin/$n"; done
 cp "$KIT/libexec/fit-calls" "$T/llvm/bin/fit-calls"; chmod 755 "$T/llvm/bin/fit-calls"
+cp "$KIT/libexec/gone-frames" "$T/llvm/bin/gone-frames"
 if [ -f "$KIT/libexec/forkpic-llvm" ]; then
   mkdir -p "$T/llvm-forkpic/bin"
   for n in clang clang++ wasm-ld; do cp "$KIT/libexec/forkpic-llvm" "$T/llvm-forkpic/bin/$n"; chmod 755 "$T/llvm-forkpic/bin/$n"; done

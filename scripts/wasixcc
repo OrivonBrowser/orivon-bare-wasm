@@ -90,6 +90,13 @@ system+=(-mno-relaxed-simd)
 # The compiler leaves errno out of maths for this target, so a program built with -O1 would never see what log(-1) says of it. On Linux it does.
 # -ffast-math or a -fno-math-errno of the program's own comes later and wins.
 system+=(-fmath-errno)
+# With WebAssembly's tail calls, which C++ gets below and a program may ask for, this clang makes one of any call in the last place, also where it
+# hands on a structure by value: the copy lies in the frame that the call gives up, and the called function reads what it wrote over it. So only
+# those that have to be tail calls stay ones: [[clang::musttail]] and coroutines. A -foptimize-sibling-calls of the program's own comes later
+# and wins; the link then looks at each such call (scripts/gone-frames).
+tail=no; [ $fork != no ] || [ $cxx = no ] || tail=yes
+for arg in "$@"; do case $arg in -mtail-call | -mcpu=bleeding-edge) tail=yes ;; -mno-tail-call) tail=no ;; esac; done
+[ $tail = no ] || system+=(-fno-optimize-sibling-calls)
 case ${ORIVON_WASI:-} in yes | true | 1) ;; *) system+=(-U__wasi__) ;; esac
 # C from before 1999 leaves out types and declarations, which gcc warned of until 13 and this clang refuses: a warning here too, but where the
 # program asks for errors.

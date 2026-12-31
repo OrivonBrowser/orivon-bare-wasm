@@ -24,6 +24,8 @@ for n in clang clang++; do rm -f "$T/llvm/bin/$n"; install -m 755 "$ROOT/scripts
 mkdir -p "$T/llvm/mended"; ln -sfn ../bin/clang-21 "$T/llvm/mended/clang-21"
 for n in clang clang++; do mv -f "$T/llvm/bin/$n" "$T/llvm/mended/$n"; install -m 755 "$ROOT/scripts/clang-declared" "$T/llvm/bin/$n"; done
 install -m 755 "$ROOT/scripts/fit-calls" "$T/llvm/bin/fit-calls"
+# And which calls hand on what is gone when it is read, for fit-calls.
+install -m 644 "$ROOT/scripts/gone-frames" "$T/llvm/bin/gone-frames"
 # The tools of the build with both shared libraries and fork (scripts/wasixcc).
 mkdir -p "$T/llvm-forkpic/bin"; for n in clang clang++ wasm-ld; do install -m 755 "$ROOT/scripts/forkpic-llvm" "$T/llvm-forkpic/bin/$n"; done
 # libc++'s headers agree with its archive under the names scripts/wasixcc defines.

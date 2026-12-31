@@ -13,7 +13,7 @@ A function called through a pointer of another type. Native code allows it; WebA
 | A call that gives a variadic function, or takes it for one, another number of arguments | different | Arguments are matched by position, so a variadic function reads wrong ones; a line says so once per pair of types. |
 | A mistyped call inside `try`, or past destructors, in C++ built with fork | limit | It traps: those calls go through the exception catcher, which calls the exact type. |
 | Very many function types: the call's type has more than 24 that could be meant | limit | A function outside the 24 nearest types still traps. |
-| A tail call through a pointer of another type | limit | It traps: only clang's `-mtail-call` writes one. |
+| A tail call through a pointer of another type | full | As any other call through one |
 | vmsplice into a pipe | full | It takes what the pipe has room for and says how much; with SPLICE_F_NONBLOCK a full pipe is EAGAIN. |
 | An argument that is none to sync_file_range, readahead, tee, splice, wait4, settimeofday, mq_notify, timer_gettime, prctl | full | The errno Linux answers an ordinary user. |
 

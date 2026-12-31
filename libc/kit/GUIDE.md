@@ -13,8 +13,8 @@ int main(void) { puts("hello from WebAssembly"); return 0; }
 
 Then five commands (the third downloads the compiler once, about 210 MB):
 ```bash
-tar -xf orivon-wasix-0.4.1-linux-x64.tar.xz
-export PATH="$PWD/orivon-wasix-0.4.1-linux-x64/bin:$PATH"
+tar -xf orivon-wasix-0.4.2-linux-x64.tar.xz
+export PATH="$PWD/orivon-wasix-0.4.2-linux-x64/bin:$PATH"
 orivon-setup
 orivon-cc hello.c -o hello.wasm
 npx --yes --package=orivon-shim wasix-run hello.wasm
@@ -291,6 +291,14 @@ A program built with the kit 0.1.0 that has threads can be given the same memory
 A program built with a kit before 0.3.0 that uses `setjmp` or shared libraries is built again too, its libraries with it: one linked before keeps its old behaviour.
 An object or library compiled with 0.2.0 that is linked by 0.3.0 gets from `getrusage` the two times and nothing more: its `ru_maxrss` stays unset.
 A program built with a kit before 0.3.0 that calls `vfork` in a `vfork` child is ended there, which C leaves undefined: build it again, and it works.
+
+**C++ that the kits 0.3.0 to 0.4.1 compiled in `eh` or `pic` is compiled again, its libraries too.** Those kits let a function that ends in a call give up its
+memory first, also where the call hands on a structure by value (`void update(const Rect &r) { draw(r); }` with `void draw(Rect)`): the called function then reads
+other numbers, and nothing says so. This kit asks for no such call, and its linker refuses a file that has one and names it. Where one of those kits stays in use, add
+`-fno-optimize-sibling-calls` to every C++ command (`CXXFLAGS`). C, the builds with fork, and the kits before 0.3.0 are not concerned, unless you passed `-mtail-call`.
+
+So a C++ function that calls itself at its end is a real call here, where gcc makes a loop of it: past some 100,000 calls deep the stack is full. Coroutines and
+`[[clang::musttail]]` leave no frame behind, as always. For a file that needs the loop, add `-foptimize-sibling-calls` to its command: the linker says if it cannot have it.
 `VERSION` in the kit names the commit of its source, for a licence that asks for the exact source of what you distribute.
 
 `dlsym` finds the program's own functions, and in a program linked without `dlopen` (`eh`, `fork`) of the C library's those the link was asked for:
@@ -328,6 +336,7 @@ too many are dropped, missing ones are 0, a result that is not there is 0, and a
 | `type specifier missing`, `call to undeclared function`, or a `configure` that says the compiler `cannot create executables` | A source older than the compiler, which a current clang on Linux refuses too: add `-Wno-implicit-int -Wno-implicit-function-declaration` to `CFLAGS` |
 | `warning: function signature mismatch: <name>` with `it is given the bits` | Two files disagree about `<name>`: one takes an integer where the other gives a floating-point number, or the other way round. The call runs, as on Linux with another number than was meant. Correct the declaration |
 | `error: <program> is not valid WebAssembly: function ...` | The compiler wrote code that no engine takes. `already so in <file>` names the object or library to compile again with this kit: C++ that the kit 0.3.0 compiled with `-fstack-protector`, `-strong` or `-all` can be such a file |
+| `error: <program> hands on structures that are gone when they are read` | C++ from a kit between 0.3.0 and 0.4.1, or compiled with `-foptimize-sibling-calls`. `made so in <file>` names what to compile again without it. `ORIVON_GONE_FRAMES=warn` in the environment links all the same: for a library you cannot build again and whose named functions you do not call |
 | `error: function signature mismatch: <name>` with `no conversion` | One file gives a vector where the other takes a number. Both files are named |
 | `relocation ... recompile with -fPIC` | One object came from another build. `make clean` and build all of it with one `ORIVON_BUILD` |
 
