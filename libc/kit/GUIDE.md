@@ -301,19 +301,21 @@ So a C++ function that calls itself at its end is a real call here, where gcc ma
 `[[clang::musttail]]` leave no frame behind, as always. For a file that needs the loop, add `-foptimize-sibling-calls` to its command: the linker says if it cannot have it.
 
 A precompiled header works as with clang on Linux, by hand, in Meson and in CMake: `orivon-c++ -O2 all.hpp` makes `all.hpp.pch`, and a file compiled with
-`-include all.hpp` or `-include-pch all.hpp.pch` takes it. It holds for the build (`ORIVON_BUILD`) and the flags it was made with: for others the compiler refuses it and says which differ.
+`-include all.hpp` or `-include-pch all.hpp.pch` takes it. It holds for the build (`ORIVON_BUILD`) and the flags it was made with, `-flto` among them, and for the text it
+was made from: for others the compiler refuses it and says what differs. Make it again then.
 C++20 coroutines compile at every level, `-O0` too.
 
 `VERSION` in the kit names the commit of its source, for a licence that asks for the exact source of what you distribute.
 
 `dlsym` finds the program's own functions, and of the C library's in a program linked without `dlopen` (`eh`, `fork`) those the program calls and those whose
 name stands in its data, as in `dlsym(RTLD_DEFAULT, "strdup")` or a GtkBuilder file that is linked in. A name that is only known as the program runs, read from a file say, is
-asked for at the link: `-Wl,--export=strcmp`; `dlerror` says so. Numbers round to the nearest: `fesetround` refuses every other way.
+asked for at the link: `-Wl,--export=strcmp`; `dlerror` says so. In a Rust program `dlsym` finds none of the C library's by itself. Numbers round to the nearest: `fesetround` refuses every other way.
 
 ## What the compiler does differently from one for a PC
 | In a C program | What it finds here |
 |---|---|
 | Sizes | Those of a 32-bit Linux: `long` and pointers have 4 bytes, `long double` 16, `char` is signed. `long long` and `double` are aligned to 8, where i386 has 4. `__int128` is there |
+| `uint`, `ushort`, `ulong` | `<stdlib.h>` brings them, as glibc's does, unless you ask for strict C (`-std=c99`). A `typedef uint64_t ulong;` of your own is an error beside it, as on a 32-bit Linux |
 | `wint_t` | Signed, where Linux has it unsigned: compare with `WEOF`, not with `<` or `>`, and give a `switch` a cast. Compiled C++ libraries carry the type in their names, so it stays |
 | Undefined conversions | A `double` too large for an `int` gives the largest or smallest one, and NaN gives 0, as on ARM. `INT_MIN % -1` is 0; `INT_MIN / -1` and a division by 0 are `SIGFPE` |
 | `__builtin_trap()` | `SIGABRT`, or `SIGILL` where the program handles that |

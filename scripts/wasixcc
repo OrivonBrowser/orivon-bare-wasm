@@ -22,12 +22,18 @@
 #    as --spill-pointers for a garbage collector that reads the stacks, has to run before it: asyncify notes which code to
 #    skip when a stack is put back, and code added later runs twice. A list that names --asyncify itself is left as it is.
 here=$(dirname "$0")
+# takes <argument>: whether the argument after it is its own, and no file or option of this command, whatever that looks like. The same list is in scripts/clang.
+takes () { case $1 in -A | -B | -D | -F | -G | -I | -L | -T | -U | -b | -e | -l | -u | -z | -arch | -target | --param | --sysroot | -mllvm | -Xclang | -Xlinker | -Xpreprocessor | -Xassembler | \
+  -Xanalyzer | -Xopenmp-target | -Xarch_host | -include | --include | -include-pch | -imacros | --imacros | -isystem | -isystem-after | -cxx-isystem | -stdlib++-isystem | \
+  -isysroot | -iquote | -idirafter | -iframework | -iprefix | -iwithprefix | -iwithprefixbefore | -iwithsysroot | -ivfsoverlay | -vfsoverlay | --vfsoverlay | -resource-dir | \
+  -mthread-model | -rpath | -working-directory | -dumpdir | -dependency-file | -fdebug-compilation-dir | -serialize-diagnostics | --serialize-diagnostics | \
+  -MF | -MT | -MQ | -MJ | -o) ;; *) return 1 ;; esac; }
 # A source on stdin, as configure scripts and makefiles try a header or a flag: the driver sets up its headers, defines and
 # libraries for named sources only, so it is handed one. A quoted include still looks in the current folder first.
 at=-1 lang=c prev= n=0
 for arg in "$@"; do
   case $prev in -x) lang=$arg ;; esac
-  [ "$arg" != - ] || [ "$prev" = -o ] || { at=$n; break; }
+  [ "$arg" != - ] || takes "$prev" || { at=$n; break; }
   prev=$arg n=$((n + 1))
 done
 case $lang in c) ext=c ;; c++) ext=cpp ;; assembler) ext=s ;; assembler-with-cpp) ext=S ;; *) ext= ;; esac
@@ -43,7 +49,14 @@ fork=unset pic=no shared=no gnu=yes cxx=no throws=yes
 case $tool in *++) cxx=yes ;; esac
 case ${WASIXCC_WASM_EXCEPTIONS:-} in no | false | 0) fork=yes ;; ?*) fork=no ;; esac
 case ${WASIXCC_PIC:-} in yes | true | 1) pic=yes ;; esac
+prev=
 for arg in "$@"; do
+  if takes "$prev"; then
+    # Of what an option takes, these words are the command's own all the same.
+    case $prev:$arg in -l:c++ | -l:stdc++) cxx=yes ;; -Xlinker:-shared | -Xlinker:--shared) shared=yes ;; esac
+    prev=; continue
+  fi
+  prev=$arg
   case $arg in
     -ansi | -std=c[0-9]* | -std=c++* | -std=iso* | --std=c[0-9]* | --std=c++* | --std=iso*) gnu=no ;;
     -std=gnu* | --std=gnu*) gnu=yes ;;
@@ -53,8 +66,10 @@ for arg in "$@"; do
     -sPIC=*) pic=no ;;
     -fno-exceptions) throws=no; [ $fork = unset ] && fork=yes ;;
     -fexceptions | -fcxx-exceptions) throws=yes ;;
-    *.cpp | *.cc | *.cxx | *.C | -lc++ | -lstdc++ | c++-header | -xc++-header | *.hpp | *.hh | *.hxx) cxx=yes ;;
     -shared | -Wl,-shared | -Wl,--shared) shared=yes ;;
+    -lc++ | -lstdc++ | c++ | c++-header | -xc++ | -xc++-header) cxx=yes ;;
+    -*) ;;
+    *.cpp | *.cc | *.cxx | *.C | *.hpp | *.hh | *.hxx) cxx=yes ;;
   esac
 done
 
@@ -63,7 +78,7 @@ header= named=no next=
 for arg in "$@"; do
   case $next in
     out) named=yes next=; continue ;;
-    language) next=; case $arg in *-header) header=${header:-yes} ;; *) header=never ;; esac; continue ;;
+    language) next=; case $arg in none) ;; *-header) header=${header:-yes} ;; *) header=never ;; esac; continue ;;
     value) next=; continue ;;
   esac
   case $arg in
@@ -73,9 +88,7 @@ for arg in "$@"; do
     -x*-header) header=${header:-yes} ;;
     -x*) header=never ;;
     -E | -S | -M | -MM | -fsyntax-only) header=never ;;
-    -Xclang | -Xlinker | -Xpreprocessor | -Xassembler | -mllvm | -I | -D | -U | -L | -F | -MF | -MT | -MQ | -MJ | -include | -include-pch | -imacros | -isystem | -isysroot | -iquote | -idirafter | \
-      -iprefix | -iwithprefix | -iwithprefixbefore | --sysroot | -target | --param | -arch | -resource-dir | -T | -u | -z) next=value ;;
-    -*) ;;
+    -*) ! takes "$arg" || next=value ;;
     *.h | *.hh | *.hpp | *.hxx | *.H) [ "$header" = never ] || header=$arg ;;
     *) [ "$header" = yes ] && header=$arg || header=never ;;
   esac
@@ -250,12 +263,14 @@ fi
 link=yes
 for arg in "$@"; do case $arg in -c | -S | -E | -M | -MM | -fsyntax-only) link=no ;; esac; done
 if [ $link = yes ]; then
-  given=("${args[@]}") args=()
+  given=("${args[@]}") args=() prev=
   for arg in "${given[@]}"; do
-    case $arg in
+    case $prev$arg in
+      -*) ;;
       *.lo) [ "$(head -c 4 "$arg" 2> /dev/null | od -An -c | tr -d ' ')" != '\0asm' ] || arg=-Wl,$arg ;;
     esac
     args+=("$arg")
+    if [ -z "$prev" ] && takes "$arg"; then prev=-; else prev=; fi
   done
 fi
 # A program built with fork that did not go through asyncify ends at its first fork or setjmp and says nothing, so a
@@ -305,9 +320,13 @@ if [ $fork = no ]; then
 fi
 # A coroutine that hands on to the next one leaves no frame behind, as on Linux, only with WebAssembly's tail calls: a loop
 # that awaits what finishes at once would else use up the stack. asyncify (the builds with fork) takes no tail call.
-# The selector that this clang uses at -O0 to be quick crashes on such a call where exceptions are on: the other one takes some 4% longer.
+# The selector that this clang uses at -O0 to be quick crashes on such a call where exceptions are on: the other one takes some 4% longer. Objects of
+# -flto are made into code at the link, which is told the same.
 if [ $fork = no ] && [ $cxx = yes ]; then
-  case " $* " in *[\ ,]-fast-isel[\ ,=]* | *[\ ,]--fast-isel[\ ,=]*) ;; *) args=(-mllvm -fast-isel=false "${args[@]}") ;; esac
+  case " $* " in *[\ ,]-fast-isel[\ ,=]* | *[\ ,]--fast-isel[\ ,=]*) ;; *)
+    args=(-mllvm -fast-isel=false "${args[@]}")
+    [ $link = no ] || args=(-Wl,-mllvm,-fast-isel=false "${args[@]}") ;;
+  esac
   args=(-mtail-call "${args[@]}")
 fi
 # The driver asks the compiler to compile (-c) even where it only preprocesses, and says so on stderr. A configure script

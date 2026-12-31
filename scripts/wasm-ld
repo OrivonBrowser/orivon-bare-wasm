@@ -20,29 +20,39 @@
 # -u on Linux takes the member of an archive that defines the name, with its constructors (a GResource registers itself from
 # one). This linker's -u only notes the name, while --export takes the member: each -u is linked as --export, and a name no
 # file defines, which -u allows, is dropped and the link made again.
+
+# takes <argument>: whether the argument after it is its own and no file of the link, whatever that ends in.
+takes () { case $1 in -o | -m | -O | -y | -z | -e | -L | -l | -u | -mllvm | --mllvm | -Map | --Map | -entry | --entry | -soname | --soname | -rpath | --rpath | -export | --export | \
+  -export-if-defined | --export-if-defined | -undefined | --undefined | -wrap | --wrap | -trace-symbol | --trace-symbol | --why-extract | -allow-undefined-file | \
+  -keep-section | --keep-section | -threads | --threads | --error-limit | --reproduce | --rsp-quoting | -rsp-quoting | -unresolved-symbols | --unresolved-symbols) ;; *) return 1 ;; esac; }
 if [ "${ORIVON_LD_NAMED:-}" != 1 ]; then
   export ORIVON_LD_NAMED=1
-  asks=no out=a.out next= lib=
+  asks=no out=a.out map= next= lib=
   for arg in "$@"; do
-    case $next in out) out=$arg next=; continue ;; dir) next= arg=-L$arg ;; esac
+    case $next in out) out=$arg next=; continue ;; map) map=$arg next=; continue ;; value) next=; continue ;; dir) next= arg=-L$arg ;; esac
     case $arg in
       --export-dynamic | -E) [ $asks = never ] || asks=yes ;;
       -shared | --shared | -Bshareable | -r | --relocatable | -pie | --pie) asks=never ;;
       -o) next=out ;;
       -o?*) out=${arg#-o} ;;
+      -Map=* | --Map=*) map=${arg#*=} ;;
+      -Map | --Map) next=map ;;
       -L) next=dir ;;
       -L*) [ -n "$lib" ] || [ ! -f "${arg#-L}/libc.a" ] || lib=${arg#-L}/libc.a ;;
+      *) ! takes "$arg" || next=value ;;
     esac
   done
   case ${out##*/} in conftest* | cmTC_*) asks=never ;; esac
   if [ $asks = yes ] && [ -n "$lib" ]; then
     seen=$(mktemp -d) || exit 1
     trap 'rm -rf "$seen"' EXIT
-    "$0" "-Map=$seen/map" "$@" || exit
+    # The linker writes one map: where the link asks for its own, that one says it.
+    if [ -n "$map" ]; then "$0" "$@" || exit; else map=$seen/map; "$0" "-Map=$map" "$@" || exit; fi
     grep -qaF dlsym "$out" || exit 0
     "$(dirname "$0")/llvm-nm" --defined-only -P "$lib" 2> /dev/null | awk '$2 ~ /^[TW]$/ && $1 !~ /^_/ && $1 !~ /[.]/ { print $1 }' | sort -u > "$seen/all"
-    { sed -n 's/.*libc\.a(.*:(\([A-Za-z0-9_]*\)).*/\1/p' "$seen/map" 2> /dev/null | sed 's/^__orivon_libc_//'
-      LC_ALL=C tr '\000"<>'"'" '\n\n\n\n\n' < "$out" | LC_ALL=C sed 's/.*[^ -~]//'; } | LC_ALL=C grep -axFf "$seen/all" | grep -vx syscall | sort -u > "$seen/names"
+    # A table of names and not `grep -f`, which some systems' grep asks name by name of every line.
+    { sed -n 's/.*libc\.a(.*:(\([A-Za-z0-9_]*\)).*/\1/p' "$map" 2> /dev/null | sed 's/^__orivon_libc_//'
+      LC_ALL=C tr '\000"<>'"'" '\n\n\n\n\n' < "$out" | LC_ALL=C sed 's/.*[^ -~]//'; } | LC_ALL=C awk 'NR == FNR { all[$0]; next } $0 in all && $0 != "syscall"' "$seen/all" - | sort -u > "$seen/names"
     [ -s "$seen/names" ] || exit 0
     sed 's/^/--export-if-defined=/' "$seen/names" > "$seen/line"
     # What is right without the names stays, should the link with them fail.
@@ -99,15 +109,16 @@ done
 for arg in "$@"; do
   case $arg in --export-dynamic | -E) [ ${#closures[@]} != 0 ] || closures=(--export-table --growable-table) ;; -shared | --shared | -pie | --pie) closures=(); break ;; esac
 done
-skip=no out=no z=no saved=()
+skip=no value=no z=no saved=() joined=
 for arg in "$@"; do
   # Of what -z says only the size of the stack and muldefs mean something here: the rest is about ELF files (relro, now, noexecstack).
   if [ $z = yes ]; then z=no; case $arg in stack-size=* | muldefs) keep -z; keep "$arg" ;; esac; continue; fi
   [ $skip = no ] || { skip=no; continue; }
-  # The name after -o is a file that is written, whatever it ends in.
-  if [ $out = yes ]; then keep "$arg"; out=no; continue; fi
+  # The word after -o, -Map and the like is no file to link, whatever it ends in.
+  if [ $value = yes ]; then keep "$arg"; value=no; continue; fi
+  arg=$joined$arg joined=
   case $arg in
-    -o) out=yes; keep "$arg" ;;
+    -L | -l) joined=$arg ;;
     # Meaningless to a linker that resolves in any order, and unknown to this one.
     --start-group | --end-group | --warn-common | --sort-common | --sort-section=* | --enable-new-dtags | --disable-new-dtags) ;;
     # What GNU ld takes and configure scripts and CMake projects pass, about ELF files that there are none of here.
@@ -145,7 +156,7 @@ for arg in "$@"; do
       if [ $whole = yes ]; then whole_one "$arg"
       elif [ $static = yes ]; then libs+=(-Bstatic "$arg" -Bdynamic)
       else libs+=("$arg"); fi ;;
-    *) if [ $whole = yes ]; then whole_one "$arg"; else keep "$arg"; fi ;;
+    *) if takes "$arg"; then value=yes; keep "$arg"; elif [ $whole = yes ]; then whole_one "$arg"; else keep "$arg"; fi ;;
   esac
 done
 # A main of three parameters (libc/orivon/programs/term/main): after the program's libraries, so that their main wins.
@@ -163,10 +174,10 @@ declared () {
   fit=$(dirname "$0")/fit-calls
   if [ ! -f "$fit" ] || ! command -v node > /dev/null; then (exec -a wasm-ld "$lld" "$@"); return; fi
   for arg in "$@"; do
-    if [ "$next" = out ]; then out=$arg; next=; continue; fi
-    case $arg in -o) next=out ;; -o?*) out=${arg#-o} ;; -*) ;; *.a) next= ;; *) [ ! -f "$arg" ] || objects+=("$arg") ;; esac
+    if [ -n "$next" ]; then [ "$next" = value ] || out=$arg; next=; continue; fi
+    case $arg in -o) next=out ;; -o?*) out=${arg#-o} ;; -*) ! takes "$arg" || next=value ;; *.a) ;; *) [ ! -f "$arg" ] || objects+=("$arg") ;; esac
   done
-  if [ ${#libs[@]} != 0 ] || [ $shared = yes ] || { [ ${#objects[@]} != 0 ] && head -qc 2 "${objects[@]}" | LC_ALL=C grep -qaF BC; }; then node "$fit" link "$lld" "$@"; return; fi
+  if [ ${#libs[@]} != 0 ] || [ $shared = yes ] || { [ ${#objects[@]} != 0 ] && head -c 2 "${objects[@]}" | LC_ALL=C grep -qa ^BC; }; then node "$fit" link "$lld" "$@"; return; fi
   said=$(mktemp) || return 1
   (exec -a wasm-ld "$lld" "$@") 2> "$said"; status=$?
   if LC_ALL=C grep -qF 'function signature mismatch: ' "$said" || { [ $status = 0 ] && [ -f "$out" ] && LC_ALL=C grep -qaF orivon.unprototyped "$out"; }; then

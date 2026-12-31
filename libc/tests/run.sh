@@ -5,7 +5,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd); out=$root/build/tests
 : "${SHIM:?SHIM names a checkout of orivon-shim}"
 mkdir -p "$out"
-names=${*:-abort alarm cwd setsid sigsuspend stat sockopt linux-calls identity interfaces sched memory processes users statvfs sysconf udx cxx userlib mainlib driver levels valid gone-frames header-first kit kit-source}
+names=${*:-abort alarm cwd setsid sigsuspend stat sockopt linux-calls identity interfaces sched memory processes users statvfs sysconf udx cxx userlib mainlib driver levels valid gone-frames header-first arguments kit kit-source}
 failed=0
 for name in $names; do
   if [ "$name" = udx ]; then
@@ -35,7 +35,7 @@ for name in $names; do
     else echo "FAIL $name"; grep -E 'FAIL' "$work/run.log" | head -8 | cut -c1-200; failed=1; fi
     continue
   fi
-  if [ "$name" = levels ] || [ "$name" = valid ] || [ "$name" = gone-frames ] || [ "$name" = header-first ] || [ "$name" = kit-source ]; then
+  if [ "$name" = levels ] || [ "$name" = valid ] || [ "$name" = gone-frames ] || [ "$name" = header-first ] || [ "$name" = arguments ] || [ "$name" = kit-source ]; then
     if bash "$here/$name.sh" "$work" > "$work/run.log" 2>&1; then echo "PASS $name"; rm -rf "$work"
     else echo "FAIL $name"; grep -v "^PASS" "$work/run.log" | head -8 | cut -c1-200; failed=1; fi
     continue

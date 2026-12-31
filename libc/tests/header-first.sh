@@ -42,6 +42,23 @@ for kind in eh fork pic; do
     # Beside its header by the compiler's own name, it is found.
     cp kept.hpp.pch h.hpp.pch; wasix++ -O1 -w -include h.hpp -c $what.cpp -o beside.o > log 2>&1; same "$kind: $what.cpp, -include" beside.o without.o; rm -f h.hpp.pch
   done
+  # Where no -o names the object: the same one, of one file and of two.
+  wasix++ -O1 -w -include h.hpp -c word.cpp -o without.o > log 2>&1; wasix++ -O1 -w -include h.hpp -c jump.cpp -o without2.o > log 2>&1
+  cp kept.hpp.pch h.hpp.pch; mkdir -p bare
+  (cd bare && rm -f ./*.o && wasix++ -O1 -w -include ../h.hpp -c ../word.cpp) > log 2>&1; same "$kind: word.cpp, no -o" bare/word.o without.o
+  (cd bare && rm -f ./*.o && wasix++ -O1 -w -include ../h.hpp -c ../word.cpp ../jump.cpp) > log 2>&1
+  same "$kind: two files, no -o, the first" bare/word.o without.o; same "$kind: two files, no -o, the second" bare/jump.o without2.o
+  # A header that was edited since, or made with other flags, is refused there too and leaves nothing of itself behind.
+  refused () { if [ $1 != 0 ] && [ -z "$(ls bare)" ] && grep -q "$3" log; then pass "$kind: $2"; else fail "$kind: $2"; fi; }
+  for files in ../word.cpp "../word.cpp ../jump.cpp"; do
+    rm -f bare/*; (cd bare && wasix++ -O1 -w -fno-rtti -include ../h.hpp -c $files) > log 2>&1; refused $? "other flags are refused, no -o, $files" 'in precompiled file'
+    rm -f bare/*; (cd bare && wasix++ -O1 -w -std=c++20 -include ../h.hpp -c $files) > log 2>&1; refused $? "another standard is refused, no -o, $files" 'in precompiled file\|precompiled file was'
+  done
+  cp h.hpp kept.hpp; echo '#define NEW 1' >> h.hpp
+  for files in ../word.cpp "../word.cpp ../jump.cpp"; do
+    rm -f bare/*; (cd bare && wasix++ -O1 -w -include ../h.hpp -c $files) > log 2>&1; refused $? "an edited header is refused, no -o, $files" 'has been modified since'
+  done
+  cp kept.hpp h.hpp; rm -f h.hpp.pch
   rm -f other.o
   if ! wasix++ -O1 -fno-rtti -include-pch meson.hpp.pch -c word.cpp -o other.o > log 2>&1 && grep -q 'type information was enabled in precompiled file' log; then pass "$kind: other flags are refused by name"; else fail "$kind: other flags are refused by name"; fi
   if [ $kind != fork ]; then
