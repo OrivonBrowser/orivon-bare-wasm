@@ -13,8 +13,8 @@ int main(void) { puts("hello from WebAssembly"); return 0; }
 
 Then five commands (the third downloads the compiler once, about 210 MB):
 ```bash
-tar -xf orivon-wasix-0.4.2-linux-x64.tar.xz
-export PATH="$PWD/orivon-wasix-0.4.2-linux-x64/bin:$PATH"
+tar -xf orivon-wasix-0.4.3-linux-x64.tar.xz
+export PATH="$PWD/orivon-wasix-0.4.3-linux-x64/bin:$PATH"
 orivon-setup
 orivon-cc hello.c -o hello.wasm
 npx --yes --package=orivon-shim wasix-run hello.wasm
@@ -299,10 +299,16 @@ other numbers, and nothing says so. This kit asks for no such call, and its link
 
 So a C++ function that calls itself at its end is a real call here, where gcc makes a loop of it: past some 100,000 calls deep the stack is full. Coroutines and
 `[[clang::musttail]]` leave no frame behind, as always. For a file that needs the loop, add `-foptimize-sibling-calls` to its command: the linker says if it cannot have it.
+
+A precompiled header works as with clang on Linux, by hand, in Meson and in CMake: `orivon-c++ -O2 all.hpp` makes `all.hpp.pch`, and a file compiled with
+`-include all.hpp` or `-include-pch all.hpp.pch` takes it. It holds for the build (`ORIVON_BUILD`) and the flags it was made with: for others the compiler refuses it and says which differ.
+C++20 coroutines compile at every level, `-O0` too.
+
 `VERSION` in the kit names the commit of its source, for a licence that asks for the exact source of what you distribute.
 
-`dlsym` finds the program's own functions, and in a program linked without `dlopen` (`eh`, `fork`) of the C library's those the link was asked for:
-`-Wl,--export=strcmp`. A GtkBuilder file that names `strcmp` needs it. Numbers round to the nearest: `fesetround` refuses every other way.
+`dlsym` finds the program's own functions, and of the C library's in a program linked without `dlopen` (`eh`, `fork`) those the program calls and those whose
+name stands in its data, as in `dlsym(RTLD_DEFAULT, "strdup")` or a GtkBuilder file that is linked in. A name that is only known as the program runs, read from a file say, is
+asked for at the link: `-Wl,--export=strcmp`; `dlerror` says so. Numbers round to the nearest: `fesetround` refuses every other way.
 
 ## What the compiler does differently from one for a PC
 | In a C program | What it finds here |

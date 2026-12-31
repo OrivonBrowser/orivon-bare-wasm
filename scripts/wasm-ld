@@ -9,11 +9,47 @@
 # Linux, in place of writing over the data. A link that says where the data goes (--global-base) is left to it, and a
 # library (-shared) or an object (-r) has no stack of its own.
 #
+# On Linux dlsym() finds every function of the C library. A program linked without shared libraries holds only those it uses, and they are not its own to
+# export: one that calls dlsym is linked again with a name for each of them, and for those that stand in its data by themselves, between the
+# ends of a string, quotes or the marks of XML, as in dlsym(RTLD_DEFAULT, "strdup") or a GtkBuilder file. All of them would be 1 MB more.
+# syscall is left out: the host's own function has that name in every program, and it brings 100 kB.
+# For any other name dlerror() says what to add to the link.
+#
 # The line: first (in the order given), libs (the program's libraries), last (the C library). block is what is linked whole,
 # which first holds in its place; rest is first without it.
 # -u on Linux takes the member of an archive that defines the name, with its constructors (a GResource registers itself from
 # one). This linker's -u only notes the name, while --export takes the member: each -u is linked as --export, and a name no
 # file defines, which -u allows, is dropped and the link made again.
+if [ "${ORIVON_LD_NAMED:-}" != 1 ]; then
+  export ORIVON_LD_NAMED=1
+  asks=no out=a.out next= lib=
+  for arg in "$@"; do
+    case $next in out) out=$arg next=; continue ;; dir) next= arg=-L$arg ;; esac
+    case $arg in
+      --export-dynamic | -E) [ $asks = never ] || asks=yes ;;
+      -shared | --shared | -Bshareable | -r | --relocatable | -pie | --pie) asks=never ;;
+      -o) next=out ;;
+      -o?*) out=${arg#-o} ;;
+      -L) next=dir ;;
+      -L*) [ -n "$lib" ] || [ ! -f "${arg#-L}/libc.a" ] || lib=${arg#-L}/libc.a ;;
+    esac
+  done
+  case ${out##*/} in conftest* | cmTC_*) asks=never ;; esac
+  if [ $asks = yes ] && [ -n "$lib" ]; then
+    seen=$(mktemp -d) || exit 1
+    trap 'rm -rf "$seen"' EXIT
+    "$0" "-Map=$seen/map" "$@" || exit
+    grep -qaF dlsym "$out" || exit 0
+    "$(dirname "$0")/llvm-nm" --defined-only -P "$lib" 2> /dev/null | awk '$2 ~ /^[TW]$/ && $1 !~ /^_/ && $1 !~ /[.]/ { print $1 }' | sort -u > "$seen/all"
+    { sed -n 's/.*libc\.a(.*:(\([A-Za-z0-9_]*\)).*/\1/p' "$seen/map" 2> /dev/null | sed 's/^__orivon_libc_//'
+      LC_ALL=C tr '\000"<>'"'" '\n\n\n\n\n' < "$out" | LC_ALL=C sed 's/.*[^ -~]//'; } | LC_ALL=C grep -axFf "$seen/all" | grep -vx syscall | sort -u > "$seen/names"
+    [ -s "$seen/names" ] || exit 0
+    sed 's/^/--export-if-defined=/' "$seen/names" > "$seen/line"
+    # What is right without the names stays, should the link with them fail.
+    cp "$out" "$seen/out" && "$0" "$@" "@$seen/line" 2> /dev/null || cat "$seen/out" > "$out"
+    exit 0
+  fi
+fi
 if [ "${ORIVON_LD_PULLED:-}" != 1 ]; then
   line=() names=() plain=no next=
   for arg in "$@"; do

@@ -1,0 +1,98 @@
+Subject: [PATCH] Take glibc's other names of a character set in iconv_open
+
+---
+diff --git a/libc-top-half/musl/src/locale/aliases.h b/libc-top-half/musl/src/locale/aliases.h
+new file mode 100644
+index 0000000..caa23e1
+--- /dev/null
++++ b/libc-top-half/musl/src/locale/aliases.h
+@@ -0,0 +1,46 @@
++/* The other names glibc gives a character set (its gconv-modules), written as fuzzycmp reads them: the name in the
++ * list of charmaps, then the others, then an empty one. */
++"iso88591\0isoir100\0iso885911987\0l1\0ibm819\0cp819\0csisolatin1\088591\0osf00010001\0\0"
++"iso885915\0isoir203\0iso8859151998\0\0"
++"cp1252\0msansi\0\0"
++"utf16\0csunicode\0\0"
++"iso88592\0isoir101\0iso885921987\0latin2\0l2\0csisolatin2\088592\0osf00010002\0ibm912\0cp912\0\0"
++"iso88593\0isoir109\0iso885931988\0latin3\0l3\0csisolatin3\088593\0osf00010003\0\0"
++"iso88594\0isoir110\0iso885941988\0latin4\0l4\0csisolatin4\088594\0osf00010004\0\0"
++"iso88595\0isoir144\0iso885951988\0cyrillic\0csisolatincyrillic\088595\0osf00010005\0ibm915\0cp915\0\0"
++"iso88596\0isoir127\0iso885961987\0ecma114\0asmo708\0arabic\0csisolatinarabic\088596\0osf00010006\0"
++"ibm1089\0cp1089\0\0"
++"iso88597\0isoir126\0iso885972003\0iso885971987\0elot928\0ecma118\0greek\0greek8\0csisolatingreek\088597\0"
++"osf00010007\0ibm813\0cp813\0\0"
++"iso88598\0isoir138\0iso885981988\0hebrew\0csisolatinhebrew\088598\0osf00010008\0ibm916\0cp916\0\0"
++"iso88599\0isoir148\0iso885991989\0latin5\0l5\0csisolatin5\088599\0osf00010009\0ibm920\0cp920\0ts5881\0"
++"ecma128\0\0"
++"iso885910\0isoir157\0iso8859101992\0latin6\0l6\0csisolatin6\0osf0001000a\0\0"
++"iso885913\0isoir179\0latin7\0l7\0baltic\0\0"
++"iso885914\0isoir199\0latin8\0l8\0iso8859141998\0isoceltic\0\0"
++"iso885916\0isoir226\0latin10\0l10\0iso8859162001\0\0"
++"shiftjis\0mskanji\0csshiftjis\0\0"
++"koi8r\0cskoi8r\0\0"
++"cp437\000437\0cspc8codepage437\0osf100201b5\0ibm437\0\0"
++"cp850\0850\0cspc850multilingual\0osf10020352\0ibm850\0\0"
++"cp866\0866\0csibm866\0ibm866\0\0"
++"ibm1047\0001047\0osf10020417\0\0"
++"euckr\0cseuckr\0osf0004000a\0mscp949\0osf100203b5\0uhc\0\0"
++"big5\0cnbig5\0\0"
++"eucjp\0cseucpkdfmtjapanese\0osf00030010\0ujis\0\0"
++"gb2312\0euccn\0csgb2312\0cngb\0\0"
++"gbk\0gb13000\0ms936\0windows936\0\0"
++"cp1250\0msee\0\0"
++"cp1251\0mscyrl\0\0"
++"cp1253\0msgreek\0\0"
++"cp1254\0msturk\0\0"
++"cp1255\0mshebr\0\0"
++"cp1256\0msarab\0\0"
++"cp1257\0winbaltrim\0\0"
++"iso2022jp\0csiso2022jp\0\0"
++"iso885911\0tis6200\0tis62025291\0tis62025330\0isoir166\0\0"
++"utf8\0isoir193\0osf05010001\0iso10646utf8\0\0"
++"ucs4be\0csucs4\0iso10646\0001064611993\0001064611993ucs4\0osf00010104\0osf00010105\0osf00010106\0\0"
++"ucs2le\0osf00010100\0osf00010101\0osf00010102\0unicodelittle\0\0"
++"ascii\0ansix34\0isoir6\0ansix341986\0iso646irv1991\0us\0ibm367\0cp367\0csascii\0osf00010020\0\0"
++"ucs2be\0unicodebig\0\0"
+diff --git a/libc-top-half/musl/src/locale/iconv.c b/libc-top-half/musl/src/locale/iconv.c
+index bc33261..fa31717 100644
+--- a/libc-top-half/musl/src/locale/iconv.c
++++ b/libc-top-half/musl/src/locale/iconv.c
+@@ -59,6 +59,10 @@ static const unsigned char charmaps[] =
+ #include "codepages.h"
+ ;
+ 
++static const unsigned char aliases[] =
++#include "aliases.h"
++;
++
+ /* Table of characters that appear in legacy 8-bit codepages,
+  * limited to 1024 slots (10 bit indices). The first 256 entries
+  * are elided since those characters are obviously all included. */
+@@ -93,10 +97,10 @@ static const unsigned short rev_jis[] = {
+ static int fuzzycmp(const unsigned char *a, const unsigned char *b)
+ {
+ 	for (; *a && *b && !(a[0]=='/' && a[1]=='/'); a++, b++) {
+-		while (*a && (*a|32U)-'a'>26 && *a-'0'>10U && !(a[0]=='/' && a[1]=='/')) a++;
++		while (*a && (*a|32U)-'a'>25 && *a-'0'>9U && !(a[0]=='/' && a[1]=='/')) a++;
+ 		if ((*a|32U) != *b) return 1;
+ 	}
+-	while (*a && (*a|32U)-'a'>26 && *a-'0'>10U && !(a[0]=='/' && a[1]=='/')) a++;
++	while (*a && (*a|32U)-'a'>25 && *a-'0'>9U && !(a[0]=='/' && a[1]=='/')) a++;
+ 	/* glibc's //TRANSLIT and //IGNORE after a name ask how to convert, not what. */
+ 	return (a[0]=='/' && a[1]=='/' ? 0 : *a) != *b;
+ }
+@@ -104,7 +108,13 @@ static int fuzzycmp(const unsigned char *a, const unsigned char *b)
+ static size_t find_charmap(const void *name)
+ {
+ 	const unsigned char *s;
+-	if (!*(char *)name) name=charmaps; /* "utf8" */
++	const unsigned char *own;
++	if (!*(char *)name || !strncmp(name, "//", 2)) name=charmaps; /* "utf8" */
++	for (own=s=aliases; *s; own=++s) {
++		for (; *s; s+=strlen((void *)s)+1)
++			if (!fuzzycmp(name, s)) break;
++		if (*s) { name=own; break; }
++	}
+ 	for (s=charmaps; *s; ) {
+ 		if (!fuzzycmp(name, s)) {
+ 			for (; *s; s+=strlen((void *)s)+1);

@@ -1,0 +1,20 @@
+Subject: [PATCH] Say in dlerror how a function of the C library is linked in
+
+---
+diff --git a/libc-top-half/musl/src/ldso/dlsym.c b/libc-top-half/musl/src/ldso/dlsym.c
+index 508ee89..919f064 100644
+--- a/libc-top-half/musl/src/ldso/dlsym.c
++++ b/libc-top-half/musl/src/ldso/dlsym.c
+@@ -23,7 +23,12 @@ void *dlsym(void *restrict p, const char *restrict s)
+ 	{
+ 		if (err_buf[0] != '\0')
+ 		{
++#ifdef __PIC__
+ 			__dl_seterr("%s", err_buf);
++#else
++			/* Linked without shared libraries a program holds of the C library what it uses, and what the linker saw it name. */
++			__dl_seterr("%s (a function of the C library that the program names only as it runs is linked with -Wl,--export=%s)", err_buf, s);
++#endif
+ 		}
+ 		else
+ 		{

@@ -6,7 +6,9 @@
 # runtime does). This clang puts such a constant into the instruction (offset=4294967292), and WebAssembly adds that without
 # wrapping: the program ends by SIGSEGV at -O1 and above, and is right at -O0. A file whose object holds one is compiled again with
 # -fwrapv-pointer, which adds as the processors do. That flag costs every field of a struct an addition, so other files go without.
-# Under -flto the code is made at the link, where nobody can look, and every file takes the flag.
+# Under -flto the code is made at the link, where nobody can look, and every file takes the flag, a precompiled header too. Without -flto a
+# precompiled header is made without it, and the compiler would refuse it to a file that is compiled again: it is then told not to compare
+# the flags, which it did the first time.
 #
 # -Og keeps each variable alive to the end of its scope for a debugger, by an instruction for which this clang writes invalid code: no
 # program built so starts. That is left out; -Og optimises as before.
@@ -24,7 +26,7 @@
 # that live across a setjmp in memory before each call that may jump, but for a call in a scope only in its clean-up: so a call is
 # made in front of the setjmp, where all of them are known.
 name=${0##*/}; for real in "$(dirname "$0")"/clang-[0-9]*; do break; done
-compiles=no debug=no lto=no sjlj=no points=${ORIVON_JUMP_POINTS:-1} out= next= stdin=no sources=()
+header=no compiles=no debug=no lto=no sjlj=no points=${ORIVON_JUMP_POINTS:-1} out= next= stdin=no sources=()
 # args: the command without its output and its lists of files; machine: also without the source and its language, for another source.
 args=() machine=()
 for arg in "$@"; do
@@ -32,8 +34,8 @@ for arg in "$@"; do
   case $next in
     out) out=$arg; next=; continue ;;
     drop) next=; continue ;;
-    language) args+=("$arg"); next=; continue ;;
-    value) args+=("$arg"); machine+=("$arg"); next=; continue ;;
+    language) case $arg in *-header) header=yes ;; esac; args+=("$arg"); next=; continue ;;
+    value) [ "$arg" != -emit-pch ] || header=yes; args+=("$arg"); machine+=("$arg"); next=; continue ;;
   esac
   case $arg in
     -o) next=out; continue ;;
@@ -42,7 +44,9 @@ for arg in "$@"; do
     -MF | -MT | -MQ) next=drop; continue ;;
     -MD | -MMD | -MP | -MF?* | -MT?* | -MQ?*) continue ;;
     -x) next=language; args+=("$arg"); continue ;;
+    -x*-header) header=yes; args+=("$arg"); continue ;;
     -x?*) args+=("$arg"); continue ;;
+    -emit-pch | *.h | *.hh | *.hpp | *.hxx | *.H) header=yes ;;
     -S | -E | -M | -MM | -fsyntax-only | -emit-llvm | -fwrapv-pointer | -fno-strict-overflow) compiles=never ;;
     -Og | -fextend-*) debug=yes ;;
     -flto | -flto=*) lto=yes ;;
@@ -57,8 +61,16 @@ for arg in "$@"; do
 done
 [ $debug = no ] || [ $compiles = no ] || { set -- "$@" -fextend-variable-liveness=none; args+=(-fextend-variable-liveness=none); }
 run () { (exec -a "$name" "$real" "$@"); }
+# A precompiled header is no object: nothing below is for it.
+if [ $header = yes ]; then
+  [ $lto = no ] || set -- -fwrapv-pointer "$@"
+  exec -a "$name" "$real" "$@"
+fi
+# What a file takes when it is compiled again.
+wraps=(-fwrapv-pointer -Xclang -fno-validate-pch)
 if [ $compiles = yes ] && { [ $lto = yes ] || [ $stdin = yes ] || [ -z "$out" ]; }; then
-  [ -n "$out" ] && [ $stdin = no ] || exec -a "$name" "$real" -fwrapv-pointer "$@"
+  [ $lto = no ] || wraps=(-fwrapv-pointer)
+  [ -n "$out" ] && [ $stdin = no ] || exec -a "$name" "$real" "${wraps[@]}" "$@"
   run -fwrapv-pointer "$@" || exit
   # A function that calls setjmp is made here, as below, and not at the link.
   grep -qa setjmp "$out" || exit 0
@@ -72,7 +84,7 @@ again=()
 perl -0777 -ne 'use bytes; my $far = qr/[\x00-\x04][\x80-\xff]{4}[\x08-\x0f]/s;
   exit !/[\x28-\x3e]$far|\xfd[\x00-\x0b\x54-\x5d]$far|\xfe[\x00-\x4e]$far/s' "$out" 2> /dev/null
 if [ $? != 1 ] && run "${args[@]}" -w -S -o - 2> /dev/null | LC_ALL=C grep -qE '\.(load|store|atomic)[^[:space:]]*[[:space:]]+-[0-9]'; then
-  again=(-fwrapv-pointer -w)
+  again=("${wraps[@]}" -w)
   run "$@" "${again[@]}" || exit
 fi
 

@@ -3,7 +3,12 @@ use std::net::{TcpListener, ToSocketAddrs, UdpSocket};
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
 use std::sync::Arc;
 
+// build.rs has the linker put this in the place of the C library's, by the word a .pc file uses for it.
+extern "C" { fn getppid() -> i32; }
+#[no_mangle] pub extern "C" fn __wrap_getppid() -> i32 { 4242 }
+
 fn main() {
+    println!("wrapped {}", unsafe { getppid() } == 4242);
     let lock = Arc::new(parking_lot::Mutex::new(0));
     let held = lock.lock();
     let other = { let lock = lock.clone(); std::thread::spawn(move || *lock.lock() += 1) };

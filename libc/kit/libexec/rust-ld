@@ -9,12 +9,14 @@ build=${ORIVON_BUILD:-eh} library=no out= next=
 case $build in fork) lib=$here/sysroots/sysroot/lib/wasm32-wasi ;; *) lib=$here/sysroots/sysroot-exnref-eh/lib/wasm32-wasi ;; esac
 # A long line comes in a file, one argument on each line.
 arguments () { for arg in "$@"; do case $arg in @*) sed 's/^"\(.*\)"$/\1/; s/\\\(.\)/\1/g' "${arg#@}" ;; *) printf '%s\n' "$arg" ;; esac; done; }
+# A .pc file speaks to the compiler that links, which takes `-Wl,` off and passes the rest on, a word at each comma, and the word after -Xlinker.
+words () { while IFS= read -r arg; do case $arg in -Wl,*) arg=${arg#-Wl,}; printf '%s\n' "${arg//,/$'\n'}" ;; -Xlinker) ;; *) printf '%s\n' "$arg" ;; esac; done; }
 line=()
 while IFS= read -r arg; do
   line+=("$arg")
   [ -z "$next" ] || { out=$arg next=; continue; }
   case $arg in -o) next=yes ;; --no-entry) library=yes ;; esac
-done < <(arguments "$@")
+done < <(arguments "$@" | words)
 [ "${line[0]}" != -flavor ] || line=("${line[@]:2}")
 start=("$here/rust/first.o" "$lib/crt1.o")
 [ $library = no ] || start=()

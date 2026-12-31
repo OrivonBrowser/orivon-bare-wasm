@@ -53,11 +53,38 @@ for arg in "$@"; do
     -sPIC=*) pic=no ;;
     -fno-exceptions) throws=no; [ $fork = unset ] && fork=yes ;;
     -fexceptions | -fcxx-exceptions) throws=yes ;;
-    *.cpp | *.cc | *.cxx | *.C | -lc++ | -lstdc++) cxx=yes ;;
+    *.cpp | *.cc | *.cxx | *.C | -lc++ | -lstdc++ | c++-header | -xc++-header | *.hpp | *.hh | *.hxx) cxx=yes ;;
     -shared | -Wl,-shared | -Wl,--shared) shared=yes ;;
   esac
 done
 
+# A header by itself is compiled to a precompiled one, h.h.pch where no -o names it, and never linked: the driver would link it.
+header= named=no next=
+for arg in "$@"; do
+  case $next in
+    out) named=yes next=; continue ;;
+    language) next=; case $arg in *-header) header=${header:-yes} ;; *) header=never ;; esac; continue ;;
+    value) next=; continue ;;
+  esac
+  case $arg in
+    -o) next=out ;;
+    -o?*) named=yes ;;
+    -x) next=language ;;
+    -x*-header) header=${header:-yes} ;;
+    -x*) header=never ;;
+    -E | -S | -M | -MM | -fsyntax-only) header=never ;;
+    -Xclang | -Xlinker | -Xpreprocessor | -Xassembler | -mllvm | -I | -D | -U | -L | -F | -MF | -MT | -MQ | -MJ | -include | -include-pch | -imacros | -isystem | -isysroot | -iquote | -idirafter | \
+      -iprefix | -iwithprefix | -iwithprefixbefore | --sysroot | -target | --param | -arch | -resource-dir | -T | -u | -z) next=value ;;
+    -*) ;;
+    *.h | *.hh | *.hpp | *.hxx | *.H) [ "$header" = never ] || header=$arg ;;
+    *) [ "$header" = yes ] && header=$arg || header=never ;;
+  esac
+done
+case $header in
+  "" | yes | never) ;;
+  *) [ $named = yes ] || set -- "$@" -o "$header.pch"
+    set -- -c "$@" ;;
+esac
 # A wasm object has no common symbols, and the compiler ends with no message on one: the attribute is read as weak, which
 # merges the definitions the same way. Two tentative definitions are a link error, as every gcc since 10 has it, unless -fcommon asks
 # for one variable: scripts/clang-declared is told, and marks them in the object. wasm-ld reads no list of symbols to export: all of them are, which holds the list.
@@ -278,7 +305,11 @@ if [ $fork = no ]; then
 fi
 # A coroutine that hands on to the next one leaves no frame behind, as on Linux, only with WebAssembly's tail calls: a loop
 # that awaits what finishes at once would else use up the stack. asyncify (the builds with fork) takes no tail call.
-if [ $fork = no ] && [ $cxx = yes ]; then args=(-mtail-call "${args[@]}"); fi
+# The selector that this clang uses at -O0 to be quick crashes on such a call where exceptions are on: the other one takes some 4% longer.
+if [ $fork = no ] && [ $cxx = yes ]; then
+  case " $* " in *[\ ,]-fast-isel[\ ,=]* | *[\ ,]--fast-isel[\ ,=]*) ;; *) args=(-mllvm -fast-isel=false "${args[@]}") ;; esac
+  args=(-mtail-call "${args[@]}")
+fi
 # The driver asks the compiler to compile (-c) even where it only preprocesses, and says so on stderr. A configure script
 # takes anything on stderr from its preprocessor checks to mean that the header is not there.
 # -M and -MM only preprocess, as gcc has it: the driver would link.
