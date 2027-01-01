@@ -28,7 +28,7 @@ for arg in "$@"; do
     -o?*) out=${arg#-o}; continue ;;
     -MF | -MT | -MQ | -MJ) next=drop; continue ;;
     -MD | -MMD | -MP | -MG | -MF?* | -MT?* | -MQ?* | -g* | -flto* | -save-temps* | -Werror* | -pedantic-errors) case $arg in -flto*) lto=yes ;; esac; continue ;;
-    -w | -Wno-everything | -Wno-deprecated | -Wno-deprecated-non-prototype | -Wno-implicit-function-declaration | -Wno-implicit | --serialize-diagnostics*) quiet=yes; [ "$arg" != -w ] || continue ;;
+    -w | -Wno-everything | -Wno-deprecated | -Wno-deprecated-non-prototype | -Wno-implicit-function-declaration | -Wno-implicit) quiet=yes; [ "$arg" != -w ] || continue ;;
     -E | -S | -M | -MM | -fsyntax-only | -emit-llvm | -) compiles=never ;;
     -std=c23 | -std=c2[xy] | -std=gnu23 | -std=gnu2[xy] | --std=c23 | --std=c2[xy] | --std=gnu23 | --std=gnu2[xy]) old=no ;;
     # Where C has no need of a declaration nobody is warned.
@@ -36,8 +36,12 @@ for arg in "$@"; do
     -x) next=language ;;
     -xc) c=named ;;
     -x*) c=never ;;
-    -Xclang | -mllvm | -Xpreprocessor | -Xassembler | -Xlinker | -I | -D | -U | -L | -F | -include | -include-pch | -imacros | -isystem | -isysroot | -iquote | -idirafter | \
-      -iprefix | -iwithprefix | -iwithprefixbefore | --sysroot | -target | --param | -arch | -resource-dir | -mthread-model | -T | -u | -z) next=value ;;
+    -serialize-diagnostics | --serialize-diagnostics) quiet=yes next=drop; continue ;;
+    # The word after each of these belongs to it, whatever it ends in. The same list is in scripts/clang.
+    -A | -B | -D | -F | -G | -I | -L | -T | -U | -b | -e | -l | -u | -z | -arch | -target | --param | --sysroot | -mllvm | -Xclang | -Xlinker | -Xpreprocessor | -Xassembler | \
+      -Xanalyzer | -Xopenmp-target | -Xarch_host | -include | --include | -include-pch | -imacros | --imacros | -isystem | -isystem-after | -cxx-isystem | -stdlib++-isystem | \
+      -isysroot | -iquote | -idirafter | -iframework | -iprefix | -iwithprefix | -iwithprefixbefore | -iwithsysroot | -ivfsoverlay | -vfsoverlay | --vfsoverlay | -resource-dir | \
+      -mthread-model | -rpath | -working-directory | -dumpdir | -dependency-file | -fdebug-compilation-dir) next=value ;;
     -*) ;;
     *.c | *.i) source=$arg sources=$((sources + 1)); [ $c != no ] || c=yes ;;
     *) source=$arg sources=$((sources + 1)) ;;

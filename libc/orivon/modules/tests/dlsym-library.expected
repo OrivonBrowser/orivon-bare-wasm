@@ -1,0 +1,10 @@
+strdup: a copy
+strcasecmp: 0
+own: 7
+strpbrk: xy
+qsort: 1 2 3
+strlen: 4
+strfry: own 1
+in a thread: 42
+none: 1 named
+exit 0

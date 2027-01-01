@@ -6,7 +6,9 @@
 # runtime does). This clang puts such a constant into the instruction (offset=4294967292), and WebAssembly adds that without
 # wrapping: the program ends by SIGSEGV at -O1 and above, and is right at -O0. A file whose object holds one is compiled again with
 # -fwrapv-pointer, which adds as the processors do. That flag costs every field of a struct an addition, so other files go without.
-# Under -flto the code is made at the link, where nobody can look, and every file takes the flag.
+# Under -flto the code is made at the link, where nobody can look, and every file takes the flag, a precompiled header too. Without -flto a
+# precompiled header is made without it, and the compiler would refuse it to a file that is compiled again: it is then told not to compare
+# the flags and the header's text, which it did the first time. So no file is compiled that way that was not first compiled as it was asked for.
 #
 # -Og keeps each variable alive to the end of its scope for a debugger, by an instruction for which this clang writes invalid code: no
 # program built so starts. That is left out; -Og optimises as before.
@@ -24,55 +26,100 @@
 # that live across a setjmp in memory before each call that may jump, but for a call in a scope only in its clean-up: so a call is
 # made in front of the setjmp, where all of them are known.
 name=${0##*/}; for real in "$(dirname "$0")"/clang-[0-9]*; do break; done
-compiles=no debug=no lto=no sjlj=no points=${ORIVON_JUMP_POINTS:-1} out= next= stdin=no sources=()
+header=no compiles=no debug=no lto=no sjlj=no points=${ORIVON_JUMP_POINTS:-1} out= next= stdin=no
+# sources: the files, and languages: what -x says of each, where it says anything.
+sources=() languages=() language=
 # args: the command without its output and its lists of files; machine: also without the source and its language, for another source.
 args=() machine=()
+# says: where the warnings go as a file (scripts/clang-declared reads it), which only the first compile of a file may write.
+says=()
 for arg in "$@"; do
   case $arg in --wasm-enable-sjlj | -wasm-enable-sjlj) sjlj=yes ;; -fsanitize-coverage*) points=0 ;; esac
   case $next in
     out) out=$arg; next=; continue ;;
     drop) next=; continue ;;
-    language) args+=("$arg"); next=; continue ;;
-    value) args+=("$arg"); machine+=("$arg"); next=; continue ;;
+    says) says+=("$arg"); next=; continue ;;
+    language) language=${arg#none}; args+=("$arg"); next=; continue ;;
+    value) [ "$arg" != -emit-pch ] || header=yes; args+=("$arg"); machine+=("$arg"); next=; continue ;;
   esac
   case $arg in
     -o) next=out; continue ;;
     -o?*) out=${arg#-o}; continue ;;
     -c) compiles=yes; continue ;;
-    -MF | -MT | -MQ) next=drop; continue ;;
+    -MF | -MT | -MQ | -MJ) next=drop; continue ;;
     -MD | -MMD | -MP | -MF?* | -MT?* | -MQ?*) continue ;;
+    -serialize-diagnostics | --serialize-diagnostics) says=("$arg"); next=says; continue ;;
     -x) next=language; args+=("$arg"); continue ;;
-    -x?*) args+=("$arg"); continue ;;
+    -x?*) language=${arg#-x}; language=${language#none}; args+=("$arg"); continue ;;
+    -emit-pch) header=yes ;;
     -S | -E | -M | -MM | -fsyntax-only | -emit-llvm | -fwrapv-pointer | -fno-strict-overflow) compiles=never ;;
     -Og | -fextend-*) debug=yes ;;
     -flto | -flto=*) lto=yes ;;
     -fno-lto) lto=no ;;
-    -mllvm | -Xclang | -Xpreprocessor | -Xassembler | -Xlinker | -I | -D | -U | -F | -L | -include | -include-pch | -imacros | -isystem | -isysroot | -iquote | \
-      -idirafter | -iprefix | -iwithprefix | -iwithprefixbefore | -ivfsoverlay | --sysroot | -target | --param | -arch | -resource-dir | -mthread-model | -T | -u | -z) next=value ;;
+    # The word after each of these belongs to it, whatever it ends in. The same list is in scripts/wasixcc.
+    -A | -B | -D | -F | -G | -I | -L | -T | -U | -b | -e | -l | -u | -z | -arch | -target | --param | --sysroot | -mllvm | -Xclang | -Xlinker | -Xpreprocessor | -Xassembler | \
+      -Xanalyzer | -Xopenmp-target | -Xarch_host | -include | --include | -include-pch | -imacros | --imacros | -isystem | -isystem-after | -cxx-isystem | -stdlib++-isystem | \
+      -isysroot | -iquote | -idirafter | -iframework | -iprefix | -iwithprefix | -iwithprefixbefore | -iwithsysroot | -ivfsoverlay | -vfsoverlay | --vfsoverlay | -resource-dir | \
+      -mthread-model | -rpath | -working-directory | -dumpdir | -dependency-file | -fdebug-compilation-dir) next=value ;;
     -) stdin=yes ;;
     -*) ;;
-    *.c | *.cc | *.cp | *.cpp | *.cxx | *.c++ | *.C | *.i | *.ii | *.m | *.mm) args+=("$arg"); sources+=("$arg"); continue ;;
+    *)
+      # A header is one by its name only where -x says nothing: `-x c -c image.h` compiles a program's text.
+      case $language:$arg in
+        *-header:* | :*.h | :*.hh | :*.hpp | :*.hxx | :*.H) header=yes ;;
+        :*.c | :*.cc | :*.cp | :*.cpp | :*.cxx | :*.c++ | :*.C | :*.i | :*.ii | :*.m | :*.mm | c:* | c++:* | *cpp-output:* | objective-c*:*)
+          args+=("$arg"); sources+=("$arg"); languages+=("$language"); continue ;;
+      esac ;;
   esac
   args+=("$arg"); machine+=("$arg")
 done
 [ $debug = no ] || [ $compiles = no ] || { set -- "$@" -fextend-variable-liveness=none; args+=(-fextend-variable-liveness=none); }
 run () { (exec -a "$name" "$real" "$@"); }
+# A precompiled header is no object: nothing below is for it.
+if [ $header = yes ]; then
+  [ $lto = no ] || set -- -fwrapv-pointer "$@"
+  exec -a "$name" "$real" "$@"
+fi
+if [ $compiles = yes ] && [ ${#says[@]} != 0 ]; then
+  given=("$@"); set --
+  for arg in "${given[@]}"; do
+    case $next$arg in says*) next= ;; -serialize-diagnostics | --serialize-diagnostics) next=says ;; *) set -- "$@" "$arg" ;; esac
+  done
+fi
+if [ $compiles = yes ] && [ $stdin = no ] && [ -z "$out" ]; then
+  case ${#sources[@]} in
+    0) ;;
+    1) out=${sources[0]##*/}; out=${out%.*}.o ;;
+    *)
+      # Several files, each to the object of its own name: all as they were asked for, then each by itself.
+      [ $lto = no ] || set -- -fwrapv-pointer "$@"
+      run "$@" ${says[@]+"${says[@]}"} || exit
+      for i in "${!sources[@]}"; do
+        "$0" "${machine[@]}" -w -x "${languages[i]:-none}" -c "${sources[i]}" || exit
+      done
+      exit ;;
+  esac
+fi
+# What a file takes when it is compiled again.
+wraps=(-fwrapv-pointer -Xclang -fno-validate-pch)
 if [ $compiles = yes ] && { [ $lto = yes ] || [ $stdin = yes ] || [ -z "$out" ]; }; then
-  [ -n "$out" ] && [ $stdin = no ] || exec -a "$name" "$real" -fwrapv-pointer "$@"
-  run -fwrapv-pointer "$@" || exit
+  [ -n "$out" ] && [ $stdin = no ] || exec -a "$name" "$real" -fwrapv-pointer "$@" ${says[@]+"${says[@]}"}
+  wraps=(-fwrapv-pointer)
+  run -fwrapv-pointer "$@" ${says[@]+"${says[@]}"} || exit
+  says=()
   # A function that calls setjmp is made here, as below, and not at the link.
   grep -qa setjmp "$out" || exit 0
   set -- "$@" -fno-lto; args+=(-fno-lto); machine+=(-fno-lto)
 fi
 [ $compiles = yes ] || exec -a "$name" "$real" "$@"
-run "$@" || exit
+run "$@" ${says[@]+"${says[@]}"} || exit
 again=()
 # A load, a store or an atomic with an offset of five bytes, 2 GiB or more. An address that the linker fills in may look the same, so
 # the assembler's text decides: there it has its symbol's name. A computer with no perl goes by the text alone.
 perl -0777 -ne 'use bytes; my $far = qr/[\x00-\x04][\x80-\xff]{4}[\x08-\x0f]/s;
   exit !/[\x28-\x3e]$far|\xfd[\x00-\x0b\x54-\x5d]$far|\xfe[\x00-\x4e]$far/s' "$out" 2> /dev/null
 if [ $? != 1 ] && run "${args[@]}" -w -S -o - 2> /dev/null | LC_ALL=C grep -qE '\.(load|store|atomic)[^[:space:]]*[[:space:]]+-[0-9]'; then
-  again=(-fwrapv-pointer -w)
+  again=("${wraps[@]}" -w)
   run "$@" "${again[@]}" || exit
 fi
 

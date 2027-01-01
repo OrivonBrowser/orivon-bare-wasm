@@ -56,7 +56,7 @@ if diff "$work/said" "$work/measured" > "$work/site.diff"; then echo "PASS confi
 
 # What the kit mends around the Rust compiler. The guide's own commands set it up.
 cp -r "$here/tests/rust" "$work/more/rust" && (cd "$work/more/rust" && orivon-cargo run --release) > "$work/rust.log" 2>&1
-for want in "lock 1" "sender 127.0.0.1:47201" "loopback true" "a free port true" "descriptor true" "locked true" "mode 600" "child 3 out" "ignored true" "wait ends by the wake true"; do check "$work/rust.log" "$want" "rust: $want"; done
+for want in "wrapped true" "lock 1" "sender 127.0.0.1:47201" "loopback true" "a free port true" "descriptor true" "locked true" "mode 600" "child 3 out" "ignored true" "wait ends by the wake true"; do check "$work/rust.log" "$want" "rust: $want"; done
 
 # The kit where its path has a blank.
 cd "$work/with a blank" || exit 1

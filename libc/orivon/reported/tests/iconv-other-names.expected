@@ -1,0 +1,182 @@
+ISO-IR-100: c2 b1 c3 a1 (0, 0 left)
+ISO_8859-1:1987: c2 b1 c3 a1 (0, 0 left)
+L1: c2 b1 c3 a1 (0, 0 left)
+IBM819: c2 b1 c3 a1 (0, 0 left)
+CP819: c2 b1 c3 a1 (0, 0 left)
+CSISOLATIN1: c2 b1 c3 a1 (0, 0 left)
+8859_1: c2 b1 c3 a1 (0, 0 left)
+OSF00010001: c2 b1 c3 a1 (0, 0 left)
+ISO-IR-203: c2 b1 c3 a1 (0, 0 left)
+ISO_8859-15:1998: c2 b1 c3 a1 (0, 0 left)
+MS-ANSI: c2 b1 c3 a1 (0, 0 left)
+CSUNICODE: opened opened
+ISO-IR-101: c4 85 c3 a1 (0, 0 left)
+ISO_8859-2:1987: c4 85 c3 a1 (0, 0 left)
+LATIN2: c4 85 c3 a1 (0, 0 left)
+L2: c4 85 c3 a1 (0, 0 left)
+CSISOLATIN2: c4 85 c3 a1 (0, 0 left)
+8859_2: c4 85 c3 a1 (0, 0 left)
+OSF00010002: c4 85 c3 a1 (0, 0 left)
+IBM912: c4 85 c3 a1 (0, 0 left)
+CP912: c4 85 c3 a1 (0, 0 left)
+ISO-IR-109: c4 a7 c3 a1 (0, 0 left)
+ISO_8859-3:1988: c4 a7 c3 a1 (0, 0 left)
+LATIN3: c4 a7 c3 a1 (0, 0 left)
+L3: c4 a7 c3 a1 (0, 0 left)
+CSISOLATIN3: c4 a7 c3 a1 (0, 0 left)
+8859_3: c4 a7 c3 a1 (0, 0 left)
+OSF00010003: c4 a7 c3 a1 (0, 0 left)
+ISO-IR-110: c4 85 c3 a1 (0, 0 left)
+ISO_8859-4:1988: c4 85 c3 a1 (0, 0 left)
+LATIN4: c4 85 c3 a1 (0, 0 left)
+L4: c4 85 c3 a1 (0, 0 left)
+CSISOLATIN4: c4 85 c3 a1 (0, 0 left)
+8859_4: c4 85 c3 a1 (0, 0 left)
+OSF00010004: c4 85 c3 a1 (0, 0 left)
+ISO-IR-144: d0 91 d1 81 (0, 0 left)
+ISO_8859-5:1988: d0 91 d1 81 (0, 0 left)
+CYRILLIC: d0 91 d1 81 (0, 0 left)
+CSISOLATINCYRILLIC: d0 91 d1 81 (0, 0 left)
+8859_5: d0 91 d1 81 (0, 0 left)
+OSF00010005: d0 91 d1 81 (0, 0 left)
+IBM915: d0 91 d1 81 (0, 0 left)
+CP915: d0 91 d1 81 (0, 0 left)
+ISO-IR-127: (-1, 2 left)
+ISO_8859-6:1987: (-1, 2 left)
+ECMA-114: (-1, 2 left)
+ASMO-708: (-1, 2 left)
+ARABIC: (-1, 2 left)
+CSISOLATINARABIC: (-1, 2 left)
+8859_6: (-1, 2 left)
+OSF00010006: (-1, 2 left)
+IBM1089: (-1, 2 left)
+CP1089: (-1, 2 left)
+ISO-IR-126: c2 b1 ce b1 (0, 0 left)
+ISO_8859-7:2003: c2 b1 ce b1 (0, 0 left)
+ISO_8859-7:1987: c2 b1 ce b1 (0, 0 left)
+ELOT_928: c2 b1 ce b1 (0, 0 left)
+ECMA-118: c2 b1 ce b1 (0, 0 left)
+GREEK: c2 b1 ce b1 (0, 0 left)
+GREEK8: c2 b1 ce b1 (0, 0 left)
+CSISOLATINGREEK: c2 b1 ce b1 (0, 0 left)
+8859_7: c2 b1 ce b1 (0, 0 left)
+OSF00010007: c2 b1 ce b1 (0, 0 left)
+IBM813: c2 b1 ce b1 (0, 0 left)
+CP813: c2 b1 ce b1 (0, 0 left)
+ISO-IR-138: c2 b1 d7 91 (0, 0 left)
+ISO_8859-8:1988: c2 b1 d7 91 (0, 0 left)
+HEBREW: c2 b1 d7 91 (0, 0 left)
+CSISOLATINHEBREW: c2 b1 d7 91 (0, 0 left)
+8859_8: c2 b1 d7 91 (0, 0 left)
+OSF00010008: c2 b1 d7 91 (0, 0 left)
+IBM916: c2 b1 d7 91 (0, 0 left)
+CP916: c2 b1 d7 91 (0, 0 left)
+ISO-IR-148: c2 b1 c3 a1 (0, 0 left)
+ISO_8859-9:1989: c2 b1 c3 a1 (0, 0 left)
+LATIN5: c2 b1 c3 a1 (0, 0 left)
+L5: c2 b1 c3 a1 (0, 0 left)
+CSISOLATIN5: c2 b1 c3 a1 (0, 0 left)
+8859_9: c2 b1 c3 a1 (0, 0 left)
+OSF00010009: c2 b1 c3 a1 (0, 0 left)
+IBM920: c2 b1 c3 a1 (0, 0 left)
+CP920: c2 b1 c3 a1 (0, 0 left)
+TS-5881: c2 b1 c3 a1 (0, 0 left)
+ECMA-128: c2 b1 c3 a1 (0, 0 left)
+ISO-IR-157: c4 85 c3 a1 (0, 0 left)
+ISO_8859-10:1992: c4 85 c3 a1 (0, 0 left)
+LATIN6: c4 85 c3 a1 (0, 0 left)
+L6: c4 85 c3 a1 (0, 0 left)
+CSISOLATIN6: c4 85 c3 a1 (0, 0 left)
+OSF0001000A: c4 85 c3 a1 (0, 0 left)
+ISO-IR-179: c2 b1 c4 af (0, 0 left)
+LATIN7: c2 b1 c4 af (0, 0 left)
+L7: c2 b1 c4 af (0, 0 left)
+BALTIC: c2 b1 c4 af (0, 0 left)
+ISO-IR-199: e1 b8 9f c3 a1 (0, 0 left)
+LATIN8: e1 b8 9f c3 a1 (0, 0 left)
+L8: e1 b8 9f c3 a1 (0, 0 left)
+ISO_8859-14:1998: e1 b8 9f c3 a1 (0, 0 left)
+ISO-CELTIC: e1 b8 9f c3 a1 (0, 0 left)
+ISO-IR-226: c2 b1 c3 a1 (0, 0 left)
+LATIN10: c2 b1 c3 a1 (0, 0 left)
+L10: c2 b1 c3 a1 (0, 0 left)
+ISO_8859-16:2001: c2 b1 c3 a1 (0, 0 left)
+MS_KANJI: ef bd b1 (-1, 1 left)
+CSSHIFTJIS: ef bd b1 (-1, 1 left)
+CSKOI8R: e2 95 a0 d0 90 (0, 0 left)
+437: e2 96 92 c3 9f (0, 0 left)
+CSPC8CODEPAGE437: e2 96 92 c3 9f (0, 0 left)
+OSF100201B5: e2 96 92 c3 9f (0, 0 left)
+IBM437: e2 96 92 c3 9f (0, 0 left)
+850: e2 96 92 c3 9f (0, 0 left)
+CSPC850MULTILINGUAL: e2 96 92 c3 9f (0, 0 left)
+OSF10020352: e2 96 92 c3 9f (0, 0 left)
+IBM850: e2 96 92 c3 9f (0, 0 left)
+866: e2 96 92 d1 81 (0, 0 left)
+CSIBM866: e2 96 92 d1 81 (0, 0 left)
+IBM866: e2 96 92 d1 81 (0, 0 left)
+1047: c2 a3 c3 b7 (0, 0 left)
+OSF10020417: c2 a3 c3 b7 (0, 0 left)
+CSEUCKR: ea b8 94 (0, 0 left)
+OSF0004000a: ea b8 94 (0, 0 left)
+MSCP949: ea b8 94 (0, 0 left)
+OSF100203B5: ea b8 94 (0, 0 left)
+UHC: ea b8 94 (0, 0 left)
+CN-BIG5: e6 99 a8 (0, 0 left)
+CSEUCPKDFMTJAPANESE: e5 a0 b0 (0, 0 left)
+OSF00030010: e5 a0 b0 (0, 0 left)
+UJIS: e5 a0 b0 (0, 0 left)
+EUCCN: e8 b4 ac (0, 0 left)
+csGB2312: e8 b4 ac (0, 0 left)
+CN-GB: e8 b4 ac (0, 0 left)
+GB13000: e8 b4 ac (0, 0 left)
+MS936: e8 b4 ac (0, 0 left)
+WINDOWS-936: e8 b4 ac (0, 0 left)
+MS-EE: c2 b1 c3 a1 (0, 0 left)
+MS-CYRL: c2 b1 d0 b1 (0, 0 left)
+MS-GREEK: c2 b1 ce b1 (0, 0 left)
+MS-TURK: c2 b1 c3 a1 (0, 0 left)
+MS-HEBR: c2 b1 d7 91 (0, 0 left)
+MS-ARAB: c2 b1 d9 84 (0, 0 left)
+WINBALTRIM: c2 b1 c4 af (0, 0 left)
+CSISO2022JP: opened opened
+TIS620-0: e0 b8 91 e0 b9 81 (0, 0 left)
+TIS620.2529-1: e0 b8 91 e0 b9 81 (0, 0 left)
+TIS620.2533-0: e0 b8 91 e0 b9 81 (0, 0 left)
+ISO-IR-166: e0 b8 91 e0 b9 81 (0, 0 left)
+ISO-IR-193: opened opened
+OSF05010001: opened opened
+ISO-10646/UTF-8: opened opened
+CSUCS4: opened opened
+ISO-10646: opened opened
+10646-1:1993: opened opened
+10646-1:1993/UCS4: opened opened
+OSF00010104: opened opened
+OSF00010105: opened opened
+OSF00010106: opened opened
+OSF00010100: opened opened
+OSF00010101: opened opened
+OSF00010102: opened opened
+UNICODELITTLE: opened opened
+ANSI_X3.4: opened opened
+ISO-IR-6: opened opened
+ANSI_X3.4-1986: opened opened
+ISO_646.IRV:1991: opened opened
+US: opened opened
+IBM367: opened opened
+CP367: opened opened
+CSASCII: opened opened
+OSF00010020: opened opened
+UNICODEBIG: opened opened
+l1: opened 
+Ibm850: opened 
+850//TRANSLIT: opened 
+L1//IGNORE: opened 
+L11: refused EINVAL
+85: refused EINVAL
+8500: refused EINVAL
+IBM: refused EINVAL
+L: refused EINVAL
+//: opened 
+//TRANSLIT: opened 
+exit 0

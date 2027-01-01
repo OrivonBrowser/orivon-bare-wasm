@@ -1,0 +1,16 @@
+Subject: [PATCH] Bring the types of sys/types.h with stdlib.h, as glibc does
+
+---
+diff --git a/libc-top-half/musl/include/stdlib.h b/libc-top-half/musl/include/stdlib.h
+index f4aa884..c6da4e6 100644
+--- a/libc-top-half/musl/include/stdlib.h
++++ b/libc-top-half/musl/include/stdlib.h
+@@ -219,6 +219,8 @@ char *ptsname (int);
+ int ptsname_r(int, char *, size_t);
+ 
+ #if defined(_GNU_SOURCE) || defined(_BSD_SOURCE)
++/* As glibc's: uint, ushort, ulong and u_int8_t are known here. */
++#include <sys/types.h>
+ #include <bits/gnu/stdlib.h>
+ #endif
+ 
