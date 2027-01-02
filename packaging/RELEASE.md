@@ -76,7 +76,7 @@ release of that tag before it is published: a build fetches them by those addres
 ## Hashes and what is kept
 
 `pack.mjs` prints the sha256 of `bare.wasm` and of the tarball. `linked.json` carries the program's hash, and a site's build refuses a program that does not
-match it. That two clean builds give the same bytes has not been shown, so what is published holds the program that was tested, never a second build.
+match it. Two clean builds do not give the same bytes (what differs is named under the table below), so what is published holds the program that was tested, never a second build.
 
 To hand a new program to a release, attach the tested tarball to a GitHub release of its own, tagged `program-<first 12 digits of the program's sha256>` on the
 commit it was built from and marked as a pre-release (a tag that starts so publishes nothing), and pin it in `program.json`:
@@ -87,6 +87,10 @@ commit it was built from and marked as a pre-release (a tag that starts so publi
 | `integrity` | `sha512-` and the base64 sha512 of the tarball |
 | `sha256` | The sha256 of `bare.wasm` |
 | `sources` | The full commit it was built from |
+
+A later commit that was shown to give the same program may stand in `sources`: two clean builds of it differ from each other only in RocksDB's two stamps
+(`rocksdb_build_git_sha`, `rocksdb_build_date`) and in the object of `db/db_impl/db_impl.cc`, which the compiler gives in either of two forms, and one of them linked with the
+stamps and the form of the pinned program has the `sha256` above.
 
 ## Before a release with a new program
 
