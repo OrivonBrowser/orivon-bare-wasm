@@ -73,6 +73,7 @@ What such an app does not get in a page:
 - **Password hashes beside the page.** `crypto_pwhash_async` and the other `_async` calls hold the page while they work, and the memory they took stays with it.
 - **The network cards' names and the addresses of tunnels**: `networkInterfaces()` lists what Orivon tells a site.
 - **A `Buffer` from a connection of a plain page**: a bundler gives a site that is no Electron app the browser's `b4a`, so data comes as a `Uint8Array`.
+- **Two versions of `hyperdht`**: where the app and a package of it bring one each, the first that is found stands for both in the page, and the build does not say so.
 
 ## Corestore in the page itself
 
@@ -80,7 +81,7 @@ An app whose own code loads `corestore`, `hypercore`, `hyperbee`, `hyperdrive` o
 needs no worker for it, runs as it is: both add-ons are those of `bare.wasm`, which the site then holds (about 20 MB, and 0.3 MB of `storage.bundle`), started at the
 first call. A database lives in the site's private files, and the same folder can be used by the page and by a worker, one at a time: each is kept out while the other
 holds it. It needs `"crossOriginIsolated"` and `fs` (the build asks for them). Sharing a folder between the page and a worker needs `orivon-shim` 0.17.1 or later, which
-`orivon-sdk` brings: an older shim numbers a file differently from the program, Corestore then refuses the folder as moved, and the build warns.
+comes with `orivon-sdk` 0.12.0; with an older one the build warns: it numbers a file differently from the program, and Corestore then refuses the folder as moved.
 
 What such an app does not get in a page:
 
@@ -113,7 +114,7 @@ A project whose `npm start` runs one file with `bare`, a server that serves its 
 
 A command, a full-screen program or a service that `npm start` or `bin` runs with `bare`, and that serves no pages, is set up with `npx orivon-sdk init`
 (`orivon-sdk` 0.12.0 or later), which writes it into `orivon.json` as `"terminal": { "run": "bin.mjs", "with": "bare", "kind": "command" }`. The page is a
-terminal with the program in it, and the SDK's page on it says [what it does](https://github.com/OrivonBrowser/orivon-sdk/blob/main/docs/site-bare.md). Here:
+terminal with the program in it, and the SDK's page on it says what it does. Here:
 
 - `terminal.run` is the one worker, bundled with what it loads and starts by a written path, and run as a server is (above), with a terminal as its stdin,
   stdout and stderr: `bare-tty` finds one, its size follows the tab, and Ctrl+C is a `SIGINT`.
