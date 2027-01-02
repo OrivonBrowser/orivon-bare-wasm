@@ -1,0 +1,15 @@
+WASIX renames without replacing through renameat2(), which the C library here has.
+
+diff --git a/lib/posix.c b/lib/posix.c
+index f7a0d91..87135ec 100644
+--- a/lib/posix.c
++++ b/lib/posix.c
+@@ -337,6 +337,8 @@ bare_dir_rename(bare_dir_fd_t from, const char *name, bare_dir_fd_t to, const ch
+     err = renameatx_np(from, name, to, target, RENAME_EXCL);
+ #elif defined(__linux__)
+     err = syscall(SYS_renameat2, from, name, to, target, 1 /* RENAME_NOREPLACE */);
++#elif defined(__wasi__)
++    err = renameat2(from, name, to, target, RENAME_NOREPLACE);
+ #else
+ #error "Unsupported platform"
+ #endif

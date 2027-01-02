@@ -1,0 +1,17 @@
+nghttp2, nghttp3 and ngtcp2 each add a target named check, and here they are parts of one build. This is the change bare-quic carries for nghttp3.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b42a5b4..758e71b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -157,7 +157,9 @@ if(NOT ENABLE_LIB_ONLY)
+ endif()
+ 
+ enable_testing()
+-add_custom_target(check COMMAND ${CMAKE_CTEST_COMMAND})
++if(NOT TARGET check)
++  add_custom_target(check COMMAND ${CMAKE_CTEST_COMMAND})
++endif()
+ 
+ # OpenSSL (required for libngtcp2_crypto_quictls,
+ # libngtcp2_crypto_picotls and examples)

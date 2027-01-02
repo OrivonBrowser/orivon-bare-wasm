@@ -14,7 +14,7 @@
   },
   "files": ["bare.wasm", "linked.json", "packages", "plugin.js", "README.md", "LICENSE", "THIRD-PARTY-NOTICES"],
   "dependencies": {
-    "orivon-bare-wasm": "^0.2.0"
+    "orivon-bare-wasm": "^0.2.0 || ^0.3.0"
   },
   "peerDependencies": {
     "orivon-sdk": ">=0.3.0"

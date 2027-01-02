@@ -1,0 +1,64 @@
+# The tests of old majors (old-majors.sh) that do not pass, or are not run: package version, file, `fails` or `left out`, the test, and why. Each is the test's
+# own way or the runner's but for the ones that say what an app sees.
+bare-fs 3.1.1	test.js	fails	copyFile with COPYFILE_EXCL	what an app sees: the message of an error also has its code and both paths
+bare-subprocess 5.2.3	test.js	left out	pipe	scripts/run.sh drops stdio past the third
+bare-subprocess 5.2.3	test.js	left out	overlapped	scripts/run.sh drops stdio past the third
+sodium-native 4.3.3	test/core_ed25519.js	fails	ported libsodium test	what an app sees: crypto_core_ed25519_is_valid_point() refuses one point more, as the libsodium of version 5 does
+sodium-native 4.3.3	test/crypto_aead_chacha20poly1305_ietf.js	fails	constants	what an app sees: MESSAGEBYTES_MAX is what a 32-bit program can hold
+sodium-native 4.3.3	test/crypto_aead_xchacha20poly1305_ietf.js	fails	constants	the same
+sodium-native 4.3.3	test/crypto_pwhash.js	left out	crypto_pwhash_async uncaughtException	the test asks for Node's process
+sodium-native 4.3.3	test/crypto_pwhash.js	left out	crypto_pwhash_str_async uncaughtException	the test asks for Node's process
+sodium-native 4.3.3	test/crypto_pwhash.js	left out	crypto_pwhash_str_verify_async uncaughtException	the test asks for Node's process
+sodium-native 4.3.3	test/crypto_pwhash_scryptsalsa208sha256.js	left out	crypto_pwhash_scryptsalsa208sha256_async uncaughtException	the test asks for Node's process
+sodium-native 4.3.3	test/crypto_pwhash_scryptsalsa208sha256.js	left out	crypto_pwhash_scryptsalsa208sha256_str_async uncaughtException	the test asks for Node's process
+sodium-native 4.3.3	test/crypto_pwhash_scryptsalsa208sha256.js	left out	crypto_pwhash_scryptsalsa208sha256_str_verify_async uncaughtException	the test asks for Node's process
+sodium-native 4.3.3	test/crypto_stream.js	left out	crypto_stream_xor state after GC	the test asks for Node's v8 and vm
+sodium-native 4.3.3	test/crypto_stream_chacha20.js	left out	crypto_stream_chacha20_xor state after GC	the test asks for Node's v8 and vm
+sodium-native 4.3.3	test/crypto_stream_chacha20_ietf.js	left out	crypto_stream_chacha20_xor state after GC	the test asks for Node's v8 and vm
+sodium-native 4.3.3	test/memory.js	left out	sodium_mprotect_noaccess	the test asks for Node's child_process
+sodium-native 4.3.3	test/memory.js	left out	sodium_mprotect_readonly	the test asks for Node's child_process
+sodium-native 4.3.3	test/memory.js	left out	sodium_mprotect_readwrite	the test asks for Node's child_process
+sodium-native 4.3.3	test/memory.js	left out	sodium_free	the test asks for Node's process
+bare-module 5.0.3	test.js	left out	load .cjs with .bare import	a worker opens no .bare file
+bare-module 5.0.3	test.js	left out	load .cjs with dynamic .bare import	a worker opens no .bare file
+bare-module 5.0.3	test.js	left out	load .mjs with .bare import	a worker opens no .bare file
+bare-module 5.0.3	test.js	left out	load .mjs with dynamic .bare import	a worker opens no .bare file
+bare-module 5.0.3	test.js	left out	load .cjs with top-level await .mjs require with throw	what an app sees: require() of an ES module that awaits gives its rejection to nobody
+bare-module 5.0.3	test.js	left out	load .mjs with top-level await .mjs import with throw	the same
+bare-module 5.0.3	test.js	left out	conditional exports in package.json, platform condition	Bare knows no conditions of the platform wasix
+bare-module 5.0.3	test.js	left out	conditional exports in package.json, architecture condition	the same, of wasm32
+bare-module 5.0.3	test.js	left out	resolve file: asset directory URL using the default protocol	what an app sees: a folder is no asset
+bare-module 5.0.3	test.js	left out	load .js with asset import, asset method	what an app sees: a protocol with asset() is refused by name
+bare-module 5.0.3	test.js	left out	load .bundle with asset import, asset method	the same
+bare-module 5.0.3	test.js	fails	load .cjs with top-level await .mjs require	what an app sees: require() of an ES module that awaits does not throw
+bare-module 5.0.3	test.js	fails	type error in .cjs imported from .mjs with type error	what an app sees: of two errors, the one of the module that was imported may not be the one thrown
+bare-module 5.0.3	test.js	fails	type error in .cjs imported from .mjs with type error and top-level await	the same
+bare-module 5.0.3	test.js	fails	type error in .mjs imported from .mjs with type error	the same
+bare-module 5.0.3	test.js	fails	type error in .mjs imported from .mjs with type error and top-level await	the same
+bare-module 5.0.3	test.js	fails	resolve file: asset URL using the default protocol	the test compares two URL objects, members of their own included
+bare-module 5.0.3	test.js	fails	extend module with exports property	what an app sees: a getter put in place of module.exports is read, where 6 threw
+bare-module 5.0.3	test.js	fails	load .js with imports attribute, invalid map	the error is the same, and the test fails as the module is read before the map is refused
+bare-module 6.4.0	test.js	left out	load .cjs with .bare import	a worker opens no .bare file
+bare-module 6.4.0	test.js	left out	load .cjs with dynamic .bare import	a worker opens no .bare file
+bare-module 6.4.0	test.js	left out	load .mjs with .bare import	a worker opens no .bare file
+bare-module 6.4.0	test.js	left out	load .mjs with dynamic .bare import	a worker opens no .bare file
+bare-module 6.4.0	test.js	left out	load .cjs with top-level await .mjs require with throw	what an app sees: require() of an ES module that awaits gives its rejection to nobody
+bare-module 6.4.0	test.js	left out	load .mjs with top-level await .mjs import with throw	the same
+bare-module 6.4.0	test.js	left out	conditional exports in package.json, platform condition	Bare knows no conditions of the platform wasix
+bare-module 6.4.0	test.js	left out	conditional exports in package.json, architecture condition	the same, of wasm32
+bare-module 6.4.0	test.js	left out	resolve file: asset directory URL using the default protocol	what an app sees: a folder is no asset
+bare-module 6.4.0	test.js	left out	load .js with asset import, asset method	what an app sees: a protocol with asset() is refused by name
+bare-module 6.4.0	test.js	left out	load .bundle with asset import, asset method	the same
+bare-module 6.4.0	test.js	fails	load .cjs with top-level await .mjs require	what an app sees: require() of an ES module that awaits does not throw
+bare-module 6.4.0	test.js	fails	type error in .cjs imported from .mjs with type error	what an app sees: of two errors, the one of the module that was imported may not be the one thrown
+bare-module 6.4.0	test.js	fails	type error in .cjs imported from .mjs with type error and top-level await	the same
+bare-module 6.4.0	test.js	fails	type error in .mjs imported from .mjs with type error	the same
+bare-module 6.4.0	test.js	fails	type error in .mjs imported from .mjs with type error and top-level await	the same
+bare-module 6.4.0	test.js	fails	resolve file: asset URL using the default protocol	the test compares two URL objects, members of their own included
+bare-module 6.4.0	test.js	fails	extend module with exports property	what an app sees: a getter put in place of module.exports is read, where 6 threw
+bare-module 6.4.0	test.js	fails	load .js with imports attribute, invalid map	the error is the same, and the test fails as the module is read before the map is refused
+bare-module 6.4.0	test.js	left out	resolve caches the result in resolutions map	what an app sees: nothing is written in the resolutions it gives
+bare-module 6.4.0	test.js	left out	asset caches the result in resolutions map	the same
+bare-module 5.0.3	test.js	fails	load .bundle with asset import	the test empties the private Module._cache after each, and here the module an earlier test loaded at that address is still held
+bare-module 5.0.3	test.js	fails	load .bundle with asset import, resolutions map	the test empties the private Module._cache after each, and here the module an earlier test loaded at that address is still held
+bare-module 5.0.3	test.js	fails	load non-file: URL with missing import using the default protocol	the test empties the private Module._cache after each, and here the module an earlier test loaded at that address is still held

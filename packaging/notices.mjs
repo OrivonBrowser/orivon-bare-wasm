@@ -74,7 +74,7 @@ function grouped (blocks) {
 }
 
 /** One part that has sources: its licence files, its NOTICE files and what its sources say of themselves. */
-function gatherFolder (name, folder, rules, dual, problems, dedicated) {
+export function gatherFolder (name, folder, rules, dual, problems, dedicated) {
   if (!existsSync(folder)) {
     problems.push(`${name}: no sources at ${folder}`)
     return undefined

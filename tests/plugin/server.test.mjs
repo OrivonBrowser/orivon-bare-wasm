@@ -29,7 +29,7 @@ test('server.run is the one worker, nothing is guessed, and the page gets the mo
   assert.deepEqual(Object.keys(setup.servers), ['bare'])
   assert.match(readFileSync(setup.servers.bare, 'utf8'), /serverFor\(null\)/)
   assert.deepEqual(setup.manifest, { crossOriginIsolated: true, capabilities: { fs: {}, net: { concurrentSockets: 512 } } })
-  assert.ok(setup.findings.some((one) => one.what === words.serverFound('bin/relay.js', [])))
+  assert.ok(setup.findings.some((one) => one.what === words.programFound('server', 'bin/relay.js', [])))
 })
 
 test('"entries" adds workers to it', async () => {
@@ -40,7 +40,7 @@ test('"entries" adds workers to it', async () => {
 test('a server.run that is no file of the project is a problem and nothing is built', async () => {
   for (const run of ['bin/none.js', '../x.js']) {
     const setup = await plugin.setup(siteApp(folder(FILES), { server: server({ run }) }))
-    assert.deepEqual(setup.findings.map((one) => one.what), [words.serverMissing(run)])
+    assert.deepEqual(setup.findings.map((one) => one.what), [words.programMissing('server', run)])
     assert.deepEqual(await setup.build(), { findings: [] })
   }
 })

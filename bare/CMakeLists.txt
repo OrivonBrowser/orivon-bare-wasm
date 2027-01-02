@@ -42,7 +42,7 @@ set(CMAKE_SYSTEM_NAME WASI)
 fetch_package("github:libuv/libuv@1.53.0")
 set(CMAKE_SYSTEM_NAME WASIX)
 
-fetch_package("github:holepunchto/bare@1.40.2")
+fetch_package("github:holepunchto/bare@1.41.0")
 
 set(sidecar "${BW_SRC}/bare-sidecar")
 

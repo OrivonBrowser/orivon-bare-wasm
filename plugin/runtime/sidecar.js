@@ -50,8 +50,8 @@ function drop (args) {
   if (done !== undefined) queueMicrotask(done)
 }
 
-/** The child of the worker the app names `entry`: a path below the app's source folder, or relative to it. */
-function start (data, entry, args, modes) {
+/** The child of the worker the app names `entry`: a path below the app's source folder, or relative to it. `modes` are its streams, and `options` what else the app gives `spawn`. */
+export function startWorker (data, entry, args, modes, options = {}) {
   const spawnargs = [entry, ...args.map(String)]
   const name = data?.name ?? 'orivon-bare-wasm'
   if (data === null) return refusedChild(startError('bare', spawnargs, notBuilt(name), 'unavailable'), modes)
@@ -65,10 +65,11 @@ function start (data, entry, args, modes) {
   }
   const worker = startOf(data, wanted)
   return spawn(worker.command, [...worker.args, ...args], {
+    ...options,
     argv0: worker.argv0,
-    cwd: worker.cwd,
-    env: worker.env,
-    stdio: [...modes, 'pipe'],
+    cwd: options.cwd ?? worker.cwd,
+    env: { ...options.env, ...worker.env },
+    stdio: modes,
     inPage: { sha256: worker.sha256, files: worker.files }
   })
 }
@@ -90,7 +91,7 @@ export function sidecarFor (data) {
       if (typeof entry !== 'string' || entry.startsWith('file:')) entry = fileURLToPath(entry)
       const stdio = typeof opts.stdio === 'string' ? [opts.stdio, opts.stdio, opts.stdio] : (opts.stdio ?? [])
       const modes = [0, 1, 2].map((at) => stdio[at] || 'inherit')
-      const child = start(data, entry, args, modes)
+      const child = startWorker(data, entry, args, [...modes, 'pipe'])
 
       super()
 

@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "What page/build.sh needs; nothing here is published",
+  "devDependencies": {
+    "bare-compat-napi": "1.4.1",
+    "emnapi": "1.11.3"
+  }
+}

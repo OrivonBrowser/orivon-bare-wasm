@@ -12,3 +12,11 @@ export function program (linked = ['udx@1.0.0'], { sha, bare, files = {} } = {})
   write(dir, { 'bare.wasm': WASM })
   return { ORIVON_BARE_PROGRAM: join(dir, 'bare.wasm') }
 }
+
+/** What a bundle holds: the head, and the text of a file of it. */
+export function readBundle (bytes) {
+  const at = bytes.indexOf('\n')
+  const size = Number(bytes.subarray(0, at))
+  const head = JSON.parse(bytes.subarray(at, at + size))
+  return { ...head, text: (file) => { const { offset, length } = head.files[file]; return bytes.subarray(at + size + offset, at + size + offset + length).toString('utf8') } }
+}

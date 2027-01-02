@@ -18,7 +18,7 @@ in_list () { [[ " $2 " == *" $1 "* ]]; }
 prepare () {
   local name=$1 d=$OUT/suites/$1 v
   [ -e "$d/.ready" ] && return 0
-  rm -rf "${d:?}"; mkdir -p "$OUT/suites"; cp -a "$ROOT/src/$name" "$d" || return 1; rm -rf "$d/.git" "$d/node_modules"
+  rm -rf "${d:?}"; mkdir -p "$OUT/suites"; cp -a "$ROOT/src/$name" "$d" || return 1; rm -rf "$d/.git" "$d/node_modules" "$d/package-lock.json"
   node "$ROOT/tests/pin-linked.mjs" "$d" > /dev/null
   (cd "$d" && npm i --no-audit --no-fund --ignore-scripts > npm.log 2>&1) || { echo "$name: npm failed, $d/npm.log"; return 1; }
   node "$ROOT/tests/pin-linked.mjs" --check "$d" || return 1
@@ -26,6 +26,10 @@ prepare () {
   # A package with no native part has no prebuilds, which is no fault.
   curl -sSfL "$(npm view "$name@$v" dist.tarball)" | tar xz -C "$d" --strip-components=1 package/prebuilds 2> /dev/null
   # A package that names its test files to the runner, not in a test.js of its own.
+  # A package whose `test` script names one file runs that one, not every file beside it (a fuzzer, helpers).
+  local named; named=$(node -p "/^(?:brittle-)?(?:bare|node)(?: --?[a-z-]+)* ([^ ]+\\.m?js)$/.exec(require('$d/package.json').scripts?.['test:bare'] ?? require('$d/package.json').scripts?.test ?? '')?.[1] ?? ''")
+  if [ ! -e "$d/test.js" ] && [ -n "$named" ] && [ -e "$d/$named" ]; then echo "import('./$named')" > "$d/test.js"; fi
+  if [ ! -e "$d/test.js" ] && [ -e "$d/test.mjs" ]; then echo "import('./test.mjs')" > "$d/test.js"; fi
   [ -e "$d/test.js" ] || [ -e "$d/test/all.js" ] || [ $name = bare ] || (cd "$d" && for f in test/*.js; do [ -e "$f" ] && echo "require('./$f')"; done > test.js)
   touch "$d/.ready"
 }

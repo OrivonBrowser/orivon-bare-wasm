@@ -1,0 +1,87 @@
+This jstl passes the elements of an array as const pointers, which the libjs pinned here does not take: its declaration is js_value_t *const elements[].
+
+diff --git a/include/jstl.h b/include/jstl.h
+index 0bca0a5..13c92e4 100644
+--- a/include/jstl.h
++++ b/include/jstl.h
+@@ -2394,7 +2394,7 @@ struct js_type_info_t<T[N]> {
+       if (err < 0) return err;
+     }
+ 
+-    return js_set_array_elements(env, result, const_cast<const js_value_t **>(values), N, 0);
++    return js_set_array_elements(env, result, const_cast<js_value_t *const *>(values), N, 0);
+   }
+ 
+   template <js_type_options_t options>
+@@ -2444,7 +2444,7 @@ struct js_type_info_t<const T[N]> {
+       if (err < 0) return err;
+     }
+ 
+-    return js_set_array_elements(env, result, const_cast<const js_value_t **>(values), N, 0);
++    return js_set_array_elements(env, result, const_cast<js_value_t *const *>(values), N, 0);
+   }
+ };
+ 
+@@ -2469,7 +2469,7 @@ struct js_type_info_t<std::array<T, N>> {
+       if (err < 0) return err;
+     }
+ 
+-    return js_set_array_elements(env, result, const_cast<const js_value_t **>(values), N, 0);
++    return js_set_array_elements(env, result, const_cast<js_value_t *const *>(values), N, 0);
+   }
+ 
+   template <js_type_options_t options>
+@@ -2521,7 +2521,7 @@ struct js_type_info_t<std::vector<T>> {
+       if (err < 0) return err;
+     }
+ 
+-    return js_set_array_elements(env, result, const_cast<const js_value_t **>(values.data()), len, 0);
++    return js_set_array_elements(env, result, const_cast<js_value_t *const *>(values.data()), len, 0);
+   }
+ 
+   template <js_type_options_t options>
+@@ -2571,7 +2571,7 @@ struct js_type_info_t<std::tuple<T...>> {
+         js_marshall_untyped_value<options, T>(env, std::get<I>(tuple))...
+       };
+ 
+-      return js_set_array_elements(env, result, const_cast<const js_value_t **>(values), sizeof...(T), 0);
++      return js_set_array_elements(env, result, const_cast<js_value_t *const *>(values), sizeof...(T), 0);
+     } catch (int err) {
+       return err;
+     }
+@@ -4740,7 +4740,7 @@ js_set_array_elements(js_env_t *env, const js_array_t &array, const T values[N],
+     if (err < 0) return err;
+   }
+ 
+-  return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<const js_value_t **>(marshalled), N, offset);
++  return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<js_value_t *const *>(marshalled), N, offset);
+ }
+ 
+ template <js_type_options_t options = js_type_options_t{}, typename T, size_t N>
+@@ -4755,7 +4755,7 @@ js_set_array_elements(js_env_t *env, const js_array_t &array, const std::array<T
+     if (err < 0) return err;
+   }
+ 
+-  return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<const js_value_t **>(marshalled), N, offset);
++  return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<js_value_t *const *>(marshalled), N, offset);
+ }
+ 
+ template <js_type_options_t options = js_type_options_t{}, typename T>
+@@ -4772,7 +4772,7 @@ js_set_array_elements(js_env_t *env, const js_array_t &array, const std::vector<
+     if (err < 0) return err;
+   }
+ 
+-  return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<const js_value_t **>(marshalled.data()), len, offset);
++  return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<js_value_t *const *>(marshalled.data()), len, offset);
+ }
+ 
+ template <js_type_options_t options = js_type_options_t{}, typename... T, size_t... I>
+@@ -4783,7 +4783,7 @@ js_set_array_elements(js_env_t *env, const js_array_t &array, const std::tuple<T
+       js_marshall_untyped_value<options, T>(env, std::get<I>(values))...
+     };
+ 
+-    return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<const js_value_t **>(values), sizeof...(T), offset);
++    return js_set_array_elements(env, static_cast<js_value_t *>(array), const_cast<js_value_t *const *>(values), sizeof...(T), offset);
+   } catch (int err) {
+     return err;
+   }

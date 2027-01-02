@@ -40,6 +40,8 @@ async function main () {
     next.exec("INSERT INTO entries VALUES ('after', 0, '')")
     next.close()
     db.close()
+    // The host removes a lock folder a moment after the last close.
+    await new Promise((resolve) => setTimeout(resolve, 500))
     console.log('left', fs.readdirSync(folder).filter((name) => name.startsWith(mode)).sort().join(' '))
   }
   fs.rmSync(folder, { recursive: true, force: true })

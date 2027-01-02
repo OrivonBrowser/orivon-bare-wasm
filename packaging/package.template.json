@@ -1,6 +1,6 @@
 {
   "name": "orivon-bare-wasm",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Run a Pear desktop app's Bare workers as WebAssembly in an Orivon web page: the program and the orivon-sdk plugin that ships it",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/OrivonBrowser/orivon-bare-wasm.git" },
@@ -14,11 +14,21 @@
     "./plugin": "./plugin/index.js",
     "./runtime/*.js": "./plugin/runtime/*.js"
   },
-  "files": ["bare.wasm", "linked.json", "packages", "plugin", "README.md", "LICENSE", "THIRD-PARTY-NOTICES"],
+  "files": ["bare.wasm", "linked.json", "packages", "needs", "page", "plugin", "README.md", "LICENSE", "THIRD-PARTY-NOTICES"],
   "dependencies": {
+    "@emnapi/core": "1.11.3",
+    "@emnapi/runtime": "1.11.3",
+    "b4a": "^1.5.0",
     "bare-module-traverse": "2.10.0",
     "bare-pack": "3.4.0",
-    "bare-semver": "1.1.0"
+    "bare-semver": "1.1.0",
+    "compact-encoding": "^3.0.0",
+    "ready-resource": "^1.0.0",
+    "refcounter": "^1.0.0",
+    "resolve-reject-promise": "^1.1.0",
+    "signal-promise": "^1.0.3",
+    "streamx": "^2.22.0",
+    "which-runtime": "^1.2.1"
   },
   "peerDependencies": {
     "orivon-sdk": ">=0.2.0"

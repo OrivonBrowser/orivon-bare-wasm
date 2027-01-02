@@ -47,7 +47,7 @@ echo '{"name":"app"}' > "$work/app/package.json"; cp "$work/app/main.bundle" "$w
 trace=$(ORIVON_WASIX_TRACE=1 timeout 60 "$ROOT/scripts/run.sh" --dir "$work" --argv0 bare "$BARE" --wait /order /app/main.bundle /bytes 2>&1)
 # Opened by path are /dev/null, the bytes and the order, and nothing is looked up by path (faccessat, 439) before the order is open.
 opened=$(grep -n 'path_open2(2147418114' <<< "$trace" | sed -n 3p | cut -d: -f1)
-check "the order is the third file opened" "9 6 6" "$(grep -oE 'path_open2\(2147418114, 1, [0-9]+, [0-9]+' <<< "$trace" | awk '{print $NF}' | head -3 | tr '\n' ' ' | sed 's/ $//')"
+check "the order is the third file opened" "9 6 6" "$(grep -oE 'path_open2\(2147418114, (1|65537), [0-9]+, [0-9]+' <<< "$trace" | awk '{print $NF}' | head -3 | tr '\n' ' ' | sed 's/ $//')"
 check "no file of the app's is asked for before the order" 0 "$(head -n "${opened:-0}" <<< "$trace" | grep -c 'syscall(439,')"
 rm "$work/app/package.json"
 [ $failed = 0 ] && echo "held: PASS" || echo "held: FAIL"

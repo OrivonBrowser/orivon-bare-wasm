@@ -9,7 +9,7 @@ import { findProgram } from '../../plugin/program.js'
 import * as words from '../../plugin/words.js'
 import { hint, problem, warning } from '../../plugin/findings.js'
 import { appOf, folder, write } from './support.mjs'
-import { program, sha256, WASM } from './programs.mjs'
+import { program, readBundle, sha256, WASM } from './programs.mjs'
 
 /** The first eight bytes of any WebAssembly module: the smallest valid one. */
 const json = (value) => JSON.stringify(value)
@@ -81,20 +81,29 @@ test('setup answers the packages, the add-ons, the manifest and the workers', as
   const dir = project()
   const app = appOf(dir)
   const setup = await plugin.setup(app)
-  assert.deepEqual(Object.keys(setup.imports), ['bare-sidecar', 'pear-runtime', 'corestore', 'hyperswarm'])
+  const ADDONS = ['crc-native', 'quickbit-native', 'rabin-native', 'simdle-native', 'sodium-native', 'udx-native', 'fs-native-extensions', 'mprotect-native', 'rocksdb-native']
+  assert.deepEqual(Object.keys(setup.imports), ['bare-sidecar', 'pear-runtime', 'pear-run', 'corestore', 'hyperswarm', ...ADDONS])
   assert.equal(setup.imports.corestore.since, 7)
   assert.equal(setup.imports.hyperswarm.since, 4)
   assert.ok(Object.values(setup.imports).every((one) => existsSync(typeof one === 'string' ? one : one.file)))
-  assert.deepEqual(setup.deferAddons, ['fs-native-extensions', 'rocksdb-native', 'sodium-native', 'udx-native'])
+  assert.deepEqual(setup.deferAddons, ADDONS)
   assert.deepEqual(setup.manifest, { crossOriginIsolated: true, capabilities: { fs: {}, net: { concurrentSockets: 512 } } })
   assert.deepEqual(setup.sources, ['workers/main.js'])
   assert.match(readFileSync(setup.imports['bare-sidecar'], 'utf8'), /sidecarFor\(null\)/)
 })
 
+test('only a page that runs the bare command gets a module in front of child_process', async () => {
+  const withSpawn = project({ 'main.js': "require('child_process').spawn('bare', [require.resolve('./workers/main.js')])\n" })
+  const { app, setup } = await run(withSpawn)
+  assert.match(readFileSync(setup.wraps.child_process, 'utf8'), /^export \* from 'child_process'\n[\s\S]*spawnFor\(\{"program":/)
+  assert.equal(setup.wraps.child_process, join(app.scratch, 'child-process.js'))
+  assert.equal((await plugin.setup(appOf(project()))).wraps, undefined)
+})
+
 test('the modules of the scratch folder name no path of this machine, and a later setup keeps the data', async () => {
   const dir = project()
   const { app } = await run(dir)
-  const read = () => ['bare-sidecar.mjs', 'pear-runtime.mjs'].map((name) => readFileSync(join(app.scratch, name), 'utf8')).join('')
+  const read = () => ['bare-sidecar.mjs', 'pear-runtime.mjs', 'pear-run.mjs', 'child-process.js'].map((name) => readFileSync(join(app.scratch, name), 'utf8')).join('')
   const made = read()
   assert.ok(!made.includes(dir))
   await plugin.setup(appOf(dir, { mode: 'check' }))
@@ -115,18 +124,6 @@ test('an add-on the program holds in no version is a warning with who asks for i
   assert.match(made.bytes.toString('utf8'), /\/node_modules\/udx\/binding\.js/)
   const helper = project({ 'node_modules/udx/binding.js': "module.exports = require('helper')('.', __filename)\n", 'node_modules/helper/package.json': pkg('helper'), 'node_modules/helper/index.js': 'module.exports = require.addon.bind(require)\n' })
   assert.deepEqual((await bundled(helper, program(['other@1.0.0']))).findings, [warning('node_modules/udx/package.json', words.addonAbsent('udx', '1.0.0', ['swarm']))])
-})
-
-test('an add-on the program holds in another major version stops the bundle, named with who asks for it', async () => {
-  const dir = project()
-  const versions = await bundled(dir, program(['udx@0.9.0']))
-  assert.deepEqual(problems(versions.findings), [problem('node_modules/udx/package.json', words.addonMissing('udx', '1.0.0', ['swarm'], ['udx@0.9.0']))])
-})
-
-test('an add-on loaded through a helper, which no trace follows, stops the bundle', async () => {
-  const dir = project({ 'node_modules/udx/binding.js': "module.exports = require('helper')('.', __filename)\n", 'node_modules/helper/package.json': pkg('helper'), 'node_modules/helper/index.js': 'module.exports = require.addon.bind(require)\n' })
-  const made = await bundled(dir, program(['udx@0.9.0']))
-  assert.deepEqual(problems(made.findings), [problem('node_modules/udx/package.json', words.addonMissing('udx', '1.0.0', ['swarm'], ['udx@0.9.0']))])
 })
 
 /** A program that links udx@1.2.0 and holds its published files in `packages/`. */
@@ -162,6 +159,21 @@ test('what the linked version imports comes from the app\'s node_modules', async
   assert.match(made.bytes.toString('utf8'), /\/node_modules\/udx\/helper\.js/)
 })
 
+test('what the linked version depends on and the app has not installed comes with it, and an installed one stays the app\'s', async () => {
+  const files = addon('udx', '1.2.0', 'append', 'packages/udx')
+  files['packages/udx/index.js'] = "require('bare-host-parser')\nrequire('./binding')\n"
+  files['packages/udx/package.json'] = pkg('udx', { addon: true, version: '1.2.0', dependencies: { 'bare-host-parser': '^1.0.0' } })
+  files['packages/bare-host-parser/package.json'] = pkg('bare-host-parser')
+  files['packages/bare-host-parser/index.js'] = "module.exports = 'brought along'\n"
+  const without = await bundled(project(addon('udx', '1.0.0', 'write')), withPackages(files))
+  assert.deepEqual(problems(without.findings), [])
+  assert.match(without.bytes.toString('utf8'), /brought along/)
+  const app = { ...addon('udx', '1.0.0', 'write'), 'node_modules/bare-host-parser/package.json': pkg('bare-host-parser'), 'node_modules/bare-host-parser/index.js': "module.exports = 'from the app'\n" }
+  const own = await bundled(project(app), withPackages(files))
+  assert.match(own.bytes.toString('utf8'), /from the app/)
+  assert.doesNotMatch(own.bytes.toString('utf8'), /brought along/)
+})
+
 test('a linked version outside a dependent\'s range warns, and one inside does not', async () => {
   const asks = (range) => project({ ...addon('udx', '1.0.0', 'write'), 'node_modules/swarm/package.json': pkg('swarm', { dependencies: { udx: range } }) })
   const outside = await bundled(asks('~1.0.0'), withPackages())
@@ -170,13 +182,31 @@ test('a linked version outside a dependent\'s range warns, and one inside does n
   assert.deepEqual(inside.findings.filter((one) => one.level === 'warning'), [])
 })
 
-test('nothing is taken from packages/ for the linked version; another version without it, or another major, stops', async () => {
+test('the linked version itself is taken from packages/ too, where a patch may have taught it, with nothing said; another version without it stops', async () => {
   const same = await bundled(project(addon('udx', '1.2.0', 'own')), withPackages())
-  assert.match(same.bytes.toString('utf8'), /binding\.own\(\)/)
+  assert.match(same.bytes.toString('utf8'), /binding\.append\(\)/)
+  assert.deepEqual(same.replaced, [])
+  const alone = await bundled(project(addon('udx', '1.2.0', 'own')), program(['udx@1.2.0']))
+  assert.match(alone.bytes.toString('utf8'), /binding\.own\(\)/)
   const without = await bundled(project(addon('udx', '1.0.0', 'write')), program(['udx@1.2.0']))
   assert.deepEqual(problems(without.findings), [problem('node_modules/udx/package.json', words.addonVersion('udx', '1.0.0', ['swarm'], '1.2.0'))])
-  const major = await bundled(project(addon('udx', '2.0.0', 'write')), withPackages())
-  assert.deepEqual(problems(major.findings), [problem('node_modules/udx/package.json', words.addonMissing('udx', '2.0.0', ['swarm'], ['udx@1.2.0']))])
+})
+
+test('a program that starts a daemon runs, and only the start of the daemon refuses, which the build says', async () => {
+  const dir = project({
+    'workers/main.js': "const daemon = require('bare-daemon')\n",
+    'node_modules/bare-daemon/package.json': pkg('bare-daemon', { version: '1.2.5', addon: true }),
+    'node_modules/bare-daemon/index.js': "const binding = require('./binding')\nexports.spawn = (file) => binding.spawn(file)\n",
+    'node_modules/bare-daemon/binding.js': 'module.exports = require.addon()\n'
+  })
+  // Held by the program or not: the linked binding cannot start one either, and says only "spawn() failed".
+  for (const held of [[], ['bare-daemon@1.2.5']]) {
+    const made = await bundled(dir, program(held))
+    assert.deepEqual(made.findings, [warning('node_modules/bare-daemon/package.json', words.daemonAbsent('1.2.5', ['workers/main.js']))])
+    const module = { exports: {} }
+    new Function('module', readBundle(made.bytes).text('/node_modules/bare-daemon/binding.js'))(module)
+    assert.throws(() => module.exports.spawn('x'), (error) => error.message.includes(words.NO_DAEMON) && error.code === 'ERR_ORIVON_NOT_APPLICABLE')
+  }
 })
 
 test('a scoped add-on goes by the name the program registers, scope__name', async () => {
@@ -217,7 +247,7 @@ test('a project with no worker gets no files, no manifest and no sources, and th
   assert.deepEqual(built, { findings: [] })
   assert.equal(setup.manifest, undefined)
   assert.equal(setup.sources, undefined)
-  assert.deepEqual(Object.keys(setup.imports), ['bare-sidecar', 'pear-runtime', 'corestore', 'hyperswarm'])
+  assert.deepEqual(Object.keys(setup.imports).slice(0, 5), ['bare-sidecar', 'pear-runtime', 'pear-run', 'corestore', 'hyperswarm'])
   assert.deepEqual(dataOf(app), { cwd: app.appPath, workers: {} })
 })
 
@@ -243,6 +273,15 @@ test('a problem of the options stops the build', async () => {
   const { built, findings } = await run(project(), program(), { options: { entries: ['none.js'] } })
   assert.deepEqual(problems(findings), [problem('orivon.json', words.entryMissing('none.js'))])
   assert.equal(built.files, undefined)
+})
+
+test('packages of the worker that hold Bare\'s network packages are one line with what to write, unless orivon.json says it', async () => {
+  const http = { 'node_modules/bare-http1/package.json': pkg('bare-http1'), 'node_modules/bare-http1/index.js': '', 'node_modules/blobs/package.json': pkg('blobs', { imports: { http: { bare: 'bare-http1', default: 'http' } } }), 'node_modules/blobs/index.js': "require('http')\n", 'node_modules/bare-inspector/package.json': pkg('bare-inspector'), 'node_modules/bare-inspector/index.js': "require('bare-http1')\n" }
+  const files = { ...http, 'workers/main.js': "Bare.IPC.write('x')\nrequire('blobs')\nrequire('bare-inspector')\n" }
+  const said = async (more = {}) => (await run(project({ ...files, ...more }))).findings.filter((one) => one.what.includes('over TCP'))
+  assert.deepEqual(await said(), [hint('orivon.json', words.packagesReach(['blobs']))])
+  assert.deepEqual(await said({ 'orivon.json': json({ capabilities: { net: { tcp: { connect: ['a.example.com:80'] } } } }) }), [])
+  assert.deepEqual(await said({ 'workers/main.js': "Bare.IPC.write('x')\nrequire('bare-inspector')\n" }), [])
 })
 
 test('a program without its notices is served with a warning', async () => {

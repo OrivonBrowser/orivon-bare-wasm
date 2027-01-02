@@ -17,9 +17,9 @@ const fail = (why) => { console.error(`program.mjs: ${why}`); process.exit(1) }
 const pinned = more === undefined ? 'packaging/program.json' : `${relative(root, more)}/program.json`
 const pin = JSON.parse(readFileSync(join(root, pinned), 'utf8'))
 
-/** What the bytes of the program come from. */
+/** What the program, the add-ons of a page's own thread and the licence texts beside them come from. */
 const SOURCES = ['deps.json', 'patches', 'bare', 'libc/patches', 'libc/orivon', 'libc/cxx', 'libc/build.sh', 'libc/private-names.mjs', 'libc/cxx.sh', 'libc/patch.sh',
-  'scripts/build.sh', 'scripts/toolchain.sh', 'scripts/wasixcc', 'scripts/clang', 'scripts/wasm-ld',
+  'scripts/build.sh', 'scripts/toolchain.sh', 'scripts/wasixcc', 'scripts/clang', 'scripts/wasm-ld', 'page/build.sh', 'page/deps.json', 'page/fetch.mjs', 'page/toolchain.sh', 'page/package.json', 'page/package-lock.json', 'page/uv', 'page/storage', 'plugin/runtime/page/storage/wire.cjs', 'packaging/page.mjs', 'packaging/notices.mjs', 'packaging/texts',
   ...(more === undefined ? [] : ['addons.json', 'deps.json', 'addons', 'patches', 'locks', 'libraries.sh', 'toolchain.sh'].map((one) => `${relative(root, more)}/${one}`))]
 const git = (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' })
 if (git('cat-file', '-e', `${pin.sources}^{commit}`).status !== 0) {
@@ -42,6 +42,8 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 writeFileSync(join(out, 'pinned.tgz'), bytes)
 execFileSync('tar', ['-xzf', 'pinned.tgz', '--strip-components=1', 'package/bare.wasm', 'package/linked.json', 'package/packages', 'package/THIRD-PARTY-NOTICES'], { cwd: out })
+// The add-ons of a page's own thread came after the first programs that were pinned.
+if (execFileSync('tar', ['-tzf', 'pinned.tgz'], { cwd: out, encoding: 'utf8' }).includes('package/page/')) execFileSync('tar', ['-xzf', 'pinned.tgz', '--strip-components=1', 'package/page'], { cwd: out })
 rmSync(join(out, 'pinned.tgz'))
 for (const part of ['bare.wasm', 'linked.json', 'packages', 'THIRD-PARTY-NOTICES']) if (!existsSync(join(out, part))) fail(`the pinned tarball has no ${part}`)
 const sha256 = createHash('sha256').update(readFileSync(join(out, 'bare.wasm'))).digest('hex')

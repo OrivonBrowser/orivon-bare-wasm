@@ -41,6 +41,13 @@ if (createHash('sha256').update(readFileSync(program)).digest('hex') !== listed.
 const held = readdirSync(join(beside, 'packages')).map((name) => `${name}@${require(join(beside, 'packages', name, 'package.json')).version}`)
 if (held.sort().join() !== [...listed.linked].sort().join()) fail('packages/ is not what linked.json lists')
 if (!existsSync(join(beside, 'README.md'))) fail('no README')
+// What the linked packages depend on is there too, in this package or, for a pack's, in the one it depends on.
+const needs = join(dirname(require('node:module').createRequire(join(process.cwd(), 'x.js')).resolve('orivon-bare-wasm/package.json')), 'needs')
+const there = new Set([...readdirSync(join(beside, 'packages')), ...readdirSync(needs)])
+for (const folder of [...readdirSync(needs).map((one) => join(needs, one)), ...(process.env.NAME === 'orivon-bare-wasm' ? readdirSync(join(beside, 'packages')).map((one) => join(beside, 'packages', one)) : [])]) {
+  const lost = Object.keys(require(join(folder, 'package.json')).dependencies ?? {}).filter((one) => !there.has(one.replace(/^@/, '').replace('/', '__')))
+  if (lost.length > 0) fail(`${folder} depends on ${lost.join(', ')}, which the package does not have`)
+}
 const notices = readFileSync(join(beside, 'THIRD-PARTY-NOTICES'), 'utf8')
 const missing = listed.linked.filter((one) => !notices.includes(`## add-on ${one}\n`))
 if (missing.length > 0) fail(`no notice of ${missing.join(', ')}`)
@@ -80,6 +87,12 @@ async function main () {
 main().catch((error) => fail(error.stack))
 JS
 ) || fail "the plugin does not load from the installed package"
+# The add-ons of a page's own thread, which a pack takes from this package: loaded out of it as a page loads them.
+if [ -z "$MORE" ]; then
+  [ -d "$installed/page" ] || fail "the package has no add-ons for a page's own thread: page/build.sh and packaging/page.mjs make them"
+  PACKAGE=$installed timeout 120 node --no-warnings --experimental-wasm-exnref --test-force-exit "$ROOT/page/tests/package.test.cjs" > "$work/page" 2>&1 || { cat "$work/page"; fail "the add-ons of a page's own thread do not work from the installed package"; }
+  echo "page: every add-on works from the installed package"
+fi
 cat > "$work/run/hello.js" <<'JS'
 const path = require('bare-path')
 const sodium = require('sodium-native')

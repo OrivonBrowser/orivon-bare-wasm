@@ -1,0 +1,8 @@
+{
+  "name": "storage-toy",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "dependencies": { "corestore": "7.16.1", "hyperbee": "2.27.3" },
+  "devDependencies": { "orivon-sdk": "0.10.1", "vite": "^7.0.0" }
+}

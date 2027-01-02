@@ -35,11 +35,22 @@ bash scripts/toolchain.sh
 bash libc/build.sh
 export BW_SYSROOTS=$PWD/build/sysroots
 scripts/build.sh
+node page/fetch.mjs
+page/toolchain.sh && page/build.sh && page/tests/suites.sh && page/tests/hyperdht.sh && node packaging/page.mjs && page/tests/storage-suites.sh
 node --test tests/plugin/*.test.mjs
 for t in m1-print m2-ipc m3-addons m4-corestore m5-replicate linked-version packages; do SHIM=<checkout of orivon-shim> tests/$t.sh || break; done
+node packaging/needs.mjs --packages dist/packages && SHIM=<checkout of orivon-shim> DIST=$PWD/dist tests/old-majors.sh
 SHIM=<checkout of orivon-shim> node packaging/pack.mjs --version <x.y.z>
 SHIM=<checkout of orivon-shim> tests/package.sh
 ```
+
+`page/` holds the add-ons of a page's own thread, which are programs of their own (`page/README.md`) with their own sources (`page/deps.json`), and the package carries them beside `bare.wasm`: the ones
+of the pinned tarball. `page/toolchain.sh` pins their compiler, and every build of them gives the same bytes. `tests/package.sh` loads them out of the package, signs with one and runs a stream
+over another.
+
+`packaging/needs.mjs` lays out what the linked packages depend on, and stops where a new version of one asks for what `needs/package-lock.json` has not.
+`tests/old-majors.sh` runs the old majors `plugin/majors.js` lets a worker have over the new program: one of `own` names the linked version it was tried with, and is not
+taken with another until that is changed.
 
 With `SHIM`, `pack.mjs` writes `linked.json` from what the program says is linked in (`bare.wasm --linked`).
 

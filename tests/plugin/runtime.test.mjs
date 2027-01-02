@@ -2,6 +2,7 @@
 // `bare.wasm` and speaks on descriptor 3 as a worker does.
 // Windows starts no such script, and the runtime never runs there but in a page: those tests are left out on it.
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { chmodSync, cpSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,8 +10,10 @@ import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { Corestore, Hyperswarm } from '../../plugin/runtime/in-worker.js'
+import { pearRunFor } from '../../plugin/runtime/pear-run.js'
 import { pearRuntimeFor } from '../../plugin/runtime/pear-runtime.js'
 import { sidecarFor } from '../../plugin/runtime/sidecar.js'
+import { spawnFor } from '../../plugin/runtime/child-process.js'
 import { startOf } from '../../plugin/runtime/start.js'
 import { writeScratch } from '../../plugin/scratch.js'
 import { folder, write } from './support.mjs'
@@ -232,4 +235,35 @@ test('the runtime loads Node\'s modules and its own, and nothing else', () => {
       assert.match(specifier, /^(child_process|events|path|stream|url|\.\/[a-z-]+\.js)$/, `${name}: ${specifier}`)
     }
   }
+})
+
+withProgram('pear-run starts a file as a sidecar and gives its pipe, a crash its own event', async () => {
+  const { dir, Sidecar } = site()
+  const run = pearRunFor(Sidecar)
+  for (const link of [join(dir, 'workers/main.js'), pathToFileURL(join(dir, 'workers/main.js')).href]) {
+    const pipe = run(link, ['x'])
+    assert.ok(pipe._process.spawnargs.includes('x'))
+    pipe.write('hello')
+    assert.equal(String((await once(pipe, 'data'))[0]), 'hello')
+    const crashed = once(pipe, 'crash')
+    pipe.write('exit 3')
+    assert.deepEqual((await crashed)[0], { exitCode: 3 })
+  }
+  assert.throws(() => run('pear://abc'), { code: 'ERR_ORIVON_NOT_APPLICABLE', message: /pear:\/\/abc.* a page starts only the workers its site was built with/ })
+})
+
+withProgram('spawn of the bare command runs the site\'s program with the worker\'s bundle, and every other command is the spawn behind it', async () => {
+  const { dir, data } = site()
+  const wrapped = spawnFor(data, spawn)
+  const child = wrapped('bare', [join(dir, 'workers/main.js'), '--flag'], { stdio: ['pipe', 'pipe', 'pipe', 'pipe'] })
+  const out = text(child.stdout)
+  child.stdio[3].end()
+  await once(child, 'close')
+  assert.deepEqual(JSON.parse((await out).split('\n')[0]).args, [`${dir}/workers/main.js.bundle`, '--flag'])
+  const other = wrapped(process.execPath, ['-e', 'process.exit(7)'])
+  assert.deepEqual(await once(other, 'exit'), [7, null])
+  const none = wrapped('bare', ['elsewhere.js'], {})
+  assert.equal((await once(none, 'error'))[0].code, 'ENOENT')
+  const asked = wrapped('bare', ['--version'])
+  assert.equal((await once(asked, 'error'))[0].path, 'bare')
 })

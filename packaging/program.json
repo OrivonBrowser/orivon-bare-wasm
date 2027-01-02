@@ -1,6 +1,6 @@
 {
-  "tarball": "https://github.com/OrivonBrowser/orivon-bare-wasm/releases/download/program-4b1ca247bb75/orivon-bare-wasm-0.2.1.tgz",
-  "integrity": "sha512-NYMcuXeaGnyaI2BGhfHrn/Qw6tkVIIEy+9gdooc95v5HrH5qFTotJ/vFc+J1B3DQCv/402meWQo7vA4sajFa/g==",
-  "sha256": "4b1ca247bb7588f10b6a22e1f613cf7dab13e123d7a29444d2a07e7042a10405",
-  "sources": "4aa7edb2bdac6deebdab6bcf1bb38e779217df4c"
+  "tarball": "https://github.com/OrivonBrowser/orivon-bare-wasm/releases/download/program-f5b61e22cb16/orivon-bare-wasm-0.3.0.tgz",
+  "integrity": "sha512-CycCIrWppNwKErkRf5rxb6ajG04FDmrv5TZJHNgkg+xDrrqQ/9530b18bJyfi+GeYH78RovUakdGwskfnch3UQ==",
+  "sha256": "f5b61e22cb16c59b1f740c79cdf9e5961e6986cf0f997f3e975db2fef61ec8f0",
+  "sources": "312427c6beb7bfaa61d5fdca58eecf96d30c0cab"
 }
