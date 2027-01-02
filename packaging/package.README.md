@@ -81,7 +81,7 @@ An app whose own code loads `corestore`, `hypercore`, `hyperbee`, `hyperdrive` o
 needs no worker for it, runs as it is: both add-ons are those of `bare.wasm`, which the site then holds (about 20 MB, and 0.3 MB of `storage.bundle`), started at the
 first call. A database lives in the site's private files, and the same folder can be used by the page and by a worker, one at a time: each is kept out while the other
 holds it. It needs `"crossOriginIsolated"` and `fs` (the build asks for them). Sharing a folder between the page and a worker needs `orivon-shim` 0.17.1 or later, which
-comes with `orivon-sdk` 0.12.0; with an older one the build warns: it numbers a file differently from the program, and Corestore then refuses the folder as moved.
+comes with `orivon-sdk` 0.12.0. With an older one the build warns: that shim numbers a file differently from the program, and Corestore refuses the folder as moved.
 
 What such an app does not get in a page:
 
