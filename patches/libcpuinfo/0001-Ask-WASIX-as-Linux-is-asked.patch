@@ -1,0 +1,15 @@
+WASIX is asked about itself as Linux is, through /proc and /sys: a page has neither, so the answers are the ones of a machine that says nothing.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f265405..8c826fc 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -27,7 +27,7 @@ if(APPLE)
+     PRIVATE
+       src/darwin.c
+   )
+-elseif(LINUX OR ANDROID)
++elseif(LINUX OR ANDROID OR CMAKE_SYSTEM_NAME STREQUAL "WASIX")
+   target_sources(
+     cpuinfo
+     PRIVATE

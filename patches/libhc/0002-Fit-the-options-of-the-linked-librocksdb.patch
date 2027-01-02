@@ -1,0 +1,14 @@
+The librocksdb of this program is the one rocksdb-native is built from, whose options have no version field yet. Every option set here is in it.
+
+diff --git a/include/hc/db.h b/include/hc/db.h
+index daba070..dab5068 100644
+--- a/include/hc/db.h
++++ b/include/hc/db.h
+@@ -63,7 +63,6 @@ hc__db_init (hc__db_t *db, const char *path, uv_loop_t *loop) {
+   // Mirror hypercore-storage/lib/index.js createColumnFamily: blob files
+   // for large values, 8KB table blocks, index/filter blocks cached.
+   rocksdb_column_family_options_t cf_opts = {
+-    .version = 5,
+     .compaction_style = rocksdb_level_compaction,
+     .enable_blob_files = true,
+     .min_blob_size = 4096,

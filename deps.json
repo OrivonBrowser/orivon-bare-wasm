@@ -2,8 +2,8 @@
   "libraries": {
     "bare": {
       "repo": "holepunchto/bare",
-      "ref": "v1.40.2",
-      "commit": "9c6ddfb9ee9af4a92d419862972ffdb763d0ee6b"
+      "ref": "v1.41.0",
+      "commit": "31e101b0bfc538b9113abc785042444df680ec3c"
     },
     "bare-sidecar": {
       "repo": "holepunchto/bare-sidecar",
@@ -52,8 +52,8 @@
     },
     "libutf": {
       "repo": "holepunchto/libutf",
-      "ref": "b22ffb0",
-      "commit": "b22ffb0b8f044dc57f0d7fc6cd1ee362ea67605d"
+      "ref": "f7711c9",
+      "commit": "f7711c9756ec1b04328124f32a610cad32315e54"
     },
     "sqlite3": {
       "url": "https://sqlite.org/2026/sqlite-amalgamation-3540100.zip",
@@ -112,8 +112,8 @@
     },
     "libsodium": {
       "repo": "jedisct1/libsodium",
-      "ref": "79a59b7",
-      "commit": "79a59b7a0ace344ccf02e82e8609c88974e76a3b"
+      "ref": "b31e160",
+      "commit": "b31e16007ab367999aa20228e6e47bb069dd0693"
     },
     "libudx": {
       "repo": "holepunchto/libudx",
@@ -122,8 +122,8 @@
     },
     "libquickbit": {
       "repo": "holepunchto/libquickbit",
-      "ref": "5ecf908",
-      "commit": "5ecf90893fab9ad0a35b3bb96eeaf811a6ed1ee5"
+      "ref": "9e92d1c",
+      "commit": "9e92d1cb679f1c4ae90aaa98bbec180680f32d65"
     },
     "libsimdle": {
       "repo": "holepunchto/libsimdle",
@@ -179,6 +179,101 @@
       "repo": "HdrHistogram/HdrHistogram_c",
       "ref": "0.12.0",
       "commit": "8885476fc83fa362fec2fb2b5e9cd9544514976e"
+    },
+    "libcrc": {
+      "repo": "holepunchto/libcrc",
+      "ref": "9a0c969",
+      "commit": "9a0c969126725517de39da4b92bbc53c87bbb7ad"
+    },
+    "libbitarray": {
+      "repo": "holepunchto/libbitarray",
+      "ref": "99adb51",
+      "commit": "99adb512599b59b6424cd31be3870c363c0cf04f"
+    },
+    "libcompact": {
+      "repo": "holepunchto/libcompact",
+      "ref": "a75a2e2",
+      "commit": "a75a2e216394e4d18cf1c57211ad193ad218466f"
+    },
+    "zstd": {
+      "repo": "facebook/zstd",
+      "ref": "v1.5.7",
+      "commit": "f8745da6ff1ad1e7bab384bd1f9d742439278e99"
+    },
+    "md4c": {
+      "repo": "mity/md4c",
+      "ref": "481fbfb",
+      "commit": "481fbfbdf72daab2912380d62bb5f2187d438408"
+    },
+    "libjstl-md4c": {
+      "repo": "holepunchto/libjstl",
+      "ref": "34a7894",
+      "commit": "34a7894383a5174353530852416dbb5738a7fafe"
+    },
+    "yoga": {
+      "repo": "facebook/yoga",
+      "ref": "v3.2.1",
+      "commit": "042f5013152eb81c1552dec945b88f7b95ca350f"
+    },
+    "ggwave": {
+      "repo": "ggerganov/ggwave",
+      "ref": "060aec7",
+      "commit": "060aec73dd7123ccac200442f75bdc7369795ffe"
+    },
+    "libhc": {
+      "repo": "holepunchto/libhc",
+      "ref": "9ec329b",
+      "commit": "9ec329ba7c3b2880a499217b8018e2b5f7d270e9"
+    },
+    "liblexkey": {
+      "repo": "holepunchto/liblexkey",
+      "ref": "44ebe03",
+      "commit": "44ebe037ae5b92e8a76bf46568dd8cd824873544"
+    },
+    "libflattree": {
+      "repo": "holepunchto/libflattree",
+      "ref": "75fdfe7",
+      "commit": "75fdfe74833a1040b1a691b694ba7923b10fc8da"
+    },
+    "libtt": {
+      "repo": "holepunchto/libtt",
+      "ref": "73c9c93",
+      "commit": "73c9c939b0391cdbfdc1f52646bcc46e7f677af0"
+    },
+    "libcpuinfo": {
+      "repo": "holepunchto/libcpuinfo",
+      "ref": "87b0dd6",
+      "commit": "87b0dd618a10c650aaf10c27d8649432c8e6c094"
+    },
+    "libgpuinfo": {
+      "repo": "holepunchto/libgpuinfo",
+      "ref": "dc05926",
+      "commit": "dc059261b10b7b70a421fff1e7161588b39886c9"
+    },
+    "libdaemon": {
+      "repo": "holepunchto/libdaemon",
+      "ref": "09f985d",
+      "commit": "09f985dd7fa142353522be1fa3243ae3df4fe6a4"
+    },
+    "libjstl-http2": {
+      "repo": "holepunchto/libjstl",
+      "ref": "c425f86",
+      "commit": "c425f86fd5e6bba27b7e69b9ba9931aa4e58b316"
+    },
+    "nghttp2": {
+      "repo": "nghttp2/nghttp2",
+      "ref": "v1.68.0",
+      "commit": "534b74b72524e962c18c7146470914632ca7eb2d"
+    },
+    "ngtcp2": {
+      "repo": "ngtcp2/ngtcp2",
+      "ref": "v1.26.0",
+      "commit": "6a22a4d7a111f6b52391910e40ad3681a09cfb9c"
+    },
+    "nghttp3": {
+      "repo": "ngtcp2/nghttp3",
+      "ref": "v1.19.0",
+      "commit": "dc83309ca5fd2beb91cc5c030a2d30525e9f2a00"
     }
   },
   "addons": {
@@ -204,8 +299,8 @@
     },
     "bare-stdio": {
       "repo": "holepunchto/bare-stdio",
-      "ref": "v1.0.3",
-      "commit": "18e611a5fe851a054a754ba42d72e7299fe359c7"
+      "ref": "v1.0.4",
+      "commit": "2ec85f0da7695f2814ab7965c3ff2ffe16d2a6cc"
     },
     "bare-v8": {
       "repo": "holepunchto/bare-v8",
@@ -324,8 +419,8 @@
     },
     "bare-crypto": {
       "repo": "holepunchto/bare-crypto",
-      "ref": "v1.18.0",
-      "commit": "15c3b83d46d0742edf4c29c7ba84da6b1ce40446"
+      "ref": "v1.18.1",
+      "commit": "fd07f7ca9011f8dc933a03e1b7b78a3ef0a4fe8d"
     },
     "bare-tls": {
       "repo": "holepunchto/bare-tls",
@@ -369,8 +464,8 @@
     },
     "bare-subprocess": {
       "repo": "holepunchto/bare-subprocess",
-      "ref": "v6.2.3",
-      "commit": "f24eb4437d37ecbb3e86619c45231eadd95bfcaa"
+      "ref": "v6.2.4",
+      "commit": "551bb9880e08f9ca302c8998f21d80b39a701ffb"
     },
     "bare-thread": {
       "repo": "holepunchto/bare-thread",
@@ -389,8 +484,8 @@
     },
     "sodium-native": {
       "repo": "holepunchto/sodium-native",
-      "ref": "v5.2.2",
-      "commit": "940cd1769d0d17864b93dd7fdcd650dfcc8969d2"
+      "ref": "v5.5.0",
+      "commit": "7e7135914ade20f92ab861064b266d8657b9195d"
     },
     "udx-native": {
       "repo": "holepunchto/udx-native",
@@ -426,6 +521,106 @@
       "repo": "holepunchto/rabin-native",
       "ref": "v2.0.1",
       "commit": "a28ee84d0fc06b2cbb1187206edb466e5ac742ae"
+    },
+    "crc-native": {
+      "repo": "holepunchto/crc-native",
+      "ref": "v1.1.9",
+      "commit": "a3003957a8a4f702e905b97cbef2ce6cfcb77982"
+    },
+    "bitarray-native": {
+      "repo": "holepunchto/bitarray-native",
+      "ref": "v1.2.2",
+      "commit": "7158e47c7ec7bbcdee31e6974e419c8ce5c100f3"
+    },
+    "bare-delta": {
+      "repo": "holepunchto/bare-delta",
+      "ref": "v1.1.0",
+      "commit": "55dd663eea515fac199b46779d75e5bb9fc40e78"
+    },
+    "bare-md4c": {
+      "repo": "holepunchto/bare-md4c",
+      "ref": "v1.0.0",
+      "commit": "f8fe9858f1ffc30bc7eea1ed74a4d1abfdbd002d"
+    },
+    "bare-yoga": {
+      "repo": "holepunchto/bare-yoga",
+      "ref": "v0.1.3",
+      "commit": "853616dafdfd127ea9ead0208fdbf7b9609ddba2"
+    },
+    "bare-ggwave": {
+      "repo": "holepunchto/bare-ggwave",
+      "ref": "v0.1.0",
+      "commit": "53c830a9443762e6dd8c6c9712a8e52e32faa815"
+    },
+    "bare-hc": {
+      "repo": "holepunchto/bare-hc",
+      "ref": "v0.1.0",
+      "commit": "c85d41012c649e662a6f8c6503180b303e9f5d1f"
+    },
+    "tt-native": {
+      "repo": "holepunchto/tt-native",
+      "ref": "v1.3.1",
+      "commit": "0b316e79be90b7a1cb555131090365a049c45fa9"
+    },
+    "pty-native": {
+      "repo": "holepunchto/pty-native",
+      "ref": "v0.0.0",
+      "commit": "4a7a0e49a54ddc586bc320a75b41c3b5a04caefe"
+    },
+    "thread-stats": {
+      "repo": "holepunchto/thread-stats",
+      "ref": "v1.2.5",
+      "commit": "668b2f58d3e55999b4056fda56a34ea29f5a69de"
+    },
+    "bare-walk-handles": {
+      "repo": "holepunchto/bare-walk-handles",
+      "ref": "v2.1.0",
+      "commit": "9ba7e108800bfd7afdddd683b9867a6748ad563c"
+    },
+    "bare-async-context": {
+      "repo": "holepunchto/bare-async-context",
+      "ref": "v0.1.0",
+      "commit": "1695c4c23b049794c39d785f9ae3deea8a859919"
+    },
+    "bare-cpu-info": {
+      "repo": "holepunchto/bare-cpu-info",
+      "ref": "v0.1.2",
+      "commit": "6d630c2a83349982a8a37487969f542a7faf6787"
+    },
+    "bare-gpu-info": {
+      "repo": "holepunchto/bare-gpu-info",
+      "ref": "v0.1.4",
+      "commit": "ef63032dce93b07980abe0909ce0c84e90075e84"
+    },
+    "bare-directory": {
+      "repo": "holepunchto/bare-directory",
+      "ref": "v0.1.2",
+      "commit": "6923a507c5f39e6d6c6aa165fda08252e636449e"
+    },
+    "bare-dir": {
+      "repo": "holepunchto/bare-dir",
+      "ref": "b32fa82",
+      "commit": "b32fa82df4509b4d57e7b4faa56e451259cd9b0b"
+    },
+    "bare-daemon": {
+      "repo": "holepunchto/bare-daemon",
+      "ref": "v1.2.6",
+      "commit": "4453c817c6f24c517369ca6c08982494d725cf2c"
+    },
+    "secure-prompt-native": {
+      "repo": "holepunchto/secure-prompt-native",
+      "ref": "v0.0.0",
+      "commit": "8ec5777118caf0366219960a5a201e0c6acb0767"
+    },
+    "bare-http2": {
+      "repo": "holepunchto/bare-http2",
+      "ref": "v0.1.0",
+      "commit": "8853d4b74beca4ebbfc847ae121db02ae944d265"
+    },
+    "bare-quic": {
+      "repo": "holepunchto/bare-quic",
+      "ref": "v0.1.0",
+      "commit": "715b2c44b37998135e64fe3815a6cd8fc1cb1685"
     }
   }
 }

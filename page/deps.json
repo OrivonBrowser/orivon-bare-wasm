@@ -1,0 +1,77 @@
+{
+  "about": "The sources of the add-ons for a page's own thread. Each add-on has its own version: the page gets its JavaScript with it, so it need not be the one bare.wasm holds.",
+  "addons": {
+    "crc-native": {
+      "repo": "holepunchto/crc-native",
+      "ref": "v1.1.9",
+      "commit": "a3003957a8a4f702e905b97cbef2ce6cfcb77982"
+    },
+    "quickbit-native": {
+      "repo": "holepunchto/quickbit-native",
+      "ref": "v2.4.9",
+      "commit": "b5285a5c0e7d19dba197a2ad3e60bbab581bb2fb"
+    },
+    "rabin-native": {
+      "repo": "holepunchto/rabin-native",
+      "ref": "v2.0.1",
+      "commit": "a28ee84d0fc06b2cbb1187206edb466e5ac742ae"
+    },
+    "simdle-native": {
+      "repo": "holepunchto/simdle-native",
+      "ref": "v1.3.10",
+      "commit": "f40950b32928644a281a9ca92d0682923ff126e4"
+    },
+    "sodium-native": {
+      "repo": "holepunchto/sodium-native",
+      "ref": "v5.5.0",
+      "commit": "7e7135914ade20f92ab861064b266d8657b9195d"
+    },
+    "udx-native": {
+      "repo": "holepunchto/udx-native",
+      "ref": "v1.22.3",
+      "commit": "06f2d2d52f6877060c659bc78a672a6878a9001f"
+    }
+  },
+  "libraries": {
+    "libcrc": {
+      "repo": "holepunchto/libcrc",
+      "ref": "9a0c969",
+      "commit": "9a0c969126725517de39da4b92bbc53c87bbb7ad"
+    },
+    "libjstl-sodium-simdle": {
+      "repo": "holepunchto/libjstl",
+      "ref": "1890183",
+      "commit": "189018323a9ac6700ab7fdde76d3f53812e56b2b"
+    },
+    "libjstl-udx-quickbit": {
+      "repo": "holepunchto/libjstl",
+      "ref": "7e31e67",
+      "commit": "7e31e679408eccad8a925eb29a2f1f6da97aae82"
+    },
+    "libquickbit": {
+      "repo": "holepunchto/libquickbit",
+      "ref": "5ecf908",
+      "commit": "5ecf90893fab9ad0a35b3bb96eeaf811a6ed1ee5"
+    },
+    "librabin": {
+      "repo": "holepunchto/librabin",
+      "ref": "2e4f70b",
+      "commit": "2e4f70b8fa4b16cb52df525f4dc07e40fbbc150e"
+    },
+    "libsimdle": {
+      "repo": "holepunchto/libsimdle",
+      "ref": "014ad4e",
+      "commit": "014ad4ec6e81063632b57178f15afa8b6f5f0ebc"
+    },
+    "libsodium": {
+      "repo": "jedisct1/libsodium",
+      "ref": "1.0.23-RELEASE",
+      "commit": "b31e16007ab367999aa20228e6e47bb069dd0693"
+    },
+    "libudx": {
+      "repo": "holepunchto/libudx",
+      "ref": "8092cea",
+      "commit": "8092cea6a7c45b395bda4458a892f06b0c3b499c"
+    }
+  }
+}

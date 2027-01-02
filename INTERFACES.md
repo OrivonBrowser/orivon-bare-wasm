@@ -75,7 +75,7 @@ app's root) and `THIRD-PARTY-NOTICES`. The page fetches no list of them: the plu
 {
   "program": { "url": "/orivon-plugins/orivon-bare-wasm/bare.wasm", "sha256": "<hex>" },
   "cwd": "/orivon/app/.orivon/install/app",
-  "bare": "1.40.2",
+  "bare": "1.41.0",
   "workers": { "workers/main.js": { "url": "/orivon-plugins/orivon-bare-wasm/workers/main.js.bundle", "sha256": "<hex>" } }
 }
 ```
@@ -86,14 +86,14 @@ every hash before anything runs, shows the bundle read-only where the entry is, 
 the app's packed files by its own path. `plugin/runtime/start.js` makes these values, and the program started before the app asks (`early`, for the first
 worker) is the same ones.
 
-The add-ons of a bundle are the ones linked into the program, named `builtin:<name>@<version>` in it; a bundle that needs another is refused when the site
-is built, with its name. `bare.wasm --linked` prints one `<name>@<version>` a line: what is linked in.
+The add-ons of a bundle are the ones linked into the program, named `builtin:<name>@<version>` in it. A bundle that needs another is built with a warning,
+and the code that uses that add-on throws by its name. `bare.wasm --linked` prints one `<name>@<version>` a line: what is linked in.
 
 `bare` is the runtime's version, which `Sidecar.versions` answers; a site without it is still good. `linked.json` stands beside a released `bare.wasm` and
 is what the plugin reads:
 
 ```json
-{ "sha256": "<hex>", "bare": "1.40.2", "linked": ["bare-fs@4.10.0", "sodium-native@5.2.2"] }
+{ "sha256": "<hex>", "bare": "1.41.0", "linked": ["bare-fs@4.10.0", "sodium-native@5.5.0"] }
 ```
 
 A scoped add-on is written `scope__name@<version>`, as the program registers it.
@@ -105,7 +105,12 @@ its binding: `rocksdb-native` 3.19's JavaScript over the binding of 3.21 fails a
 - Beside `bare.wasm` and `linked.json` a release holds `packages/<scope__name>/`: the published files of each linked package at the linked version, without its
   prebuilds, tests and build files.
 - A build of a site that meets such a package at another version of the same major takes the package from there, for every importer, and says both versions. If the
-  linked version is not in the range a dependent asks, it warns, naming the dependent and the range. Another major stops the build.
+  linked version is not in the range a dependent asks, it warns, naming the dependent and the range. An older major is taken where `plugin/majors.js` names
+  it; any other is a warning, and its code throws by the add-on's name.
+- Beside `packages/` a release holds `needs/<scope__name>/`: the JavaScript the linked packages depend on that is no linked package itself. A build takes from
+  there what an app has in no version that fits, and places it where npm would.
+- The add-ons a page has for its own thread (C10) are programs of their own, with their own versions (`page/deps.json`), and the page gets each package's
+  JavaScript with its program. The two storage add-ons are the program's own, at the linked versions.
 
 ## C8. The host's Intl
 
@@ -139,3 +144,15 @@ program that takes the option says so in a custom section, `orivon.waits`, whose
 program may ask for no file of the app's but those two.
 
 A **stand-in** is code that lets another part go on before the real one exists. Each prints `STAND-IN: <name>` once when it runs.
+
+## C10. What a site holds for the page's own code
+
+A page whose own code loads add-ons gets, under `orivon-plugins/orivon-bare-wasm/`, beside what a worker's site holds (C7), only the files of what it loads:
+
+| What the page loads | Files |
+|---|---|
+| `udx-native`, `sodium-native`, `quickbit-native`, `simdle-native`, `crc-native`, `rabin-native` | `<name>.node.wasm` for each, and `PAGE-THIRD-PARTY-NOTICES` |
+| `udx-native` | also `page-clock.js`, the Worker that keeps the time of a hidden tab |
+| `rocksdb-native`, `fs-native-extensions` | `bare.wasm`, `storage.bundle` (the script that program runs), `page-locks.js` (the thread that holds the page's locks) and the notices |
+
+A page with storage add-ons asks for the site's own files and `crossOriginIsolated`.

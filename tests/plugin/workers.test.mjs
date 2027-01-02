@@ -178,3 +178,36 @@ test('where workers are found and a start by a computed path is seen, the hint s
   const none = find({ 'main.js': "const P = require('pear-runtime')\nP.run(require.resolve('./gone.js'))\n" })
   assert.doesNotMatch(none.findings[0].what, /worked out/)
 })
+
+const electron = "const { app, utilityProcess } = require('electron')\nconst path = require('path')\n"
+
+test('a file run with the bare command, and one pear-run starts, are started as written', () => {
+  for (const line of ["require('child_process').spawn('bare', [require.resolve('./w/main.js'), 'x'])", "const { spawn } = require('node:child_process')\nspawn('bare', ['./w/main.js'])", "const { spawn } = require('child_process')\nspawn('bare', [path.join(__dirname, 'w', 'main.js')], { stdio: 'inherit' })", "const run = require('pear-run')\nrun(require.resolve('./w/main.js'))"]) {
+    const found = find({ 'main.js': electron + line, 'w/main.js': WORKER })
+    assert.deepEqual([found.named, found.guessed], [['w/main.js'], []], line)
+    assert.deepEqual([levels(found), found.runsBare], [['hint'], !line.includes('pear-run')], line)
+  }
+  const other = find({ 'main.js': electron + "require('child_process').spawn('node', [require.resolve('./w/main.js')])", 'w/main.js': WORKER })
+  assert.equal(other.runsBare, false)
+})
+
+test('a worker that is handed to what runs Node\'s JavaScript, and that nothing starts, is one line with what starts it', () => {
+  const cases = {
+    "const { Worker } = require('worker_threads')\nnew Worker(require.resolve('./w/main.js'))": 'a thread of worker_threads',
+    "const threads = require('node:worker_threads')\nnew threads.Worker(new URL('./w/main.js', import.meta.url))": 'a thread of worker_threads',
+    "const Worker = require('bare-worker')\nnew Worker(require.resolve('./w/main.js'))": 'bare-worker',
+    "utilityProcess.fork(path.join(__dirname, 'w/main.js'))": 'utilityProcess.fork()',
+    "const cp = require('child_process')\ncp.execFile('bare', [require.resolve('./w/main.js')])": 'child_process.execFile()'
+  }
+  for (const [line, how] of Object.entries(cases)) {
+    const found = find({ 'main.js': electron + line, 'w/main.js': WORKER })
+    const warnings = found.findings.filter((one) => one.level === 'warning')
+    assert.deepEqual(warnings, [{ level: 'warning', file: 'main.js', what: words.startsNothing('w/main.js', 2 + line.split('\n').length, how) }], line)
+    assert.match(warnings[0].what, /^hands w\/main\.js to .* at line \d+, and nothing starts it there: .*PearRuntime\.run\(.*new Sidecar\(/)
+  }
+})
+
+test('a Node file a page\'s main process gives a thread or a process is none of this', () => {
+  const found = find({ 'main.js': electron + "const { Worker } = require('worker_threads')\nnew Worker(require.resolve('./node.js'))\nutilityProcess.fork(path.join(__dirname, 'node.js'))\nrequire('pear-runtime').run(require.resolve('./w/main.js'))\n", 'node.js': "require('fs')\n", 'w/main.js': WORKER })
+  assert.deepEqual(levels(found), ['hint'])
+})

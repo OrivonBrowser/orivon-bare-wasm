@@ -1,0 +1,15 @@
+WASIX is asked about itself as Linux is, through /proc and /sys: a page has neither, so the answers are the ones of a machine that says nothing.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index f09c3cd..3a41908 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -49,7 +49,7 @@ elseif(ANDROID)
+     PUBLIC
+       ${CMAKE_DL_LIBS}
+   )
+-elseif(LINUX)
++elseif(LINUX OR CMAKE_SYSTEM_NAME STREQUAL "WASIX")
+   target_sources(
+     gpuinfo
+     PRIVATE

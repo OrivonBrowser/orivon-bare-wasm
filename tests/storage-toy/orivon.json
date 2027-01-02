@@ -1,0 +1,17 @@
+{
+  "orivonApiVersion": 0,
+  "id": "storage-toy",
+  "name": "Storage toy",
+  "version": "1.0.0",
+  "build": {
+    "command": "vite build",
+    "output": "dist"
+  },
+  "plugins": {
+    "orivon-bare-wasm": {
+      "entries": [
+        "worker.cjs"
+      ]
+    }
+  }
+}

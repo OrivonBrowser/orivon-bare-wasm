@@ -1,7 +1,7 @@
-// A server that runs under Bare, started in the page: the site's `bare.wasm` over the server's bundle, as a `bare` command
-// run from the server's folder. The program is fetched with every file it is handed before it runs, so only the small files
-// of `server.files` are handed to it; the large ones are written into the site's own files while it runs, and kept there for
-// the next start.
+// A program that runs under Bare, started in the page: the site's `bare.wasm` over the program's bundle, as a `bare` command
+// run from the project's folder, a server's with pipes and one of the terminal with a terminal. It is fetched with every file
+// it is handed before it runs, so only the small files of `server.files` or `terminal.files` are handed to it; the large ones
+// are written into the site's own files while it runs, and kept there for the next start.
 import { spawn } from 'child_process'
 import { promises as fs } from 'fs'
 import path from 'path'
@@ -9,7 +9,7 @@ import { workerEnv } from './start.js'
 
 const posix = path.posix ?? path
 
-/** What is kept of the server's output until somebody listens. */
+/** What is kept of the program's output until somebody listens. */
 const MOST_KEPT = 500
 
 const hex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
@@ -58,14 +58,22 @@ export function handedAhead (data, files) {
   return [...bundles, ...files.filter((file) => !later.has(file.path))]
 }
 
-/** `start` of a `server` project, from the data of its build (`null` before any build has written it). */
+/**
+ * `start` of a `server` or `terminal` project, from the data of its build (`null` before any build has written it). With `terminal`,
+ * the size of one, the program has it as its terminal: what it shows is its `stdout`, `write` is what the person types, `resize`
+ * tells it of a new size, `pause` and `resume` hold what it prints, and `stop` takes the signal.
+ */
 export function serverFor (data) {
-  return function start ({ run, args = [], env = {}, files = [] }) {
+  return function start ({ run, args = [], env = {}, files = [], terminal }) {
     const listeners = { output: [], exit: [] }
     const kept = []
     let ended
     let child
     let stopped = false
+    let size = terminal
+    let paused = false
+    /** What was typed before there was a program to take it. */
+    let typed = ''
 
     const say = (stream, text) => {
       if (listeners.output.length > 0) for (const heard of listeners.output) heard(stream, text)
@@ -79,15 +87,15 @@ export function serverFor (data) {
 
     async function launch () {
       const name = data?.name ?? 'orivon-bare-wasm'
-      if (data === null) return end(null, null, `this site has no server to start: "orivon-sdk build" writes it with the ${name} plugin`)
+      if (data === null) return end(null, null, `this site has no program to start: "orivon-sdk build" writes it with the ${name} plugin`)
       const entry = posix.normalize(run)
       const bundle = data.workers[entry]
       if (bundle === undefined) return end(null, null, `this site was built without ${run}: build it again`)
 
       const later = new Set(data.later ?? [])
       const rest = files.filter((file) => later.has(file.path))
-      // A site that cannot keep files still starts the server, which finds the large ones missing and says why.
-      const place = rest.length === 0 ? undefined : await placing(data.cwd, rest, say).catch((error) => { say('stderr', `the large files of the server cannot be written: ${error.message}\n`) })
+      // A site that cannot keep files still starts the program, which finds the large ones missing and says why.
+      const place = rest.length === 0 ? undefined : await placing(data.cwd, rest, say).catch((error) => { say('stderr', `the large files of the program cannot be written: ${error.message}\n`) })
       if (stopped) return end(null, 'SIGTERM')
 
       child = spawn(data.program.url, [`${data.cwd}/${entry}.bundle`, ...args.map(String)], {
@@ -95,6 +103,7 @@ export function serverFor (data) {
         cwd: data.cwd,
         env: { ...workerEnv(data.cwd), ...env },
         stdio: ['pipe', 'pipe', 'pipe'],
+        ...(size === undefined ? {} : { terminal: size }),
         inPage: { sha256: data.program.sha256, files: handedAhead(data, files) }
       })
       let failure
@@ -104,6 +113,11 @@ export function serverFor (data) {
         child[stream]?.setEncoding('utf8')
         child[stream]?.on('data', (text) => say(stream, text))
       }
+      if (paused) child.stdout?.pause()
+      if (typed !== '') child.stdin?.write(typed)
+      const given = size
+      // A size that changed while the program was being fetched: it hears of none before it runs.
+      child.on('spawn', () => { if (size !== given) child.resize?.(size.columns, size.rows) })
       child.on('error', (error) => { failure = error.message })
       child.on('exit', () => { exited = true })
       child.on('close', (code, signal) => { if (exited) end(code, signal); else end(null, null, failure) })
@@ -121,10 +135,19 @@ export function serverFor (data) {
         listeners.exit.push(heard)
         if (ended !== undefined) queueMicrotask(() => heard(...ended))
       },
-      stop () {
+      stop (signal) {
         stopped = true
-        child?.kill()
-      }
+        child?.kill(signal)
+      },
+      ...(terminal === undefined ? {} : {
+        write (text) { if (child === undefined) typed += text; else child.stdin?.write(text) },
+        resize (columns, rows) {
+          size = { columns, rows }
+          child?.resize?.(columns, rows)
+        },
+        pause () { paused = true; child?.stdout?.pause() },
+        resume () { paused = false; child?.stdout?.resume() }
+      })
     }
   }
 }

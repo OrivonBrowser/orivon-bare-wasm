@@ -1,0 +1,10 @@
+# The tests of the packages' own suites that do not pass over the add-ons of a page: package, file, whether the test only fails or ends its file, the
+# test, and why. Each is a limit of the add-on in a page.
+# A page cannot protect memory: nothing stops a program from reading or writing what sodium_mprotect_*() closed. A browser has no way to.
+sodium-native	test/memory.js	ends	sodium_mprotect_noaccess	the read that must end the program does not
+sodium-native	test/memory.js	ends	sodium_mprotect_readonly	the write that must end the program does not
+# WebAssembly has 32-bit addresses here: libsodium answers 2^32 - 17, the most one call could be given, where the tests expect the protocol's own limit.
+sodium-native	test/crypto_aead_chacha20poly1305_ietf.js	fails	constants	MESSAGEBYTES_MAX is what a 32-bit program can hold
+sodium-native	test/crypto_aead_xchacha20poly1305_ietf.js	fails	constants	the same
+sodium-native	test/crypto_pqsign.js	fails	crypto_pqsign_mldsa44 constants	the same
+sodium-native	test/crypto_pqsign.js	fails	crypto_pqsign_slhdsa_sha2128s constants	the same

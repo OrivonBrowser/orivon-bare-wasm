@@ -17,6 +17,10 @@
     "c-ares": { "folders": ["LICENSES"], "why": "texts for build and test files; LICENSE.md covers the library, and a source under another licence says so itself" },
     "libuv": { "files": ["LICENSE-docs"], "why": "the documentation" },
     "sqlite3": { "files": ["shell.c"], "why": "the command line of SQLite, not compiled" },
+    "ggwave": { "folders": ["bindings", "examples"], "why": "bindings for other languages and examples, not compiled" },
+    "nghttp2": { "files": ["LICENSE"], "why": "it only points at COPYING, which holds the text" },
+    "yoga": { "files": ["LICENSE-examples"], "why": "the licence of the examples, not compiled" },
+    "zstd": { "folders": ["build", "contrib", "examples", "programs", "zlibWrapper"], "files": ["COPYING"], "why": "not compiled; COPYING is the GPL, the other choice of a library offered also under the BSD licence in LICENSE, which is the one taken" },
     "zlib": { "folders": ["contrib"], "why": "not compiled" },
     "wasix-libc": { "folders": ["tools"], "why": "generators of headers, not compiled" },
     "rocksdb": {

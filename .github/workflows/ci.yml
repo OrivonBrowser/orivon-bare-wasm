@@ -29,11 +29,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      # orivon-shim v0.12.1, the host the program runs on.
+      # orivon-shim v0.17.2, the host the program runs on.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: OrivonBrowser/orivon-shim
-          ref: fb1d9d34afde43734eae6d8082f9f3916674bed5
+          ref: ba9004d8a9314d3c7df87f27d45b5b5fed417ebc
           path: build/shim
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -54,8 +54,11 @@ jobs:
           RELEASE: ${{ inputs.release == 'orivon-bare-wasm' && '--release' || '' }}
         run: node packaging/program.mjs $RELEASE
 
+      - run: node packaging/needs.mjs
+
       - run: node packaging/pack.mjs --dist build/program --notices build/program/THIRD-PARTY-NOTICES
 
+      # It also loads the add-ons of a page's own thread out of the package, signs with one and runs a stream over another.
       - run: PINNED=1 bash tests/package.sh
 
       # The pack: a package of its own, over the plugin above.

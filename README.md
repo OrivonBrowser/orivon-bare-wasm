@@ -1,6 +1,6 @@
 # orivon-bare-wasm
 
-Builds [Bare](https://github.com/holepunchto/bare) and the native add-ons Pear apps use into one WebAssembly program, `dist/bare.wasm`, for Orivon's
+Builds [Bare](https://github.com/holepunchto/bare) and 69 native add-ons that Pear apps use into one WebAssembly program, `dist/bare.wasm`, for Orivon's
 WASIX host. A site ships the file; the app's worker runs in it with the site's own permissions and nothing more. The npm package made from it,
 `orivon-bare-wasm`, is also the `orivon-sdk` plugin that finds an app's workers, or the server it runs under Bare, and puts them in the site.
 Another package may bring a program with more add-ons and use the same plugin (`packaging/package.README.md`).
@@ -17,7 +17,9 @@ only teaches it that WASIX exists, and each add-on's own test suite is the judge
 | `scripts/` | `toolchain.sh` (the pinned compiler), `env.sh` (source it), `fetch.mjs <name>` (a source with its patches, into `src/`), `build.sh <target>`, `run.sh <program.wasm>` |
 | `tests/` | One script for each step of what "it works" means; each prints PASS or FAIL |
 | `packs/<name>/` | A pack: a second program with more add-ons, and the npm package that brings it (`bare/README.md`). `packs/peartube/` is `orivon-bare-peartube` |
-| `plugin/` | The `orivon-sdk` plugin (`index.js`) and what it puts in the page (`runtime/`) |
+| `plugin/` | The `orivon-sdk` plugin (`index.js`) and what it puts in the page (`runtime/`), the add-ons of a page's own thread among them where no worker has them |
+| `page/` | `udx-native`, `sodium-native`, `quickbit-native`, `simdle-native`, `crc-native` and `rabin-native` as small programs for a page's own thread, and the script that gives a page `rocksdb-native` and `fs-native-extensions` |
+| `needs/` of the npm package | The JavaScript the linked add-ons depend on, made by `packaging/needs.mjs` from `packaging/needs/package-lock.json` |
 | `packaging/` | The npm package made from `dist/` and `plugin/`, with the licence texts of everything that is linked in, and how a release is made |
 | `INTERFACES.md` | What this repository, the host and the page agree on |
 

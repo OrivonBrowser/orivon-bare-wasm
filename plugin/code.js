@@ -15,10 +15,12 @@ const opensRegex = (code, condition) => {
 
 /**
  * @param {string} text
- * @returns {{ code: string, strings: string[] }} a string literal `'x'` reads as `"0"` in `code`, its value in `strings[0]`; a template with `${}` reads as a backtick pair
+ * @returns {{ code: string, strings: string[], heads: Map<number, string> }} a string literal `'x'` reads as `"0"` in `code`, its value in `strings[0]`; a template with
+ * `${}` reads as a backtick pair, and `heads` has the text it starts with, by the place of its first backtick in `code`
  */
 export function maskCode (text) {
   const strings = []
+  const heads = new Map()
   let code = ''
   /** The depth of braces at which each open template's `${` started. */
   const templates = []
@@ -36,7 +38,8 @@ export function maskCode (text) {
     while (end < text.length && text[end] !== '`' && !(text[end] === '$' && text[end + 1] === '{')) end += text[end] === '\\' ? 2 : 1
     const inner = text.slice(at, end)
     if (start && text[end] === '`') code += `"${strings.push(inner) - 1}"`
-    else code += (start ? '`' : '}') + inner.replace(/[^\n]/g, ' ') + (text[end] === '`' ? '`' : '${')
+    else if (start) heads.set(code.length, inner)
+    if (!start || text[end] !== '`') code += (start ? '`' : '}') + inner.replace(/[^\n]/g, ' ') + (text[end] === '`' ? '`' : '${')
     if (text[end] === '$') { templates.push(depth); end += 1 }
     at = end + 1
   }
@@ -84,5 +87,25 @@ export function maskCode (text) {
       at += 1
     }
   }
-  return { code, strings }
+  return { code, strings, heads }
+}
+
+/** How a module is asked for by name: `require`, its `asset` and `addon`, and `import()`, whose promise somebody may be waiting for. */
+const ASKED = /(?:\brequire(?:\.(?:asset|addon))?|\bimport)\s*\(\s*"(\d+)"/g
+
+/** Whether `text` asks for `specifier` where the failure is caught: inside a `try`, or by `import()`. */
+export function asksInTry (text, specifier) {
+  if (!text.includes(specifier)) return false
+  const { code, strings } = maskCode(text)
+  return [...code.matchAll(ASKED)].some((match) => {
+    if (strings[Number(match[1])] !== specifier) return false
+    if (match[0].startsWith('import')) return true
+    /** For each brace open at that place, whether it is a `try`'s. */
+    const open = []
+    for (const brace of code.slice(0, match.index).matchAll(/(\btry\s*)?\{|\}/g)) {
+      if (brace[0] === '}') open.pop()
+      else open.push(brace[1] !== undefined)
+    }
+    return open.includes(true)
+  })
 }

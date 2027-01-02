@@ -1,0 +1,18 @@
+Yoga always adds its own C++ tests, which fetch GoogleTest. A WASIX build here does not compile them.
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 55f1a6d..49d0d2b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -10,7 +10,10 @@ set(CMAKE_VERBOSE_MAKEFILE on)
+ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/project-defaults.cmake)
+ 
+ add_subdirectory(yoga)
+-add_subdirectory(tests)
++# The tests fetch GoogleTest, which nothing here is pinned for, and none of them is run in this program.
++if(NOT CMAKE_SYSTEM_NAME STREQUAL "WASIX")
++  add_subdirectory(tests)
++endif()
+ 
+ option(BUILD_FUZZ_TESTS "Build fuzz tests" OFF)
+ 
