@@ -1,0 +1,14 @@
+WASIX has no dlopen, and the ISO file library loads nothing
+
+--- a/configure
++++ b/configure
+@@ -1952,7 +1952,8 @@
+     exit 1
+ fi
+ 
+-if test "$has_dlopen" = "no"; then
++# WASIX has no loader, and a static library of the ISO file part loads nothing.
++if test "$has_dlopen" = "no" && ! echo "$CFLAGS" | grep -q __wasi__ ; then
+     if test "$win32" = "no"; then
+       echo "error: dlopen not found on system"
+       exit 1

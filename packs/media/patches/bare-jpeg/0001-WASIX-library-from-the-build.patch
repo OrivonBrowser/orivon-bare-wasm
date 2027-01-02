@@ -1,0 +1,26 @@
+WASIX: take the library from where this build puts it
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4139daf..ba64e79 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,11 +1,16 @@
+ cmake_minimum_required(VERSION 3.31)
+ 
+ find_package(cmake-bare REQUIRED PATHS node_modules/cmake-bare)
+-find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
+-
+ project(bare_jpeg C)
+ 
+-find_port(libjpeg)
++if(WASIX)
++  # Built beforehand, where the program's build folder says.
++  add_library(jpeg STATIC IMPORTED)
++  set_target_properties(jpeg PROPERTIES IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/media/lib/libjpeg.a" INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/media/include")
++else()
++  find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
++  find_port(libjpeg)
++endif()
+ 
+ add_bare_module(bare_jpeg)
+ 

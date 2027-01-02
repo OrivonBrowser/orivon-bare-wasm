@@ -56,6 +56,7 @@ BW_MORE=<folder> scripts/build.sh      # dist/ as ever, and <folder>/dist/
 | `addons.json` | The add-ons added, in the shape of `bare/addons.json`. One that is linked in already is refused |
 | `deps.json` | Their sources and libraries, in the shape of this repository's. A name it has already is refused. `{ "path": "<folder>" }` pins an add-on that the pack carries itself |
 | `patches/<source>/NNNN-*.patch` | Changes to the pack's own sources |
+| `addons.<name>.json` | Optional: some of the add-ons of `addons.json`, linked alone into one more program, `dist/<name>/` |
 | `libraries.sh` | Optional: builds what CMake does not, such as the static library of a Rust add-on |
 | `parts.json` | Optional: rules for the pack's notices, in the shape of `packaging/parts.json` |
 | `dist/` | Made: `bare.wasm`, `linked.json`, `packages/`, `THIRD-PARTY-NOTICES` |

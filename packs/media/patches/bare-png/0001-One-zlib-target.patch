@@ -1,0 +1,17 @@
+WASIX: the program holds one zlib, which another add-on may have named already
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 193ab6a..53a62dd 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,7 +18,9 @@ fetch_package(
+ set(ZLIB_INCLUDE_DIR ${zlib_SOURCE_DIR} ${zlib_BINARY_DIR})
+ set(ZLIB_LIBRARY $<TARGET_FILE:zlibstatic>)
+ 
+-add_library(ZLIB::ZLIB ALIAS zlibstatic)
++if(NOT TARGET ZLIB::ZLIB)
++  add_library(ZLIB::ZLIB ALIAS zlibstatic)
++endif()
+ 
+ set(SKIP_INSTALL_ALL ON)
+ 

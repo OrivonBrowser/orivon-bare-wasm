@@ -13,6 +13,7 @@ import semver from 'bare-semver'
 import { bundleOf } from './bundle.js'
 import { hint, problem, warning } from './findings.js'
 import { answersTcp, reached, standingOn, tcpFor, udpFor } from './network.js'
+import { mediaPins, mediaProgram, pinFor } from './media.js'
 import { listedPack } from './pack-listed.js'
 import { ADDONS, PAGE_ADDONS, STORAGE, STORAGE_RUNTIME, asInNode, fewPorts, openFilesOf, pageAddons, pageFound, pageModule, portsFor, hasStorage, refusedModule, shimVersionOf } from './page.js'
 import { findProgram } from './program.js'
@@ -162,7 +163,7 @@ function largeFiles (app) {
   return { paths, bytes }
 }
 
-async function build (app, workers, page, name, own, links) {
+async function build (app, workers, page, name, own, links, media) {
   const pageOnly = Object.keys(page.files).length === 0 ? {} : { files: page.files }
   const names = [...workers.named, ...workers.guessed]
   if (names.length === 0) {
@@ -171,15 +172,34 @@ async function build (app, workers, page, name, own, links) {
   }
   const found = findProgram(app.env, own)
   if (found.program === undefined) return { findings: found.findings }
-  const { program } = found
+  let { program } = found
+  let file = 'bare.wasm'
 
+  const bundleAll = async (unused) => {
+    const made = []
+    for (const entry of names) made.push([entry, await bundleOf(app.dir, entry, program, name, links, unused)])
+    return made
+  }
+  let all = await bundleAll()
   const findings = []
+  // An app that loads an add-on for pictures, sound or video gets the program of this release that has it.
+  const wanted = new Set(all.flatMap(([, made]) => made.wanted ?? []))
+  const pin = pinFor(media, wanted, all.some(([, made]) => made.video === true))
+  if (pin !== undefined) {
+    const other = await mediaProgram(pin, { env: app.env, appDir: app.dir })
+    if (other.program === undefined) return { findings: other.findings }
+    program = other.program
+    file = pin.file.replace(/(\.tar)?\.gz$/, '.wasm')
+    findings.push(hint(app.address.slice(1), words.mediaChosen(file, [...wanted].filter((one) => pin.addons.includes(one)).sort(), name)))
+    // `bare-media` names bare-ffmpeg also where the app stays with pictures.
+    all = await bundleAll(new Set(pin.addons.includes('bare-ffmpeg') || all.some(([, made]) => made.video === true) ? [] : ['bare-ffmpeg']))
+  }
+
   const bundles = new Map()
   const replaced = new Map()
   const placed = new Set()
   const network = new Set()
-  for (const entry of names) {
-    const made = await bundleOf(app.dir, entry, program, name, links)
+  for (const [entry, made] of all) {
     findings.push(...(workers.named.includes(entry) ? made.findings : ofGuess(entry, made, name)))
     if (made.bytes !== undefined) bundles.set(entry, made.bytes)
     for (const one of made.replaced ?? []) replaced.set(`${one.name}@${one.installed}`, one)
@@ -195,7 +215,7 @@ async function build (app, workers, page, name, own, links) {
   // Only a pack's messages in the page need to know its name.
   const data = {
     ...(name === words.NAME ? {} : { name }),
-    program: { url: `${app.address}bare.wasm`, sha256: program.sha256 },
+    program: { url: `${app.address}${file}`, sha256: program.sha256 },
     cwd: app.appPath,
     ...(program.bare === undefined ? {} : { bare: program.bare }),
     ...(large === undefined ? {} : { later: large.paths }),
@@ -204,13 +224,13 @@ async function build (app, workers, page, name, own, links) {
   writeScratch(app.scratch, data)
   if (bundles.size === 0) return { ...pageOnly, findings: once(findings) }
 
-  const files = { ...page.files, 'bare.wasm': program.bytes }
+  const files = { ...page.files, [file]: program.bytes }
   for (const [entry, bytes] of bundles) files[`${entry}.bundle`] = bytes
   if (program.notices === undefined) findings.push(warning('THIRD-PARTY-NOTICES', words.noNotices))
   else files['THIRD-PARTY-NOTICES'] = program.notices
 
   const size = program.bytes.length + [...bundles.values()].reduce((sum, one) => sum + one.length, 0)
-  findings.push(hint(app.address.slice(1), words.bundled(bundles.size, size, name, app.server !== undefined ? 'server' : app.terminal !== undefined ? 'program' : 'worker')))
+  findings.push(hint(app.address.slice(1), words.bundled(bundles.size, size, name, app.server !== undefined ? 'server' : app.terminal !== undefined ? 'program' : 'worker', file)))
   if (large !== undefined && large.paths.length > 0) findings.push(hint(words.PROJECT_FILE, words.filesLater(large.paths.length, large.bytes, name, app.server === undefined ? 'terminal' : 'server')))
   const [first] = bundles.keys()
   // Only an Electron app's boot can start a program ahead; any other site would be told that it is ignored.
@@ -221,11 +241,12 @@ async function build (app, workers, page, name, own, links) {
  * The plugin under the package name `name`, over the program at `program`: a folder that holds `bare.wasm`, `linked.json`,
  * `packages/` and `THIRD-PARTY-NOTICES`, or the file `bare.wasm` itself; this package's own where it is left out. `links` are links the
  * app's own install script makes in `node_modules`, a name to the package it leads to: `{ events: 'bare-events' }`. `page` is the folder of the
- * add-ons of the page's thread, this package's own where it is left out.
- * @param {{ name?: string, program?: string | URL, links?: Record<string, string>, page?: string }} [given]
+ * add-ons of the page's thread, this package's own where it is left out. `media` are the pins of the programs with more add-ons that a build may
+ * fetch (`media.js`), this package's own where it is left out and the program is its own.
+ * @param {{ name?: string, program?: string | URL, links?: Record<string, string>, page?: string, media?: object[] }} [given]
  * @returns {{ api: 1, setup: (app: any) => object }}
  */
-export function createPlugin ({ name = words.NAME, program, links = {}, page: pageFolder } = {}) {
+export function createPlugin ({ name = words.NAME, program, links = {}, page: pageFolder, media } = {}) {
   const programFile = () => {
     if (program === undefined) return undefined
     const path = program instanceof URL ? fileURLToPath(program) : program
@@ -292,7 +313,7 @@ export function createPlugin ({ name = words.NAME, program, links = {}, page: pa
         ...page,
         ...asks,
         findings,
-        build: async () => (findings.some((one) => one.level === 'problem') ? { findings: [] } : await build(app, workers, own, name, programFile(), links))
+        build: async () => (findings.some((one) => one.level === 'problem') ? { findings: [] } : await build(app, workers, own, name, programFile(), links, media ?? (program === undefined && !app.env[words.PROGRAM_ENV] ? mediaPins() : [])))
       }
     }
   }

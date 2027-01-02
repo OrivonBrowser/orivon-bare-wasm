@@ -1,0 +1,36 @@
+WASIX: take the library from where this build has it
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b3730df..498f073 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -18,7 +18,9 @@ fetch_package(
+ set(ZLIB_INCLUDE_DIR ${zlib_SOURCE_DIR} ${zlib_BINARY_DIR})
+ set(ZLIB_LIBRARY $<TARGET_FILE:zlibstatic>)
+ 
+-add_library(ZLIB::ZLIB ALIAS zlibstatic)
++if(NOT TARGET ZLIB::ZLIB)
++  add_library(ZLIB::ZLIB ALIAS zlibstatic)
++endif()
+ 
+ set(zlib ON CACHE BOOL "Enable zlib" FORCE)
+ set(libdeflate OFF CACHE BOOL "Enable libdeflate" FORCE)
+@@ -31,7 +33,17 @@ set(lzma OFF CACHE BOOL "Enable lzma" FORCE)
+ set(webp OFF CACHE BOOL "Enable webp" FORCE)
+ set(zstd OFF CACHE BOOL "Enable zstd" FORCE)
+ 
+-fetch_package("gitlab:libtiff/libtiff@4.7.2")
++if(WASIX)
++  # The release archive of the same version, of which only the library is built.
++  fetch_package("https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz" SOURCE_DIR libtiff)
++  set(tiff-tools OFF CACHE BOOL "" FORCE)
++  set(tiff-tests OFF CACHE BOOL "" FORCE)
++  set(tiff-contrib OFF CACHE BOOL "" FORCE)
++  set(tiff-docs OFF CACHE BOOL "" FORCE)
++  add_subdirectory(${libtiff} libtiff EXCLUDE_FROM_ALL)
++else()
++  fetch_package("gitlab:libtiff/libtiff@4.7.2")
++endif()
+ 
+ add_bare_module(bare_tiff)
+ 

@@ -1,0 +1,30 @@
+WASIX: take the library from where this build puts it
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index b5d9128..e0f7f8f 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -5,12 +5,17 @@ find_package(cmake-fetch REQUIRED PATHS node_modules/cmake-fetch)
+ 
+ project(bare_gif C)
+ 
+-fetch_package(
+-  "git:git.code.sf.net/p/giflib/code#6.1.3"
+-  SOURCE_DIR giflib
+-  PATCHES
+-    patches/01-quantize-thread-local.patch
+-)
++if(WASIX)
++  # The release archive of the same version. Its patch is among this build's patches.
++  fetch_package("https://downloads.sourceforge.net/project/giflib/giflib-6.x/giflib-6.1.3.tar.gz" SOURCE_DIR giflib)
++else()
++  fetch_package(
++    "git:git.code.sf.net/p/giflib/code#6.1.3"
++    SOURCE_DIR giflib
++    PATCHES
++      patches/01-quantize-thread-local.patch
++  )
++endif()
+ 
+ add_library(giflib STATIC)
+ 

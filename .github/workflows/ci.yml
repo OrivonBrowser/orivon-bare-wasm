@@ -54,6 +54,11 @@ jobs:
           RELEASE: ${{ inputs.release == 'orivon-bare-wasm' && '--release' || '' }}
         run: node packaging/program.mjs $RELEASE
 
+      # A build fetches these from the release page: the package is not published while one is missing there.
+      - name: The programs for pictures, sound and video are on the release page
+        if: ${{ inputs.release == 'orivon-bare-wasm' && github.event_name == 'release' }}
+        run: node packaging/media.mjs --check
+
       - run: node packaging/needs.mjs
 
       - run: node packaging/pack.mjs --dist build/program --notices build/program/THIRD-PARTY-NOTICES

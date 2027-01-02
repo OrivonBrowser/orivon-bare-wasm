@@ -107,7 +107,7 @@ export const addonsReplaced = (all, name = NAME, placed = []) =>
 export const addonRange = (dependent, name, range, linked) =>
   `${shown(dependent)} asks for ${name} ${shown(range)}, and the worker gets ${linked}, which is outside it: check that the worker works, or ask for a version that takes ${linked}`
 
-export const bundled = (entries, bytes, name = NAME, what = 'worker') => `${name}: a WebAssembly ${what}, bare.wasm and ${counted(entries, 'bundle')}, ${sizeOf(bytes)}`
+export const bundled = (entries, bytes, name = NAME, what = 'worker', program = 'bare.wasm') => `${name}: a WebAssembly ${what}, ${program} and ${counted(entries, 'bundle')}, ${sizeOf(bytes)}`
 
 /** `key` is the block of orivon.json that names the program: `server` or `terminal`. */
 export const programFound = (key, run, others) => `${key}: ${run} is run by Bare${others.length === 0 ? '' : `, and "entries" adds ${others.join(', ')}`}`
@@ -142,3 +142,8 @@ export const updaterInPage = (line) =>
 /** A `bind` list that holds fewer ports than the page's sockets may need. */
 export const pageFewPorts = (count, punched) =>
   `"net.udp.bind" lists ${counted(count, 'port')}, and each socket of the page takes one: HyperDHT opens two${count < 2 ? ', so it cannot start here ("address already in use")' : ''}, and up to ${String(punched)} more for a moment to get through some routers. List a wider range, as "49152-65535", or leave "bind" out`
+
+export const mediaUnfetched = (file, url, reason) =>
+  `the app uses pictures, sound or video, whose program is not in this package and could not be fetched: ${reason}. Connect to the network and build again, or download ${url} and put ${file} beside the project's package.json`
+export const mediaHash = (file, from, said, pinned) => `${from} is not the ${file} this release pins: its sha256 is ${said} and not ${pinned}. Delete that copy, or download the file again`
+export const mediaChosen = (program, addons, name = NAME) => `${name}: the app asks for ${addons.join(', ')}, which ${program} holds, so the site gets that program instead of bare.wasm`

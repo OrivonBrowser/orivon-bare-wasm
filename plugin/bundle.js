@@ -14,6 +14,7 @@ import { PACKAGES as NETWORK } from './addresses.js'
 import { asksInTry } from './code.js'
 import { isFields, problem, warning } from './findings.js'
 import { addonName, linkedSources, linkedVersions, rangeRefusing } from './linked.js'
+import { soundOrVideo } from './media.js'
 import { MAJORS, answersFor, ownOver, ownVersions, sameMajor } from './majors.js'
 import { packFor } from './packs.js'
 import { refusedText } from './refused.js'
@@ -84,6 +85,11 @@ function askersOf (dir, from, all, packages) {
   return [...askers].sort()
 }
 
+/** The files outside the package `name` that load it. */
+function importersOf (name, all, packages) {
+  return all.filter((one) => one.target.startsWith('file:') && packages.manifestOf(packages.folderOf(fileURLToPath(one.target))).name === name && packages.manifestOf(packages.folderOf(one.importer)).name !== name).map((one) => one.importer)
+}
+
 /** Add-ons a program loads for a part of its work it may never come to, which would otherwise stop it as it starts: what the build says of each. */
 const LATE = new Map([['bare-daemon', words.daemonAbsent]])
 
@@ -91,8 +97,10 @@ const LATE = new Map([['bare-daemon', words.daemonAbsent]])
  * What in a bundle the program cannot load. An add-on it does not hold is a warning, as is one of another major, and a module nobody installed a problem in the
  * project's own file; `unfit` lists, by folder, the packages that refuse where they are used and not where they are loaded: those of another major, and `LATE`, linked or not.
  */
-function missingIn (dir, linked, all, packages, name) {
+function missingIn (dir, linked, all, packages, name, textOf, unused) {
   const found = new Map()
+  const wanted = new Set()
+  let video = false
   const unfit = new Set()
   const where = (folder) => posix(relative(dir, join(folder, 'package.json')))
   /** The package at `from`, whose add-on the program does not answer. */
@@ -100,6 +108,10 @@ function missingIn (dir, linked, all, packages, name) {
     const asked = packages.manifestOf(from)
     const held = linkedVersions(linked, addonName(asked.name))
     const askers = askersOf(dir, from, all, packages)
+    if (held.length === 0) wanted.add(asked.name)
+    if (held.length === 0 && unused.has(asked.name)) return
+    // `bare-media` loads bare-ffmpeg only for sound and video: whether its askers reach those.
+    if (held.length === 0 && asked.name === 'bare-ffmpeg') video ||= askers.some((one) => one !== 'bare-media') || importersOf('bare-media', all, packages).some((file) => soundOrVideo(textOf(pathToFileURL(file))))
     const close = held.find((other) => answersFor(asked.name, asked.version, other))
     const late = LATE.get(asked.name)
     if (late !== undefined || (close === undefined && held.length > 0)) unfit.add(from)
@@ -135,7 +147,7 @@ function missingIn (dir, linked, all, packages, name) {
     if (packages.fieldsOf(from).addon !== true && held.length === 0) continue
     if (!held.some((other) => answersFor(asked.name, asked.version, other)) && ownOver(asked.name, asked.version, held) === undefined) unheld(from)
   }
-  return { findings: [...found.values()], unfit: [...unfit] }
+  return { findings: [...found.values()], unfit: [...unfit], wanted: [...wanted], video }
 }
 
 /** A warning for each dependent of a package taken from the program's `packages/` whose range leaves the linked version out, where no test says that it will do. */
@@ -247,10 +259,10 @@ function onNetwork (dir, all, packages) {
 
 /**
  * The bundle of one entry of the project at `dir`, with the findings of what it could not hold; no bytes where one of them
- * is a problem. `replaced` lists the packages taken from the program's `packages/`, and `placed` the ones that came with them, `network` the packages that may open connections; `name` is the plugin's, and `links` those of `linked.js`.
- * @returns {Promise<{ bytes?: Buffer, findings: object[], replaced?: { name: string, installed: string, linked: string }[], placed?: { name: string, version: string }[], network?: string[] }>}
+ * is a problem. `wanted` are the add-ons the program holds in no version, `video` whether sound or video is among what is asked (`media.js`); `replaced` lists the packages taken from the program's `packages/`, and `placed` the ones that came with them, `network` the packages that may open connections; `name` is the plugin's, `links` those of `linked.js`, and `unused` the add-ons the program lacks that the app is known not to load.
+ * @returns {Promise<{ bytes?: Buffer, findings: object[], wanted?: string[], video?: boolean, replaced?: { name: string, installed: string, linked: string }[], placed?: { name: string, version: string }[], network?: string[] }>}
  */
-export async function bundleOf (dir, entry, program, name = words.NAME, links = {}) {
+export async function bundleOf (dir, entry, program, name = words.NAME, links = {}, unused = new Set()) {
   const sources = linkedSources(program, join(dir, 'node_modules'), links)
   const packages = packagesOf(sources)
   /** The bytes of each module read, by the address it was read at and the one it is named by, and the modules made here. */
@@ -285,16 +297,16 @@ export async function bundleOf (dir, entry, program, name = words.NAME, links = 
       made = await packed()
     }
     const all = resolutionsOf(made.resolutions)
-    const missing = missingIn(dir, program.linked, all, packages, name)
+    const missing = missingIn(dir, program.linked, all, packages, name, textOf, unused)
     const findings = [...missing.findings, ...said.values(), ...rangesIn(dir, sources.replaced, all, packages)]
-    if (findings.some((one) => one.level === 'problem')) return { findings }
+    if (findings.some((one) => one.level === 'problem')) return { findings, wanted: missing.wanted, video: missing.video }
     refuseUnfit(made, missing.unfit, program.linked, all, packages, textOf)
     // Bare reads `deferred:#name` as no name at all: its error has the file a package keeps for other systems only from a place that is not there.
     made.resolutions = rewritten(made.resolutions, (target, importer) => (target.startsWith('deferred:#') ? pathToFileURL(join(packages.folderOf(fileURLToPath(importer)), `${target.slice('deferred:#'.length)}.not-for-wasix`)).href : answer(target)))
     made.addons = made.addons.map(answer)
     // The keys are made relative here: to the project, or to the folder above it that holds a hoisted package.
     const root = pack.root(Object.keys(made.files), pathToFileURL(`${dir}${sep}`))
-    return { bytes: made.unmount(root).toBuffer(), findings, replaced: [...sources.replaced.values()], placed: [...sources.placed.keys()].map(packages.manifestOf), network: onNetwork(dir, all, packages) }
+    return { bytes: made.unmount(root).toBuffer(), findings, replaced: [...sources.replaced.values()], placed: [...sources.placed.keys()].map(packages.manifestOf), network: onNetwork(dir, all, packages), wanted: missing.wanted, video: missing.video }
   } catch (error) {
     return { findings: [problem(entry, words.traceFailed(error.message))] }
   }
