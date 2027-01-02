@@ -12,6 +12,7 @@ visitors are; the licences of the code give no patent licence for these formats.
 
 The engine is QuickJS through `libqjs`. Add-ons are linked in: Bare registers static add-ons by itself. No source is edited to behave differently: a patch
 only teaches it that WASIX exists, and each add-on's own test suite is the judge.
+What a program, an app or a package gets less of in a tab than in native Bare, and what to do instead, is in [docs/limits.md](docs/limits.md).
 
 | Path | What it is |
 |---|---|
