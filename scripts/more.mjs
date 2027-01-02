@@ -22,7 +22,7 @@ function treeHash (folder) {
 export function readPack (root, more = process.env.BW_MORE || undefined) {
   const deps = json(join(root, 'deps.json'))
   const base = json(join(root, 'bare/addons.json')).map(({ addon }) => addon)
-  if (more === undefined) return { deps, base, added: [], own: new Set(), more: undefined, patches: (name) => join(root, 'patches', name) }
+  if (more === undefined) return { deps, base, added: [], subsets: [], own: new Set(), more: undefined, patches: (name) => join(root, 'patches', name) }
   const folder = resolve(more)
   const pins = json(join(folder, 'deps.json'))
   const added = json(join(folder, 'addons.json')).map(({ addon }) => addon)
@@ -40,14 +40,22 @@ export function readPack (root, more = process.env.BW_MORE || undefined) {
     if (base.includes(name)) throw new Error(`${folder}/addons.json names ${name}, which is linked in already`)
     if (deps.addons[name] === undefined) throw new Error(`${folder}/deps.json has no add-on ${name}`)
   }
-  return { deps, base, added, own, more: folder, patches: (name) => join(own.has(name) ? folder : root, 'patches', name) }
+  // addons.<name>.json: a program of the pack with only some of its add-ons, in dist/<name>/.
+  const subsets = readdirSync(folder).flatMap((file) => /^addons\.([a-z0-9-]+)\.json$/.exec(file)?.[1] ?? []).sort().map((name) => {
+    const held = json(join(folder, `addons.${name}.json`)).map(({ addon }) => addon)
+    const stray = held.find((addon) => !added.includes(addon))
+    if (stray !== undefined) throw new Error(`${folder}/addons.${name}.json names ${stray}, which addons.json does not add`)
+    return { name, added: held }
+  })
+  return { deps, base, added, subsets, own, more: folder, patches: (name) => join(own.has(name) ? folder : root, 'patches', name) }
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const root = fileURLToPath(new URL('../', import.meta.url))
   const pack = readPack(root)
   const command = process.argv[2]
-  if (command === 'names') console.log([...pack.own].join(' '))
+  if (command === 'subsets') console.log(pack.subsets.map(({ name }) => name).join(' '))
+  else if (command === 'names') console.log([...pack.own].join(' '))
   // Where CMake looks for an add-on by its name: the one node_modules of src/.
   else if (command === 'link') {
     for (const name of pack.added) {

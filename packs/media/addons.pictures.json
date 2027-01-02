@@ -1,0 +1,14 @@
+[
+  { "addon": "bare-jpeg" },
+  { "addon": "bare-png" },
+  { "addon": "bare-webp" },
+  { "addon": "bare-gif" },
+  { "addon": "bare-bmp" },
+  { "addon": "bare-ico" },
+  { "addon": "bare-image-resample" },
+  { "addon": "bare-tiff" },
+  { "addon": "bare-exif" },
+  { "addon": "bare-svg" },
+  { "addon": "bare-heif" },
+  { "addon": "bare-gpac" }
+]

@@ -2,5 +2,46 @@
   "tarball": "https://github.com/OrivonBrowser/orivon-bare-wasm/releases/download/program-f5b61e22cb16/orivon-bare-wasm-0.3.0.tgz",
   "integrity": "sha512-CycCIrWppNwKErkRf5rxb6ajG04FDmrv5TZJHNgkg+xDrrqQ/9530b18bJyfi+GeYH78RovUakdGwskfnch3UQ==",
   "sha256": "f5b61e22cb16c59b1f740c79cdf9e5961e6986cf0f997f3e975db2fef61ec8f0",
-  "sources": "312427c6beb7bfaa61d5fdca58eecf96d30c0cab"
+  "sources": "312427c6beb7bfaa61d5fdca58eecf96d30c0cab",
+  "media": [
+    {
+      "file": "bare-pictures.tar.gz",
+      "url": "https://github.com/OrivonBrowser/orivon-bare-wasm/releases/download/v0.4.0/bare-pictures.tar.gz",
+      "sha256": "b7e20b419e0d263e0a7f520d79e90f270d505d059ed3d138a878db73d9e43184",
+      "addons": [
+        "bare-jpeg",
+        "bare-png",
+        "bare-webp",
+        "bare-gif",
+        "bare-bmp",
+        "bare-ico",
+        "bare-image-resample",
+        "bare-tiff",
+        "bare-exif",
+        "bare-svg",
+        "bare-heif",
+        "bare-gpac"
+      ]
+    },
+    {
+      "file": "bare-media.tar.gz",
+      "url": "https://github.com/OrivonBrowser/orivon-bare-wasm/releases/download/v0.4.0/bare-media.tar.gz",
+      "sha256": "331731c8db6bdc7bb1791e20dc2c087ae6c0767fac232a5623df789f4deadc1d",
+      "addons": [
+        "bare-jpeg",
+        "bare-png",
+        "bare-webp",
+        "bare-gif",
+        "bare-bmp",
+        "bare-ico",
+        "bare-image-resample",
+        "bare-tiff",
+        "bare-exif",
+        "bare-svg",
+        "bare-heif",
+        "bare-gpac",
+        "bare-ffmpeg"
+      ]
+    }
+  ]
 }

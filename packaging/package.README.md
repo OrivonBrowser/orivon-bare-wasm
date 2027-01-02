@@ -140,6 +140,30 @@ What an app sees of an old major:
   `cache`, `imports`, `builtins`, `conditions` and `defaultType` throw by name. A folder is no asset, the resolutions an app gives are not written to, and `require()` of
   an ES module that awaits does not throw.
 
+## Pictures, sound and video
+
+`bare.wasm` holds no add-on for media. An app that loads one gets, with nothing to install or write, a program of the release that has it:
+
+| The app loads | The site gets | It holds |
+|---|---|---|
+| `bare-jpeg`, `bare-png`, `bare-webp`, `bare-gif`, `bare-bmp`, `bare-ico`, `bare-image-resample`, `bare-tiff`, `bare-exif`, `bare-svg`, `bare-heif`, `bare-gpac`, or `bare-media` for pictures | `bare-pictures.wasm` | everything of `bare.wasm` and every picture add-on |
+| `bare-ffmpeg`, or `bare-media` for sound or video | `bare-media.wasm` | that and `bare-ffmpeg` |
+
+`bare-media` counts as pictures alone only where every load of it names what it takes, as `import { image } from 'bare-media'` does, and none of the names
+is `video`, `audio` or `importFFmpeg`. Anything else gets `bare-media.wasm`.
+
+The two programs are too large to travel in this package. The first build that needs one fetches it from the release page, checks its sha256, and keeps it
+in a folder of the computer's cache (`ORIVON_BARE_CACHE` names another). A visitor of the site never fetches it from there: it is a file of the site, as
+`bare.wasm` is. Without a network, download `bare-pictures.tar.gz` or `bare-media.tar.gz` yourself and put it beside the project's `package.json`, where
+it is taken first. A download does not go through a proxy that only `HTTPS_PROXY` names: put the file beside `package.json` there. A program that no
+build used for 60 days leaves the cache.
+
+Nothing here encodes H.264 or HEVC, both are decoded, and no HEIC or AVIF is written. `bare-ffmpeg` has no camera, microphone or speaker. Decoding and
+encoding take several times as long as in native Bare. FFmpeg, GPAC, libheif, libde265 and libexif are under the LGPL: the site's
+`THIRD-PARTY-NOTICES` names the exact source of each and the script that builds them. **H.264, HEVC and AAC are covered by patents in some countries.** These programs decode them (and encode AAC) with no licence from a patent pool; whoever
+publishes a site that does so decides what that asks of them. To change an LGPL library and build the program again, see `packs/media/README.md` of
+https://github.com/OrivonBrowser/orivon-bare-wasm.
+
 ## A package made for other systems
 
 Where a package's `imports` or `exports` name a file for each system and none for WASIX, the build warns and goes on, and the code that uses it throws by the package's

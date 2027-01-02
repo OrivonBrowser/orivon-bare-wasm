@@ -1,0 +1,26 @@
+WASIX: take the library from where this build has it
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index ac52d31..797c825 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,11 +1,16 @@
+ cmake_minimum_required(VERSION 3.31)
+ 
+ find_package(cmake-bare REQUIRED PATHS node_modules/cmake-bare)
+-find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
+-
+ project(bare_exif C)
+ 
+-find_port(libexif)
++if(WASIX)
++  # Built beforehand, where the program's build folder says.
++  add_library(exif STATIC IMPORTED)
++  set_target_properties(exif PROPERTIES IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/media/lib/libexif.a" INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/media/include")
++else()
++  find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
++  find_port(libexif)
++endif()
+ 
+ add_bare_module(bare_exif)
+ 

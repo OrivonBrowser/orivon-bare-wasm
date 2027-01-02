@@ -32,7 +32,7 @@ and the notices are read from those folders.
 ```bash
 bash scripts/toolchain.sh
 . scripts/env.sh
-bash libc/build.sh
+(. scripts/env.sh && bash libc/build.sh)      # it needs the compiler of the toolchain on PATH
 export BW_SYSROOTS=$PWD/build/sysroots
 scripts/build.sh
 node page/fetch.mjs
@@ -56,6 +56,22 @@ With `SHIM`, `pack.mjs` writes `linked.json` from what the program says is linke
 
 The pack's program is made by the same build with `BW_MORE=$PWD/packs/peartube`, tested by the scripts of `packs/peartube/tests/`, and packed and proved with
 `node packaging/pack.mjs --more packs/peartube` and `MORE=packs/peartube tests/package.sh`.
+
+### The programs for pictures, sound and video
+
+`bare-pictures.tar.gz` and `bare-media.tar.gz` are files of the package's release page, not of the package. The same build makes both programs with
+`BW_MORE=$PWD/packs/media`, which also makes `bare.wasm`. It needs Meson and a `cargo` of the computer's own beside the rest. Test them
+(`packs/media/README.md`), then
+
+```bash
+node packaging/media.mjs --release v<x.y.z>      # build/media/*.tar.gz, and their pins in packaging/program.json
+```
+
+Each file carries its own `THIRD-PARTY-NOTICES`, which names the exact source of every part under the LGPL. The release page says the same in words: the
+tag holds the script that builds them (`packs/media/libraries.sh`), and `packs/media/README.md` says how to change one and build the program again.
+
+Commit `packaging/program.json` before `pack.mjs`, which puts the pins into the package (`plugin/media.json`), and attach both files to the draft
+release of that tag before it is published: a build fetches them by those addresses and refuses any other bytes.
 
 ## Hashes and what is kept
 

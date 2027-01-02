@@ -61,4 +61,10 @@ if (pack.more !== undefined) {
   const linked = write(dist, [...pack.base, ...pack.added])
   const { text } = gatherNotices({ root, src, wasm: readFileSync(join(dist, 'bare.wasm')), linked, more: pack.more })
   writeFileSync(join(dist, 'THIRD-PARTY-NOTICES'), text)
+  for (const subset of pack.subsets) {
+    const dist = join(pack.more, 'dist', subset.name)
+    const linked = write(dist, [...pack.base, ...subset.added])
+    const { text } = gatherNotices({ root, src, wasm: readFileSync(join(dist, 'bare.wasm')), linked, more: pack.more, subset: subset.name })
+    writeFileSync(join(dist, 'THIRD-PARTY-NOTICES'), text)
+  }
 }

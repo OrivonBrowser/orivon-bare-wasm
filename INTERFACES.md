@@ -156,3 +156,15 @@ A page whose own code loads add-ons gets, under `orivon-plugins/orivon-bare-wasm
 | `rocksdb-native`, `fs-native-extensions` | `bare.wasm`, `storage.bundle` (the script that program runs), `page-locks.js` (the thread that holds the page's locks) and the notices |
 
 A page with storage add-ons asks for the site's own files and `crossOriginIsolated`.
+
+## C11. The programs for pictures, sound and video
+
+Two programs hold everything of `bare.wasm` and more: `bare-pictures.tar.gz` every picture add-on, `bare-media.tar.gz` those and `bare-ffmpeg`. Each is an npm-style tarball of
+`bare.wasm`, `linked.json`, `packages/`, `needs/` and `THIRD-PARTY-NOTICES`, a file of the package's release. The package pins them in `plugin/media.json` (in this repository, the
+`media` of `packaging/program.json`): `{ file, url, sha256, addons }`, the smaller first.
+
+- The plugin takes the first program that holds every add-on the bundles ask for, and ships it as `bare-pictures.wasm` or `bare-media.wasm` in place of `bare.wasm`; the page loads that name.
+- A build takes the file from beside the project's `package.json`, then from beside the plugin's package, then from the cache, then downloads it. Bytes of another sha256 are refused.
+- The cache is `ORIVON_BARE_CACHE`, else `$XDG_CACHE_HOME` or `~/.cache`, `~/Library/Caches` or `%LOCALAPPDATA%`, then `orivon-bare-wasm/`; one folder per sha256. A program that no build
+  used for 60 days is removed by the next download, and so is what an unfinished download left a day before.
+- Nothing is fetched in the page.

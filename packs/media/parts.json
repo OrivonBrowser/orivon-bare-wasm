@@ -1,0 +1,48 @@
+{
+  "leftOut": {
+    "libjpeg-turbo": {
+      "folders": [
+        "src/spng"
+      ],
+      "why": "a PNG reader for the command line tools, which are not built"
+    },
+    "libpng": {
+      "folders": [
+        "contrib"
+      ],
+      "why": "example programs, some under the GPL, none compiled"
+    },
+    "libwebp": {
+      "folders": [
+        "swig"
+      ],
+      "why": "not compiled"
+    },
+    "stb": {
+      "folders": [
+        "data"
+      ],
+      "why": "not compiled"
+    },
+    "opus": {
+      "files": [
+        "LICENSE_PLEASE_READ.txt"
+      ],
+      "why": "a note about patent licences beside COPYING"
+    },
+    "resvg": {
+      "folders": [
+        ".github"
+      ],
+      "why": "not compiled"
+    }
+  },
+  "without": {
+    "pictures": {
+      "opus": "it is linked for bare-ffmpeg alone, which this program does not hold",
+      "svt-av1": "it is linked for bare-ffmpeg alone, which this program does not hold",
+      "libvpx": "it is linked for bare-ffmpeg alone, which this program does not hold",
+      "libjstl-ffmpeg": "it is linked for bare-ffmpeg alone, which this program does not hold"
+    }
+  }
+}

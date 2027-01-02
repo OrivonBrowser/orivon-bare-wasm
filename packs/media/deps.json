@@ -1,0 +1,163 @@
+{
+  "addons": {
+    "bare-jpeg": {
+      "repo": "holepunchto/bare-jpeg",
+      "ref": "v1.2.2",
+      "commit": "ee8261fce2c1a27721f0d41b7323b935d7dd654e"
+    },
+    "bare-png": {
+      "repo": "holepunchto/bare-png",
+      "ref": "v1.1.2",
+      "commit": "93f43ea1a002439c921e1e6d5038df34d969e948"
+    },
+    "bare-webp": {
+      "repo": "holepunchto/bare-webp",
+      "ref": "v1.4.3",
+      "commit": "6afc271625f62db13812edcdba6219c40306050a"
+    },
+    "bare-gif": {
+      "repo": "holepunchto/bare-gif",
+      "ref": "v1.3.1",
+      "commit": "d03521080c6694bfb3762268141b662d2ade75b0"
+    },
+    "bare-bmp": {
+      "repo": "holepunchto/bare-bmp",
+      "ref": "v1.1.1",
+      "commit": "76e089cf173441fd7904cf379db45f7244f25847"
+    },
+    "bare-ico": {
+      "repo": "holepunchto/bare-ico",
+      "ref": "v1.1.2",
+      "commit": "f0b6145b63b340c2ad15288583118334e8fa4bd4"
+    },
+    "bare-image-resample": {
+      "repo": "holepunchto/bare-image-resample",
+      "ref": "v1.1.2",
+      "commit": "165d1553ae5e842c7aafae57b14746156a1faae5"
+    },
+    "bare-tiff": {
+      "repo": "holepunchto/bare-tiff",
+      "ref": "v1.1.2",
+      "commit": "2626b29184824c7cac1202b183ddbca547b757ca"
+    },
+    "bare-exif": {
+      "repo": "holepunchto/bare-exif",
+      "ref": "v1.2.1",
+      "commit": "64438a54c696ff369b0ea16dd62349cc22c1ba10"
+    },
+    "bare-heif": {
+      "repo": "holepunchto/bare-heif",
+      "ref": "v1.2.4",
+      "commit": "4603c6a33631ecdeaf3914714516c53e997e8c67"
+    },
+    "bare-ffmpeg": {
+      "repo": "holepunchto/bare-ffmpeg",
+      "ref": "v1.7.10",
+      "commit": "e68559972cbfa5bc48ad785446a8f47079c32c9f"
+    },
+    "bare-svg": {
+      "repo": "holepunchto/bare-svg",
+      "ref": "v1.1.3",
+      "commit": "ad0b484322fa211d99182a285bfcd16861c825f2"
+    },
+    "bare-gpac": {
+      "repo": "holepunchto/bare-gpac",
+      "ref": "v0.1.1",
+      "commit": "0716a0d43a9e21e221d45d16ffaee8bc77d9b784"
+    }
+  },
+  "libraries": {
+    "libjpeg-turbo": {
+      "repo": "libjpeg-turbo/libjpeg-turbo",
+      "ref": "3.2.1",
+      "commit": "7b4993786d856cbccabfc0ed2f923ba000e326cc"
+    },
+    "giflib": {
+      "url": "https://downloads.sourceforge.net/project/giflib/giflib-6.x/giflib-6.1.3.tar.gz",
+      "ref": "6.1.3",
+      "sha256": "b65b66b99f0424b93525f987386f22fc5efb9da2bfc92ad4a532249aaffbab0e"
+    },
+    "libpng": {
+      "repo": "pnggroup/libpng",
+      "ref": "v1.6.59",
+      "commit": "cd952f49f95bb27154ae77dbb103032d95f6e580"
+    },
+    "libwebp": {
+      "repo": "webmproject/libwebp",
+      "ref": "v1.6.0",
+      "commit": "4fa21912338357f89e4fd51cf2368325b59e9bd9"
+    },
+    "stb": {
+      "repo": "nothings/stb",
+      "ref": "2186693",
+      "commit": "21866938dc8288aec83f31bb02e655a0d3847cd7"
+    },
+    "stb_image_resize": {
+      "repo": "nothings/stb_image_resize",
+      "ref": "a4f303e",
+      "commit": "a4f303e34a92d1410d510cbe85a1781ce4b8c9fd"
+    },
+    "libtiff": {
+      "url": "https://gitlab.com/libtiff/libtiff/-/archive/v4.7.2/libtiff-v4.7.2.tar.gz",
+      "ref": "4.7.2",
+      "sha256": "62b15f44c10106065211efa22a2dc77937bd97ee1f6e3afd2c9659010de112eb"
+    },
+    "dav1d": {
+      "repo": "videolan/dav1d",
+      "ref": "1.6.0",
+      "commit": "fea5342874fecce9020b0580073962b1e4999b15"
+    },
+    "opus": {
+      "repo": "xiph/opus",
+      "ref": "v1.6.1",
+      "commit": "22244de5a79bd1d6d623c32e72bf1954b56235be"
+    },
+    "libvpx": {
+      "repo": "webmproject/libvpx",
+      "ref": "v1.17.0",
+      "commit": "6df3ec34557879fff673706f4a1d9fbd0f3a6f0e"
+    },
+    "svt-av1": {
+      "url": "https://gitlab.com/AOMediaCodec/SVT-AV1/-/archive/v4.3.0/SVT-AV1-v4.3.0.tar.gz",
+      "ref": "4.3.0",
+      "sha256": "95ce8fc2381ba707e65ac8b9b2e165915bfbe9cd4d2f7b0f58d64ce31bd98f6d"
+    },
+    "libjstl-ffmpeg": {
+      "repo": "holepunchto/libjstl",
+      "ref": "c425f86",
+      "commit": "c425f86fd5e6bba27b7e69b9ba9931aa4e58b316"
+    },
+    "resvg": {
+      "repo": "linebender/resvg",
+      "ref": "v0.51.0",
+      "commit": "b923c756ac3fbbbac9d456a1485bdd8158438b7f"
+    }
+  },
+  "lgpl": {
+    "libexif": {
+      "url": "https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.xz",
+      "version": "0.6.26",
+      "sha256": "4a055ed6575e61ca46c3172be3c753cc16c9becd0f99ec71d58dd0e471476c0c"
+    },
+    "ffmpeg": {
+      "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+      "version": "9.1",
+      "sha256": "4ae3618b0d38a14bb8f86a6b90de63c4b6b55d4de8e812a4900d07d2188b54de"
+    },
+    "libheif": {
+      "url": "https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz",
+      "version": "1.23.7",
+      "sha256": "f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475"
+    },
+    "libde265": {
+      "url": "https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz",
+      "version": "1.1.3",
+      "sha256": "554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905"
+    },
+    "gpac": {
+      "url": "https://codeload.github.com/gpac/gpac/tar.gz/a07cbfff238a331233e11e916f9fb185d5da8604",
+      "version": "26.07.0",
+      "sha256": "92ee747c2b0057ec615a289198cf484c82ba317b5eabf8c52491e15b12a40bff"
+    }
+  }
+}

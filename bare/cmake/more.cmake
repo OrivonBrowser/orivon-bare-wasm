@@ -2,22 +2,34 @@
 # add-ons of the pack BW_MORE linked in after them.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${BW_MORE}/addons.json")
 
-add_executable(bare_wasm_more)
-target_sources(bare_wasm_more PRIVATE $<TARGET_OBJECTS:bare_wasm_executable>)
+# bare_wasm_more_<name> is the same with the add-ons of the pack's addons.<name>.json alone, in more/<name>/bare.wasm.
+function(bw_more target addons folder)
+  add_executable(${target})
+  target_sources(${target} PRIVATE $<TARGET_OBJECTS:bare_wasm_executable>)
 
-foreach(property LINK_LIBRARIES LINK_OPTIONS)
-  get_target_property(value bare_wasm_executable ${property})
-  set_property(TARGET bare_wasm_more PROPERTY ${property} "${value}")
+  foreach(property LINK_LIBRARIES LINK_OPTIONS)
+    get_target_property(value bare_wasm_executable ${property})
+    set_property(TARGET ${target} PROPERTY ${property} "${value}")
+  endforeach()
+
+  set_target_properties(${target} PROPERTIES
+    LINKER_LANGUAGE CXX
+    OUTPUT_NAME bare
+    RUNTIME_OUTPUT_DIRECTORY "${folder}"
+  )
+
+  link_bare_modules(
+    ${target}
+    FROM "${addons}"
+    WORKING_DIRECTORY "${BW_SRC}"
+  )
+endfunction()
+
+bw_more(bare_wasm_more "${BW_MORE}/addons.json" "${CMAKE_CURRENT_BINARY_DIR}/more")
+
+file(GLOB subsets CONFIGURE_DEPENDS "${BW_MORE}/addons.*.json")
+foreach(file IN LISTS subsets)
+  string(REGEX REPLACE "^.*/addons\\.(.*)\\.json$" "\\1" name "${file}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${file}")
+  bw_more(bare_wasm_more_${name} "${file}" "${CMAKE_CURRENT_BINARY_DIR}/more-${name}")
 endforeach()
-
-set_target_properties(bare_wasm_more PROPERTIES
-  LINKER_LANGUAGE CXX
-  OUTPUT_NAME bare
-  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/more"
-)
-
-link_bare_modules(
-  bare_wasm_more
-  FROM "${BW_MORE}/addons.json"
-  WORKING_DIRECTORY "${BW_SRC}"
-)

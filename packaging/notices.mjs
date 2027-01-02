@@ -16,6 +16,7 @@ const ALLOWED = [
   ['MIT', /Permission is hereby granted, free of charge/i],
   ['ISC', /Permission to use, copy, modify, and(\/or)? distribute|\bISC License\b/i],
   ['BSD', /Redistribution and use in source and binary forms/i],
+  ['libpng-2.0', /PNG Reference Library License version 2/],
   ['Zlib', /provided\s+['"]as-is['"]/i],
   ['CC0-1.0', /\bCC0\b|Creative Commons Zero/]
 ]
@@ -25,7 +26,7 @@ const FORBIDDEN = [
   ['MPL', /Mozilla Public License/i], ['EPL', /Eclipse Public License/i], ['CDDL', /Common Development and Distribution/i],
   ['BUSL', /Business Source License/i], ['SSPL', /Server Side Public License/i], ['Creative Commons Attribution', /Creative Commons Attribution/i]
 ]
-const ALLOWED_SPDX = /^(MIT|MIT-0|ISC|Zlib|0BSD|CC0-1\.0|BSD-[0-9]-Clause(-[A-Za-z]+)?|Apache-2\.0( WITH LLVM-exception)?|Unicode-3\.0)$/
+const ALLOWED_SPDX = /^(MIT|MIT-0|ISC|Zlib|0BSD|CC0-1\.0|BSD-[0-9]-Clause(-[A-Za-z]+)?|Apache-2\.0( WITH LLVM-exception)?|Unicode-3\.0|libpng-2\.0)$/
 
 export function classify (text) {
   const flat = text.replace(/^[ \t]*(\*|\/\/|#)/gm, '').replace(/\s+/g, ' ')
@@ -144,7 +145,7 @@ const patchesOf = (folder) => (existsSync(folder) ? readdirSync(folder).filter((
  * With `more`, those of a pack's program: its pins, its patches, its parts.json if it has one, and the notices of what its libraries.sh built.
  * Returns the text and a count of each kind of part.
  */
-export function gatherNotices ({ root, src, wasm, linked, more }) {
+export function gatherNotices ({ root, src, wasm, linked, more, subset }) {
   const problems = []
   const pack = more === undefined ? undefined : readPack(root, more)
   const deps = pack?.deps ?? JSON.parse(readFileSync(join(root, 'deps.json'), 'utf8'))
@@ -155,6 +156,8 @@ export function gatherNotices ({ root, src, wasm, linked, more }) {
     const added = JSON.parse(readFileSync(join(more, 'parts.json'), 'utf8'))
     for (const key of ['notLinked', 'leftOut', 'publicDomain']) rules[key] = { ...rules[key], ...added[key] }
     rules.takenUnderApache = [...rules.takenUnderApache, ...added.takenUnderApache ?? []]
+    // What the pack builds that a program with only some of its add-ons does not link.
+    rules.notLinked = { ...rules.notLinked, ...added.without?.[subset] }
   }
   const texts = []
   const ids = new Map()
@@ -164,6 +167,7 @@ export function gatherNotices ({ root, src, wasm, linked, more }) {
     return `T${ids.get(key)}`
   }
   const sections = []
+  let lesser = false
 
   function section (title, facts, part, patches) {
     const lines = [`## ${title}`, '', ...facts]
@@ -260,9 +264,10 @@ export function gatherNotices ({ root, src, wasm, linked, more }) {
 
   // What a pack's libraries.sh builds, CMake does not know of: the script writes what is in it, and whose.
   if (more !== undefined && existsSync(join(more, 'libraries.sh'))) {
-    const path = join(more, 'dist/libraries-notices.txt')
+    const path = join(more, 'dist', subset === undefined ? 'libraries-notices.txt' : `libraries-notices.${subset}.txt`)
     if (!existsSync(path)) problems.push(`libraries.sh wrote no ${path}: what it builds would be linked in without its licences`)
-    else sections.push(`## What ${'libraries.sh'} of the pack built\n\n${read(path)}`)
+    else if (/GNU Lesser General Public License/.test(read(path))) lesser = true
+    if (existsSync(path)) sections.push(`## What ${'libraries.sh'} of the pack built\n\n${read(path)}`)
   }
 
   if (problems.length > 0) throw new Error(`the notices cannot be made:\n  ${[...new Set(problems)].join('\n  ')}`)
@@ -278,7 +283,10 @@ export function gatherNotices ({ root, src, wasm, linked, more }) {
     '  Apache-2.0: pass on the text and each NOTICE file, and say which files were changed (the parts marked "Modified by this project").',
     '  Zlib: a changed source is marked as changed, and the origin is not misrepresented (zlib is modified here).',
     '  BSD with three clauses: no endorsement under the authors\' names.',
-    'No part asks for source to be given, and none forbids a use. Where a source offers a choice (RocksDB, and PerconaFT within it: GPL, AGPL or Apache-2.0),',
+    lesser
+      ? '  LGPL: the parts under it name their exact source, and the script that builds them. Anybody can change one and build the program again.'
+      : 'No part asks for source to be given, and none forbids a use.',
+    'Where a source offers a choice (RocksDB, and PerconaFT within it: GPL, AGPL or Apache-2.0),',
     'Apache-2.0 is taken.',
     '',
     'Left out of what follows, as none of it is in the program:',

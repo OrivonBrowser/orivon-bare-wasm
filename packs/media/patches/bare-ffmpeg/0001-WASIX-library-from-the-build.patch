@@ -1,0 +1,61 @@
+WASIX: take the libraries from where this build puts them, and keep this libjstl apart from the older ones
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index a7f57a5..49f7cbb 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -2,7 +2,9 @@ cmake_minimum_required(VERSION 3.25)
+ 
+ find_package(cmake-bare REQUIRED PATHS node_modules/cmake-bare)
+ find_package(cmake-harden REQUIRED PATHS node_modules/cmake-harden)
+-find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
++if(NOT WASIX)
++  find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
++endif()
+ 
+ project(bare_ffmpeg C CXX)
+ 
+@@ -16,7 +18,18 @@ if(BARE_FFMPEG_ENABLE_GPL)
+   list(APPEND ffmpeg_features gpl x264)
+ endif()
+ 
+-find_port(ffmpeg FEATURES ${ffmpeg_features})
++if(WASIX)
++  # Built beforehand, where the program's build folder says. Each library may need those that follow it.
++  set(media "${CMAKE_BINARY_DIR}/media")
++  set(needs "")
++  foreach(name IN ITEMS vpx opus SvtAv1Enc dav1d avutil swscale swresample avcodec avformat avfilter avdevice)
++    add_library(${name} STATIC IMPORTED)
++    set_target_properties(${name} PROPERTIES IMPORTED_LOCATION "${media}/lib/lib${name}.a" INTERFACE_INCLUDE_DIRECTORIES "${media}/include" INTERFACE_LINK_LIBRARIES "${needs}")
++    list(PREPEND needs ${name})
++  endforeach()
++else()
++  find_port(ffmpeg FEATURES ${ffmpeg_features})
++endif()
+ 
+ set(install_targets)
+ 
+@@ -28,6 +41,23 @@ add_bare_module(bare_ffmpeg INSTALL ${install_targets})
+ 
+ harden(${bare_ffmpeg})
+ 
++if(WASIX)
++  # Every add-on is linked into one program, and this one is written against a newer libjstl than the others, whose classes of the same names are
++  # laid out otherwise: the linker would keep one copy of a template for both. Its classes take names of their own.
++  foreach(name IN ITEMS
++    js__argument_info_t js__env_function_info_t js__exception_t js__integer_sequence_t js__remove_reference_t
++    js__tuple_base_t js__tuple_element_t js__tuple_t js__typed_callback_t js__typed_env_callback_t
++    js__untyped_callback_t js__untyped_env_callback_t js_array_t js_arraybuffer_span_of_t js_arraybuffer_span_t
++    js_arraybuffer_t js_bigint64_t js_bigint_t js_biguint64_t js_boolean_t js_data_t js_escapable_scope_t
++    js_exception_t js_external_t js_finalizer_info_t js_function_call_t js_function_info_t
++    js_function_options_t js_function_statistics_t js_function_t js_handle_t js_integer_t js_name_t js_number_t
++    js_numeric_t js_object_t js_persistent_t js_primitive_t js_property_t js_receiver_t js_scope_t js_string_t
++    js_symbol_t js_teardown_callback_info_t js_threadsafe_function_info_t js_type_info_t js_type_options_t
++    js_typedarray_element_any js_typedarray_info_t js_typedarray_span_of_t js_typedarray_span_t js_typedarray_t)
++    target_compile_definitions(${bare_ffmpeg} PRIVATE "${name}=${name}_of_c425f86")
++  endforeach()
++endif()
++
+ target_sources(
+   ${bare_ffmpeg}
+   PRIVATE

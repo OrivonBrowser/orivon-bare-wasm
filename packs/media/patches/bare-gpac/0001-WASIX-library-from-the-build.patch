@@ -1,0 +1,36 @@
+WASIX: take the library from where this build puts it
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0a32cb8..3ae74a3 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,11 +1,18 @@
+ cmake_minimum_required(VERSION 3.31)
+ 
+ find_package(cmake-bare REQUIRED PATHS node_modules/cmake-bare)
+-find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
+-
+ project(bare_gpac C)
+ 
+-find_port(libgpac)
++if(WASIX)
++  # Built beforehand, where the program's build folder says.
++  set(media "${CMAKE_BINARY_DIR}/media")
++  add_library(gpac STATIC IMPORTED)
++  set_target_properties(gpac PROPERTIES IMPORTED_LOCATION "${media}/lib/libgpac_static.a" INTERFACE_INCLUDE_DIRECTORIES "${media}/include"
++    INTERFACE_COMPILE_DEFINITIONS GPAC_STATIC_LIB)
++else()
++  find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
++  find_port(libgpac)
++endif()
+ 
+ add_bare_module(bare_gpac)
+ 
+@@ -23,6 +30,6 @@ target_link_libraries(
+ 
+ if(APPLE)
+   target_link_options(${bare_gpac}_module PRIVATE LINKER:-dead_strip)
+-elseif(UNIX)
++elseif(UNIX AND NOT WASIX)
+   target_link_options(${bare_gpac}_module PRIVATE LINKER:--gc-sections)
+ endif()

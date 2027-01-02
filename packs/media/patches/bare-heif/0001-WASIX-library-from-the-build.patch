@@ -1,0 +1,33 @@
+WASIX: take the libraries from where this build puts them
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 4884849..34d76e6 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,16 +1,18 @@
+ cmake_minimum_required(VERSION 3.31)
+ 
+ find_package(cmake-bare REQUIRED PATHS node_modules/cmake-bare)
+-find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
+-
+ project(bare_heif C CXX)
+ 
+-find_port(
+-  libheif
+-  FEATURES
+-    dav1d
+-    de265
+-)
++if(WASIX)
++  # Built beforehand, where the program's build folder says.
++  set(media "${CMAKE_BINARY_DIR}/media")
++  add_library(heif STATIC IMPORTED)
++  set_target_properties(heif PROPERTIES IMPORTED_LOCATION "${media}/lib/libheif.a" INTERFACE_INCLUDE_DIRECTORIES "${media}/include"
++    INTERFACE_COMPILE_DEFINITIONS "LIBHEIF_STATIC_BUILD=1" INTERFACE_LINK_LIBRARIES "${media}/lib/libde265.a;${media}/lib/libdav1d.a")
++else()
++  find_package(cmake-ports REQUIRED PATHS node_modules/cmake-ports)
++  find_port(libheif FEATURES dav1d de265)
++endif()
+ 
+ add_bare_module(bare_heif)
+ 

@@ -1,0 +1,74 @@
+WASIX: take resvg from where this build puts it
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 83fb273..925a560 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,22 +1,29 @@
+ cmake_minimum_required(VERSION 3.31)
+ 
+ find_package(cmake-bare REQUIRED PATHS node_modules/cmake-bare)
+-find_package(cmake-cargo REQUIRED PATHS node_modules/cmake-cargo)
+-find_package(cmake-fetch REQUIRED PATHS node_modules/cmake-fetch)
+ 
+ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+ 
+ project(bare_svg C)
+ 
+-fetch_package(
+-  "github:linebender/resvg@0.51.0"
+-  SOURCE_DIR resvg
+-  PATCHES
+-    patches/01-resvg-staticlib.patch
+-    patches/02-resvg-catch-panics.patch
+-)
++if(WASIX)
++  # resvg, built beforehand with its patches, where the program's build folder says.
++  add_library(resvg STATIC IMPORTED)
++  set_target_properties(resvg PROPERTIES IMPORTED_LOCATION "${CMAKE_BINARY_DIR}/media/lib/libresvg.a" INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_BINARY_DIR}/media/include")
++else()
++  find_package(cmake-cargo REQUIRED PATHS node_modules/cmake-cargo)
++  find_package(cmake-fetch REQUIRED PATHS node_modules/cmake-fetch)
++
++  fetch_package(
++    "github:linebender/resvg@0.51.0"
++    SOURCE_DIR resvg
++    PATCHES
++      patches/01-resvg-staticlib.patch
++      patches/02-resvg-catch-panics.patch
++  )
+ 
+-add_crate(MANIFEST ${resvg}/crates/c-api/Cargo.toml)
++  add_crate(MANIFEST ${resvg}/crates/c-api/Cargo.toml)
++endif()
+ 
+ add_bare_module(bare_svg)
+ 
+@@ -26,11 +33,13 @@ target_sources(
+     binding.c
+ )
+ 
+-target_include_directories(
+-  ${bare_svg}
+-  PRIVATE
+-    ${resvg}/crates/c-api
+-)
++if(NOT WASIX)
++  target_include_directories(
++    ${bare_svg}
++    PRIVATE
++      ${resvg}/crates/c-api
++  )
++endif()
+ 
+ target_link_libraries(${bare_svg} PRIVATE resvg)
+ 
+@@ -42,7 +51,7 @@ if(APPLE)
+   )
+ elseif(ANDROID)
+   target_link_libraries(${bare_svg} PRIVATE m dl log)
+-elseif(UNIX)
++elseif(UNIX AND NOT WASIX)
+   target_link_libraries(${bare_svg} PRIVATE m pthread dl)
+ elseif(WIN32)
+   target_link_libraries(${bare_svg} PRIVATE gdi32 user32)

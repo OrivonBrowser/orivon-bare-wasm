@@ -72,6 +72,7 @@ if [ -n "$MORE" ]; then
     libraries=(-DSKIP_CARGO_BUILD=ON)
   fi
   targets+=(bare_wasm_more)
+  for subset in $(node "$ROOT/scripts/more.mjs" subsets); do targets+=("bare_wasm_more_$subset"); done
 fi
 # Another pack, or none, than the folder was configured for.
 [ ! -e "$OUT/CMakeCache.txt" ] || [ "$(sed -n 's/^BW_MORE:[A-Z]*=//p' "$OUT/CMakeCache.txt")" = "$MORE" ] || again=yes
@@ -83,7 +84,12 @@ fi
 cmake --build "$OUT" --target "${targets[@]}" -j "${BW_JOBS:-2}"
 cp "$OUT/bare.wasm" "$ROOT/dist/$name.wasm"
 made=("$ROOT/dist/$name.wasm")
-if [ -n "$MORE" ]; then cp "$OUT/more/bare.wasm" "$MORE/dist/$name.wasm"; made+=("$MORE/dist/$name.wasm"); fi
+if [ -n "$MORE" ]; then
+  cp "$OUT/more/bare.wasm" "$MORE/dist/$name.wasm"; made+=("$MORE/dist/$name.wasm")
+  for subset in $(node "$ROOT/scripts/more.mjs" subsets); do
+    mkdir -p "$MORE/dist/$subset"; cp "$OUT/more-$subset/bare.wasm" "$MORE/dist/$subset/$name.wasm"; made+=("$MORE/dist/$subset/$name.wasm")
+  done
+fi
 # What Orivon's host rewrites in a program before it runs is done here once, or every start does it: 0.15 to 0.45 s. SHIM names a checkout of orivon-shim that has the script.
 if [ -e "${SHIM:-}/scripts/wasix-runnable.mjs" ]; then for program in "${made[@]}"; do node "$SHIM/scripts/wasix-runnable.mjs" "$program"; done
 else echo "build.sh: SHIM names no orivon-shim with scripts/wasix-runnable.mjs: each start rewrites the program itself" >&2; fi

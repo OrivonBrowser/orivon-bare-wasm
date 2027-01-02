@@ -107,7 +107,12 @@ writeFileSync(join(staged, 'THIRD-PARTY-NOTICES'), needs === undefined ? own : `
 cpSync(join(root, 'LICENSE'), join(staged, 'LICENSE'))
 if (more !== undefined) cpSync(join(more, 'plugin.js'), join(staged, 'plugin.js'))
 // plugin/package.json only makes this checkout's Node read ES modules: the package's own manifest says so for all of it.
-else cpSync(join(root, 'plugin'), join(staged, 'plugin'), { recursive: true, filter: (from) => from !== join(root, 'plugin/package.json') })
+else {
+  cpSync(join(root, 'plugin'), join(staged, 'plugin'), { recursive: true, filter: (from) => from !== join(root, 'plugin/package.json') })
+  // The programs a build fetches for pictures, sound and video (plugin/media.js).
+  const { media = [] } = JSON.parse(readFileSync(join(root, 'packaging/program.json'), 'utf8'))
+  writeFileSync(join(staged, 'plugin/media.json'), `${JSON.stringify(media, null, 2)}\n`)
+}
 
 const [packed] = Object.values(JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', out], { cwd: staged, encoding: 'utf8', maxBuffer: 1 << 26 })))
 // npm leaves some names out by itself; what a site's build reads from the package must all be in it.
