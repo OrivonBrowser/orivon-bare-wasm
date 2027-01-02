@@ -45,7 +45,7 @@ as the published add-on writes none either. AV1, VP8, VP9, Opus and FFmpeg's own
    gives `lgpl_source` for that name.
 3. Run `BW_MORE=$PWD/packs/media SHIM=<checkout of orivon-shim> scripts/build.sh`. `libraries.sh` builds again what changed, and the program is linked with it, in
    `packs/media/dist/` (all of it) and `packs/media/dist/pictures/` (no FFmpeg).
-4. Give a site your program: `ORIVON_BARE_PROGRAM=$PWD/packs/media/dist/bare.wasm npx orivon-sdk build`.
+4. Give a site your program, in the folder of the site: `ORIVON_BARE_PROGRAM=<this repository>/packs/media/dist/bare.wasm npx orivon-sdk build`.
 
 ## What differs from a native build
 

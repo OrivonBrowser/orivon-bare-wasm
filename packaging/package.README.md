@@ -155,8 +155,8 @@ is `video`, `audio` or `importFFmpeg`. Anything else gets `bare-media.wasm`.
 The two programs are too large to travel in this package. The first build that needs one fetches it from the release page, checks its sha256, and keeps it
 in a folder of the computer's cache (`ORIVON_BARE_CACHE` names another). A visitor of the site never fetches it from there: it is a file of the site, as
 `bare.wasm` is. Without a network, download `bare-pictures.tar.gz` or `bare-media.tar.gz` yourself and put it beside the project's `package.json`, where
-it is taken first. A download does not go through a proxy that only `HTTPS_PROXY` names: put the file beside `package.json` there. A program that no
-build used for 60 days leaves the cache.
+it is taken before a download. A download does not go through a proxy that only `HTTPS_PROXY` names: put the file beside `package.json` there. A program that no
+build used for 60 days leaves the cache at the next download.
 
 Nothing here encodes H.264 or HEVC, both are decoded, and no HEIC or AVIF is written. `bare-ffmpeg` has no camera, microphone or speaker. Decoding and
 encoding take several times as long as in native Bare. FFmpeg, GPAC, libheif, libde265 and libexif are under the LGPL: the site's

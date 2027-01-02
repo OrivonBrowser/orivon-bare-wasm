@@ -32,7 +32,7 @@ and the notices are read from those folders.
 ```bash
 bash scripts/toolchain.sh
 . scripts/env.sh
-(. scripts/env.sh && bash libc/build.sh)      # it needs the compiler of the toolchain on PATH
+bash libc/build.sh      # with the compiler that env.sh puts on PATH
 export BW_SYSROOTS=$PWD/build/sysroots
 scripts/build.sh
 node page/fetch.mjs
